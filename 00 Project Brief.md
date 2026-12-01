@@ -1,0 +1,74 @@
+# Love Faith Hope Speech Therapy e-Clinic — Website Project Brief
+
+Source: public Facebook page (checked 2026-12-02) — https://web.facebook.com/lovefaithhopespeechtherapy
+
+## Clinic facts (from Facebook)
+- **Name:** Love Faith Hope Speech Therapy e-Clinic
+- **Tagline:** Training Parents, Empowering Families
+- **Intro:** Individualized speech therapy services for families of children with complex communication needs
+- **Category:** Speech Pathologist
+- **Phone:** +63 960 842 3741
+- **Email:** lovefaithhopespeechtherapy@gmail.com
+- **New clinic location:** STP Building, Marquina St. cor. Dasmariñas St., Binondo, Manila
+- **Sessions:** by appointment ONLY
+- **Followers:** 216 · Reviews: none yet
+
+## Services offered
+| Service | Ages | Mode |
+|---|---|---|
+| Parent Coaching Program | 0–5 | Online & Face-to-Face |
+| Play Group Classes | 3–5 | In-person (min. 3 children/class) |
+| Speech Therapy | 3–12 | Online & Face-to-Face |
+| Socialization Skills & Dyad Speech Therapy | 7–15 | Online & Face-to-Face |
+| AAC (Augmentative & Alternative Communication) Intervention | All ages — children, adolescents, geriatric/adults (screening required) | Online & Face-to-Face |
+
+Speech Therapy focus areas: vocabulary development, answering questions, story comprehension, problem-solving & inferencing, narrative & conversational skills, grammar development for bilingual children.
+
+## Website scope (decided so far)
+- Public site + **booking** + **parent portal** from day one (reference: expressable.com, adapted for PH)
+- Nav idea: Home · Services · Meet the Team · How It Works · Fees & FAQs · Book an Assessment
+- Compliance: Data Privacy Act (health info = sensitive personal info), RA 11249 (SLP practice) — verify credentials before publishing profiles
+
+## Agent team (6)
+1. Chief AI (Website Build Lead). The main chat plays this role, see `CLAUDE.md`
+2. UI/UX & Content Designer
+3. Full-Stack Developer
+4. Database Engineer
+5. QA & Privacy Reviewer
+6. DevOps & Release Engineer
+
+10. System Architect: stack, hosting, auth, data protection, ADRs
+
+### Tech decisions (owner, 2026-12-02)
+- Database: **PostgreSQL** (self-hosted, not Supabase)
+- Hosting: **Hostinger**, which means a **VPS**, because Hostinger supports PostgreSQL only on VPS plans
+- VPS location: **Malaysia** (closest Hostinger VPS region to Manila; fixed after setup)
+- Backups: restic (encrypted) → **Backblaze B2**; external paid uptime monitor
+
+### Teleconsult (owner, 2026-12-02)
+Online sessions use the **therapist's own Zoom**. **No Zoom integration/API**: the website only stores and sends the meeting link.
+- Each therapist has a default Zoom link (set in the staff dashboard); staff can override it per appointment.
+- When booking, the parent chooses **Online** or **Face-to-face** (only for services that allow online).
+- The link goes to the parent in the confirmation and reminder, and appears in the parent portal as a **"Join session"** button (active from ~15 min before start).
+- Only the parent linked to that appointment can see the link, never on public pages.
+- SMS carries a short link to the portal, not the raw Zoom link (SMS can be forwarded and seen on lock screens).
+- Therapist keeps Zoom's **waiting room + passcode ON**, since a reused personal link could let another family join the wrong session.
+- Parent agrees to a **telepractice consent** when booking online (wording `NEEDS SLP APPROVAL`).
+- "How to prepare for an online session" help page (device, quiet space, internet, parent present for young kids).
+- The website doesn't record sessions.
+
+### Domain reviewer agents (proposed 2026-12-02)
+7. Speech Therapist (SLP) Advisor: clinical wording, service rules, intake questions, RA 11249 title use
+8. Parent Persona Tester: walks the preview as several parent types and reports confusion and blockers
+9. (optional) Content & Local SEO Writer: English/Filipino copy, Google Business Profile, "speech therapy Manila/Binondo"
+
+Persona agents give early, directional feedback only. Real parents and the real licensed SLP still sign off.
+
+Human approver: lead therapist / clinic owner (services, credentials, fees, clinical wording, booking policy).
+
+## Open questions for the clinic
+- Therapist name(s), credentials (PRC license), photos
+- Assessment & session fees (₱), HMO / payment options
+- Clinic hours and availability rules; cancellation/reschedule policy
+- Logo / brand colors
+- Domain name

@@ -1,0 +1,42 @@
+# Secrets and environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Dependencies and builds
+node_modules/
+.next/
+out/
+dist/
+build/
+coverage/
+
+# Test and tool output
+.playwright-mcp/
+playwright-report/
+test-results/
+qa/**/screens/
+qa/dev-screens/
+
+# Third-party reference screenshots (not ours to publish)
+research/expressable/*.jpg
+research/expressable/*.png
+
+# Obsidian per-device state
+.obsidian/workspace.json
+.obsidian/workspace-mobile.json
+
+# Claude Code local settings
+.claude/settings.local.json
+.claude/worktrees/
+
+# Database dumps and backups
+*.sql.gz
+*.dump
+backups/
+
+# OS
+.DS_Store
+Thumbs.db
