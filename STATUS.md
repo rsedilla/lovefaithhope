@@ -15,7 +15,8 @@ Owner: Chief AI · Last updated: 2026-12-03 · Phase: **1, Plan and decisions** 
 
 ## In progress
 - [ ] **PR #1 (Phase 1 docs)** waiting for Ranee Nicole's review: https://github.com/rsedilla/lovefaithhope/pull/1
-- [ ] **PR #2 (rule book + Architecture Guardian, from the DREAMS app)**, branch `chore/architecture-guardian`, built on PR #1: `SKILL.md` draft 1 (waiting for owner approval), `architecture-guardian` agent (every PR, re-run on fixes), CLAUDE.md rules (source of truth, mandatory review, Definition of Done, 14-case API permission suite, migration policy, PR rules), PR template (owner asked 2026-12-03)
+- [ ] **PR #2 (rule book + Architecture Guardian, from the DREAMS app)** waiting for Ranee's review: https://github.com/rsedilla/lovefaithhope/pull/2 (built on PR #1; guardian PASS after 3 passes; `SKILL.md` Draft 1 waiting for owner approval)
+- [ ] **PR #3 (agent team 11 → 7, ADR 0008)**, branch `chore/agent-team-7`, built on PR #2: Database Engineer → Full-Stack Developer; Content & SEO Writer → UI/UX & Content Designer; System Architect and DevOps → Chief AI (+ `lfh-deploy` skill); one writer per set of files
 
 - [x] ~~Agent files cleaned: DREAMS stack + PostgreSQL 18, Brevo, no SMS, `lfh_*` roles~~ (2026-12-02)
 - [x] ~~Booking rules draft (`clinical/booking-rules.md`): 7 booking types, ~55 items `NEEDS SLP APPROVAL`, questions S1–S10~~ (2026-12-02)
@@ -25,7 +26,7 @@ Owner: Chief AI · Last updated: 2026-12-03 · Phase: **1, Plan and decisions** 
 - [ ] **Send `clinical/booking-rules.md` to the clinic's licensed SLP** for row-by-row approval (owner)
 - [x] ~~System Architect reviewed the data model (`db/data-model-review.md`): APPROVE WITH CHANGES, 5 Must / 12 Should / 12 Note; ADRs amended~~ (2026-12-02)
 - [x] ~~Data model draft 2: all 5 Must + 12 Should applied, 11/12 Notes (N3 deferred to clinic)~~ (2026-12-02)
-- [ ] **System Architect quick re-check of draft 2** (Must items, R1–R5, coordinator disabling parents) + 4 small ADR wording updates (HMAC key secret, `lfh_auth` scope, C17, outbox triggers) → then first migrations
+- [ ] **Quick re-check of data model draft 2** (Must items, R1–R5, coordinator disabling parents; `SKILL.md` §16.11–16.16), now by the **Architecture Guardian**, with the Chief AI deciding and making 4 small ADR wording updates (HMAC key secret, `lfh_auth` scope, C17, outbox triggers) → then first migrations by the Full-Stack Developer (ADR 0008)
 - [x] ~~Owner OK for the 2 extra DB logins (`lfh_worker`, `lfh_auth`) in ADR 0003~~ (2026-12-02)
 - [ ] **Phase 2 design** once the home page concept is picked
 
@@ -38,6 +39,7 @@ Owner: Chief AI · Last updated: 2026-12-03 · Phase: **1, Plan and decisions** 
 - Approve `SKILL.md` Draft 1; is it binding before approval? (`SKILL.md` §16.40)
 - CLAUDE.md's place in the order of precedence (§16.41)
 - Migrations: never drop a column or table that holds history, like DREAMS? (§16.42)
+- Once code exists: make CI checks required status checks on `main`? (§16.43)
 
 ## Blocked
 - **Phase 2 design**: waiting on the owner's pick of home page concept

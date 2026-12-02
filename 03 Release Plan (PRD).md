@@ -182,11 +182,11 @@ Parents in Manila, many in the Binondo / Chinese-Filipino community, who worry a
 | Domain name | External | Owner | ❌ Not bought |
 | Hostinger VPS (Malaysia) | External | Owner | ❌ Not bought |
 | Brevo account + sender domain (SPF/DKIM/DMARC) | External | `decisions/0005` | ✅ Owner chose Brevo; account not set up |
-| Backblaze B2 account, uptime monitor | External | Owner / DevOps | ❌ Not set up |
+| Backblaze B2 account, uptime monitor | External | Owner / Chief AI (`lfh-deploy`) | ❌ Not set up |
 | Privacy readiness: DPO named, NPC registration checked, PIA, privacy notice | External | Clinic / counsel | ❌ Waiting (blocks Launch 2) |
 | Home page concept chosen (v1 / v2 / v3) | Internal | Owner | ❌ Waiting |
 | Booking rules table | Internal | Speech Therapist Advisor | ⏭️ Phase 1 |
-| Data model draft | Internal | Database Engineer | ⏭️ Phase 1 |
+| Data model draft | Internal | Full-Stack Developer (former Database Engineer) | ⏭️ Phase 1 |
 
 ## 9. Risks
 | Risk | Likelihood | Impact | Mitigation |
@@ -243,7 +243,7 @@ Measurement: form counts and bookings from the database; Google Search Console; 
 - [ ] Privacy notice published (counsel-reviewed).
 - [ ] Sitemap submitted to Google Search Console; Google Business Profile created and linked; Facebook page links to the site.
 - [ ] Backups running and one restore tested; uptime monitor alerting the owner.
-- [ ] Clinic owner and project owner approve in writing → DevOps releases → smoke checks pass.
+- [ ] Clinic owner and project owner approve in writing → Chief AI releases (`lfh-deploy`) → smoke checks pass.
 
 ## Done when: Launch 2 (booking, portal, dashboard, teleconsult, push)
 - [ ] Parent sign-up, verification, sign-in and recovery work; staff use a second factor.
@@ -263,7 +263,7 @@ Measurement: form counts and bookings from the database; Google Search Console; 
 - [ ] 8 parent personas tested; 3–5 real parents complete a booking.
 - [ ] Privacy checklist done: DPO named, NPC registration checked, Privacy Impact Assessment, 72-hour breach plan, updated privacy notice.
 - [ ] Staff trained on the dashboard.
-- [ ] Clinic owner and project owner approve in writing → DevOps releases → smoke checks pass → one week of monitoring.
+- [ ] Clinic owner and project owner approve in writing → Chief AI releases (`lfh-deploy`) → smoke checks pass → one week of monitoring.
 
 ## Next Step
 → Owner reviews and approves this PRD → Phase 2 Design (`agile-3-design-brief` for the Designer).
@@ -274,3 +274,4 @@ Measurement: form counts and bookings from the database; Google Search Console; 
 | 2026-12-02 | First draft for Launch 1 and Launch 2, with stack fixed by the owner | Chief AI |
 | 2026-12-02 | Owner removed SMS; Brevo email for all notifications, push optional | Chief AI |
 | 2026-12-02 | PostgreSQL 18; FR-35 aligned with ADR 0005 (Launch 1 enquiries are email-only, not on the dashboard) | Chief AI |
+| 2026-12-03 | Role names updated for the 7-member team (ADR 0008); no requirement changed | Chief AI |

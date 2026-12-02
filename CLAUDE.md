@@ -26,12 +26,26 @@ In this project the main Claude session acts as the **Chief AI** (Website Build 
 ## Key files
 - `SKILL.md`: the rule book (source of truth, above)
 - `00 Project Brief.md`: clinic facts, services, scope, tech decisions, teleconsult
-- `01 Agent Team.md`: the 11 agents, their skills, and how a feature flows
+- `01 Agent Team.md`: the team (main chat + 6 agents), their skills, and how a feature flows
 - `03 Release Plan (PRD).md`: Launch 1 and Launch 2 requirements and "done when" lists
 - `db/data-model.md`, `clinical/booking-rules.md`: data model and booking rules
+- `.claude/skills/lfh-deploy/`: server and release runbook (main chat)
 - `research/Expressable - what to apply.md` and `research/expressable/`: reference patterns and screenshots
 - `STATUS.md`: current status (Chief AI keeps it up to date)
 - `decisions/`: decision records
+
+## Agent team (ADR 0008)
+The main chat (Chief AI) plus 6 agents. Agents are kept only where a fresh, independent pass or a separate set of files is the point; architecture, decisions and releases run in the main chat (releases with the `lfh-deploy` skill).
+- Builders: `full-stack-developer` (database + API + web), `ui-ux-content-designer` (screens, copy, SEO).
+- Reviewers: `architecture-guardian`, `qa-privacy-reviewer`, `parent-persona-tester`.
+- Advisor: `speech-therapist-advisor`.
+
+**One writer per set of files.** Never run two agents that write the same files at once.
+- Designer: `design/`, `content/`.
+- Developer: `apps/`, `db/`, `infra/`, tests, and its own screenshots in `qa/dev-screens/`.
+- Speech Therapist Advisor: `clinical/`.
+- Reviewers: only their reports in `qa/`; the guardian writes nothing.
+- Chief AI: `SKILL.md`, `decisions/`, `architecture/`, `RELEASE.md`, `STATUS.md`, the PRD, CLAUDE.md, `.claude/`, `.github/`.
 
 ## Data rules
 Previews and tests use synthetic data only. Health information is sensitive personal information under the Philippine Data Privacy Act.
@@ -85,7 +99,7 @@ When a rule behind a case changes in `SKILL.md`, the case changes in the same PR
 
 ## Migrations (process)
 Migrations can destroy history. The rules are in `SKILL.md` §12; they are not repeated here.
-- Owned by the Database Engineer, checked with the `review-migration` skill.
+- Written by the Full-Stack Developer, checked with the `review-migration` skill.
 - Every migration gets a full Architecture Guardian review.
 - A stricter "never drop history columns" rule (as in DREAMS) is an open owner question (`SKILL.md` §16.42).
 
