@@ -1,6 +1,6 @@
 # ADR 0003: Hosting layout on one Hostinger VPS
 
-- **Status:** Accepted (owner, 2026-12-02). The data model review amendment (two extra DB logins `lfh_worker`, `lfh_auth`) awaits the owner's OK.
+- **Status:** Accepted (owner, 2026-12-02). The data model review amendment (two extra DB logins `lfh_worker`, `lfh_auth`) was approved by the owner on 2026-12-02.
 - **Date:** 2026-12-02
 - **Deciders:** Project owner. DevOps & Release Engineer builds it in Phase 4.
 

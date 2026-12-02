@@ -23,8 +23,9 @@ Owner: Chief AI · Last updated: 2026-12-02 · Phase: **1, Plan and decisions** 
 ## Next (pick up here)
 - [ ] **Send `clinical/booking-rules.md` to the clinic's licensed SLP** for row-by-row approval (owner)
 - [x] ~~System Architect reviewed the data model (`db/data-model-review.md`): APPROVE WITH CHANGES, 5 Must / 12 Should / 12 Note; ADRs amended~~ (2026-12-02)
-- [ ] **Database Engineer applies the review (draft 2 of `db/data-model.md`)**, 5 Must fixes first → then first migrations
-- [ ] **Owner OK** for the 2 extra DB logins (`lfh_worker`, `lfh_auth`) added to ADR 0003
+- [x] ~~Data model draft 2: all 5 Must + 12 Should applied, 11/12 Notes (N3 deferred to clinic)~~ (2026-12-02)
+- [ ] **System Architect quick re-check of draft 2** (Must items, R1–R5, coordinator disabling parents) + 4 small ADR wording updates (HMAC key secret, `lfh_auth` scope, C17, outbox triggers) → then first migrations
+- [x] ~~Owner OK for the 2 extra DB logins (`lfh_worker`, `lfh_auth`) in ADR 0003~~ (2026-12-02)
 - [ ] **Phase 2 design** once the home page concept is picked
 
 ## Owner decisions still open

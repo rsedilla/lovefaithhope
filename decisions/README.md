@@ -6,7 +6,7 @@ Each record explains one hard-to-reverse choice: the options, what we picked, wh
 |---|---|---|---|---|
 | 0001 | Technology stack (NestJS API, PostgreSQL 18, Next.js static client, Tailwind, PWA) | **Accepted** (owner, 2026-12-02) | 2026-12-02 | [2026-12-02-0001-stack.md](2026-12-02-0001-stack.md) |
 | 0002 | Sign-in, sessions and access control | **Accepted** (owner, 2026-12-02) | 2026-12-02 | [2026-12-02-0002-login-method.md](2026-12-02-0002-login-method.md) |
-| 0003 | Hosting layout on one Hostinger VPS | **Accepted** (owner, 2026-12-02); data-model-review amendment (2 extra DB logins) awaiting owner OK | 2026-12-02 | [2026-12-02-0003-hosting-layout.md](2026-12-02-0003-hosting-layout.md) |
+| 0003 | Hosting layout on one Hostinger VPS | **Accepted** (owner, 2026-12-02); incl. 2 extra DB logins from the data model review | 2026-12-02 | [2026-12-02-0003-hosting-layout.md](2026-12-02-0003-hosting-layout.md) |
 | 0004 | VPS region (Malaysia) and cross-border data | **Accepted** (owner, 2026-12-02) | 2026-12-02 | [2026-12-02-0004-vps-region.md](2026-12-02-0004-vps-region.md) |
 | 0005 | Email provider (no SMS): Brevo | **Accepted** (owner, 2026-12-02) | 2026-12-02 | [2026-12-02-0005-email-provider.md](2026-12-02-0005-email-provider.md) |
 | 0006 | PWA approach (install, offline, caching, push) | **Accepted** (owner, 2026-12-02) | 2026-12-02 | [2026-12-02-0006-pwa-approach.md](2026-12-02-0006-pwa-approach.md) |
