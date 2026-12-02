@@ -44,6 +44,8 @@
 7. **Launch 1 request/contact form (answers PRD FR-11): emailed, not stored.** The form collects only the PRD FR-09 fields and warns parents not to type medical details (wording **NEEDS CLINIC APPROVAL**). The API emails the full request to the clinic's inbox (`Reply-To` = parent) and sends the parent a **generic** confirmation that does **not** repeat what was typed, so the form can't spam a third party or leak details to a mistyped address. Nothing is written to the database; the privacy notice must say so. If sending fails, the page shows the clinic phone number and Messenger link. Rate limit and honeypot per ADR 0002.
 8. **How sending works (Launch 2), no duplicates:**
    - Each message is a row in a `notifications` table (the outbox), written in the same transaction as the booking change, with a unique key such as `(appointment_id, kind, channel)`. A retried request can't create a second message.
+   - **Amended 2026-12-02 (data model review):** the key is `(appointment_id, appointment_revision, kind, reminder_offset, channel, recipient)` with `NULLS NOT DISTINCT`. Each family in a Dyad or Play Group class and the therapist get their own row. A reschedule raises the revision, so new confirmations and reminders are queued while older pending rows are cancelled. A retry of the same revision is still a no-op. Account codes, link notices and screening notices have their own unique keys (`db/data-model.md` 3.7).
+   - If the owner chooses Option A (Zoom link in the email body), the worker gets the link at send time from a database function only the worker login can call. The link is never stored in the outbox row.
    - A worker in the API process picks due rows with `FOR UPDATE SKIP LOCKED` and sends.
    - **If Brevo is down or slow:** retry with exponential backoff and jitter (for example 1, 5, 15, 60 minutes, then every hour up to 24 hours). Permanent errors (invalid address, rejected) are not retried; they are marked failed and shown on the staff dashboard so a coordinator can phone the family.
    - Reminders are queued early enough (for example 24 h before) that a few hours of retries still arrive in time.
@@ -81,6 +83,7 @@
 | 2026-12-02 | First draft: Amazon SES email + Semaphore SMS (Proposed) | System Architect |
 | 2026-12-02 | Owner removed SMS, chose Brevo. Retitled "Email provider (no SMS)", status Accepted | Owner / System Architect |
 | 2026-12-02 | Zoom link in email body moved to an owner question (brief unchanged) | Chief AI / System Architect |
+| 2026-12-02 | Section 8: outbox unique key adds appointment revision, reminder offset and recipient; link for Option A fetched at send time, never stored. Accepted from data model review (`db/data-model-review.md`) | System Architect |
 
 ## Sources (checked 2026-12-02)
 - Brevo SMTP relay (host, ports, SMTP key vs API key, designed for transactional): https://developers.brevo.com/docs/smtp-integration

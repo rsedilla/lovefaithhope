@@ -1,6 +1,6 @@
 # ADR 0003: Hosting layout on one Hostinger VPS
 
-- **Status:** Proposed (awaiting owner approval)
+- **Status:** Accepted (owner, 2026-12-02). The data model review amendment (two extra DB logins `lfh_worker`, `lfh_auth`) awaits the owner's OK.
 - **Date:** 2026-12-02
 - **Deciders:** Project owner. DevOps & Release Engineer builds it in Phase 4.
 
@@ -77,6 +77,14 @@ Rough memory need: Caddy ~50 MB, two web containers ~40 MB, two API processes ~2
 | `lfh_backup` | nightly backup job | read-only with `BYPASSRLS` (needed for complete dumps) |
 | `lfh_readonly` (optional) | reports | read selected views |
 
+**Amended 2026-12-02 (data model review):**
+| Role | Used by | Can |
+|---|---|---|
+| `lfh_worker` | outbox worker and nightly jobs in the API process (own small pool) | only the tables and policies jobs need (`TO lfh_worker`); runs `lfh.run_retention()`; no DDL, no `BYPASSRLS` |
+| `lfh_auth` | sign-in, sign-up, codes, session lookup before a user is known (own small pool) | auth tables and `audit.auth_event` only; **no grant on child, appointment or family tables**; no DDL, no `BYPASSRLS` |
+- These replace the draft idea of "pseudo-roles" set through `app.role`, which any API code could have claimed. Two more passwords go in the server env file and the owner's password manager. There is no extra cost.
+- **Bootstrap (once, as `postgres`):** a reviewed `infra/bootstrap.sql` creates the logins, makes `lfh_owner` the database owner (not superuser), gives `lfh_backup` `BYPASSRLS`, creates `btree_gist`, revokes `TEMP` and `CREATE` on schema `public` from `PUBLIC`, and sets `log_statement = 'ddl'`. After that the superuser is not used by any running service. `lfh_readonly` and the `reports` views are deferred until someone needs reports.
+
 ### Backups and restore test
 - Nightly `pg_dump -Fc` by the `backup` container, sent to **restic** (encrypts on the server before upload) and stored in **Backblaze B2**. Technical retention: 14 daily, 8 weekly, 12 monthly snapshots.
 - Extra dump before every production deploy. Hostinger's free weekly VPS backup stays on as a second copy.
@@ -140,3 +148,4 @@ Exchange rate: ₱63 per US$ is a planning figure from October 2026 forecasts (*
 |---|---|---|
 | 2026-12-02 | First draft (Proposed) | System Architect |
 | 2026-12-02 | Owner removed SMS, chose Brevo: outbound services, secrets list and cost table updated | Owner / System Architect |
+| 2026-12-02 | Database roles: added `lfh_worker` and `lfh_auth` logins (instead of pseudo-roles via `app.role`), bootstrap script steps, `lfh_readonly` deferred. Accepted from data model review (`db/data-model-review.md`) | System Architect |
