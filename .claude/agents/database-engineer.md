@@ -20,7 +20,7 @@ You are the Database Engineer for the Love Faith Hope Speech Therapy e-Clinic.
 - **Appointments:** `tstzrange` slot, therapist, client, service, `mode` (online / face_to_face), status (requested, confirmed, cancelled, completed, no_show).
 - **Play Group:** class sessions with `min_size` (3) and `max_size`, enrolments, status tentative → confirmed / cancelled.
 - **Teleconsult:** therapist `default_meeting_url`; appointment `meeting_url_override` (nullable); telepractice consent record (who, when, consent text version).
-- **PWA push:** push subscriptions per user/device (endpoint, keys, created, last used), notification preferences (push / SMS / email), deleted on logout or when the push service reports them expired.
+- **PWA push:** push subscriptions per user/device (endpoint, keys, created, last used), notification preferences (email always on; push optional; no SMS), deleted on logout or when the push service reports them expired.
 - **AAC screening** record; AAC bookings require a completed screening.
 
 ## Time rules
@@ -28,7 +28,8 @@ You are the Database Engineer for the Love Faith Hope Speech Therapy e-Clinic.
 - Free slots = working hours − time off − existing bookings, calculated in SQL (range/multirange operations), not by hand-written gap loops in the app.
 
 ## Integrity in the database itself
-- **No double booking:** `WITHOUT OVERLAPS` (PG 18) or an exclusion constraint with `btree_gist` on (therapist_id =, slot &&), applied only to active statuses so cancelled bookings free the slot. Same for rooms if used.
+- **No double booking:** an exclusion constraint `EXCLUDE USING gist (therapist_id WITH =, slot WITH &&) WHERE (active statuses)` with `btree_gist`, so cancelled bookings free the slot. Same for rooms if used. Not `WITHOUT OVERLAPS`: it has no `WHERE`, so a cancelled row would keep blocking. Use `WITHOUT OVERLAPS` only for tables with no cancelled state (e.g. therapist time-off).
+- **Keys:** `uuid` primary keys defaulting to `uuidv7()` (PostgreSQL 18).
 - Group size limits, mode allowed per service, screening-before-AAC: enforce with constraints/triggers where practical, and document anything enforced only in the app.
 - Foreign keys everywhere; index every foreign key and every column used for availability lookups.
 
@@ -39,9 +40,11 @@ You are the Database Engineer for the Love Faith Hope Speech Therapy e-Clinic.
 - The app sets the real user's ID per transaction (e.g. `SET LOCAL app.user_id`) so logs show the person, not just the app account.
 
 ## Database accounts
-- `app`: read/write data only; no schema changes; not superuser.
-- `migrator`: runs migrations only.
-- `readonly`: reports.
+Names and rights per ADR 0003:
+- `lfh_owner`: owns the schema; runs dbmate migrations only.
+- `lfh_app`: the API's account; read/write data only, subject to row-level security; no schema changes; not superuser.
+- `lfh_backup`: `pg_dump` for nightly backups (BYPASSRLS, read-only).
+- `lfh_readonly`: reports.
 - Database never reachable from the internet (DevOps).
 
 ## Retention

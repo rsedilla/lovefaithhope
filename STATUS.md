@@ -16,10 +16,14 @@ Owner: Chief AI · Last updated: 2026-12-02 · Phase: **1, Plan and decisions** 
 ## In progress
 - [ ] **PR #1 (Phase 1 docs)** waiting for Ranee Nicole's review: https://github.com/rsedilla/lovefaithhope/pull/1
 
+- [x] ~~Agent files cleaned: DREAMS stack + PostgreSQL 18, Brevo, no SMS, `lfh_*` roles~~ (2026-12-02)
+- [x] ~~Booking rules draft (`clinical/booking-rules.md`): 7 booking types, ~55 items `NEEDS SLP APPROVAL`, questions S1–S10~~ (2026-12-02)
+- [x] ~~Data model draft (`db/data-model.md`): 35 tables, RLS, constraints, free-slot SQL, retention, FR map~~ (2026-12-02)
+
 ## Next (pick up here)
-- [ ] **Clean agent files** (Chief AI): database-engineer line 31 (appointments use `EXCLUDE ... WHERE`, `WITHOUT OVERLAPS` only for time-off); system-architect draft stack (old Drizzle/Auth.js/server actions) + SMS; full-stack-developer (NestJS, static export, no SMS, push from NestJS); devops-release-engineer (caddy/web/api/postgres 18, roles `lfh_*`, Docker PGDATA path, no SMS); qa-privacy-reviewer (SMS lines); slp-content-check skill (SMS mention); `01 Agent Team.md` line 33 (Next.js "draft" → final stack)
-- [ ] **Booking rules table per service (draft)**: Speech Therapist Advisor
-- [ ] **Data model draft**: Database Engineer (PostgreSQL 18, from ADRs 0001–0003)
+- [ ] **Send `clinical/booking-rules.md` to the clinic's licensed SLP** for row-by-row approval (owner)
+- [ ] **System Architect reviews `db/data-model.md`** (its section 11 architect questions) → then first migrations
+- [ ] **Phase 2 design** once the home page concept is picked
 
 ## Owner decisions still open
 - Zoom link in the email body, or only an "Open in portal" button? (architect recommends portal only; ADR 0005)

@@ -135,7 +135,7 @@ Parents in Manila, many in the Binondo / Chinese-Filipino community, who worry a
 **Staff dashboard**
 - FR-33 Therapists set weekly availability, time off and a default Zoom link; they can override the link per appointment.
 - FR-34 Therapists see a day and week view of their appointments.
-- FR-35 Coordinators see the whole clinic schedule, pending requests (from Launch 1 forms and Launch 2 bookings), Play Group rosters and parent–child link requests.
+- FR-35 Coordinators see the whole clinic schedule, pending Launch 2 booking requests and AAC screening requests (Launch 1 form enquiries arrive by email only and are not stored, ADR 0005), Play Group rosters and parent–child link requests.
 
 **Notifications**
 - FR-36 The system shall send booking confirmation, reminder(s) (timing `NEEDS CLINIC APPROVAL`, default 24 h before) and change/cancel notices by **email (Brevo) to every parent**, plus Web Push if the parent opted in. **No SMS** (owner, 2026-12-02).
@@ -273,3 +273,4 @@ Measurement: form counts and bookings from the database; Google Search Console; 
 |---|---|---|
 | 2026-12-02 | First draft for Launch 1 and Launch 2, with stack fixed by the owner | Chief AI |
 | 2026-12-02 | Owner removed SMS; Brevo email for all notifications, push optional | Chief AI |
+| 2026-12-02 | PostgreSQL 18; FR-35 aligned with ADR 0005 (Launch 1 enquiries are email-only, not on the dashboard) | Chief AI |

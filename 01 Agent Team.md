@@ -30,7 +30,7 @@ Last updated: 2026-12-02 · Agent files: `.claude/agents/` · Shared skill: `.cl
 Small change (typo) → 1 agent + quick QA. New page → about 4 agents. Booking, login or personal data → full flow.
 
 ## Fixed tech decisions
-PostgreSQL (self-hosted) · Hostinger VPS in Malaysia · Next.js (draft, Architect confirms) · Teleconsult = therapist's own Zoom link, no integration · **PWA** (installable, offline page; push notifications in Launch 2, email always sent) · Email: **Brevo**, **no SMS** · Backups: restic → Backblaze B2 · Paid external uptime monitor.
+Same tools as the DREAMS app (ADR 0001): **NestJS** API (`/api/v1`) · **PostgreSQL 18** (self-hosted, SQL migrations, no ORM) · **Next.js** pure client (static export) · **Tailwind** · Hostinger VPS in Malaysia · Teleconsult = therapist's own Zoom link, no integration · **PWA** (installable, offline page; push notifications in Launch 2, email always sent) · Email: **Brevo**, **no SMS** · Backups: restic → Backblaze B2 · Paid external uptime monitor.
 
 ## Still needed from the clinic
 Fees (₱) · therapist names, photos and PRC numbers · clinic hours · cancellation policy · logo and colors · PASP guidelines · real testimonials (with consent) · common parent questions from Messenger · DPO and NPC registration status.
