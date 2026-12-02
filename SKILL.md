@@ -22,7 +22,7 @@ If an agent instruction conflicts with this file, this file wins. If this file c
 - If the sources are silent or disagree, the point goes to §16 (Stop Conditions), not into a rule.
 
 ## Source abbreviations
-Brief = `00 Project Brief.md` · PRD = `03 Release Plan (PRD).md` · ADR 000N = `decisions/YYYY-MM-DD-000N-*.md` (headings or numbered items) · DM = `db/data-model.md` draft 2 (section numbers) · Review = `db/data-model-review.md` · BR = `clinical/booking-rules.md` · Brand = `design/brand/brand.md` · SLP-check = `.claude/skills/slp-content-check/SKILL.md` · agent:name = `.claude/agents/<name>.md`.
+Brief = `00 Project Brief.md` · PRD = `03 Release Plan (PRD).md` · ADR 000N = `decisions/YYYY-MM-DD-000N-*.md` (headings or numbered items) · DM = `db/data-model.md` draft 2 (section numbers) · Review = `db/data-model-review.md` · BR = `clinical/booking-rules.md` · Brand = `design/brand/brand.md` · SLP-check = `.claude/skills/slp-content-check/SKILL.md` · agent:name = `.claude/agents/<name>.md` · agent@phase0:name = that agent file as it was at tag `phase0-agents` (commit ce9143f), before ADR 0008 merged the team (read with `git show phase0-agents:.claude/agents/<name>.md`) · skill:name = `.claude/skills/<name>/SKILL.md`.
 
 ---
 
@@ -30,22 +30,22 @@ Brief = `00 Project Brief.md` · PRD = `03 Release Plan (PRD).md` · ADR 000N = 
 
 - **1.1** A parent sees only the children linked to them by a **confirmed** link, checked by the API on every request and again by PostgreSQL row-level security. [ADR 0002 Linking, Enforcement; PRD FR-20]
 - **1.2** Children's health information is sensitive personal information under the Data Privacy Act. Collect only what each step needs. [CLAUDE.md Data rules; Brief Website scope; PRD §6 Privacy]
-- **1.3** Previews, tests, seeds and mockups use synthetic data only, never real families or staff. [CLAUDE.md Data rules; DM §10 item 8; agent:ui-ux-content-designer]
+- **1.3** Previews, tests, seeds and mockups use synthetic data only, never real families or staff. [CLAUDE.md Data rules; DM §10 item 8; agent@phase0:ui-ux-content-designer]
 - **1.4** There is no SMS anywhere. Channels are email to every parent (always) plus Web Push for parents who opt in. [ADR 0005 Context; Brief Teleconsult; PRD FR-36]
 - **1.5** Teleconsult is link only: no Zoom API, no integration, no session recording. [Brief Teleconsult; ADR 0001 §2; PRD §7]
 - **1.6** Nothing personal is stored on the phone: no personal data in service-worker caches or browser storage. [ADR 0006 What is NEVER cached; Brief PWA]
 - **1.7** No colour or label judges a child. Status always shows an icon plus a word. [ADR 0001 §5; PRD §6]
 - **1.8** Never invent fees, credentials, clinical claims, outcomes or reviews. Final approval belongs to the project owner and the clinic owner / licensed SLP. [CLAUDE.md; agent:chief-ai Chain of command]
-- **1.9** Legal and clinical points are marked `NEEDS CLINIC APPROVAL`, `NEEDS SLP APPROVAL` or `NEEDS COUNSEL REVIEW`. Agents never decide them. [decisions/README How to use; agent:system-architect Rules]
-- **1.10** Use boring, proven tools a small team can run. A new service or library needs an ADR. [agent:system-architect Rules; agent:full-stack-developer Stack]
-- **1.11** No secrets in the repo. Configuration comes from environment variables on the server. [ADR 0003 Secrets; agent:system-architect Rules]
+- **1.9** Legal and clinical points are marked `NEEDS CLINIC APPROVAL`, `NEEDS SLP APPROVAL` or `NEEDS COUNSEL REVIEW`. Agents never decide them. [decisions/README How to use; agent@phase0:system-architect Rules]
+- **1.10** Use boring, proven tools a small team can run. A new service or library needs an ADR. [agent@phase0:system-architect Rules; agent@phase0:full-stack-developer Stack]
+- **1.11** No secrets in the repo. Configuration comes from environment variables on the server. [ADR 0003 Secrets]
 - **1.12** Every hard-to-reverse choice has an ADR. A decision is never edited away; a change gets a new ADR that says "Supersedes ####". [PRD §6 Maintainability; decisions/README How to use]
 
 ## §2 Platform and stack
 
 - **2.1** API: NestJS + TypeScript, REST under `/api/v1`, built and deployed as its own image. [ADR 0001 §2, §4.2]
 - **2.2** Database: self-hosted PostgreSQL 18 with an exact 18.x image tag pinned. No ORM and no query builder. [ADR 0001 §2, §3d; ADR 0003 Context]
-- **2.3** Web: Next.js + TypeScript with static export (`output: 'export'`). No API routes, server actions, middleware or server cookies. [ADR 0001 §4.1; agent:full-stack-developer Stack]
+- **2.3** Web: Next.js + TypeScript with static export (`output: 'export'`). No API routes, server actions, middleware or server cookies. [ADR 0001 §4.1; agent@phase0:full-stack-developer Stack]
 - **2.4** Portal and staff pages are static shells that fetch data from `/api/v1` after sign-in. IDs travel in a query string or client state (for example `/portal/appointment?id=<uuid>`), never inside an HTML file. [ADR 0001 §4.1]
 - **2.5** Public content (services, team, fees, FAQ, articles) lives in the repo and is published by a rebuild. [ADR 0001 §4.1]
 - **2.6** Web and API share one origin. Caddy sends `/api/*` to `api` and everything else to `web`. No `api.` subdomain and no CORS. [ADR 0001 §3b, §4.2; ADR 0003 Layout]
@@ -54,7 +54,7 @@ Brief = `00 Project Brief.md` · PRD = `03 Release Plan (PRD).md` · ADR 000N = 
 - **2.9** Hosting: one Hostinger KVM 2 VPS in the Malaysia (Kuala Lumpur) data center, running Docker Compose with `caddy`, `web`, `api`, `postgres` and `backup`. [ADR 0003 Decision; ADR 0004 Decision]
 - **2.10** Only `caddy` has a `ports:` entry. PostgreSQL sits on `internal: true` networks and is never published. Admin access is by SSH tunnel and `docker exec`. [ADR 0003 Network rules]
 - **2.11** Firewall opens only 80, 443 and SSH. SSH uses keys only, no root login, no passwords, with fail2ban. [ADR 0003 Network rules]
-- **2.12** The PostgreSQL volume is mounted at `/var/lib/postgresql`, never `/var/lib/postgresql/data`. [ADR 0003 Context; agent:devops-release-engineer]
+- **2.12** The PostgreSQL volume is mounted at `/var/lib/postgresql`, never `/var/lib/postgresql/data`. [ADR 0003 Context; agent@phase0:devops-release-engineer]
 - **2.13** Staging is a separate Compose project on the same VPS with its own database and secrets, synthetic data only, HTTP basic auth, `X-Robots-Tag: noindex`, and CPU/memory limits. [ADR 0003 Layout]
 - **2.14** CI on GitHub Actions runs lint and tests and builds `web` and `api` images tagged with the commit SHA. Nothing is built on the VPS. [ADR 0003 Updates and rollback]
 - **2.15** Deploy order: pre-deploy dump, pull images, one-shot `migrate` container as `lfh_owner`, `up -d api web`, smoke checks. A failed smoke check rolls back to the previous SHA tag. Production deploys run in quiet hours. [ADR 0003 Updates and rollback]
@@ -98,7 +98,7 @@ Brief = `00 Project Brief.md` · PRD = `03 Release Plan (PRD).md` · ADR 000N = 
 - **4.2** What each role may do follows the ADR 0002 roles table. In short: parent, confirmed-linked children only; therapist, own schedule and caseload; coordinator, all clients and link confirmation; admin, also staff accounts, roles and clinic settings. [ADR 0002 Roles]
 - **4.3** A global NestJS guard loads the session and every route is deny-by-default. A route without `@Roles(...)` or `@Public()` fails a startup check and a test. [ADR 0002 Enforcement 1]
 - **4.4** The service layer checks ownership with scoped queries. For parents, "not allowed" and "not found" both return 404, including RLS `42501`, `LF001` and `LF021` on another family's row. [ADR 0002 Enforcement 1; DM 3.9; Review N1]
-- **4.5** Tests prove that changing an ID in a URL or request body never reveals another family's data. [ADR 0002 Enforcement 4; agent:full-stack-developer Rule 1]
+- **4.5** Tests prove that changing an ID in a URL or request body never reveals another family's data. [ADR 0002 Enforcement 4; agent@phase0:full-stack-developer Rule 1]
 - **4.6** Row-level security is enabled on every table in schemas `lfh` and `audit`, with a restrictive `require_actor` policy, so a request with no known user sees nothing. [ADR 0002 Enforcement (amended); DM 4.4]
 - **4.7** Database logins: `lfh_owner` (migrations only), `lfh_app` (API requests of an active signed-in user), `lfh_worker` (outbox, Brevo webhook, nightly jobs), `lfh_auth` (sign-in, sign-up, codes, sessions), `lfh_backup` (read-only dumps). [ADR 0003 Database roles (amended); DM 4.1]
 - **4.8** All logins are `NOSUPERUSER NOCREATEDB NOCREATEROLE`. Only `lfh_backup` has `BYPASSRLS`. The `postgres` superuser runs only `infra/bootstrap.sql`. [DM 3.0, 4.1; ADR 0003 Database roles]
@@ -206,7 +206,7 @@ Brief = `00 Project Brief.md` · PRD = `03 Release Plan (PRD).md` · ADR 000N = 
 - **8.17** The parent's confirmation for the Launch 1 form is generic and does not repeat what they typed. On send failure the page shows the clinic phone and Messenger link. [ADR 0005 §7]
 - **8.18** The contact form allows 5 submissions per hour per IP and has a hidden honeypot field. No puzzle for the parent. [ADR 0002 Rate limiting; PRD FR-10]
 - **8.19** Reminder times come from `clinic_setting.reminder_offsets` (default 24 hours, `NEEDS CLINIC APPROVAL`). [DM 1.3; PRD FR-36]
-- **8.20** Push is sent from NestJS with `web-push` through the same outbox. VAPID keys are per environment in the server env. Never via Next.js server actions. [ADR 0006 Web Push; agent:full-stack-developer PWA]
+- **8.20** Push is sent from NestJS with `web-push` through the same outbox. VAPID keys are per environment in the server env. Never via Next.js server actions. [ADR 0006 Web Push; agent@phase0:full-stack-developer PWA]
 - **8.21** Push permission is asked only after a tap on a clear button, never on page load. `push_enabled` defaults to false. [ADR 0006 Web Push; DM 1.9; PRD FR-38]
 - **8.22** A push subscription is stored per user per device, tied to the session that made it, and deleted with that session or on a 404/410 from the push service. [ADR 0006 Web Push (amended); DM 1.9]
 - **8.23** The page re-posts its push subscription after each sign-in when permission is already granted. [ADR 0006 Web Push (amended)]
@@ -230,7 +230,7 @@ Brief = `00 Project Brief.md` · PRD = `03 Release Plan (PRD).md` · ADR 000N = 
 
 ## §10 Audit, logs and retention
 
-- **10.1** `audit` tables are append-only: no UPDATE, DELETE or TRUNCATE for any login. The only delete is the date purge in `lfh.run_retention()`. [DM 3.8; agent:database-engineer]
+- **10.1** `audit` tables are append-only: no UPDATE, DELETE or TRUNCATE for any login. The only delete is the date purge in `lfh.run_retention()`. [DM 3.8]
 - **10.2** `audit.change_log` is written only by AFTER triggers on the tables listed in DM 1.11. The actor comes from `app.user_id`; the label for jobs, auth and migrations comes from the login, never from a setting. [DM 1.11]
 - **10.3** Change-log values follow a per-table allow-list in `audit.column_policy()`. Every other column is stored as `"[redacted]"`. CI fails if an audited column is not classified exactly once. [ADR 0002 Enforcement (amended); DM 1.11, 3.8]
 - **10.4** A new column on an audited table is classified in the same migration. [DM §10]
@@ -251,7 +251,7 @@ Brief = `00 Project Brief.md` · PRD = `03 Release Plan (PRD).md` · ADR 000N = 
 
 - **11.1** JSON only. Times are ISO 8601 with offset; the clinic time zone is `Asia/Manila`. [ADR 0001 §4.6]
 - **11.2** Errors use RFC 9457 Problem Details with a stable `code`. The web maps each `code` to a friendly message. [ADR 0001 §4.6]
-- **11.3** Errors never contain stack traces, SQL or internal IDs. [ADR 0001 §4.6; agent:full-stack-developer Rule 4]
+- **11.3** Errors never contain stack traces, SQL or internal IDs. [ADR 0001 §4.6; agent@phase0:full-stack-developer Rule 4]
 - **11.4** `LFxxx` SQLSTATEs (DM 3.10) map to Problem Details codes. The mapping list lives in `architecture/api-contracts.md`. [DM 3.9, 3.10; ADR 0001 §4.6]
 - **11.5** `Idempotency-Key` is required on booking, reschedule and cancel. Keys are kept per user for 24 hours; a reused key with another body gets 422; no response body is stored. [ADR 0001 §4.6; DM 1.1]
 - **11.6** Every request body, query and path parameter is validated by a DTO with `whitelist` and `forbidNonWhitelisted` on. [ADR 0001 §4.5]
@@ -263,8 +263,8 @@ Brief = `00 Project Brief.md` · PRD = `03 Release Plan (PRD).md` · ADR 000N = 
 ## §12 Migrations
 
 - **12.1** Migrations are plain SQL files in `db/migrations/`, run by dbmate in a one-shot container as `lfh_owner` during deploy. [ADR 0001 §4.3]
-- **12.2** Every migration has a `-- migrate:down` section or a written recovery note, and is reviewed with the `review-migration` skill before it runs. [ADR 0001 §4.3; DM §10; agent:database-engineer]
-- **12.3** Schema changes happen only through the database engineer's migrations. [agent:full-stack-developer Rule 5]
+- **12.2** Every migration has a `-- migrate:down` section or a written recovery note, and is reviewed with the `review-migration` skill before it runs. [ADR 0001 §4.3; DM §10; agent@phase0:database-engineer]
+- **12.3** Schema changes happen only through migrations in `db/migrations/`, written by the Full-Stack Developer. [ADR 0001 §4.3; ADR 0008 Decision 2; agent@phase0:full-stack-developer Rule 5]
 - **12.4** Migrations follow expand-then-contract: the previous release must still work on the new schema. [ADR 0003 Updates and rollback]
 - **12.5** Every table is created with `ENABLE ROW LEVEL SECURITY` in its own migration. App logins get no table grant before the access migration. [DM §10 Fail-closed order]
 - **12.6** On live tables: new CHECKs use `NOT VALID` then `VALIDATE`; new indexes use `CONCURRENTLY` with `transaction:false`; `ALTER TYPE ... ADD VALUE` carries a recovery note. [DM §10]
@@ -280,16 +280,16 @@ Brief = `00 Project Brief.md` · PRD = `03 Release Plan (PRD).md` · ADR 000N = 
 - **13.1** Every page meets WCAG 2.2 AA. QA runs axe (`wcag2a`, `wcag2aa`, `wcag21aa`, `wcag22aa`) plus a keyboard walkthrough and 200% zoom. [PRD §6 Accessibility; agent:qa-privacy-reviewer §4]
 - **13.2** Text contrast uses the safe pairs in Brand. Buttons are deep sage `#4A6463` with white text; body text is navy `#315166`. [Brand Colors, Rules; ADR 0001 §5]
 - **13.3** Peach, blush and mist are backgrounds only, never text on white. Sage `#647E7D` with white text is for large text only. [Brand Colors, Rules]
-- **13.4** Tap targets are at least 44 px, body text at least 16 px, focus is visible, every field has a label, and errors are tied to their fields. [PRD §6 Accessibility; agent:ui-ux-content-designer Rule 6]
+- **13.4** Tap targets are at least 44 px, body text at least 16 px, focus is visible, every field has a label, and errors are tied to their fields. [PRD §6 Accessibility; agent@phase0:ui-ux-content-designer Rule 6]
 - **13.5** No colour says "good" or "bad" about a child. No red/green or traffic-light colours for progress, attendance, no-shows, screening results or anything describing a child or family. [ADR 0001 §5; PRD §6 Neutral colors]
 - **13.6** Status shows an icon plus a word, using the neutral tokens `status-info`, `status-attention`, `status-done`. [ADR 0001 §5]
 - **13.7** System errors use dark peach or navy with an icon and plain words, not red. [ADR 0001 §5]
 - **13.8** Phone first (360–430 px). Support the latest 2 versions of Chrome, Safari (iOS 16.4+), Samsung Internet and Edge. [PRD §6 Devices]
 - **13.9** Public pages: LCP under 2.5 s on a mid-range Android over 4G; Lighthouse mobile performance ≥ 90, accessibility 100 and SEO ≥ 95 at Launch 1. Portal screens interactive in under 3 s. API p95 under 500 ms. [PRD §6 Performance, Done when Launch 1]
-- **13.10** Every screen has loading, empty, error and success states. [agent:ui-ux-content-designer You own]
+- **13.10** Every screen has loading, empty, error and success states. [agent@phase0:ui-ux-content-designer You own]
 - **13.11** English first, with Taglish or Filipino where it helps. Full translations are out of scope. [PRD §6 Language, §7]
 - **13.12** No tracking until the visitor accepts. If a banner is used, Accept and Reject are equal. [PRD FR-18]
-- **13.13** Look, text and images are original. Patterns from references are fine; their text, photos, colours or logo are not. [agent:ui-ux-content-designer Rule 9; agent:content-seo-writer]
+- **13.13** Look, text and images are original. Patterns from references are fine; their text, photos, colours or logo are not. [agent@phase0:ui-ux-content-designer Rule 9; agent@phase0:content-seo-writer]
 
 ## §14 Clinical content and credentials
 
@@ -298,7 +298,7 @@ Brief = `00 Project Brief.md` · PRD = `03 Release Plan (PRD).md` · ADR 000N = 
 - **14.3** A team profile (name, photo, title, PRC number) goes live only after the clinic verifies it. Nothing is invented; missing items are `NEEDS CLINIC APPROVAL`. [PRD FR-04; SLP-check §2]
 - **14.4** Public profile data stays in the repo for the static site, not in the database. [DM 1.2 therapist]
 - **14.5** Fees are shown in ₱ exactly as the clinic approves. Until then the page says "Contact us for fees". [PRD FR-05]
-- **14.6** Testimonials and reviews appear only when real and consented. Review replies never confirm that someone is a client. [PRD FR-06; agent:content-seo-writer]
+- **14.6** Testimonials and reviews appear only when real and consented. Review replies never confirm that someone is a client. [PRD FR-06; agent@phase0:content-seo-writer]
 - **14.7** No guarantees, cures, timelines, success rates or invented numbers. [SLP-check §1]
 - **14.8** Red flags: adult sudden speech loss, slurred speech, face droop or arm weakness → "Call 911 or go to the nearest emergency room now." Child losing skills → "Contact us or your pediatrician promptly." Feeding or swallowing danger signs (choking, coughing with every meal) → see a doctor promptly. [SLP-check §5; BR §5]
 - **14.9** Milestones are framed as "when to talk to a therapist", never a diagnosis. Each claim cites a source; foreign sources are labelled "international reference". [SLP-check §4; agent:speech-therapist-advisor]
@@ -312,17 +312,17 @@ Brief = `00 Project Brief.md` · PRD = `03 Release Plan (PRD).md` · ADR 000N = 
 
 - **15.1** Never let frontend code be the only check for role, ownership or booking rules. [ADR 0002 Enforcement; PRD FR-20]
 - **15.2** Never build SQL from strings. Lint and review block template strings or `+` inside `query()` calls. [ADR 0001 §4.4]
-- **15.3** Never add an ORM, query builder, new library or new service without an ADR. [ADR 0001 §3d; agent:full-stack-developer Stack]
-- **15.4** Look up current library docs with the docs tool before using a library API. [agent:full-stack-developer Stack; agent:database-engineer]
+- **15.3** Never add an ORM, query builder, new library or new service without an ADR. [ADR 0001 §3d; agent@phase0:full-stack-developer Stack]
+- **15.4** Look up current library docs with the docs tool before using a library API. [agent@phase0:full-stack-developer Stack; agent@phase0:database-engineer]
 - **15.5** Never use the worker or auth pool outside its module. [DM 3.9]
 - **15.6** Never re-implement booking rules in TypeScript or hard-code a rule value (§5.11, §5.13). [DM 4.9]
 - **15.7** Never put a child's name, health detail or Zoom link into logs, outbox `payload`, push text, email subject/preview, caches or browser storage (§7.8, §8.8–8.11, §9.9, §10.8). [ADR 0003 Logs; ADR 0005 §6; ADR 0006]
 - **15.8** Never add SMS or any channel other than email and Web Push. [ADR 0005 Context; DM 1.9]
-- **15.9** A retried request never creates a second booking, email or push. [PRD FR-39; agent:full-stack-developer Rule 3]
-- **15.10** Write unit and Playwright tests for booking, double booking, cancellation, rescheduling and access control, and run them before QA. [agent:full-stack-developer Rule 7]
+- **15.9** A retried request never creates a second booking, email or push. [PRD FR-39; agent@phase0:full-stack-developer Rule 3]
+- **15.10** Write unit and Playwright tests for booking, double booking, cancellation, rescheduling and access control, and run them before QA. [agent@phase0:full-stack-developer Rule 7]
 - **15.11** RLS and grant tests use synthetic actors and cover the DM §10 test list. [DM §10; Review Tests]
-- **15.12** Verify each change in a browser at 390×844 and 1366×900, with no console errors, and save screenshots to `qa/dev-screens/`. [agent:full-stack-developer Rule 8]
-- **15.13** One feature per branch, in small tested steps. [agent:full-stack-developer Rule 7]
+- **15.12** Verify each change in a browser at 390×844 and 1366×900, with no console errors, and save screenshots to `qa/dev-screens/`. [agent@phase0:full-stack-developer Rule 8]
+- **15.13** One feature per branch, in small tested steps. [agent@phase0:full-stack-developer Rule 7]
 - **15.14** The Architecture Guardian reviews every PR before human review, and again after fixes. Every PR to `main` needs the designated approver's review. [ADR 0007; STATUS Done]
 - **15.15** Any Blocker, or any High in access control or privacy, means no release. [agent:qa-privacy-reviewer Severity]
 - **15.16** The 14-case API permission test suite in CLAUDE.md is written as API tests from the first Launch 2 endpoint and stays green. A failing case is a release Blocker. A case changes in the same PR as the rule behind it. [ADR 0007; ADR 0002 Enforcement 4]
@@ -341,20 +341,20 @@ Where the sources are silent or disagree. Do not build a guess. Build behind a s
 - **16.7** Backblaze B2 region (US or EU). [ADR 0004 Follow-ups] **Owner.**
 - **16.8** Analytics at all, and which. Until decided, no analytics (§13.12). [PRD §11] **Owner.**
 - **16.9** Launch 1 without fees ("Contact us for fees"). [PRD §11] **Owner + clinic.**
-- **16.10** Disk encryption for the database volume on the VPS. [ADR 0004 table, Follow-ups] **DevOps proposes, owner decides.**
+- **16.10** Disk encryption for the database volume on the VPS. [ADR 0004 table, Follow-ups] **Chief AI proposes (lfh-deploy), owner decides.**
 
-### Architect re-check of data model draft 2 (pending, STATUS "Next")
-- **16.11** `lfh_auth` scope: ADR 0001 §4.4 says "before a user is known"; DM 1.1 / R2 also runs signed-in credential changes on `lfh_auth`. **Architect, then ADR amendment.**
-- **16.12** Who writes outbox rows: ADR 0005 §8 says the API writes them; DM 3.7 / R1 uses database triggers (same transaction). **Architect.**
-- **16.13** The HMAC key for code hashes is not in the ADR 0003 secrets list. [DM 9, Review N5] **Architect / DevOps.**
-- **16.14** Coordinator disabling parent accounts: ADR 0002 roles table gives account management to admin only; DM 4.6 lets a coordinator switch parents `active` ↔ `disabled` (C17). **Clinic decides; architect updates the ADR.**
-- **16.15** Staff accounts created with no password (R3), `consume_invite()` returning `needs_staff` (R4), worker reading guardian names (R5). [DM 11] **Architect.**
-- **16.16** Zoom URL validation: agent:full-stack-developer says "https Zoom URLs"; DM 1.8 checks only `https://`. **Architect.**
+### Re-check of data model draft 2 (pending, STATUS "Next"; done by the Architecture Guardian, decided by the Chief AI, ADR 0008)
+- **16.11** `lfh_auth` scope: ADR 0001 §4.4 says "before a user is known"; DM 1.1 / R2 also runs signed-in credential changes on `lfh_auth`. **Chief AI, then ADR amendment.**
+- **16.12** Who writes outbox rows: ADR 0005 §8 says the API writes them; DM 3.7 / R1 uses database triggers (same transaction). **Chief AI.**
+- **16.13** The HMAC key for code hashes is not in the ADR 0003 secrets list. [DM 9, Review N5] **Chief AI.**
+- **16.14** Coordinator disabling parent accounts: ADR 0002 roles table gives account management to admin only; DM 4.6 lets a coordinator switch parents `active` ↔ `disabled` (C17). **Clinic decides; Chief AI updates the ADR.**
+- **16.15** Staff accounts created with no password (R3), `consume_invite()` returning `needs_staff` (R4), worker reading guardian names (R5). [DM 11] **Chief AI.**
+- **16.16** Zoom URL validation: should links be checked to be Zoom URLs (agent@phase0:full-stack-developer Teleconsult said "https Zoom URLs"), or only `https://` and at most 500 characters (DM 1.8)? Until decided, DM 1.8 applies. **Chief AI.**
 
 ### Agent files out of date (precedence already resolves them; Chief AI fixes the files)
-- **16.17** agent:database-engineer still describes the draft-1 model: 5 services, `default_meeting_url` / `meeting_url_override` columns, statuses `requested`/`no_show` on appointments, full old/new change log, `lfh_readonly`, no `lfh_worker`/`lfh_auth`. DM draft 2 wins. **Chief AI.**
-- **16.18** agent:devops-release-engineer lists roles without `lfh_worker`/`lfh_auth` and with deferred `lfh_readonly`; says "GitHub Actions secrets" for app secrets (ADR 0003: deploy key and registry token only); says "Hostinger snapshot or pg_dump" (ADR 0003: pre-deploy dump). ADR 0003 wins. **Chief AI.**
-- **16.19** Double-booking message: PRD FR-24 "Just taken, please choose another time" vs agent:full-stack-developer "Sorry, that time was just booked. Please pick another slot." **Designer proposes, clinic approves.**
+- **16.17** Removed 2026-12-03: the out-of-date database-engineer agent file was merged into the Full-Stack Developer, which points to DM draft 2 instead of describing the model (ADR 0008).
+- **16.18** Removed 2026-12-03: the out-of-date devops-release-engineer agent file was replaced by skill:lfh-deploy, which follows ADR 0003 on logins, secrets and the pre-deploy dump (ADR 0008).
+- **16.19** Double-booking message: the PRD FR-24 wording "Just taken, please choose another time" is the only one left (the developer file no longer gives its own). Final wording: **Designer proposes, clinic approves.**
 - **16.20** PRD FR-11 and PRD §11 still call ADR 0005 "proposed"; PRD status line says Draft while STATUS says the PRD is owner-approved. **Chief AI confirms with the owner.**
 - **16.21** Review A3 says bootstrap creates "6 logins"; DM 3.0 creates 5 (plus `postgres`). DM wins. **Chief AI (wording only).**
 
@@ -378,9 +378,10 @@ Where the sources are silent or disagree. Do not build a guess. Build behind a s
 - **16.36** Processor agreements and NPC model clauses for Hostinger, Backblaze, Brevo (DPA, sub-processors, log retention) and push services; effect of Malaysian law. [ADR 0004 Follow-ups] **Counsel.**
 - **16.37** Proposed Philippine data-residency rule for health data: re-check the NPC site and Official Gazette before Launch 2. [ADR 0004 note 4] **Counsel.**
 - **16.38** Privacy readiness blocks Launch 2: DPO named, NPC registration checked, PIA, 72-hour breach plan, privacy notice. [PRD §8, Done when Launch 2] **Clinic + counsel.**
-- **16.39** If Brevo refuses to disable click tracking, links in emails are wrapped by Brevo: record the risk and tell the owner. [ADR 0005 §5] **Architect / DevOps ask Brevo; owner accepts the risk.**
+- **16.39** If Brevo refuses to disable click tracking, links in emails are wrapped by Brevo: record the risk and tell the owner. [ADR 0005 §5] **Chief AI asks Brevo; owner accepts the risk.**
 
 ### Rule book itself (from the first guardian review, 2026-12-03)
 - **16.40** Is this file binding before the owner approves it? Proposed: the guardian reviews against Draft 1 and reports; the owner settles disputes until approval. [ADR 0007] **Owner.**
 - **16.41** Where CLAUDE.md sits in the order of precedence. Proposed: CLAUDE.md holds process rules (review, Definition of Done, test suite, branches), this file holds product rules, and this file wins where they overlap. [ADR 0007] **Owner.**
-- **16.42** Should migrations never drop a column or table that holds history (the DREAMS rule)? No current source says so; §12.2 allows a down section or a recovery note. **Owner, with the Database Engineer.**
+- **16.42** Should migrations never drop a column or table that holds history (the DREAMS rule)? No current source says so; §12.2 allows a down section or a recovery note. **Owner, with the Full-Stack Developer.**
+- **16.43** Once code exists, should the CI checks (tests incl. the API permission suite, database checks, precache check) become **required status checks** on `main`? [skill:lfh-deploy §2] **Owner.**
