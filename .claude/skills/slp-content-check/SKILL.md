@@ -1,6 +1,6 @@
 ---
 name: slp-content-check
-description: Checklist for any clinical or speech-therapy wording on the Love Faith Hope Speech Therapy website (pages, FAQs, forms, emails, SMS, posts). Use before writing, editing, reviewing or approving text that mentions speech, language, development, therapy, AAC, milestones, outcomes, therapists or credentials.
+description: Checklist for any clinical or speech-therapy wording on the Love Faith Hope Speech Therapy website (pages, FAQs, forms, emails, push notifications, posts). Use before writing, editing, reviewing or approving text that mentions speech, language, development, therapy, AAC, milestones, outcomes, therapists or credentials.
 ---
 
 # SLP content check (Love Faith Hope)

@@ -56,7 +56,7 @@ Online sessions use the **therapist's own Zoom**. **No Zoom integration/API**: t
 - When booking, the parent chooses **Online** or **Face-to-face** (only for services that allow online).
 - The link goes to the parent in the confirmation and reminder, and appears in the parent portal as a **"Join session"** button (active from ~15 min before start).
 - Only the parent linked to that appointment can see the link, never on public pages.
-- SMS carries a short link to the portal, not the raw Zoom link (SMS can be forwarded and seen on lock screens).
+- **No SMS** (owner, 2026-12-02). Notifications go by **email via Brevo** to every parent, plus push for parents who opt in. Push text and email subjects never carry the Zoom link (they show on lock screens). Whether the email body carries the link or only an "Open in portal" button: open owner question.
 - Therapist keeps Zoom's **waiting room + passcode ON**, since a reused personal link could let another family join the wrong session.
 - Parent agrees to a **telepractice consent** when booking online (wording `NEEDS SLP APPROVAL`).
 - "How to prepare for an online session" help page (device, quiet space, internet, parent present for young kids).
@@ -65,7 +65,7 @@ Online sessions use the **therapist's own Zoom**. **No Zoom integration/API**: t
 ### PWA: installable mobile app (owner, 2026-12-02)
 Parents and staff mostly use phones, so the site is a **Progressive Web App**: installable from the browser to the home screen, opens full-screen like an app. No App Store or Play Store needed.
 - **Launch 1:** web app manifest (name, icons, colors), installable, fast repeat visits (cached public pages, images, fonts), friendly **offline page** with the clinic phone number.
-- **Launch 2:** **push notifications** for appointment confirmations, reminders and changes. Cheaper than SMS; SMS stays as a backup for parents who don't install or allow notifications.
+- **Launch 2:** **push notifications** for appointment confirmations, reminders and changes. Email (Brevo) is always sent too, so parents who don't install or allow notifications still get everything. No SMS.
 - **iPhone:** push works only after the parent **adds the app to the home screen from Safari** (iOS 16.4+), and permission can only be asked after a tap. The site shows a simple "Add to Home Screen" guide for iPhone users.
 - **Privacy:** the offline cache holds **public pages only**. Never cache the parent portal, child records, appointment details or Zoom links on the phone. Notification text stays generic ("You have an appointment tomorrow at 3:00 PM"), never the child's name or therapy details, since it shows on lock screens.
 
