@@ -4,7 +4,7 @@ Each record explains one hard-to-reverse choice: the options, what we picked, wh
 
 | # | Title | Status | Date | File |
 |---|---|---|---|---|
-| 0001 | Technology stack (NestJS API, PostgreSQL 16, Next.js static client, Tailwind, PWA) | **Accepted** (owner); open choices in section 4 Proposed | 2026-12-02 | [2026-12-02-0001-stack.md](2026-12-02-0001-stack.md) |
+| 0001 | Technology stack (NestJS API, PostgreSQL 18, Next.js static client, Tailwind, PWA) | **Accepted** (owner); open choices in section 4 Proposed | 2026-12-02 | [2026-12-02-0001-stack.md](2026-12-02-0001-stack.md) |
 | 0002 | Sign-in, sessions and access control | Proposed | 2026-12-02 | [2026-12-02-0002-login-method.md](2026-12-02-0002-login-method.md) |
 | 0003 | Hosting layout on one Hostinger VPS | Proposed | 2026-12-02 | [2026-12-02-0003-hosting-layout.md](2026-12-02-0003-hosting-layout.md) |
 | 0004 | VPS region (Malaysia) and cross-border data | Proposed | 2026-12-02 | [2026-12-02-0004-vps-region.md](2026-12-02-0004-vps-region.md) |

@@ -6,7 +6,7 @@ Last updated: 2026-12-02 | Author: Chief AI (AI-assisted) | Related: `00 Project
 
 Approvers: project owner (scope, tech, launch) · clinic owner / licensed SLP (fees, credentials, clinical wording, booking policy). Anything marked `NEEDS CLINIC APPROVAL` is a placeholder until they say yes.
 
-Stack (owner, 2026-12-02, same as the DREAMS app): NestJS + TypeScript API (REST `/api/v1`) · PostgreSQL 16, hand-written SQL migrations, no ORM · Next.js + TypeScript as a pure client (no API routes, no server actions) · Tailwind CSS · PWA as the phone app, no app stores. Details: ADR 0001. (In this PRD, "`decisions/000N`" means `decisions/2026-12-02-000N-<topic>.md`; index in `decisions/README.md`.)
+Stack (owner, 2026-12-02, same as the DREAMS app): NestJS + TypeScript API (REST `/api/v1`) · PostgreSQL 18, hand-written SQL migrations, no ORM · Next.js + TypeScript as a pure client (no API routes, no server actions) · Tailwind CSS · PWA as the phone app, no app stores. Details: ADR 0001. (In this PRD, "`decisions/000N`" means `decisions/2026-12-02-000N-<topic>.md`; index in `decisions/README.md`.)
 
 ---
 

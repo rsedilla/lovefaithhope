@@ -5,7 +5,7 @@
 - **Deciders:** Project owner. DevOps & Release Engineer builds it in Phase 4.
 
 ## Context
-The owner fixed Hostinger, self-hosted PostgreSQL, Docker, restic backups to Backblaze B2 and a paid external uptime monitor. Hostinger runs PostgreSQL only on a VPS, which is self-managed: we own security, updates, backups and monitoring. ADR 0001 gives us four parts: Caddy, `web` (static files), `api` (NestJS) and `postgres` (16). Traffic is small (hundreds of families). Builds run on GitHub Actions, not on the VPS.
+The owner fixed Hostinger, self-hosted PostgreSQL, Docker, restic backups to Backblaze B2 and a paid external uptime monitor. Hostinger runs PostgreSQL only on a VPS, which is self-managed: we own security, updates, backups and monitoring. ADR 0001 gives us four parts: Caddy, `web` (static files), `api` (NestJS) and `postgres` (18). **Docker note for 18:** the official image's `PGDATA` is `/var/lib/postgresql/18/docker`, so mount the volume at `/var/lib/postgresql` (never `/var/lib/postgresql/data`, or data can be lost on container rebuild). Pin an exact 18.x tag; the backup container uses an 18 `pg_dump`. Traffic is small (hundreds of families). Builds run on GitHub Actions, not on the VPS.
 
 ## Options considered
 
@@ -45,7 +45,7 @@ Rough memory need: Caddy ~50 MB, two web containers ~40 MB, two API processes ~2
                                 |                     |
             +-------------------v--+     +------------v---------+
             | prod-db net (internal)|    | staging-db (internal)|
-            | postgres 16           |    | postgres-staging 16  |
+            | postgres 18           |    | postgres-staging 18  |
             | backup (restic, cron) |    | synthetic data only  |
             +-----------+-----------+    +----------------------+
                         |
@@ -95,7 +95,7 @@ Rough memory need: Caddy ~50 MB, two web containers ~40 MB, two API processes ~2
 2. Deploy over SSH (quiet hours): pre-deploy dump, pull images, run the one-shot `migrate` container (dbmate as `lfh_owner`), `docker compose up -d api web`, smoke checks.
 3. If smoke checks fail: switch the tag back to the previous SHA and `up -d` again, then alert. Rolling back code does not undo a migration, so migrations follow expand-then-contract: the previous release must still work on the new schema.
 4. Staging gets every merge to `main`; production only after QA GO and clinic approval.
-5. Maintenance: OS security updates automatic; rebuild images monthly for base-image patches; PostgreSQL 16 minor updates quarterly after a backup; major upgrade planned before 16's end of support (Nov 2028).
+5. Maintenance: OS security updates automatic; rebuild images monthly for base-image patches; PostgreSQL 18 minor updates quarterly after a backup (read each release's REINDEX notes); major upgrade planned before 18's end of support (Nov 2030).
 
 ### Monitoring
 - **UptimeRobot Solo** (paid, outside the VPS) checks `/` and `/api/v1/health` every minute. Alerts to the clinic owner and the owner.
