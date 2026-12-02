@@ -30,7 +30,7 @@ Last updated: 2026-12-02 · Agent files: `.claude/agents/` · Shared skill: `.cl
 Small change (typo) → 1 agent + quick QA. New page → about 4 agents. Booking, login or personal data → full flow.
 
 ## Fixed tech decisions
-PostgreSQL (self-hosted) · Hostinger VPS in Malaysia · Next.js (draft, Architect confirms) · Teleconsult = therapist's own Zoom link, no integration · **PWA** (installable, offline page; push notifications in Launch 2, SMS as backup) · Backups: restic → Backblaze B2 · Paid external uptime monitor.
+PostgreSQL (self-hosted) · Hostinger VPS in Malaysia · Next.js (draft, Architect confirms) · Teleconsult = therapist's own Zoom link, no integration · **PWA** (installable, offline page; push notifications in Launch 2, email always sent) · Email: **Brevo**, **no SMS** · Backups: restic → Backblaze B2 · Paid external uptime monitor.
 
 ## Still needed from the clinic
 Fees (₱) · therapist names, photos and PRC numbers · clinic hours · cancellation policy · logo and colors · PASP guidelines · real testimonials (with consent) · common parent questions from Messenger · DPO and NPC registration status.
