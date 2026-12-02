@@ -1,0 +1,856 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#3D3A8C">
+<title>Love Faith Hope Speech Therapy - Concept v1 (DRAFT)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#1E2A44; --muted:#4B5670; --line:#D7DCEA;
+  --indigo:#3D3A8C; --indigo-700:#2C2A6B; --indigo-50:#ECEEFB;
+  --sun:#F6C44F; --sun-50:#FFF5D9;
+  --blush:#FBE3DA; --clay:#8A3B2A;
+  --leaf:#2E7458; --leaf-50:#E3F2EA;
+  --mist:#F3F5FA; --white:#FFFFFF;
+  --r-sm:10px; --r-md:16px; --r-lg:28px; --r-pill:999px;
+  --font:"Lexend", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --focus:0 0 0 3px #fff, 0 0 0 6px var(--indigo);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:var(--font);font-size:17px;line-height:1.55;color:var(--ink);background:var(--white)}
+h1,h2,h3,p{margin:0}
+a{color:var(--indigo)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:none;box-shadow:var(--focus);border-radius:var(--r-sm)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---------- screen routing ---------- */
+.screen{display:none}
+body[data-screen="home"] #home,
+body[data-screen="booking"] #booking,
+body[data-screen="portal"] #portal,
+body[data-screen="install"] #install{display:block}
+body[data-screen="index"] #index{display:block}
+
+/* ---------- shared pieces ---------- */
+.wrap{padding:0 20px;max-width:1180px;margin:0 auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 24px;border-radius:var(--r-pill);font-weight:600;font-size:17px;text-decoration:none;border:2px solid transparent;cursor:pointer}
+.btn-primary{background:var(--indigo);color:#fff}
+.btn-primary:hover{background:var(--indigo-700)}
+.btn-ghost{background:var(--white);color:var(--indigo);border-color:var(--indigo)}
+.btn-block{width:100%}
+.btn svg{flex:none}
+.link-btn{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;font-weight:600;color:var(--indigo);text-decoration:underline;text-underline-offset:3px;background:none;border:0;cursor:pointer;font-size:16px}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:500;padding:3px 10px 3px 8px;border-radius:var(--r-pill);line-height:1.4}
+.tag-online{background:var(--leaf-50);color:var(--leaf)}
+.tag-clinic{background:var(--blush);color:var(--clay)}
+.tag-note{background:var(--sun-50);color:#6B4A00}
+.flag{display:inline-block;font-size:12.5px;font-weight:600;color:#6B4A00;background:var(--sun-50);border:1px dashed #B88A12;border-radius:6px;padding:1px 7px;letter-spacing:.01em}
+.draft-foot{font-size:13px;color:var(--muted);border-top:1px dashed var(--line);padding:14px 20px;text-align:center;background:var(--white)}
+.draft-foot strong{color:var(--clay)}
+
+/* logo */
+.logo{display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);min-height:44px}
+.logo-word{display:flex;flex-direction:column;line-height:1.05}
+.logo-word b{font-weight:600;font-size:18px;letter-spacing:-.01em}
+.logo-word span{font-size:12.5px;color:var(--muted);font-weight:500}
+
+/* top app bar */
+.topbar{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.96);border-bottom:1px solid var(--line)}
+.topbar .wrap{display:flex;align-items:center;justify-content:space-between;min-height:64px;gap:12px}
+.icon-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:44px;min-height:44px;padding:0 10px;border-radius:var(--r-pill);background:var(--white);border:1.5px solid var(--line);cursor:pointer;font-size:15px;font-weight:500;color:var(--ink);text-decoration:none}
+.nav-desk{display:none}
+
+/* ---------- HOME ---------- */
+.banner{background:var(--indigo-50);font-size:15px;color:var(--ink)}
+.banner .wrap{display:flex;align-items:center;gap:10px;min-height:44px;padding-top:6px;padding-bottom:6px}
+.banner svg{flex:none;color:var(--indigo)}
+.banner a{font-weight:600}
+
+.hero{padding:22px 0 8px}
+.hero-grid{display:grid;gap:22px}
+.hero-art{border-radius:var(--r-lg);background:var(--sun-50);overflow:hidden;position:relative}
+.hero-art svg{display:block;width:100%;height:auto}
+.hero h1{font-size:34px;line-height:1.12;font-weight:600;letter-spacing:-.025em;text-wrap:balance}
+.hero .lede{margin-top:12px;font-size:18px;color:var(--muted);max-width:34ch}
+.hero-actions{display:grid;gap:10px;margin-top:20px}
+.hero-actions .sub{font-size:15px;color:var(--muted);text-align:center}
+
+.facts{margin-top:20px;border:1.5px solid var(--line);border-radius:var(--r-md);background:var(--white)}
+.fact{display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:center;padding:14px 16px}
+.fact + .fact{border-top:1px solid var(--line)}
+.fact-ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--mist);color:var(--indigo)}
+.fact b{display:block;font-weight:600;font-size:16px}
+.fact span{font-size:15px;color:var(--muted)}
+.photo-ph{width:44px;height:44px;border-radius:50%;background:repeating-linear-gradient(135deg,#E6E9F3 0 6px,#F3F5FA 6px 12px);display:grid;place-items:center;color:var(--muted);font-size:9px;text-align:center;line-height:1.1;border:1.5px dashed #AEB6CC}
+
+.trust{margin-top:18px}
+.trust ul{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.trust li{list-style:none;display:flex;gap:10px;align-items:flex-start;font-size:15.5px;line-height:1.35;font-weight:500;padding:12px;border-radius:var(--r-md);background:var(--mist)}
+.trust ul{padding:0;margin:0}
+.trust svg{flex:none;color:var(--indigo);margin-top:1px}
+
+section.block{padding:40px 0}
+section.block.alt{background:var(--mist)}
+.block h2{font-size:26px;line-height:1.2;font-weight:600;letter-spacing:-.02em}
+.block .intro{margin-top:8px;color:var(--muted);max-width:52ch}
+
+/* picker */
+.picker{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px;border:0;padding:0}
+.picker legend{padding:0}
+.chip{position:relative}
+.chip input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.chip label{display:flex;flex-direction:column;justify-content:center;min-height:72px;padding:12px 14px;border-radius:var(--r-md);background:var(--white);border:2px solid var(--line);cursor:pointer;line-height:1.25}
+.chip label b{font-weight:600;font-size:16.5px}
+.chip label span{font-size:14.5px;color:var(--muted);margin-top:2px}
+.chip input:checked + label{border-color:var(--indigo);background:var(--indigo-50);box-shadow:inset 0 0 0 1px var(--indigo)}
+.chip input:checked + label::after{content:"";position:absolute;top:12px;right:14px;width:6px;height:12px;border:solid var(--indigo);border-width:0 3px 3px 0;transform:rotate(45deg)}
+.chip input:focus-visible + label{box-shadow:var(--focus)}
+.picker-result{margin-top:14px;font-size:15.5px;color:var(--muted);min-height:24px}
+.picker-result button{font-size:15.5px}
+
+/* services */
+.services{display:grid;gap:14px;margin-top:20px}
+.svc{background:var(--white);border:1.5px solid var(--line);border-radius:var(--r-md);padding:18px 18px 16px;display:flex;flex-direction:column;gap:10px}
+.svc[hidden]{display:none}
+.svc.match{border-color:var(--indigo)}
+.svc h3{font-size:19px;font-weight:600;line-height:1.25;letter-spacing:-.01em}
+.svc .ages{font-weight:600;font-size:15.5px;color:var(--ink)}
+.svc p{font-size:16px;color:var(--muted)}
+.svc .tags{display:flex;flex-wrap:wrap;gap:6px}
+.svc a.more{align-self:flex-start}
+/* age scale */
+.scale{margin-top:2px}
+.scale-track{position:relative;height:10px;border-radius:6px;background:repeating-linear-gradient(90deg,#E3E7F1 0 calc(25% - 2px),#fff calc(25% - 2px) 25%)}
+.scale-fill{position:absolute;top:0;bottom:0;border-radius:6px;background:var(--indigo)}
+.scale-labels{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);margin-top:4px}
+
+/* steps */
+.steps{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:0;counter-reset:s}
+.steps li{display:grid;grid-template-columns:48px 1fr;gap:14px;position:relative;padding-bottom:22px}
+.steps li:last-child{padding-bottom:0}
+.steps li::before{counter-increment:s;content:counter(s);width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--sun);color:var(--ink);font-weight:700;font-size:19px;position:relative;z-index:1}
+.steps li:not(:last-child)::after{content:"";position:absolute;left:23px;top:48px;bottom:0;width:2px;background:repeating-linear-gradient(var(--line) 0 6px,transparent 6px 11px)}
+.steps h3{font-size:18px;font-weight:600;margin-top:10px}
+.steps p{font-size:16px;color:var(--muted);margin-top:2px}
+
+/* location */
+.loc{display:grid;gap:18px;margin-top:18px}
+.map{position:relative;aspect-ratio:16/10;border-radius:var(--r-md);overflow:hidden;background:#E9EEF6;border:1.5px solid var(--line)}
+.map .road{position:absolute;background:#fff}
+.map .label{position:absolute;font-size:12.5px;color:var(--muted);font-weight:500}
+.map .pin{position:absolute;left:52%;top:40%;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center}
+.map .pin span{background:var(--indigo);color:#fff;font-size:13px;font-weight:600;padding:4px 10px;border-radius:var(--r-pill);white-space:nowrap}
+.map .ph{position:absolute;right:10px;bottom:8px;font-size:12px;color:var(--muted);background:rgba(255,255,255,.85);padding:2px 8px;border-radius:6px}
+.addr{font-size:17px;font-weight:500;line-height:1.45}
+.addr-meta{display:grid;gap:6px;margin-top:10px;font-size:15.5px;color:var(--muted)}
+.loc-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.loc-actions .btn{min-height:48px;font-size:16px;padding:0 12px}
+
+.closing{background:var(--indigo);color:#fff;border-radius:var(--r-lg);padding:28px 22px;margin:0 0 8px}
+.closing h2{font-size:24px;line-height:1.2;font-weight:600}
+.closing p{color:#DADDF6;margin-top:8px;font-size:16px}
+.closing .btn{margin-top:18px;background:var(--sun);color:var(--ink)}
+.closing .tl{font-size:15px;margin-top:12px;color:#DADDF6}
+.closing .tl a{color:#fff;font-weight:600}
+
+.site-foot{padding:28px 0 8px;font-size:15px;color:var(--muted)}
+.site-foot .cols{display:grid;gap:18px}
+.site-foot b{display:block;color:var(--ink);font-weight:600;margin-bottom:4px}
+.site-foot a{color:var(--indigo)}
+
+/* sticky action bar (phones) */
+.actionbar{position:sticky;bottom:0;z-index:30;background:rgba(255,255,255,.98);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr auto;gap:10px;box-shadow:0 -6px 18px rgba(30,42,68,.06)}
+.actionbar .btn{min-height:52px;white-space:nowrap;padding:0 14px;font-size:16px}
+.concept-nav{font-size:13px;color:var(--muted);text-align:center;padding:0 12px 8px;background:var(--white)}
+.concept-nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 8px;font-weight:500}
+.hero-art svg{height:170px}
+
+/* ---------- BOOKING ---------- */
+.appbar{position:sticky;top:0;z-index:20;background:var(--white);border-bottom:1px solid var(--line)}
+.appbar-row{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;min-height:60px;padding:0 12px}
+.appbar-title{font-weight:600;font-size:17px;text-align:center}
+.back{text-decoration:none;display:inline-flex;align-items:center;gap:4px;min-height:44px;min-width:44px;padding:0 10px 0 4px;border:0;background:none;color:var(--indigo);font-weight:600;font-size:16px;cursor:pointer;border-radius:var(--r-pill)}
+.stepcount{font-size:14px;color:var(--muted);padding-right:6px}
+.progress{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:0 16px 12px;list-style:none;margin:0}
+.progress li{font-size:13.5px;color:var(--muted);line-height:1.2}
+.progress li::before{content:"";display:block;height:5px;border-radius:3px;background:var(--line);margin-bottom:6px}
+.progress li.on{color:var(--ink);font-weight:600}
+.progress li.on::before{background:var(--indigo)}
+
+.bk{padding:18px 16px 8px}
+.q{margin:0 0 22px;border:0;padding:0;min-width:0}
+.q legend,.q .qh{font-size:18px;font-weight:600;padding:0;margin-bottom:10px;letter-spacing:-.01em}
+.opts{display:grid;gap:8px}
+.opt{position:relative}
+.opt input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.opt label{display:grid;grid-template-columns:22px 1fr auto;gap:12px;align-items:center;min-height:56px;padding:10px 14px;border:2px solid var(--line);border-radius:14px;background:var(--white);cursor:pointer}
+.opt label .dot{width:22px;height:22px;border-radius:50%;border:2px solid #8C95AD;background:#fff}
+.opt input:checked + label{border-color:var(--indigo);background:var(--indigo-50)}
+.opt input:checked + label .dot{border-color:var(--indigo);box-shadow:inset 0 0 0 5px #fff;background:var(--indigo)}
+.opt input:focus-visible + label{box-shadow:var(--focus)}
+.opt b{font-weight:600;font-size:16px;line-height:1.25;display:block}
+.opt small{font-size:14px;color:var(--muted);display:block;line-height:1.3}
+.opt .tag{font-size:12.5px;white-space:nowrap}
+
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seg .opt label{grid-template-columns:1fr;gap:4px;min-height:96px;align-content:start;padding:14px}
+.seg .opt label svg{color:var(--indigo)}
+.seg .opt input:disabled + label{background:var(--mist);border-style:dashed;cursor:not-allowed}
+.seg .opt input:disabled + label b,.seg .opt input:disabled + label small{color:#5A6480}
+.seg-note{margin-top:8px;font-size:15px;color:var(--muted);display:flex;gap:8px;align-items:flex-start}
+.seg-note svg{flex:none;margin-top:2px;color:var(--indigo)}
+
+.days{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;margin:0 -2px;scrollbar-width:none}
+.days::-webkit-scrollbar{display:none}
+.day{flex:none;width:58px}
+.day label{grid-template-columns:1fr!important;text-align:center;gap:0!important;min-height:72px!important;padding:8px 4px!important;align-content:center}
+.day label span{font-size:13.5px;color:var(--muted)}
+.day label b{font-size:20px}
+.times{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.time label{grid-template-columns:1fr!important;text-align:center;min-height:52px!important;padding:6px!important;gap:0!important;align-content:center}
+.time label b{font-size:16px}
+.time input:disabled + label{background:var(--mist);border-color:var(--mist);cursor:not-allowed}
+.time input:disabled + label b{color:#5A6480;text-decoration:line-through}
+.time input:disabled + label small{font-size:12.5px;color:#5A6480}
+.hint{font-size:14.5px;color:var(--muted);margin-top:8px}
+.feeline{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:14px;border-radius:14px;background:var(--sun-50);font-size:15.5px}
+
+.bk-bar{position:sticky;bottom:0;z-index:30;background:var(--white);border-top:1px solid var(--line);padding:10px 16px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -6px 18px rgba(30,42,68,.06)}
+.bk-sum{font-size:14.5px;color:var(--muted);margin-bottom:8px;line-height:1.35}
+.bk-sum b{color:var(--ink);font-weight:600}
+
+/* ---------- PORTAL ---------- */
+.pt{padding:20px 16px 8px;background:var(--mist)}
+#portal{background:var(--mist);min-height:100vh}
+.pt h1{font-size:26px;font-weight:600;letter-spacing:-.02em}
+.pt .sub{color:var(--muted);margin-top:2px}
+.appt{margin-top:18px;background:var(--white);border-radius:var(--r-lg);overflow:hidden;border:1.5px solid var(--line)}
+.appt-head{background:var(--indigo);color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.appt-head h2{font-size:16px;font-weight:600}
+.appt-head .tag{background:#fff;color:var(--leaf)}
+.appt-body{padding:18px}
+.who{display:flex;gap:12px;align-items:center}
+.avatar{width:48px;height:48px;border-radius:50%;background:var(--sun);display:grid;place-items:center;font-weight:700;font-size:20px;color:var(--ink);flex:none}
+.who b{font-size:20px;font-weight:600;display:block;line-height:1.2}
+.who span{font-size:15px;color:var(--muted)}
+.when{display:grid;gap:10px;margin:16px 0 18px;padding:14px;border-radius:14px;background:var(--mist)}
+.when div{display:flex;gap:10px;align-items:center;font-size:16.5px}
+.when svg{flex:none;color:var(--indigo)}
+.btn[disabled]{background:#E4E6EF;color:#4B5670;border-color:#E4E6EF;cursor:not-allowed}
+.opens{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:10px;font-size:15px;color:var(--muted);text-align:center;flex-wrap:wrap}
+.opens b{color:var(--ink);font-variant-numeric:tabular-nums}
+.appt-links{display:flex;justify-content:center;gap:24px;margin-top:8px;border-top:1px solid var(--line);padding-top:6px}
+.help-card{display:grid;grid-template-columns:48px 1fr 24px;gap:14px;align-items:center;margin-top:14px;padding:16px;background:var(--white);border-radius:var(--r-md);border:1.5px solid var(--line);text-decoration:none;color:var(--ink);min-height:44px}
+.help-card .ic{width:48px;height:48px;border-radius:14px;background:var(--sun-50);display:grid;place-items:center;color:#6B4A00}
+.help-card b{display:block;font-weight:600;font-size:16.5px;line-height:1.3}
+.help-card span{font-size:14.5px;color:var(--muted);line-height:1.35;display:block;margin-top:2px}
+.later{margin-top:24px}
+.later h2{font-size:18px;font-weight:600}
+.later ul{list-style:none;padding:0;margin:10px 0 0;background:var(--white);border-radius:var(--r-md);border:1.5px solid var(--line)}
+.later li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:14px 16px;font-size:16px}
+.later li + li{border-top:1px solid var(--line)}
+.later li span{color:var(--muted);font-size:14.5px;display:block}
+.tabbar{position:sticky;bottom:0;z-index:30;background:var(--white);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+.tabbar a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;font-size:12.5px;color:var(--muted);text-decoration:none;font-weight:500;border-radius:12px}
+.tabbar a[aria-current]{color:var(--indigo);font-weight:600}
+.tabbar a[aria-current] svg{background:var(--indigo-50);border-radius:var(--r-pill);padding:3px 14px;width:52px;height:30px}
+
+/* ---------- INSTALL ---------- */
+.inst{position:relative;min-height:100vh;overflow:hidden;background:var(--white)}
+.inst .behind{filter:saturate(.8);pointer-events:none}
+.scrim{position:absolute;inset:0;background:rgba(30,42,68,.45)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--white);border-radius:28px 28px 0 0;padding:10px 20px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -10px 30px rgba(30,42,68,.18)}
+.grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 6px}
+.sheet-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.appicon{width:72px;height:72px;border-radius:18px;background:var(--indigo);display:grid;place-items:center;box-shadow:0 6px 14px rgba(61,58,140,.28);flex:none}
+.sheet h2{font-size:22px;line-height:1.2;font-weight:600;letter-spacing:-.02em;margin-top:14px}
+.sheet .why{color:var(--muted);margin-top:6px;font-size:16px}
+.isteps{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:8px;counter-reset:i}
+.isteps li{display:grid;grid-template-columns:32px 1fr 44px;gap:12px;align-items:center;padding:10px 12px;border-radius:14px;background:var(--mist);font-size:16px;line-height:1.35}
+.isteps li::before{counter-increment:i;content:counter(i);width:32px;height:32px;border-radius:50%;background:var(--sun);display:grid;place-items:center;font-weight:700;font-size:15px}
+.isteps .glyph{width:44px;height:44px;border-radius:12px;background:var(--white);display:grid;place-items:center;color:#1F6FE0;border:1px solid var(--line)}
+.isteps b{font-weight:600}
+.preview{display:flex;align-items:center;gap:14px;margin-top:14px;padding:12px;border-radius:14px;border:1.5px dashed var(--line)}
+.homegrid{display:grid;grid-template-columns:repeat(4,30px);gap:6px;padding:8px;border-radius:12px;background:linear-gradient(160deg,#9BB4E8,#C9B6E4)}
+.homegrid i{width:30px;height:30px;border-radius:8px;background:rgba(255,255,255,.55);display:block}
+.homegrid i.me{background:var(--indigo);display:grid;place-items:center}
+.preview p{font-size:14.5px;color:var(--muted);line-height:1.4}
+.preview p b{color:var(--ink);font-weight:600}
+.sheet-actions{display:grid;gap:4px;margin-top:16px}
+.sheet-actions .link-btn{justify-self:center}
+.android{font-size:14px;color:var(--muted);text-align:center;margin-top:2px}
+
+/* index */
+#index .wrap{padding:40px 20px}
+#index ul{line-height:2.2}
+
+/* ---------- DESKTOP ---------- */
+@media (min-width:960px){
+  .wrap{padding:0 40px}
+  .nav-desk{display:flex;align-items:center;gap:6px}
+  .nav-desk a:not(.btn){display:inline-flex;align-items:center;min-height:44px;padding:0 12px;color:var(--ink);text-decoration:none;font-weight:500;font-size:16px;border-radius:var(--r-pill)}
+  .nav-desk a:not(.btn):hover{background:var(--mist)}
+  .nav-desk .btn{min-height:48px;margin-left:10px;font-size:16px}
+  .menu-btn{display:none}
+  .topbar .wrap{min-height:76px}
+  .banner .wrap{justify-content:center}
+  .hero{padding:44px 0 20px}
+  .hero-grid{grid-template-columns:1.05fr 1fr;gap:56px;align-items:center}
+  .hero-text{order:1}
+  .hero-art{order:2;border-radius:36px}
+  .hero h1{font-size:50px;line-height:1.06;letter-spacing:-.03em}
+  .hero .lede{font-size:20px;margin-top:18px}
+  .hero-actions{grid-template-columns:auto auto;justify-content:start;align-items:center;gap:18px;margin-top:28px}
+  .hero-actions .btn-primary{padding:0 32px;min-height:56px;font-size:18px}
+  .hero-actions .sub{text-align:left}
+  .facts{display:grid;grid-template-columns:repeat(3,1fr);margin-top:28px}
+  .fact + .fact{border-top:0;border-left:1px solid var(--line)}
+  .fact{grid-template-columns:1fr;align-content:start;align-items:start;gap:10px;padding:16px}
+  .fact b{font-size:15.5px;line-height:1.35}
+  .facts{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .trust ul{grid-template-columns:repeat(4,1fr)}
+  .trust{margin-top:0}
+  .trust-band{padding:6px 0 30px}
+  section.block{padding:72px 0}
+  .block h2{font-size:36px}
+  .picker{grid-template-columns:repeat(4,1fr);max-width:900px}
+  .services{grid-template-columns:repeat(3,1fr)}
+  .steps{grid-template-columns:repeat(4,1fr);gap:24px}
+  .steps li{grid-template-columns:1fr;padding-bottom:0}
+  .steps li:not(:last-child)::after{left:56px;right:-16px;top:23px;bottom:auto;width:auto;height:2px;background:repeating-linear-gradient(90deg,var(--line) 0 6px,transparent 6px 11px)}
+  .loc{grid-template-columns:1.3fr 1fr;align-items:center;gap:40px}
+  .closing{display:flex;justify-content:space-between;align-items:center;gap:30px;padding:40px 48px}
+  .closing .btn{margin-top:0;flex:none}
+  .site-foot .cols{grid-template-columns:2fr 1fr 1fr 1fr}
+  .actionbar{display:none}
+  .hero-art svg{height:auto}
+}
+@media (max-width:959px){ .trust-band .trust{margin-top:0} .trust-band{padding:4px 0 8px} }
+</style>
+</head>
+<body data-screen="index">
+
+<!-- reusable SVG symbols -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-mark" viewBox="0 0 40 40">
+      <path d="M8 4h24a6 6 0 0 1 6 6v14a6 6 0 0 1-6 6H18l-8 7v-7H8a6 6 0 0 1-6-6V10a6 6 0 0 1 6-6z" fill="#3D3A8C"/>
+      <path d="M20 24.5s-7-4.3-7-9a3.8 3.8 0 0 1 7-2 3.8 3.8 0 0 1 7 2c0 4.7-7 9-7 9z" fill="#F6C44F"/>
+    </symbol>
+    <symbol id="i-mark-w" viewBox="0 0 40 40">
+      <path d="M8 4h24a6 6 0 0 1 6 6v14a6 6 0 0 1-6 6H18l-8 7v-7H8a6 6 0 0 1-6-6V10a6 6 0 0 1 6-6z" fill="#fff"/>
+      <path d="M20 24.5s-7-4.3-7-9a3.8 3.8 0 0 1 7-2 3.8 3.8 0 0 1 7 2c0 4.7-7 9-7 9z" fill="#F6C44F"/>
+    </symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="10" r="2.6" fill="currentColor"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M12 3C6.8 3 3 6.6 3 11.2c0 2.5 1.1 4.6 3 6.1V21l3.3-1.8c.9.3 1.8.4 2.7.4 5.2 0 9-3.6 9-8.2S17.2 3 12 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M7.5 13.5l3-3 2.2 2 3.8-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><path d="M6.6 3h3l1.5 4.5-2.2 1.4a11 11 0 0 0 6.2 6.2l1.4-2.2L21 14.4v3a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.2 2 2 0 0 1 6.6 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-video" viewBox="0 0 24 24"><rect x="2.5" y="6" width="13" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 10.5l6-3.5v10l-6-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 10.5L12 4l8.5 6.5V20a1 1 0 0 1-1 1h-5v-6h-5v6h-5a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-family" viewBox="0 0 24 24"><circle cx="8" cy="6.5" r="2.8" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17" cy="9.5" r="2.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 20v-2.5A4.5 4.5 0 0 1 7.5 13h1a4.5 4.5 0 0 1 4.5 4.5V20M13.5 20v-1.5a3.5 3.5 0 0 1 7 0V20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-lang" viewBox="0 0 24 24"><path d="M3 5h10M8 3v2m3 0c-.6 4-3.6 7.6-7 9m2.5-6c1 2.5 3.5 4.8 6.5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12.5 21l4-10 4 10m-6.5-3h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-board" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4v16M3 12h18" stroke="currentColor" stroke-width="2"/><circle cx="7.5" cy="8" r="1.4" fill="currentColor"/><path d="M15 9.5l1.5-3 1.5 3z" fill="currentColor"/></symbol>
+    <symbol id="i-peso" viewBox="0 0 24 24"><path d="M8 20V4h5a4.5 4.5 0 0 1 0 9H8M5 7.5h14M5 10.5h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 10h18M8 3v4M16 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6M12 7.5v.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-lamp" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21a8 8 0 0 1 16 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.2v.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><path d="M8 9H6.5A1.5 1.5 0 0 0 5 10.5v9A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 17.5 9H16M12 15V3M8.5 6.5L12 3l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-addsq" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M12 8.5v7M8.5 12h7" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  </defs>
+</svg>
+
+<!-- ================= INDEX ================= -->
+<main id="index" class="screen">
+  <div class="wrap">
+    <h1 style="font-size:28px;font-weight:600">Love Faith Hope: concept v1 (DRAFT)</h1>
+    <p style="color:var(--muted);margin-top:6px">Open one screen at a time. Best viewed at phone width (390px).</p>
+    <ul>
+      <li><a href="#home" data-go="home">1. Home</a> (also desktop)</li>
+      <li><a href="#booking" data-go="booking">2. Booking: choose session</a></li>
+      <li><a href="#portal" data-go="portal">3. Parent portal: upcoming appointment</a></li>
+      <li><a href="#install" data-go="install">4. Add to Home Screen (iPhone)</a></li>
+    </ul>
+  </div>
+</main>
+
+<!-- ================= 1. HOME ================= -->
+<div id="home" class="screen">
+  <header class="topbar">
+    <div class="wrap">
+      <a class="logo" href="#home" data-go="home" aria-label="Love Faith Hope Speech Therapy, home">
+        <svg width="40" height="40" aria-hidden="true"><use href="#i-mark"/></svg>
+        <span class="logo-word"><b>Love Faith Hope</b><span>Speech Therapy e-Clinic</span></span>
+      </a>
+      <nav class="nav-desk" aria-label="Main">
+        <a href="#services">Services</a>
+        <a href="#">Meet the Team</a>
+        <a href="#how">How It Works</a>
+        <a href="#">Fees &amp; FAQs</a>
+        <a class="btn btn-primary" href="#booking" data-go="booking">Book an Assessment</a>
+      </nav>
+      <button class="icon-btn menu-btn" aria-label="Open menu" type="button">
+        <svg width="22" height="22" aria-hidden="true"><use href="#i-menu"/></svg>Menu
+      </button>
+    </div>
+  </header>
+
+  <div class="banner">
+    <div class="wrap">
+      <svg width="20" height="20" aria-hidden="true"><use href="#i-pin"/></svg>
+      <span>Our new clinic is open in Binondo. <a href="#visit">See location</a></span>
+    </div>
+  </div>
+
+  <main>
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div class="hero-art">
+          <svg viewBox="0 0 360 220" role="img" aria-label="Illustration: a parent and child playing with a ball. The child says Ball! and the parent answers A big red ball!">
+            <circle cx="300" cy="40" r="70" fill="#FBE3DA"/>
+            <circle cx="40" cy="220" r="60" fill="#ECEEFB"/>
+            <!-- floor -->
+            <rect x="0" y="188" width="360" height="32" fill="#F6E3A8"/>
+            <!-- parent -->
+            <path d="M226 188v-38a34 34 0 0 1 68 0v38z" fill="#3D3A8C"/>
+            <circle cx="260" cy="96" r="24" fill="#3D3A8C"/>
+            <!-- child -->
+            <path d="M84 188v-22a22 22 0 0 1 44 0v22z" fill="#E9A83A"/>
+            <circle cx="106" cy="128" r="16" fill="#E9A83A"/>
+            <!-- ball -->
+            <circle cx="172" cy="174" r="14" fill="#D9534A"/>
+            <path d="M160 168a16 16 0 0 1 24 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/>
+            <!-- child bubble -->
+            <g>
+              <rect x="40" y="56" width="90" height="42" rx="21" fill="#fff" stroke="#1E2A44" stroke-width="2"/>
+              <path d="M92 97l6 12 6-12" fill="#fff" stroke="#1E2A44" stroke-width="2" stroke-linejoin="round"/>
+              <rect x="93" y="94" width="10" height="5" fill="#fff"/>
+              <text x="85" y="83" text-anchor="middle" font-family="Lexend, system-ui, sans-serif" font-size="19" font-weight="600" fill="#1E2A44">Ball!</text>
+            </g>
+            <!-- parent bubble -->
+            <g>
+              <rect x="150" y="16" width="176" height="44" rx="22" fill="#fff" stroke="#1E2A44" stroke-width="2"/>
+              <path d="M262 59l4 12 8-12" fill="#fff" stroke="#1E2A44" stroke-width="2" stroke-linejoin="round"/>
+              <rect x="263" y="56" width="10" height="5" fill="#fff"/>
+              <text x="238" y="44" text-anchor="middle" font-family="Lexend, system-ui, sans-serif" font-size="17" font-weight="600" fill="#1E2A44">A big red ball!</text>
+            </g>
+          </svg>
+        </div>
+
+        <div class="hero-text">
+          <h1>Training Parents, Empowering Families</h1>
+          <p class="lede">Speech therapy for children and families in Manila, online or at our Binondo clinic.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary btn-block" href="#booking" data-go="booking">Book an Assessment</a>
+            <p class="sub">Not sure yet? <a href="#">Message us on Messenger</a>. Taglish okay!</p>
+          </div>
+
+          <div class="facts" role="list">
+            <div class="fact" role="listitem">
+              <div class="photo-ph" aria-hidden="true">Photo</div>
+              <div><b>Therapist photo and PRC license no.</b><span><span class="flag">NEEDS CLINIC APPROVAL</span></span></div>
+            </div>
+            <div class="fact" role="listitem">
+              <div class="fact-ic"><svg width="22" height="22" aria-hidden="true"><use href="#i-peso"/></svg></div>
+              <div><b>First visit: ₱ — (to be confirmed)</b><span><span class="flag">NEEDS CLINIC APPROVAL</span></span></div>
+            </div>
+            <div class="fact" role="listitem">
+              <div class="fact-ic"><svg width="22" height="22" aria-hidden="true"><use href="#i-pin"/></svg></div>
+              <div><b>Binondo, Manila or online</b><span>By appointment only</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="trust-band">
+      <div class="wrap trust">
+        <ul>
+          <li><svg width="22" height="22" aria-hidden="true"><use href="#i-video"/></svg>Online and face-to-face</li>
+          <li><svg width="22" height="22" aria-hidden="true"><use href="#i-family"/></svg>Parent coaching built in</li>
+          <li><svg width="22" height="22" aria-hidden="true"><use href="#i-lang"/></svg>Bilingual-friendly</li>
+          <li><svg width="22" height="22" aria-hidden="true"><use href="#i-board"/></svg>AAC for all ages</li>
+        </ul>
+      </div>
+    </div>
+
+    <section class="block alt" id="services" aria-labelledby="who-h">
+      <div class="wrap">
+        <h2 id="who-h">Who is this for?</h2>
+        <p class="intro">Pick one and we'll show the services that fit. You can change it anytime.</p>
+        <fieldset class="picker" id="picker">
+          <legend class="sr">Who needs speech therapy?</legend>
+          <div class="chip"><input type="radio" name="who" id="w1" value="a"><label for="w1"><b>My child</b><span>0 to 5 years</span></label></div>
+          <div class="chip"><input type="radio" name="who" id="w2" value="b"><label for="w2"><b>My child</b><span>3 to 12 years</span></label></div>
+          <div class="chip"><input type="radio" name="who" id="w3" value="c"><label for="w3"><b>My child or teen</b><span>7 to 15 years</span></label></div>
+          <div class="chip"><input type="radio" name="who" id="w4" value="d"><label for="w4"><b>An adult</b><span>including seniors</span></label></div>
+        </fieldset>
+        <p class="picker-result" id="picker-result" aria-live="polite">Showing all 5 services.</p>
+
+        <div class="services" id="svc-list">
+          <article class="svc" data-for="a">
+            <h3>Parent Coaching Program</h3>
+            <div class="ages">Ages 0 to 5</div>
+            <div class="scale" aria-hidden="true"><div class="scale-track"><div class="scale-fill" style="left:0;width:31%"></div></div><div class="scale-labels"><span>0</span><span>5</span><span>10</span><span>15</span><span>Adult</span></div></div>
+            <p>A therapist shows you simple, everyday ways to help your little one talk and understand at home.</p>
+            <div class="tags"><span class="tag tag-online"><svg width="16" height="16" aria-hidden="true"><use href="#i-video"/></svg>Online</span><span class="tag tag-clinic"><svg width="16" height="16" aria-hidden="true"><use href="#i-home"/></svg>In clinic</span></div>
+          </article>
+          <article class="svc" data-for="a b">
+            <h3>Play Group Classes</h3>
+            <div class="ages">Ages 3 to 5</div>
+            <div class="scale" aria-hidden="true"><div class="scale-track"><div class="scale-fill" style="left:19%;width:13%"></div></div><div class="scale-labels"><span>0</span><span>5</span><span>10</span><span>15</span><span>Adult</span></div></div>
+            <p>Small play classes where children practise talking, taking turns and listening together.</p>
+            <div class="tags"><span class="tag tag-clinic"><svg width="16" height="16" aria-hidden="true"><use href="#i-home"/></svg>In clinic only</span><span class="tag tag-note">At least 3 children per class</span></div>
+          </article>
+          <article class="svc" data-for="a b c">
+            <h3>Speech Therapy</h3>
+            <div class="ages">Ages 3 to 12</div>
+            <div class="scale" aria-hidden="true"><div class="scale-track"><div class="scale-fill" style="left:19%;width:56%"></div></div><div class="scale-labels"><span>0</span><span>5</span><span>10</span><span>15</span><span>Adult</span></div></div>
+            <p>One-on-one help with words, answering questions, understanding and telling stories, and grammar for bilingual children.</p>
+            <div class="tags"><span class="tag tag-online"><svg width="16" height="16" aria-hidden="true"><use href="#i-video"/></svg>Online</span><span class="tag tag-clinic"><svg width="16" height="16" aria-hidden="true"><use href="#i-home"/></svg>In clinic</span></div>
+          </article>
+          <article class="svc" data-for="b c">
+            <h3>Socialization Skills &amp; Dyad Speech Therapy</h3>
+            <div class="ages">Ages 7 to 15</div>
+            <div class="scale" aria-hidden="true"><div class="scale-track"><div class="scale-fill" style="left:44%;width:50%"></div></div><div class="scale-labels"><span>0</span><span>5</span><span>10</span><span>15</span><span>Adult</span></div></div>
+            <p>Practise conversation and getting along with others. "Dyad" means the session is done in a pair.</p>
+            <div class="tags"><span class="tag tag-online"><svg width="16" height="16" aria-hidden="true"><use href="#i-video"/></svg>Online</span><span class="tag tag-clinic"><svg width="16" height="16" aria-hidden="true"><use href="#i-home"/></svg>In clinic</span></div>
+          </article>
+          <article class="svc" data-for="a b c d">
+            <h3>AAC Intervention</h3>
+            <div class="ages">All ages, children to seniors</div>
+            <div class="scale" aria-hidden="true"><div class="scale-track"><div class="scale-fill" style="left:0;width:100%"></div></div><div class="scale-labels"><span>0</span><span>5</span><span>10</span><span>15</span><span>Adult</span></div></div>
+            <p>AAC means using pictures, boards or devices to communicate, for people who speak very little or not at all.</p>
+            <div class="tags"><span class="tag tag-online"><svg width="16" height="16" aria-hidden="true"><use href="#i-video"/></svg>Online</span><span class="tag tag-clinic"><svg width="16" height="16" aria-hidden="true"><use href="#i-home"/></svg>In clinic</span><span class="tag tag-note">Screening first</span></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="how" aria-labelledby="how-h">
+      <div class="wrap">
+        <h2 id="how-h">How it works</h2>
+        <p class="intro">You don't need a referral to start. We'll guide you at every step.</p>
+        <ol class="steps">
+          <li><div><h3>Book an assessment</h3><p>Choose a service, online or in clinic, and a time that suits you.</p></div></li>
+          <li><div><h3>First session and plan</h3><p>The therapist gets to know your child and talks with you about goals.</p></div></li>
+          <li><div><h3>Coaching and home play</h3><p>You learn activities to do together at home, between sessions.</p></div></li>
+          <li><div><h3>Progress check-ins</h3><p>We look at what's working and adjust the plan with you.</p></div></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="block alt" id="visit" aria-labelledby="visit-h">
+      <div class="wrap">
+        <h2 id="visit-h">Visit us in Binondo</h2>
+        <div class="loc">
+          <div class="map" aria-hidden="true">
+            <div class="road" style="left:0;right:0;top:44%;height:18px"></div>
+            <div class="road" style="top:0;bottom:0;left:49%;width:18px"></div>
+            <div class="road" style="left:0;right:0;top:80%;height:10px;opacity:.7"></div>
+            <div class="road" style="top:0;bottom:0;left:16%;width:10px;opacity:.7"></div>
+            <span class="label" style="left:8px;top:calc(44% - 22px)">Marquina St.</span>
+            <span class="label" style="left:calc(49% + 24px);top:10px">Dasmariñas St.</span>
+            <div class="pin"><span>STP Building</span><svg width="28" height="28" viewBox="0 0 24 24"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z" fill="#3D3A8C"/><circle cx="12" cy="10" r="2.6" fill="#F6C44F"/></svg></div>
+            <span class="ph">Map placeholder</span>
+          </div>
+          <div>
+            <p class="addr">STP Building, Marquina St. cor. Dasmariñas St., Binondo, Manila</p>
+            <div class="addr-meta">
+              <span>By appointment only</span>
+              <span>Clinic hours: <span class="flag">NEEDS CLINIC APPROVAL</span></span>
+            </div>
+            <div class="loc-actions">
+              <a class="btn btn-ghost" href="#"><svg width="20" height="20" aria-hidden="true"><use href="#i-pin"/></svg>Directions</a>
+              <a class="btn btn-ghost" href="tel:+639608423741"><svg width="20" height="20" aria-hidden="true"><use href="#i-phone"/></svg>Call</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" aria-labelledby="close-h" style="padding-bottom:24px">
+      <div class="wrap">
+        <div class="closing">
+          <div>
+            <h2 id="close-h">Ready when you are</h2>
+            <p>Book an assessment online. We'll confirm your time by text.</p>
+            <p class="tl">Hindi sigurado kung saan magsisimula? <a href="#">Message us</a>.</p>
+          </div>
+          <a class="btn" href="#booking" data-go="booking">Book an Assessment</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-foot">
+    <div class="wrap cols">
+      <div>
+        <a class="logo" href="#home" data-go="home"><svg width="36" height="36" aria-hidden="true"><use href="#i-mark"/></svg><span class="logo-word"><b>Love Faith Hope</b><span>Speech Therapy e-Clinic</span></span></a>
+        <p style="margin-top:8px">Individualized speech therapy for families of children with complex communication needs.</p>
+      </div>
+      <div><b>Contact</b><a href="tel:+639608423741">+63 960 842 3741</a><br><a href="#">Facebook / Messenger</a></div>
+      <div><b>Visit</b>Binondo, Manila<br>By appointment only</div>
+      <div><b>Help</b><a href="#">Fees &amp; FAQs</a><br><a href="#">Privacy notice</a></div>
+    </div>
+  </footer>
+  <p class="draft-foot"><strong>DRAFT CONCEPT:</strong> colors/logo placeholder. Page copy is DRAFT; final copy and clinic details pending.</p>
+  <nav class="concept-nav" aria-label="Concept screens">Concept screens: <a href="#booking" data-go="booking">Booking</a><a href="#portal" data-go="portal">Portal</a><a href="#install" data-go="install">Install</a></nav>
+
+  <div class="actionbar" role="region" aria-label="Quick actions">
+    <a class="btn btn-primary" href="#booking" data-go="booking">Book an Assessment</a>
+    <a class="btn btn-ghost" href="#"><svg width="22" height="22" aria-hidden="true"><use href="#i-chat"/></svg>Messenger</a>
+  </div>
+</div>
+
+<!-- ================= 2. BOOKING ================= -->
+<div id="booking" class="screen">
+  <header class="appbar">
+    <div class="appbar-row">
+      <a class="back" href="#home" data-go="home"><svg width="22" height="22" aria-hidden="true"><use href="#i-back"/></svg>Back</a>
+      <span class="appbar-title">Book an Assessment</span>
+      <span class="stepcount">Step 1 of 3</span>
+    </div>
+    <ol class="progress" aria-label="Booking progress">
+      <li class="on" aria-current="step">Session</li>
+      <li>Your details</li>
+      <li>Review</li>
+    </ol>
+  </header>
+
+  <main class="bk">
+    <fieldset class="q">
+      <legend>Which service?</legend>
+      <div class="opts" id="svc-opts">
+        <div class="opt"><input type="radio" name="svc" id="b1" value="Parent Coaching" data-online="1"><label for="b1"><span class="dot"></span><span><b>Parent Coaching</b><small>Ages 0 to 5</small></span></label></div>
+        <div class="opt"><input type="radio" name="svc" id="b2" value="Play Group" data-online="0"><label for="b2"><span class="dot"></span><span><b>Play Group</b><small>Ages 3 to 5</small></span><span class="tag tag-clinic">In clinic only</span></label></div>
+        <div class="opt"><input type="radio" name="svc" id="b3" value="Speech Therapy" data-online="1" checked><label for="b3"><span class="dot"></span><span><b>Speech Therapy</b><small>Ages 3 to 12</small></span></label></div>
+        <div class="opt"><input type="radio" name="svc" id="b4" value="Social Skills &amp; Dyad" data-online="1"><label for="b4"><span class="dot"></span><span><b>Social Skills &amp; Dyad</b><small>Ages 7 to 15</small></span></label></div>
+        <div class="opt"><input type="radio" name="svc" id="b5" value="AAC screening" data-online="1"><label for="b5"><span class="dot"></span><span><b>AAC screening</b><small>All ages</small></span></label></div>
+      </div>
+    </fieldset>
+
+    <fieldset class="q">
+      <legend>How would you like to meet?</legend>
+      <div class="seg">
+        <div class="opt"><input type="radio" name="mode" id="m1" value="Online" checked><label for="m1"><svg width="26" height="26" aria-hidden="true"><use href="#i-video"/></svg><b>Online</b><small id="m1-sub">Zoom, from home</small></label></div>
+        <div class="opt"><input type="radio" name="mode" id="m2" value="Face-to-face"><label for="m2"><svg width="26" height="26" aria-hidden="true"><use href="#i-home"/></svg><b>Face-to-face</b><small>At our Binondo clinic</small></label></div>
+      </div>
+      <p class="seg-note" id="mode-note"><svg width="18" height="18" aria-hidden="true"><use href="#i-info"/></svg><span>We'll send the Zoom link after we confirm your booking.</span></p>
+    </fieldset>
+
+    <fieldset class="q">
+      <legend>Pick a day</legend>
+      <div class="days">
+        <div class="opt day"><input type="radio" name="day" id="d1" value="Mon 7 Dec" checked><label for="d1"><span>Mon</span><b>7</b><span>Dec</span></label></div>
+        <div class="opt day"><input type="radio" name="day" id="d2" value="Tue 8 Dec"><label for="d2"><span>Tue</span><b>8</b><span>Dec</span></label></div>
+        <div class="opt day"><input type="radio" name="day" id="d3" value="Wed 9 Dec"><label for="d3"><span>Wed</span><b>9</b><span>Dec</span></label></div>
+        <div class="opt day"><input type="radio" name="day" id="d4" value="Thu 10 Dec"><label for="d4"><span>Thu</span><b>10</b><span>Dec</span></label></div>
+        <div class="opt day"><input type="radio" name="day" id="d5" value="Fri 11 Dec"><label for="d5"><span>Fri</span><b>11</b><span>Dec</span></label></div>
+        <div class="opt day"><input type="radio" name="day" id="d6" value="Sat 12 Dec"><label for="d6"><span>Sat</span><b>12</b><span>Dec</span></label></div>
+      </div>
+    </fieldset>
+
+    <fieldset class="q">
+      <legend>Pick a time</legend>
+      <div class="times">
+        <div class="opt time"><input type="radio" name="time" id="t1" value="9:00 AM"><label for="t1"><b>9:00 AM</b></label></div>
+        <div class="opt time"><input type="radio" name="time" id="t2" value="10:00 AM" disabled><label for="t2"><b>10:00 AM</b><small>Taken</small></label></div>
+        <div class="opt time"><input type="radio" name="time" id="t3" value="11:00 AM"><label for="t3"><b>11:00 AM</b></label></div>
+        <div class="opt time"><input type="radio" name="time" id="t4" value="1:30 PM"><label for="t4"><b>1:30 PM</b></label></div>
+        <div class="opt time"><input type="radio" name="time" id="t5" value="3:00 PM" checked><label for="t5"><b>3:00 PM</b></label></div>
+        <div class="opt time"><input type="radio" name="time" id="t6" value="4:30 PM" disabled><label for="t6"><b>4:30 PM</b><small>Taken</small></label></div>
+      </div>
+      <p class="hint">Sample times. Real hours will come from the clinic.</p>
+    </fieldset>
+
+    <div class="feeline"><span>Assessment fee</span><b>₱ — (to be confirmed)</b></div>
+    <p class="draft-foot" style="margin:20px -16px 0;background:transparent"><strong>DRAFT CONCEPT:</strong> colors/logo placeholder. Times and fees are samples.</p>
+  </main>
+
+  <div class="bk-bar">
+    <p class="bk-sum" id="bk-sum" aria-live="polite"><b>Speech Therapy, Online</b><br>Mon 7 Dec, 3:00 PM</p>
+    <button class="btn btn-primary btn-block" type="button">Continue</button>
+  </div>
+</div>
+
+<!-- ================= 3. PORTAL ================= -->
+<div id="portal" class="screen">
+  <header class="topbar">
+    <div class="wrap">
+      <a class="logo" href="#home" data-go="home" aria-label="Love Faith Hope, home">
+        <svg width="36" height="36" aria-hidden="true"><use href="#i-mark"/></svg>
+        <span class="logo-word"><b>Love Faith Hope</b><span>Parent portal</span></span>
+      </a>
+      <a class="icon-btn" href="#" aria-label="Account"><svg width="22" height="22" aria-hidden="true"><use href="#i-user"/></svg></a>
+    </div>
+  </header>
+
+  <main class="pt">
+    <h1>Hi, Ana</h1>
+    <p class="sub">Here's what's coming up for Mika.</p>
+
+    <article class="appt" aria-labelledby="appt-h">
+      <div class="appt-head">
+        <h2 id="appt-h">Upcoming appointment</h2>
+        <span class="tag"><svg width="16" height="16" aria-hidden="true"><use href="#i-video"/></svg>Online</span>
+      </div>
+      <div class="appt-body">
+        <div class="who">
+          <div class="avatar" aria-hidden="true">M</div>
+          <div><b>Mika</b><span>Speech Therapy</span></div>
+        </div>
+        <div class="when">
+          <div><svg width="20" height="20" aria-hidden="true"><use href="#i-cal"/></svg>Today, Wednesday 2 December</div>
+          <div><svg width="20" height="20" aria-hidden="true"><use href="#i-clock"/></svg>3:00 to 3:45 PM</div>
+        </div>
+        <button class="btn btn-primary btn-block" type="button" disabled aria-describedby="opens">
+          <svg width="22" height="22" aria-hidden="true"><use href="#i-video"/></svg>Join session
+        </button>
+        <p class="opens" id="opens">Opens 15 min before start. <span>Opens in <b id="countdown">2 h 14 min</b></span></p>
+        <div class="appt-links">
+          <a class="link-btn" href="#">Reschedule</a>
+          <a class="link-btn" href="#">Cancel</a>
+        </div>
+      </div>
+    </article>
+
+    <a class="help-card" href="#">
+      <span class="ic"><svg width="24" height="24" aria-hidden="true"><use href="#i-lamp"/></svg></span>
+      <span><b>How to prepare for an online session</b><span>A quiet spot, a charged device, good internet, and you nearby.</span></span>
+      <svg width="22" height="22" aria-hidden="true" style="color:var(--muted)"><use href="#i-chev"/></svg>
+    </a>
+
+    <section class="later" aria-labelledby="later-h">
+      <h2 id="later-h">Later appointments</h2>
+      <ul>
+        <li><div>Wed, 9 December<span>3:00 PM, Speech Therapy</span></div><span class="tag tag-online">Online</span></li>
+        <li><div>Wed, 16 December<span>3:00 PM, Speech Therapy</span></div><span class="tag tag-clinic">In clinic</span></li>
+      </ul>
+    </section>
+    <p class="draft-foot" style="margin:24px -16px 0;background:transparent"><strong>DRAFT CONCEPT:</strong> colors/logo placeholder. Sample data: Ana and Mika are made-up names.</p>
+    <nav class="concept-nav" aria-label="Concept screens" style="background:transparent">Concept screens: <a href="#home" data-go="home">Home</a><a href="#install" data-go="install">Install</a></nav>
+  </main>
+
+  <nav class="tabbar" aria-label="Portal">
+    <a href="#" aria-current="page"><svg width="24" height="24" aria-hidden="true"><use href="#i-home"/></svg>Home</a>
+    <a href="#"><svg width="24" height="24" aria-hidden="true"><use href="#i-cal"/></svg>Appointments</a>
+    <a href="#"><svg width="24" height="24" aria-hidden="true"><use href="#i-help"/></svg>Help</a>
+    <a href="#"><svg width="24" height="24" aria-hidden="true"><use href="#i-user"/></svg>Account</a>
+  </nav>
+</div>
+
+<!-- ================= 4. INSTALL ================= -->
+<div id="install" class="screen">
+  <div class="inst">
+    <div class="behind" aria-hidden="true">
+      <header class="topbar"><div class="wrap"><span class="logo"><svg width="36" height="36"><use href="#i-mark"/></svg><span class="logo-word"><b>Love Faith Hope</b><span>Parent portal</span></span></span></div></header>
+      <div class="pt" style="min-height:auto">
+        <h1>Hi, Ana</h1>
+        <p class="sub">Here's what's coming up for Mika.</p>
+        <div class="appt"><div class="appt-head"><h2>Upcoming appointment</h2></div><div class="appt-body" style="height:220px"></div></div>
+      </div>
+    </div>
+    <div class="scrim"></div>
+
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="inst-h">
+      <div class="grab" aria-hidden="true"></div>
+      <div class="sheet-top">
+        <div class="appicon" aria-hidden="true"><svg width="46" height="46"><use href="#i-mark-w"/></svg></div>
+        <button class="icon-btn" type="button" aria-label="Close" data-go="portal"><svg width="20" height="20" aria-hidden="true"><use href="#i-x"/></svg></button>
+      </div>
+      <h2 id="inst-h">Add Love Faith Hope to your Home Screen</h2>
+      <p class="why">Open your appointments in one tap, like an app. No app store, and it uses very little space.</p>
+
+      <ol class="isteps">
+        <li><span>Tap <b>Share</b> at the bottom of Safari</span><span class="glyph"><svg width="24" height="24" aria-hidden="true"><use href="#i-share"/></svg></span></li>
+        <li><span>Scroll down, tap <b>Add to Home Screen</b></span><span class="glyph"><svg width="24" height="24" aria-hidden="true"><use href="#i-addsq"/></svg></span></li>
+        <li><span>Tap <b>Add</b> at the top right</span><span class="glyph" style="font-weight:600;font-size:15px">Add</span></li>
+      </ol>
+
+      <div class="preview">
+        <div class="homegrid" aria-hidden="true"><i></i><i></i><i class="me"><svg width="20" height="20"><use href="#i-mark-w"/></svg></i><i></i></div>
+        <p><b>LFH Speech</b> will appear on your Home Screen like this.</p>
+      </div>
+
+      <div class="sheet-actions">
+        <button class="btn btn-primary btn-block" type="button" data-go="portal">Got it</button>
+        <button class="link-btn" type="button" data-go="portal">Remind me later</button>
+      </div>
+      <p class="android">On Android, tap <b>Install</b> when Chrome asks.</p>
+      <p class="draft-foot" style="padding:10px 0 0;border:0"><strong>DRAFT CONCEPT:</strong> colors/logo placeholder.</p>
+    </section>
+  </div>
+</div>
+
+<script>
+(function(){
+  var ok = ['home','booking','portal','install'];
+  function show(p){ if(ok.indexOf(p) > -1){ document.body.dataset.screen = p; window.scrollTo(0,0); } }
+  show(location.hash.replace('#','') || new URLSearchParams(location.search).get('screen'));
+  window.addEventListener('hashchange', function(){ show(location.hash.replace('#','')); });
+  document.addEventListener('click', function(e){
+    var a = e.target.closest('[data-go]');
+    if(a){ e.preventDefault(); show(a.getAttribute('data-go')); }
+  });
+  var res = document.getElementById('picker-result');
+  var labels = {a:'my child, 0 to 5', b:'my child, 3 to 12', c:'my child or teen, 7 to 15', d:'an adult'};
+  document.querySelectorAll('#picker input').forEach(function(r){
+    r.addEventListener('change', function(){
+      var n = 0;
+      document.querySelectorAll('#svc-list .svc').forEach(function(c){
+        var m = c.dataset.for.split(' ').indexOf(r.value) > -1;
+        c.hidden = !m; c.classList.toggle('match', m); if(m) n++;
+      });
+      res.innerHTML = n + ' service' + (n>1?'s':'') + ' for ' + labels[r.value] + '. <button class="link-btn" type="button" id="show-all">Show all</button>';
+      document.getElementById('show-all').onclick = function(){
+        document.querySelectorAll('#picker input').forEach(function(x){x.checked=false});
+        document.querySelectorAll('#svc-list .svc').forEach(function(c){c.hidden=false;c.classList.remove('match')});
+        res.textContent = 'Showing all 5 services.';
+      };
+    });
+  });
+
+  var m1 = document.getElementById('m1'), m2 = document.getElementById('m2');
+  var note = document.querySelector('#mode-note span'), sub = document.getElementById('m1-sub');
+  function sum(){
+    var s = document.querySelector('input[name=svc]:checked'), m = document.querySelector('input[name=mode]:checked');
+    var d = document.querySelector('input[name=day]:checked'), t = document.querySelector('input[name=time]:checked');
+    document.getElementById('bk-sum').innerHTML = '<b>' + (s?s.value:'') + ', ' + (m?m.value:'') + '</b><br>' + (d?d.value:'') + ', ' + (t?t.value:'Pick a time');
+  }
+  document.querySelectorAll('#svc-opts input').forEach(function(r){
+    r.addEventListener('change', function(){
+      var online = r.dataset.online === '1';
+      m1.disabled = !online;
+      if(!online){ m2.checked = true; sub.textContent = 'Not for Play Group'; note.textContent = 'Play Group meets in person at our Binondo clinic, with at least 3 children.'; }
+      else { sub.textContent = 'Zoom, from home'; note.textContent = m1.checked ? "We'll send the Zoom link after we confirm your booking." : 'STP Building, Marquina St. cor. Dasmariñas St., Binondo.'; }
+      sum();
+    });
+  });
+  document.querySelectorAll('input[name=mode]').forEach(function(r){
+    r.addEventListener('change', function(){
+      note.textContent = m1.checked ? "We'll send the Zoom link after we confirm your booking." : 'STP Building, Marquina St. cor. Dasmariñas St., Binondo.';
+      sum();
+    });
+  });
+  document.querySelectorAll('input[name=day],input[name=time]').forEach(function(r){ r.addEventListener('change', sum); });
+
+  var left = 2*3600 + 14*60, cd = document.getElementById('countdown');
+  setInterval(function(){ left = Math.max(0,left-60); var h = Math.floor(left/3600), m = Math.floor(left%3600/60); cd.textContent = (h? h+' h ':'') + m + ' min'; }, 60000);
+})();
+</script>
+</body>
+</html>

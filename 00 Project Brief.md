@@ -13,6 +13,11 @@ Source: public Facebook page (checked 2026-12-02) — https://web.facebook.com/l
 - **Sessions:** by appointment ONLY
 - **Followers:** 216 · Reviews: none yet
 
+## Brand
+Logo received 2026-12-02 → `design/brand/logo-original.png`, colors and rules in `design/brand/brand.md`.
+Sage teal `#647E7D` (buttons use deep sage `#4A6463`) · Peach `#E9BA84` · Blush `#F0DBD8` · Mist blue `#C7D8DA` · Navy text `#315166`. Logo idea: family inside a house + speech bubbles.
+Still needed: logo as SVG or high-res transparent PNG (for the app icon).
+
 ## Services offered
 | Service | Ages | Mode |
 |---|---|---|
@@ -56,6 +61,13 @@ Online sessions use the **therapist's own Zoom**. **No Zoom integration/API**: t
 - Parent agrees to a **telepractice consent** when booking online (wording `NEEDS SLP APPROVAL`).
 - "How to prepare for an online session" help page (device, quiet space, internet, parent present for young kids).
 - The website doesn't record sessions.
+
+### PWA: installable mobile app (owner, 2026-12-02)
+Parents and staff mostly use phones, so the site is a **Progressive Web App**: installable from the browser to the home screen, opens full-screen like an app. No App Store or Play Store needed.
+- **Launch 1:** web app manifest (name, icons, colors), installable, fast repeat visits (cached public pages, images, fonts), friendly **offline page** with the clinic phone number.
+- **Launch 2:** **push notifications** for appointment confirmations, reminders and changes. Cheaper than SMS; SMS stays as a backup for parents who don't install or allow notifications.
+- **iPhone:** push works only after the parent **adds the app to the home screen from Safari** (iOS 16.4+), and permission can only be asked after a tap. The site shows a simple "Add to Home Screen" guide for iPhone users.
+- **Privacy:** the offline cache holds **public pages only**. Never cache the parent portal, child records, appointment details or Zoom links on the phone. Notification text stays generic ("You have an appointment tomorrow at 3:00 PM"), never the child's name or therapy details, since it shows on lock screens.
 
 ### Domain reviewer agents (proposed 2026-12-02)
 7. Speech Therapist (SLP) Advisor: clinical wording, service rules, intake questions, RA 11249 title use

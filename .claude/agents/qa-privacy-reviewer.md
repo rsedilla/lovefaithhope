@@ -54,6 +54,13 @@ Read first: `00 Project Brief.md`, `decisions/`, the feature's `design/<feature>
 - Keyboard-only walkthrough of booking and sign-in (visible focus, logical order, no traps).
 - Labels, error messages tied to fields, contrast, 44px tap targets, zoom to 200% without breaking.
 
+### 4b. PWA
+- Installable (valid manifest, icons, service worker, HTTPS); opens standalone; works on Android Chrome and iPhone Safari (Add to Home Screen).
+- Offline: public pages and offline page work; the portal shows "you're offline" instead of stale personal data.
+- **Privacy Blocker if:** the service worker caches the portal, dashboard, personal API responses, appointment details or Zoom links; user caches survive logout; push notifications show a child's name or therapy details.
+- Push (Launch 2): permission asked only after a tap; notifications arrive once; tapping opens the right portal page; SMS fallback works when push is off.
+- Updates: a new release replaces the old service worker (no stuck old version).
+
 ### 5. Phone performance
 - Key pages on simulated slow 4G at phone size: usable within ~3 seconds; images compressed; no huge scripts.
 

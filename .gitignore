@@ -23,6 +23,8 @@ qa/dev-screens/
 # Third-party reference screenshots (not ours to publish)
 research/expressable/*.jpg
 research/expressable/*.png
+research/filipino-style/*.jpg
+research/filipino-style/*.png
 
 # Obsidian per-device state
 .obsidian/workspace.json

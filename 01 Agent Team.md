@@ -16,7 +16,7 @@ Last updated: 2026-12-02 · Agent files: `.claude/agents/` · Shared skill: `.cl
 | 5 | **QA & Privacy Reviewer** | Release gate: functional, OWASP 2025, Data Privacy Act, WCAG 2.2, phone speed | ✅ | security-discipline, audit, testing-with-discernment, security-review, slp-content-check |
 | 6 | **DevOps & Release** | Hostinger VPS (Malaysia), Docker + Caddy, CI/CD + rollback, staging, backups, monitoring | ✅ | observability-by-default, migration-safety, security-discipline, debugging-discipline |
 | 7 | **Speech Therapist Advisor** | Booking rules, clinical content, intake, red flags, RA 11249 | – | slp-content-check |
-| 8 | **Parent Persona Tester** | 8 parent personas × 8 goal tasks, patience limits, evidence-based findings | ✅ | ui-review |
+| 8 | **Parent Persona Tester** | 8 parent personas × 10 goal tasks, patience limits, evidence-based findings | ✅ | ui-review |
 | 9 | **Content & Local SEO Writer** | Page copy, Google Business Profile, Taglish keywords, schema, Learning Center, Facebook | ✅ (read-only) | slp-content-check |
 | 10 | **System Architect** | Stack, hosting layout, roles/access, data protection, providers, ADRs | – | think-before-coding, boring-by-default, auth-and-authorization, agile-4-create-adr |
 
@@ -30,7 +30,7 @@ Last updated: 2026-12-02 · Agent files: `.claude/agents/` · Shared skill: `.cl
 Small change (typo) → 1 agent + quick QA. New page → about 4 agents. Booking, login or personal data → full flow.
 
 ## Fixed tech decisions
-PostgreSQL (self-hosted) · Hostinger VPS in Malaysia · Next.js (draft, Architect confirms) · Teleconsult = therapist's own Zoom link, no integration · Backups: restic → Backblaze B2 · Paid external uptime monitor.
+PostgreSQL (self-hosted) · Hostinger VPS in Malaysia · Next.js (draft, Architect confirms) · Teleconsult = therapist's own Zoom link, no integration · **PWA** (installable, offline page; push notifications in Launch 2, SMS as backup) · Backups: restic → Backblaze B2 · Paid external uptime monitor.
 
 ## Still needed from the clinic
 Fees (₱) · therapist names, photos and PRC numbers · clinic hours · cancellation policy · logo and colors · PASP guidelines · real testimonials (with consent) · common parent questions from Messenger · DPO and NPC registration status.

@@ -38,6 +38,8 @@ Tasks are written as the parent's goal, never in the site's words:
 6. "Move my appointment to another day."
 7. "Find out how to get to the clinic."
 8. "Ask a question without booking."
+9. "Put the clinic's app on my phone so I can find it easily." (PWA install; iPhone persona via the Add to Home Screen guide)
+10. "Get reminded about my child's appointment." (push opt-in, Launch 2)
 Not every persona does every task. Pick the 3–4 that fit them.
 
 ## Test conditions

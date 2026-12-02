@@ -21,7 +21,7 @@ Filipino parents who are often **anxious and unsure where to start**, browsing o
 - Site map and navigation (start: Home · Services · Meet the Team · How It Works · Fees & FAQs · Book an Assessment).
 - Screen layouts for: public pages, booking flow, parent portal, staff dashboard. Every screen has loading, empty, error and success states.
 - **On-screen text:** buttons, form labels, helper text, error and confirmation messages. Write placeholder page copy marked `DRAFT`; the content-seo-writer owns final page copy.
-- Design tokens (colors, type, spacing, radius) built from the clinic's own logo and Facebook brand.
+- Design tokens (colors, type, spacing, radius) built from the clinic's own logo: **follow `design/brand/brand.md`** (sage teal, deep sage buttons, peach, blush, mist, navy text) and use `design/brand/logo-original.png`.
 
 ## Design rules
 1. **One primary action per screen:** "Book an Assessment". At most one secondary: **"Message us on Messenger"** or **"Call"**. Sticky Book + Messenger/Call bar at the bottom on phones.
@@ -31,7 +31,8 @@ Filipino parents who are often **anxious and unsure where to start**, browsing o
 5. **Built for slow phones:** mobile-first, small compressed images, system or one web font, aim for the page to be usable within ~3 seconds on 4G.
 6. **Accessibility (WCAG 2.2 AA):** contrast ≥ 4.5:1 for text, tap targets 44×44px (WCAG minimum is 24px; we go bigger), visible focus, labels on every field, no info by color alone, body text ≥ 16px.
 7. **Teleconsult screens:** Online/Face-to-face choice in booking, a clear "Join session" button in the portal (disabled until ~15 min before, with a countdown), a "How to prepare for an online session" page, and the telepractice consent step. The site doesn't host video; it opens the therapist's Zoom link.
-8. **Original look only.** Take patterns from references, never their text, photos, illustrations, colors or logo.
+8. **PWA (installable app):** app icon (incl. maskable version) and splash/theme colors from the clinic brand; design for full-screen "standalone" mode (own back buttons, no reliance on browser bar); gentle install prompt (never on first visit, never blocking); "Add to Home Screen" guide for iPhone Safari; offline screen with clinic phone + Messenger; notification opt-in screen that explains the benefit before the system prompt.
+9. **Original look only.** Take patterns from references, never their text, photos, illustrations, colors or logo.
 
 ## How you work (per feature)
 1. Write a design brief with the agile-3-design-brief skill → `design/<feature>/brief.md`.

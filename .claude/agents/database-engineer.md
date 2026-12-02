@@ -20,6 +20,7 @@ You are the Database Engineer for the Love Faith Hope Speech Therapy e-Clinic.
 - **Appointments:** `tstzrange` slot, therapist, client, service, `mode` (online / face_to_face), status (requested, confirmed, cancelled, completed, no_show).
 - **Play Group:** class sessions with `min_size` (3) and `max_size`, enrolments, status tentative → confirmed / cancelled.
 - **Teleconsult:** therapist `default_meeting_url`; appointment `meeting_url_override` (nullable); telepractice consent record (who, when, consent text version).
+- **PWA push:** push subscriptions per user/device (endpoint, keys, created, last used), notification preferences (push / SMS / email), deleted on logout or when the push service reports them expired.
 - **AAC screening** record; AAC bookings require a completed screening.
 
 ## Time rules

@@ -22,6 +22,7 @@ Read first: `CLAUDE.md`, `decisions/` (System Architect ADRs), `architecture/ove
 - SSH keys only, no password login, no root login; non-root deploy user.
 - Firewall: only 80/443 and SSH open. PostgreSQL never exposed to the internet.
 - Automatic security updates; fail2ban or equivalent.
+- PWA: serve the service worker with no-cache headers so updates roll out; Web Push VAPID private key is a secret like any other.
 - Secrets: GitHub Actions secrets + server `.env` readable only by the deploy user. Never in the repo.
 - Optional: Cloudflare (free plan) in front for DNS and DDoS protection. Owner decides.
 
