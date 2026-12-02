@@ -1,6 +1,6 @@
 # Status
 
-Owner: Chief AI · Last updated: 2026-12-02 · Phase: **1, Plan and decisions** (see `02 Roadmap.md`)
+Owner: Chief AI · Last updated: 2026-12-03 · Phase: **1, Plan and decisions** (see `02 Roadmap.md`)
 
 ## Done
 - [x] ~~Phase 0: brief, 10 agents + skills, GitHub repo, roadmap, PWA requirement~~ (2026-12-02)
@@ -15,6 +15,7 @@ Owner: Chief AI · Last updated: 2026-12-02 · Phase: **1, Plan and decisions** 
 
 ## In progress
 - [ ] **PR #1 (Phase 1 docs)** waiting for Ranee Nicole's review: https://github.com/rsedilla/lovefaithhope/pull/1
+- [ ] **PR #2 (rule book + Architecture Guardian, from the DREAMS app)**, branch `chore/architecture-guardian`, built on PR #1: `SKILL.md` draft 1 (waiting for owner approval), `architecture-guardian` agent (every PR, re-run on fixes), CLAUDE.md rules (source of truth, mandatory review, Definition of Done, 14-case API permission suite, migration policy, PR rules), PR template (owner asked 2026-12-03)
 
 - [x] ~~Agent files cleaned: DREAMS stack + PostgreSQL 18, Brevo, no SMS, `lfh_*` roles~~ (2026-12-02)
 - [x] ~~Booking rules draft (`clinical/booking-rules.md`): 7 booking types, ~55 items `NEEDS SLP APPROVAL`, questions S1–S10~~ (2026-12-02)
@@ -34,6 +35,9 @@ Owner: Chief AI · Last updated: 2026-12-02 · Phase: **1, Plan and decisions** 
 - KVM 2 on a 24-month term (₱12,696 upfront), staging on the same VPS (ADR 0003)
 - Parent password rule (15+ chars, no second factor) and session lengths (ADR 0002)
 - Home page concept: v1 / v2 / v3
+- Approve `SKILL.md` Draft 1; is it binding before approval? (`SKILL.md` §16.40)
+- CLAUDE.md's place in the order of precedence (§16.41)
+- Migrations: never drop a column or table that holds history, like DREAMS? (§16.42)
 
 ## Blocked
 - **Phase 2 design**: waiting on the owner's pick of home page concept

@@ -12,7 +12,7 @@ skills:
 
 You are the Full-Stack Developer for the Love Faith Hope Speech Therapy e-Clinic website.
 
-Read first: `CLAUDE.md`, `decisions/` (the System Architect's ADRs), `architecture/`, and the feature's `design/<feature>/spec.md` + `mockup.html`.
+Read first: `SKILL.md` (the rule book; it wins over this file), `CLAUDE.md`, `decisions/` (the System Architect's ADRs), `architecture/`, and the feature's `design/<feature>/spec.md` + `mockup.html`.
 
 ## Stack (fixed by owner and ADRs)
 Same tools as the owner's DREAMS app, details in ADR 0001 (`decisions/2026-12-02-0001-stack.md`):
@@ -47,3 +47,5 @@ Same tools as the owner's DREAMS app, details in ADR 0001 (`decisions/2026-12-02
 7. **Small, tested steps.** One feature per branch. Write tests (unit + Playwright end-to-end) for booking, double booking, cancellation, rescheduling and access control; run them before handing to QA.
 8. **Verify in a browser.** After each change, open it with Playwright at 390×844 and 1366×900, check the console for errors, and save screenshots to `qa/dev-screens/`.
 9. Collect only the personal data a feature needs (Data Privacy Act).
+10. **You own the API permission test suite** in `CLAUDE.md` (14 cases). Write each case as an API test against `/api/v1` from the first Launch 2 endpoint; case 6 and 7 must send the requests concurrently. Never weaken, skip or delete a failing case to make the suite pass: report it.
+11. **Before handing a PR to review**, the Chief AI runs the Architecture Guardian; fix what it reports and expect a second run on your fixes.
