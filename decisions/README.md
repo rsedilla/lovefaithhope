@@ -10,8 +10,9 @@ Each record explains one hard-to-reverse choice: the options, what we picked, wh
 | 0004 | VPS region (Malaysia) and cross-border data | **Accepted** (owner, 2026-12-02) | 2026-12-02 | [2026-12-02-0004-vps-region.md](2026-12-02-0004-vps-region.md) |
 | 0005 | Email provider (no SMS): Brevo | **Accepted** (owner, 2026-12-02) | 2026-12-02 | [2026-12-02-0005-email-provider.md](2026-12-02-0005-email-provider.md) |
 | 0006 | PWA approach (install, offline, caching, push) | **Accepted** (owner, 2026-12-02) | 2026-12-02 | [2026-12-02-0006-pwa-approach.md](2026-12-02-0006-pwa-approach.md) |
-| 0007 | Rule book (`SKILL.md`) and Architecture Guardian on every PR | **Accepted** (owner, 2026-12-03) for the process; `SKILL.md` content Draft 1 | 2026-12-03 | [2026-12-03-0007-rule-book-and-guardian.md](2026-12-03-0007-rule-book-and-guardian.md) |
+| 0007 | Rule book (`SKILL.md`) and Architecture Guardian on every PR | **Accepted** (owner, 2026-12-03) for the process; `SKILL.md` approved by ADR 0009 | 2026-12-03 | [2026-12-03-0007-rule-book-and-guardian.md](2026-12-03-0007-rule-book-and-guardian.md) |
 | 0008 | Agent team reduced from 11 to 7 (main chat + 6 agents) | **Accepted** (owner, 2026-12-03) | 2026-12-03 | [2026-12-03-0008-agent-team-of-seven.md](2026-12-03-0008-agent-team-of-seven.md) |
+| 0009 | Rule book approved; precedence, history in migrations, required CI checks | **Accepted** (owner, 2026-12-03) | 2026-12-03 | [2026-12-03-0009-rule-book-approved.md](2026-12-03-0009-rule-book-approved.md) |
 
 ## Estimated monthly cost (from ADR 0003 and 0005, checked 2026-12-02)
 - **Launch 1:** about **₱1,250/month** (VPS ₱529 promo, domain about ₱85, uptime monitor about ₱630, Brevo Free and backups ₱0).

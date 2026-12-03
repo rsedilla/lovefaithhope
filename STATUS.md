@@ -11,11 +11,13 @@ Owner: Chief AI · Last updated: 2026-12-03 · Phase: **1, Plan and decisions** 
 - [x] ~~Owner: no SMS; email via Brevo~~ (2026-12-02)
 - [x] ~~Release plan (`03 Release Plan (PRD).md`) and ADRs 0001–0006 (`decisions/`), approved by owner~~ (2026-12-02)
 - [x] ~~Questions for the clinic (`clinic-questions.md`)~~ (2026-12-02)
+- [x] ~~Owner approved `SKILL.md` as Version 1; CLAUDE.md = process, `SKILL.md` = product; migrations never drop history; CI checks required once CI exists (ADR 0009)~~ (2026-12-03)
 - [x] ~~GitHub: Ranee Nicole (`@raneenicole`) accepted as approver; `main` needs her approval on every PR (owner keeps admin bypass)~~ (2026-12-02)
 
 ## In progress
 - [ ] **PR #1 (Phase 1 docs)** waiting for Ranee Nicole's review: https://github.com/rsedilla/lovefaithhope/pull/1
-- [ ] **PR #2 (rule book + Architecture Guardian, from the DREAMS app)** waiting for Ranee's review: https://github.com/rsedilla/lovefaithhope/pull/2 (built on PR #1; guardian PASS after 3 passes; `SKILL.md` Draft 1 waiting for owner approval)
+- [ ] **PR #2 (rule book + Architecture Guardian, from the DREAMS app)** waiting for Ranee's review: https://github.com/rsedilla/lovefaithhope/pull/2 (built on PR #1; guardian PASS after 3 passes)
+- [ ] **Rule book approved (ADR 0009)**, branch `docs/rule-book-approval`, built on PR #3: `SKILL.md` Version 1, §12.13 never drop history, §15.17 required CI checks; scope of §12.13 open (§16.44)
 - [ ] **PR #3 (agent team 11 → 7, ADR 0008)**, branch `chore/agent-team-7`, built on PR #2: Database Engineer → Full-Stack Developer; Content & SEO Writer → UI/UX & Content Designer; System Architect and DevOps → Chief AI (+ `lfh-deploy` skill); one writer per set of files
 
 - [x] ~~Agent files cleaned: DREAMS stack + PostgreSQL 18, Brevo, no SMS, `lfh_*` roles~~ (2026-12-02)
@@ -35,11 +37,8 @@ Owner: Chief AI · Last updated: 2026-12-03 · Phase: **1, Plan and decisions** 
 - Brevo Free or Starter (~₱567/month) for Launch 2; who owns the Brevo account
 - KVM 2 on a 24-month term (₱12,696 upfront), staging on the same VPS (ADR 0003)
 - Parent password rule (15+ chars, no second factor) and session lengths (ADR 0002)
+- Scope of "migrations never drop history": down sections, pre-launch migrations, outbox? (`SKILL.md` §16.44)
 - Home page concept: v1 / v2 / v3
-- Approve `SKILL.md` Draft 1; is it binding before approval? (`SKILL.md` §16.40)
-- CLAUDE.md's place in the order of precedence (§16.41)
-- Migrations: never drop a column or table that holds history, like DREAMS? (§16.42)
-- Once code exists: make CI checks required status checks on `main`? (§16.43)
 
 ## Blocked
 - **Phase 2 design**: waiting on the owner's pick of home page concept
