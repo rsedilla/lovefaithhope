@@ -131,9 +131,9 @@ Parents in Manila, many in the Binondo / Chinese-Filipino community, who worry a
 - FR-28 Play Group: coordinators create classes (date, time, capacity, min. 3); parents request seats; the system shows seats left and flags classes under minimum before a cut-off.
 - FR-29 AAC: families submit a screening request; a coordinator turns it into a screening appointment.
 - FR-30 Coordinators can book, move or cancel on a parent's behalf (e.g. after a phone call), and every change is logged.
-- FR-30a The first appointment of a new client is a paid **Initial Assessment**, except where `SKILL.md` §16.45 / §16.29 route the client to the AAC path (whether that is paid: §16.55). The website takes no payment (`SKILL.md` §5.22); the Join link needs a confirmed appointment (§7.4). For each seat that needs payment, the client uploads a GCash or bank-transfer screenshot in the portal; a coordinator or admin approves it, then confirms the seat, which sends the confirmation and opens the Join link (`SKILL.md` §5.23–5.27, ADR 0011).
+- FR-30a The first appointment of a new client is a paid **Initial Assessment**, except where `SKILL.md` §16.45 / §16.29 route the client to the AAC path (whether that is paid: §16.55). The website takes no payment (`SKILL.md` §5.22); the Join link needs a confirmed appointment (§7.4). For each seat that needs payment, the client uploads a GCash or bank-transfer screenshot in the portal; a coordinator or admin approves it and the seat is confirmed (in the same step if the owner approves ADR 0012 Decision 4), which sends the confirmation and opens the Join link (`SKILL.md` §5.23–5.27, ADR 0011). Payment is online only, with no cash path or override, and in a Dyad the session goes ahead for the paid family (ADR 0012). Automatic cancelling of seats still unpaid at the start time waits for the clinic owner (`SKILL.md` §16.58).
 - FR-30b The clinic works in **programs of sessions of 60 minutes** (program length a setting, default 24); the therapist records each session (number and date) and the portal shows "session N of [length]" (`SKILL.md` §5.28). Details wait for §16.46.
-- FR-30c Coordinators see a list of payment proofs waiting for approval, and approve or reject each with a reason (`SKILL.md` §5.25).
+- FR-30c Coordinators see a list of payment proofs waiting for approval, soonest appointment first, and approve or reject each with a reason (`SKILL.md` §5.23, §5.25).
 
 **Parent portal**
 - FR-31 Parents see upcoming and past appointments per child, with mode, time, therapist and location or Join button.
@@ -283,5 +283,6 @@ Measurement: form counts and bookings from the database; Google Search Console; 
 | 2026-12-02 | Owner removed SMS; Brevo email for all notifications, push optional | Chief AI |
 | 2026-12-02 | PostgreSQL 18; FR-35 aligned with ADR 0005 (Launch 1 enquiries are email-only, not on the dashboard) | Chief AI |
 | 2026-12-03 | Role names updated for the 7-member team (ADR 0008); no requirement changed | Chief AI |
+| 2026-12-04 | ADR 0012: FR-30a online only, no override, approving confirms the seat (proposed), Dyad goes ahead (auto-cancel waits for §16.58); FR-30c soonest first | Chief AI |
 | 2026-12-04 | ADR 0011: FR-30a payment screenshot upload and approval; FR-30b 24 sessions; FR-30c approval list | Chief AI |
 | 2026-12-04 | Clinic owner's needs (ADR 0010): adults and provincial families as personas; FR-07a/b new pages; FR-09 phone and email, who it is for (concern field waits for `SKILL.md` §16.56); FR-30a paid Initial Assessment; FR-30b 4-session programs; FR-34 session history | Chief AI |

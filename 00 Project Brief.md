@@ -19,7 +19,7 @@ Source: public Facebook page (checked 2026-12-02) — https://web.facebook.com/l
 - **Specialization:** Parent Coaching; she will share her own story of why.
 - **Initial Assessment fee:** received from the clinic owner (2026-12-04). The amount is kept out of this public repo, in the owner's private notes, until the clinic agrees to show it (`clinic-questions.md` Q42; `SKILL.md` §14.5). Paid before the appointment is confirmed (ADR 0011).
 - **Sessions:** 60 minutes; programs of **24 sessions** (corrected 2026-12-04); the therapist records each session and date (details open, `SKILL.md` §16.46).
-- **Payment:** clients pay by GCash or bank transfer, upload a screenshot in the portal, and the clinic approves it before confirming and giving the Zoom link (ADR 0011).
+- **Payment:** clients pay by GCash or bank transfer, upload a screenshot in the portal, and the clinic approves it before confirming and giving the Zoom link (ADR 0011). Payment is strictly online, no cash; in a Dyad the session goes ahead for the family who paid (clinic owner, ADR 0012). Whether an unpaid booking is cancelled automatically at its time is being confirmed with her (`SKILL.md` §16.58).
 - **Wants on the site:** vision and mission, inquiry with the concern + phone + email, her story, Parent Coaching and AAC articles, testimonials, RSLP careers tab, patient records and session history, forms, therapist calendar.
 
 ## Brand
