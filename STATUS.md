@@ -19,8 +19,8 @@ Owner: Chief AI · Last updated: 2026-12-04 · Phase: **1, Plan and decisions** 
 - [ ] **PR #2 (rule book + Architecture Guardian, from the DREAMS app)** waiting for Ranee's review: https://github.com/rsedilla/lovefaithhope/pull/2 (built on PR #1; guardian PASS after 3 passes)
 - [ ] **Rule book approved (ADR 0009)**, branch `docs/rule-book-approval`, built on PR #3: `SKILL.md` Version 1, §12.13 never drop history, §15.17 required CI checks; scope of §12.13 open (§16.44)
 - [ ] **Clinic owner's needs (ADR 0010)**, branch `docs/therapist-needs`, built on `docs/rule-book-approval`: children and adults, 5 new Launch 1 pages, inquiry with phone + email (concern field waits for counsel), paid Initial Assessment, 24 × 60-min programs; 13 new questions (`SKILL.md` §16.45–16.57), clinic owner to confirm the summary (§16.57)
-- [ ] **Payment proof + 24 sessions (ADR 0011)**, same branch: client uploads a GCash/bank screenshot, coordinator/admin approves, then the seat is confirmed and the Join link opens (one step or two: ADR 0012 Decision 4, owner to approve); images in PostgreSQL with RLS, kept for a set time; payment per seat; new rules §5.23–5.29, API cases 15–16; open §16.58 (unpaid hold), §16.59 (screenshot retention), §16.60 (her confirmation), §16.61 (classes only)
-- [ ] **Clinic owner's payment answers (ADR 0012)**, same branch: Dyad goes ahead for the paid family; payment online only, never overridable (§5.18, §16.62 decided); proposed: approving a proof confirms the seat (owner to approve, §16.63); auto-cancel of unpaid seats at the start time proposed, she confirms what she meant by "automatic cancelled" (§16.58, Q41)
+- [ ] **Payment proof + 24 sessions (ADR 0011)**, same branch: client uploads a GCash/bank screenshot, coordinator/admin approves, which confirms the seat in one step and the Join link opens (§16.63); images in PostgreSQL with RLS, kept for a set time; payment per seat; new rules §5.23–5.29, API cases 15–16; open §16.58 (unpaid hold), §16.59 (screenshot retention), §16.60 (her confirmation), §16.61 (classes only)
+- [ ] **Clinic owner's payment answers (ADR 0012)**, same branch: Dyad goes ahead for the paid family; payment online only, never overridable (§5.18, §16.62 decided); approving a proof confirms the seat in one step (owner, §16.63 decided); auto-cancel of unpaid seats at the start time proposed, she confirms what she meant by "automatic cancelled" (§16.58, Q41)
 - [ ] **PR #3 (agent team 11 → 7, ADR 0008)**, branch `chore/agent-team-7`, built on PR #2: Database Engineer → Full-Stack Developer; Content & SEO Writer → UI/UX & Content Designer; System Architect and DevOps → Chief AI (+ `lfh-deploy` skill); one writer per set of files
 
 - [x] ~~Agent files cleaned: DREAMS stack + PostgreSQL 18, Brevo, no SMS, `lfh_*` roles~~ (2026-12-02)
@@ -36,7 +36,6 @@ Owner: Chief AI · Last updated: 2026-12-04 · Phase: **1, Plan and decisions** 
 - [ ] **Phase 2 design** once the home page concept is picked
 
 ## Owner decisions still open
-- Approving a payment proof also confirms the seat in one step (`SKILL.md` §16.63, ADR 0012 Decision 4; Chief AI recommends yes)
 - Zoom link in the email body, or only an "Open in portal" button? (architect recommends portal only; ADR 0005)
 - Brevo Free or Starter (~₱567/month) for Launch 2; who owns the Brevo account
 - KVM 2 on a 24-month term (₱12,696 upfront), staging on the same VPS (ADR 0003)

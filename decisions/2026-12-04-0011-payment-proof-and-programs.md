@@ -1,6 +1,6 @@
 # ADR 0011: Payment proof upload and 24-session programs
 
-- **Status:** Accepted (project owner, 2026-12-04, for the clinic owner). The clinic owner confirms with ADR 0010 (`SKILL.md` §16.60). Amends ADR 0010 Decision A6 (4 → 24 sessions) and decides `SKILL.md` §16.47 and §16.55. Decision 4's payment override is superseded by ADR 0012 (payment is never overridable), and ADR 0012 Decision 4 proposes that approving a proof confirms the seat in the same step (waits for the project owner).
+- **Status:** Accepted (project owner, 2026-12-04, for the clinic owner). The clinic owner confirms with ADR 0010 (`SKILL.md` §16.60). Amends ADR 0010 Decision A6 (4 → 24 sessions) and decides `SKILL.md` §16.47 and §16.55. Decision 4's payment override is superseded by ADR 0012 (payment is never overridable), and in Decision 3 approving a proof now confirms the seat in the same step (ADR 0012 Decision 4, project owner).
 - **Date:** 2026-12-04
 - **Deciders:** Project owner. Chief AI chose the storage and transport design.
 
@@ -107,3 +107,4 @@ No money cost: no new service. Backups grow a little. Backblaze B2 charges per G
 | 2026-12-04 | Guardian fixes: base64 in JSON, payment per seat, program length as a setting, default and override, grants/history/erasure/access log, metadata removal, idempotency, no amount field | Chief AI |
 | 2026-12-04 | Pointer: the clinic owner's answers in ADR 0012 remove the payment override (Decision 4) and decide §16.58, §16.62 and the Dyad part of §16.61 | Chief AI |
 | 2026-12-04 | Correction to the row above: ADR 0012 leaves §16.58 open (proposed reading); its Decision 4 (approve confirms) is proposed | Chief AI |
+| 2026-12-04 | Pointer: ADR 0012 Decision 4 accepted by the project owner (approving confirms the seat) | Chief AI |
