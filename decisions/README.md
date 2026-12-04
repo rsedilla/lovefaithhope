@@ -13,6 +13,7 @@ Each record explains one hard-to-reverse choice: the options, what we picked, wh
 | 0007 | Rule book (`SKILL.md`) and Architecture Guardian on every PR | **Accepted** (owner, 2026-12-03) for the process; `SKILL.md` approved by ADR 0009 | 2026-12-03 | [2026-12-03-0007-rule-book-and-guardian.md](2026-12-03-0007-rule-book-and-guardian.md) |
 | 0008 | Agent team reduced from 11 to 7 (main chat + 6 agents) | **Accepted** (owner, 2026-12-03) | 2026-12-03 | [2026-12-03-0008-agent-team-of-seven.md](2026-12-03-0008-agent-team-of-seven.md) |
 | 0009 | Rule book approved; precedence, history in migrations, required CI checks | **Accepted** (owner, 2026-12-03) | 2026-12-03 | [2026-12-03-0009-rule-book-approved.md](2026-12-03-0009-rule-book-approved.md) |
+| 0010 | Clinic owner's website needs: children and adults, new pages, paid assessment first, 4-session programs | **Accepted** (project owner for the clinic owner, 2026-12-04); her confirmation pending (`SKILL.md` §16.57); open forks §16.45–16.57 | 2026-12-04 | [2026-12-04-0010-clinic-owner-needs.md](2026-12-04-0010-clinic-owner-needs.md) |
 
 ## Estimated monthly cost (from ADR 0003 and 0005, checked 2026-12-02)
 - **Launch 1:** about **₱1,250/month** (VPS ₱529 promo, domain about ₱85, uptime monitor about ₱630, Brevo Free and backups ₱0).

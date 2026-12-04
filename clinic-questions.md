@@ -57,3 +57,21 @@ Short answers are fine; "not sure yet" is a fine answer too. Items marked 🔴 b
 36. Do you already own a domain name (e.g. lovefaithhope.ph)? If not, any preferred name?
 37. Which email address should receive website requests?
 38. Is it OK to use privacy-friendly visitor statistics (no ads tracking), or none at all?
+
+## I. From your list of needs (added 2026-12-04, ADR 0010)
+Thank you for the list. These answers let us build it right.
+39. 🔴 **Adults:** besides AAC, which services can adults book (for example speech therapy after a stroke)? Does an adult start with the Initial Assessment or the AAC Screening?
+40. 🔴 **The 4 sessions:** which services are a program of 4 sessions? Are all sessions 60 minutes (also Parent Coaching, Play Group, AAC)? What happens after session 4: a re-assessment, a new program, or something else? Do families book all 4 at once (for example the same time each week) or one at a time?
+41. 🔴 **Payment:** how do clients pay the assessment fee (GCash, bank transfer, cash)? Is it enough for staff to tick "paid", or do you want clients to type their payment reference? Is the fee for the 4-session program paid at once or per session, and how much?
+42. May we show the assessment fee you gave us on the website? (Until you say yes, we keep the amount out of our shared project files.)
+43. 🔴 **Forms:** please send blank copies of the forms you use (intake / case history, consents, others). Which ones should parents fill in online, and which stay on paper or in your own files?
+44. **Patient records:** what do you need to see per child: only the list of sessions (dates, attended), or your session notes and assessment results too? Where do you keep notes today?
+45. **Your provinces** (Masbate, Mindoro, Batangas, Catanduanes, Laguna): are these online clients, or do you also visit them? Should any page be in Bikol or another local language?
+46. **Vision and mission:** please send the text you use, or a few lines and we will draft it for your approval.
+47. **Your story:** a few sentences or a voice note about why you chose Parent Coaching. We will write it up for your approval.
+48. **Articles:** do you want to post new articles yourself, or send them to us to publish?
+49. **Testimonials:** do you have parents willing to give one in writing? We'll prepare a short consent form (first name or initials only, no child details).
+50. **Careers:** what should an RSLP applicant send (CV, PRC licence, availability, online / face-to-face)? Which email should receive applications?
+51. **Calendar:** is the calendar inside the website enough, or do you also want appointments in your Google Calendar (shown only as "Appointment", no client names)?
+52. 🔴 **Please check our summary** of your list (ADR 0010) and tell us what we got wrong. Are you a PRC-licensed Speech-Language Pathologist (so you approve the clinical wording yourself)?
+53. **Sharing the concern:** you want parents to describe the problem in the inquiry. Until a lawyer confirms how we may receive health details through the website, the form will ask no concern, and families share it on a call or in the intake. Is that OK for now?

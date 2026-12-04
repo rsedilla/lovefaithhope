@@ -1,6 +1,6 @@
 # Status
 
-Owner: Chief AI · Last updated: 2026-12-03 · Phase: **1, Plan and decisions** (see `02 Roadmap.md`)
+Owner: Chief AI · Last updated: 2026-12-04 · Phase: **1, Plan and decisions** (see `02 Roadmap.md`)
 
 ## Done
 - [x] ~~Phase 0: brief, 10 agents + skills, GitHub repo, roadmap, PWA requirement~~ (2026-12-02)
@@ -18,6 +18,7 @@ Owner: Chief AI · Last updated: 2026-12-03 · Phase: **1, Plan and decisions** 
 - [ ] **PR #1 (Phase 1 docs)** waiting for Ranee Nicole's review: https://github.com/rsedilla/lovefaithhope/pull/1
 - [ ] **PR #2 (rule book + Architecture Guardian, from the DREAMS app)** waiting for Ranee's review: https://github.com/rsedilla/lovefaithhope/pull/2 (built on PR #1; guardian PASS after 3 passes)
 - [ ] **Rule book approved (ADR 0009)**, branch `docs/rule-book-approval`, built on PR #3: `SKILL.md` Version 1, §12.13 never drop history, §15.17 required CI checks; scope of §12.13 open (§16.44)
+- [ ] **Clinic owner's needs (ADR 0010)**, branch `docs/therapist-needs`, built on `docs/rule-book-approval`: children and adults, 5 new Launch 1 pages, inquiry with phone + email (concern field waits for counsel), paid Initial Assessment, 4 × 60-min programs; 13 new questions (`SKILL.md` §16.45–16.57), clinic owner to confirm the summary (§16.57)
 - [ ] **PR #3 (agent team 11 → 7, ADR 0008)**, branch `chore/agent-team-7`, built on PR #2: Database Engineer → Full-Stack Developer; Content & SEO Writer → UI/UX & Content Designer; System Architect and DevOps → Chief AI (+ `lfh-deploy` skill); one writer per set of files
 
 - [x] ~~Agent files cleaned: DREAMS stack + PostgreSQL 18, Brevo, no SMS, `lfh_*` roles~~ (2026-12-02)
@@ -39,6 +40,9 @@ Owner: Chief AI · Last updated: 2026-12-03 · Phase: **1, Plan and decisions** 
 - Parent password rule (15+ chars, no second factor) and session lengths (ADR 0002)
 - Scope of "migrations never drop history": down sections, pre-launch migrations, outbox? (`SKILL.md` §16.44)
 - Home page concept: v1 / v2 / v3
+- Sign-up open or invite-only; "see times → sign up → confirm" order (`SKILL.md` §16.48)
+- Who publishes Learning Center articles (§16.50); Google Calendar sync (§16.54)
+- Patient records: session history only, or clinical notes too (with clinic + counsel, §16.49)
 
 ## Blocked
 - **Phase 2 design**: waiting on the owner's pick of home page concept
@@ -46,6 +50,7 @@ Owner: Chief AI · Last updated: 2026-12-03 · Phase: **1, Plan and decisions** 
 
 ## Waiting on clinic
 Full list with reasons: `clinic-questions.md`. Most urgent:
+- New from ADR 0010 (2026-12-04): which services adults may book; the 4-session program details; how payment is recorded; blank copies of her forms; vision and mission text; her story; testimonial consent (`clinic-questions.md` section I)
 - Fees (₱), clinic hours, cancellation policy (since 2026-12-02)
 - Therapist names, photos, PRC numbers, consent to publish (since 2026-12-02)
 - Logo as SVG / high-res transparent PNG (since 2026-12-02)

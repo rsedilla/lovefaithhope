@@ -1,19 +1,38 @@
 # Booking rules per service: DRAFT
 
-For: Database Engineer, Full-Stack Developer, clinic's licensed SLP (approval) · From: Speech Therapist Advisor (AI) · 2026-12-02
+For: Full-Stack Developer, clinic's licensed SLP (approval) · From: Speech Therapist Advisor (AI) · 2026-12-02, updated 2026-12-04
 Status: **DRAFT. Nothing in this file is approved.** Feeds PRD FR-23 to FR-30 and journeys J5 to J9.
 
 ## How to read this file
 - **FACT (FB)**: from the clinic's public Facebook page / `00 Project Brief.md`. Still needs the SLP's confirmation that it is current.
+- **FACT (clinic owner, 2026-12-04)**: said by the clinic owner (the licensed therapist who will own the business), passed on in summary by the project owner on 2026-12-04, partly in Taglish. It is still tagged `NEEDS SLP APPROVAL` because it reached us second-hand and in summary: she signs the row to confirm we understood it correctly.
 - `NEEDS SLP APPROVAL (suggest X: reason)`: unknown. X is my suggested default so the developer can build now and change a setting later.
 - The tag after each suggestion shows where it comes from:
   - **[Intl]**: international reference (ASHA). Not a Philippine rule.
   - **[PH]**: Philippine law or regulation.
   - **[Ops]**: an operational suggestion for a small clinic. No clinical source; it is a scheduling choice for the clinic to make.
 - **Q-numbers** (e.g. Q12) point to `clinic-questions.md`. **S-numbers** (e.g. S3) point to the new questions at the end of this file.
-- No fees, therapist names, outcomes or statistics appear here on purpose.
+- No fee amounts, fee tables, therapist names, outcomes or statistics appear here on purpose. Fees are recorded only as a pointer to the Brief.
 
-**For the SLP:** go through the tables row by row. For each cell, write ✔ (accept the suggestion), or the correct value. That's all we need.
+**For the SLP:** go through the tables row by row. For each cell, write ✔ (accept the suggestion), or the correct value. That's all we need. Section 0 lists what we understood from your message of 2026-12-04; please check it first.
+
+---
+
+## 0. Clinic owner input (2026-12-04)
+
+What we understood from the clinic owner's message. Each line: `NEEDS SLP APPROVAL` (confirm we understood it right).
+
+| # | What she said (summary) | Where it lands in this file | Open points |
+|---|---|---|---|
+| F1 | Target clients are **children and adults**. FACT (clinic owner, 2026-12-04) | Row "Initial Assessment" in 1A; section 2 | Until now only AAC was open to adults (FB). Which other services adults may book, and their first step: S17, S18 |
+| F2 | **Sessions are 1 hour each** (60 min). FACT (clinic owner, 2026-12-04) | Table 1B, "Session length" | Does it apply to every booking type, online too, and to the assessment itself: S12, S13 |
+| F3 | **4 sessions in total.** FACT (clinic owner, 2026-12-04) | Table 1B, "Typical frequency" | Which services, what happens after session 4, booked at once or one by one, missed sessions: S11, S14, S15, S16 |
+| F4 | **Assessment fee:** fee stated by clinic owner, see Brief. FACT (clinic owner, 2026-12-04) | Table 1C, "Fees" | When it is paid, and whether it gates the confirmation or the Zoom link: S19, S20 |
+| F5 | Flow: a family emails her → she sends them the website → the parent books and creates an account → assessment (with fee) → the therapist then gives the Zoom link → 1-hour sessions, 4 in total → records and sessions kept per child → forms to fill in → the therapist needs a calendar. FACT (clinic owner, 2026-12-04, as described by the project owner) | Section 2 (first visit); forms in `clinical/form-lists-draft.md` | Her blank forms: S21 |
+| F6 | Clients come from **Masbate, Mindoro, Batangas, Catanduanes and Laguna**, so many are online, outside Manila. FACT (clinic owner, 2026-12-04) | Table 1A "Online allowed"; section 6 | Can a family outside Manila do the whole path online (except Play Group): S22 |
+| F7 | The website needs an **inquiry form** where a family shares the child's concern and leaves a contact number and email. FACT (clinic owner, 2026-12-04) | Launch 1 **inquiry form** (emailed to the clinic, not stored). This is a separate form from the Launch 2 **Initial Assessment booking form** in section 2. Pick-list draft in `clinical/form-lists-draft.md` (a), for whichever form counsel and the clinic allow it on | Inquiry form: whether it carries a concern field is for counsel + clinic. Until decided, it has only who it is for, contact details and the warning (Chief AI instruction 2026-12-04). Booking form's stored "main concern" field: SKILL.md §16.31 (C15) |
+
+Not booking rules, noted for the Chief AI and the Designer (no clinical value set here): vision and mission; her personal story about choosing Parent Coaching; articles on Parent Coaching and on AAC; parent testimonials (only real and consented, SKILL.md §14.6); a tab where RSLPs can apply to join (RA 11249 title rule, SKILL.md §14.2–14.3).
 
 ---
 
@@ -25,7 +44,7 @@ Split into two tables so it fits on screen. Both have one row per booking type.
 
 | Booking type | Ages | Online allowed | Face-to-face allowed | Who may book | Must be done first | Parent/caregiver must attend |
 |---|---|---|---|---|---|---|
-| **Initial Assessment** (new clients, see section 2) | 0–15 (all children); adults go to AAC screening | NEEDS SLP APPROVAL (suggest yes: parent interview and some observation can be done online [Intl: ASHA Telepractice]; SLP may ask for face-to-face) | NEEDS SLP APPROVAL (suggest yes) | NEEDS SLP APPROVAL (suggest parent self-book: it is the "Book an Assessment" front door) [Ops] | Nothing. This is the entry point (Q13) | NEEDS SLP APPROVAL (suggest yes, always, for children: parent gives the history) [Ops] |
+| **Initial Assessment** (new clients, see section 2) | 0–15 (all children). **Adults:** target clients include adults, FACT (clinic owner, 2026-12-04). Route for adults NEEDS SLP APPROVAL (until answered: adults go to AAC Screening as before) (S17, S18) | NEEDS SLP APPROVAL (suggest yes: parent interview and some observation can be done online [Intl: ASHA Telepractice]; SLP may ask for face-to-face). Many clients are outside Manila, FACT (clinic owner, 2026-12-04) (S22) | NEEDS SLP APPROVAL (suggest yes) | NEEDS SLP APPROVAL (suggest parent self-book: it is the "Book an Assessment" front door; matches the clinic owner's flow "parent books and creates an account") [Ops] | Nothing. This is the entry point (Q13) | NEEDS SLP APPROVAL (suggest yes, always, for children: parent gives the history) [Ops] |
 | **Parent Coaching Program** | 0–5 FACT (FB) | Yes FACT (FB) | Yes FACT (FB) | NEEDS SLP APPROVAL (suggest parent self-book after Initial Assessment) [Ops] | NEEDS SLP APPROVAL (suggest Initial Assessment) (Q13) | Yes. The parent is the person being coached (service design, FB tagline) |
 | **Play Group Classes** | 3–5 FACT (FB) | **No** FACT (FB: in person only) | Yes FACT (FB) | NEEDS SLP APPROVAL (suggest parent *requests a seat*, coordinator confirms, see section 4) [Ops] | NEEDS SLP APPROVAL (suggest Initial Assessment, so the therapist can place the child in a suitable group) (Q13) | NEEDS SLP APPROVAL (suggest a caregiver stays on site for the whole class; ages 3–5) [Ops] |
 | **Speech Therapy** | 3–12 FACT (FB) | Yes FACT (FB) | Yes FACT (FB) | NEEDS SLP APPROVAL (suggest parent self-book after Initial Assessment) [Ops] | NEEDS SLP APPROVAL (suggest Initial Assessment) (Q13) | Online: NEEDS SLP APPROVAL (suggest required under age 7, see section 6) [Intl: ASHA Telepractice]. Face-to-face: NEEDS SLP APPROVAL (suggest caregiver stays on site) [Ops] |
@@ -35,24 +54,26 @@ Split into two tables so it fits on screen. Both have one row per booking type.
 
 ### 1B. Time, size and policy
 
+"60" below comes from the clinic owner's "sessions are 1 hour each" (F2). She said it about sessions in general, so every row stays `NEEDS SLP APPROVAL` until S12 and S13 confirm which types it covers. My earlier 45-minute suggestions are withdrawn, pending S12.
+
 | Booking type | Session length (min) | Group min / max | Clients per appointment | Typical frequency | Booking lead time (earliest / latest) | Cancel / reschedule window |
 |---|---|---|---|---|---|---|
-| **Initial Assessment** | NEEDS SLP APPROVAL (suggest 60: history + observation) [Ops] (Q12) | n/a (1 / 1) | 1 child (+ parent) | Once per new client | NEEDS SLP APPROVAL (suggest book up to 4 weeks ahead, at least 24 h before) [Ops] (Q15) | NEEDS SLP APPROVAL (suggest self-service up to 24 h before; after that, "Please message the clinic") [Ops] (Q16) |
-| **Parent Coaching Program** | NEEDS SLP APPROVAL (suggest 45) [Ops] (Q12) | n/a (1 / 1) | 1 family (1 child + 1–2 caregivers) | To confirm with SLP. Not shown publicly until approved | NEEDS SLP APPROVAL (suggest 4 weeks / 24 h) [Ops] (Q15) | NEEDS SLP APPROVAL (suggest 24 h) [Ops] (Q16) |
-| **Play Group Classes** | NEEDS SLP APPROVAL (suggest 60) [Ops] (Q12) | **Min 3** FACT (FB) / Max NEEDS SLP APPROVAL (suggest 6) [Ops] (Q17) | 3 to max children per class | To confirm with SLP (per class or per term, Q8) | NEEDS SLP APPROVAL (suggest seats open when coordinator publishes the class; requests close at the go/no-go cut-off, section 4) [Ops] | NEEDS SLP APPROVAL (suggest parent may cancel their seat up to the cut-off; after that, message the clinic) [Ops] (Q16) |
-| **Speech Therapy** | NEEDS SLP APPROVAL (suggest 45 for face-to-face; let SLP set online separately, see S2) [Ops] (Q12) | n/a (1 / 1) | 1 child | To confirm with SLP. Set per child by the therapist, not by the website | NEEDS SLP APPROVAL (suggest 4 weeks / 24 h) [Ops] (Q15) | NEEDS SLP APPROVAL (suggest 24 h) [Ops] (Q16) |
-| **Socialization Skills & Dyad Speech Therapy** | NEEDS SLP APPROVAL (suggest 60: two children take turns) [Ops] (Q12) | Dyad: NEEDS SLP APPROVAL (suggest exactly 2). Socialization group: NEEDS SLP APPROVAL (suggest also 2 at launch, see S4) | NEEDS SLP APPROVAL (suggest **2 children, 2 families**) | To confirm with SLP | Coordinator books, so no parent lead time. NEEDS SLP APPROVAL (suggest coordinator books at least 48 h ahead so both families can confirm) [Ops] | NEEDS SLP APPROVAL (suggest one family cancelling does not cancel the slot; therapist decides: run as individual, or reschedule both, see section 3) [Ops] |
-| **AAC Screening** | NEEDS SLP APPROVAL (suggest 45) [Ops] (Q12) | n/a (1 / 1) | 1 client (+ family) | Once, before AAC Intervention | Coordinator books. NEEDS SLP APPROVAL (suggest coordinator replies to the request within the clinic's reply time, Q26) [Ops] | NEEDS SLP APPROVAL (suggest 24 h) [Ops] (Q16) |
-| **AAC Intervention** | NEEDS SLP APPROVAL (suggest 45) [Ops] (Q12) | n/a (1 / 1) | 1 client (+ communication partner) | To confirm with SLP | NEEDS SLP APPROVAL (suggest 4 weeks / 24 h) [Ops] (Q15) | NEEDS SLP APPROVAL (suggest 24 h) [Ops] (Q16) |
+| **Initial Assessment** | NEEDS SLP APPROVAL (suggest 60 [Ops]; does "1 hour" also cover the assessment, and is it one of the 4 sessions? S13) (Q12) | n/a (1 / 1) | 1 child (+ parent); adult route S18 | Once per new client | NEEDS SLP APPROVAL (suggest book up to 4 weeks ahead, at least 24 h before) [Ops] (Q15) | NEEDS SLP APPROVAL (suggest self-service up to 24 h before; after that, "Please message the clinic") [Ops] (Q16) |
+| **Parent Coaching Program** | **60** FACT (clinic owner, 2026-12-04: "1 hour each"), NEEDS SLP APPROVAL that it applies here and online too (S12). ~~suggest 45~~ withdrawn | n/a (1 / 1) | 1 family (1 child + 1–2 caregivers) | "4 sessions in total" FACT (clinic owner, 2026-12-04), NEEDS SLP APPROVAL: does it apply to this service (S11), what after session 4 (S14), booked at once or one by one (S15). Not shown publicly until approved | NEEDS SLP APPROVAL (suggest 4 weeks / 24 h) [Ops] (Q15) | NEEDS SLP APPROVAL (suggest 24 h) [Ops] (Q16); missed session inside a package: S16 |
+| **Play Group Classes** | NEEDS SLP APPROVAL (suggest 60 [Ops], matches the clinic owner's "1 hour", S12) (Q12) | **Min 3** FACT (FB) / Max NEEDS SLP APPROVAL (suggest 6) [Ops] (Q17) | 3 to max children per class | To confirm with SLP (per class or per term, Q8; is it a 4-session program? S11) | NEEDS SLP APPROVAL (suggest seats open when coordinator publishes the class; requests close at the go/no-go cut-off, section 4) [Ops] | NEEDS SLP APPROVAL (suggest parent may cancel their seat up to the cut-off; after that, message the clinic) [Ops] (Q16) |
+| **Speech Therapy** | **60** FACT (clinic owner, 2026-12-04: "1 hour each"), NEEDS SLP APPROVAL that it applies here, online and face-to-face alike (S12, closes S2). ~~suggest 45~~ withdrawn | n/a (1 / 1) | 1 child | "4 sessions in total" FACT (clinic owner, 2026-12-04), NEEDS SLP APPROVAL (S11, S14, S15). Otherwise set per child by the therapist, not by the website | NEEDS SLP APPROVAL (suggest 4 weeks / 24 h) [Ops] (Q15) | NEEDS SLP APPROVAL (suggest 24 h) [Ops] (Q16); missed session inside a package: S16 |
+| **Socialization Skills & Dyad Speech Therapy** | NEEDS SLP APPROVAL (suggest 60 [Ops]: two children take turns; matches the clinic owner's "1 hour", S12) (Q12) | Dyad: NEEDS SLP APPROVAL (suggest exactly 2). Socialization group: NEEDS SLP APPROVAL (suggest also 2 at launch, see S4) | NEEDS SLP APPROVAL (suggest **2 children, 2 families**) | To confirm with SLP (is it a 4-session program? S11) | Coordinator books, so no parent lead time. NEEDS SLP APPROVAL (suggest coordinator books at least 48 h ahead so both families can confirm) [Ops] | NEEDS SLP APPROVAL (suggest one family cancelling does not cancel the slot; therapist decides: run as individual, or reschedule both, see section 3) [Ops] |
+| **AAC Screening** | NEEDS SLP APPROVAL (suggest 60 [Ops], matches the clinic owner's "1 hour"; ~~suggest 45~~ withdrawn) (S12, Q12) | n/a (1 / 1) | 1 client (+ family) | Once, before AAC Intervention | Coordinator books. NEEDS SLP APPROVAL (suggest coordinator replies to the request within the clinic's reply time, Q26) [Ops] | NEEDS SLP APPROVAL (suggest 24 h) [Ops] (Q16) |
+| **AAC Intervention** | **60** FACT (clinic owner, 2026-12-04: "1 hour each"), NEEDS SLP APPROVAL that it applies here (S12). ~~suggest 45~~ withdrawn | n/a (1 / 1) | 1 client (+ communication partner) | "4 sessions in total" FACT (clinic owner, 2026-12-04), NEEDS SLP APPROVAL (S11, S14, S15) | NEEDS SLP APPROVAL (suggest 4 weeks / 24 h) [Ops] (Q15) | NEEDS SLP APPROVAL (suggest 24 h) [Ops] (Q16); missed session inside a package: S16 |
 
 ### 1C. Rules that apply to every booking type
 | Rule | Value |
 |---|---|
-| Age check | Age is worked out from the child's date of birth **on the session date**. NEEDS SLP APPROVAL (suggest: outside the age range, parent self-booking is blocked and the page says "Please message us so we can find the right service"; the coordinator can still book it, and the override is logged, per FR-30) [Ops] |
+| Age check | Age is worked out from the child's date of birth **on the session date**. NEEDS SLP APPROVAL (suggest: outside the age range, parent self-booking is blocked and the page says "Please message us so we can find the right service"; the coordinator can still book it, and the override is logged, per FR-30) [Ops]. Adults outside AAC: S17, S18 |
 | Mode | Parent picks Online or Face-to-face only where the service allows it (Brief, FR-23). Play Group never shows Online. |
-| Confirmation | Instant or coordinator-approved: open question Q14. Suggest: build both; default **pending, coordinator approves** until the clinic decides [Ops]. |
-| No-show | Open question Q16. No suggestion; this is a clinic business policy. |
-| Fees | Not in this file. Q6–Q10. |
+| Confirmation | Instant or coordinator-approved: open question Q14. Suggest: build both; default **pending, coordinator approves** until the clinic decides [Ops]. Whether the assessment fee must be paid first: S19 |
+| No-show | Open question Q16. No suggestion; this is a clinic business policy. Inside a 4-session package: S16 |
+| Fees | Amounts are not in this file. **Assessment fee:** fee stated by clinic owner, see Brief. FACT (clinic owner, 2026-12-04), NEEDS SLP APPROVAL. Shown on the website only as SKILL.md §14.5 and §16.9 allow. Payment timing: S19, S20. Session and package fees: Q6–Q10, S15 |
 | Room | Face-to-face bookings also need a free room (FR-24, Q19). Play Group needs the room that fits the class (S6). |
 
 ---
@@ -60,15 +81,17 @@ Split into two tables so it fits on screen. Both have one row per booking type.
 ## 2. The first visit: "Initial Assessment"
 
 **Proposal (all NEEDS SLP APPROVAL):**
-1. **One booking type, "Initial Assessment"**, for every new child, whatever service the parent is interested in. The parent picks a "main concern" on the booking form (contact details + main concern only; sensitive history goes in the clinical intake after confirmation).
-2. **Length:** suggest 60 min [Ops].
-3. **Mode:** suggest online or face-to-face, parent's choice; the SLP may ask for a face-to-face follow-up [Intl: ASHA Telepractice says the clinician decides whether telepractice suits each client].
+1. **One booking type, "Initial Assessment"**, for every new child, whatever service the parent is interested in. The parent picks a "main concern" on the Launch 2 booking form (contact details + main concern only; sensitive history goes in the clinical intake after confirmation). This stored field is still open (SKILL.md §16.31, C15). This booking form is **not** the clinic owner's Launch 1 inquiry form (F7), which is emailed and not stored. Draft pick-list: `clinical/form-lists-draft.md` (a), for whichever form counsel and the clinic allow it on.
+2. **Length:** suggest 60 min [Ops]; the clinic owner's "1 hour each" may or may not cover the assessment (S13).
+3. **Mode:** suggest online or face-to-face, parent's choice; the SLP may ask for a face-to-face follow-up [Intl: ASHA Telepractice says the clinician decides whether telepractice suits each client]. Many families live outside Manila (F6, S22).
 4. **What it unlocks:** after the visit, the therapist ticks which services the child may self-book (Parent Coaching, Speech Therapy, Play Group seat requests) and whether the child is "ready for dyad". Until then, only Initial Assessment is bookable for that child.
 5. **AAC is a separate path:** a family interested in AAC (especially adults) goes **AAC Screening request → AAC Screening → AAC Intervention** instead. NEEDS SLP APPROVAL: does the AAC Screening replace the Initial Assessment for a child, or come after it? (S5)
 6. **Existing clients** already in therapy before the website launches: coordinator marks them "assessment done" so they are not forced to book one (S1).
 7. Wording on the page (NEEDS SLP APPROVAL): "The first visit is a chance for the therapist to get to know your child and hear your concerns. It is not a test your child can pass or fail. Afterwards, the therapist will talk with you about which service fits best."
+8. **Clinic owner's flow (F5), FACT (clinic owner, 2026-12-04), NEEDS SLP APPROVAL:** book + create account → assessment, with the assessment fee (pointer: see Brief) → the therapist gives the Zoom link → 1-hour sessions, 4 in total. Two points are unclear and are asked, not guessed: whether payment comes before the booking is confirmed or the link is released (S19, S20), and what the "4 sessions" cover (S11, S13–S16).
+9. **Adults (F1):** NEEDS SLP APPROVAL. Until S17 and S18 are answered, the website keeps the earlier rule: adults start with an AAC Screening request. If adults may book other services, the booking form needs a "Who is this for: my child / myself / an adult family member I care for" choice, and the adult red-flag line (section 5) must sit above it.
 
-**Database impact:** a per-child "eligible services" list (set by therapist/coordinator, with who and when), checked at booking time.
+**Database impact:** a per-child "eligible services" list (set by therapist/coordinator, with who and when), checked at booking time. Adults outside AAC, packages of sessions and payment before the link are not in the current data model; that is for the Chief AI once S11–S20 are answered.
 
 ---
 
@@ -129,7 +152,7 @@ Split into two tables so it fits on screen. Both have one row per booking type.
 >
 > If a child is losing words or skills they already had, please contact us or your pediatrician promptly.
 
-The regression line also goes on the Initial Assessment booking page.
+The regression line also goes on the Initial Assessment booking page. Since the clinic owner now serves adults (F1), the adult line also goes on the inquiry form and on any booking form an adult can use (full set in `clinical/form-lists-draft.md` (a)).
 
 **Note for the SLP (international reference):** ASHA states there are no cognitive or language "prerequisites" for AAC. So the website should describe the screening as "helping us plan the right support", not as a test someone must pass to qualify. [Intl: ASHA AAC Practice Portal]
 
@@ -139,6 +162,7 @@ The regression line also goes on the Initial Assessment booking page.
 
 | Rule | Suggestion (all NEEDS SLP APPROVAL) |
 |---|---|
+| Who is online | Many clients live in Masbate, Mindoro, Batangas, Catanduanes and Laguna, FACT (clinic owner, 2026-12-04). So online is likely the main mode for them (S22). |
 | Caregiver present | **Under age 7: a parent or caregiver stays in the room** for the whole session. Ages 7–15: an adult at home and reachable. Adults (AAC): optional, client's choice. [Intl: ASHA Telepractice describes a facilitator/"e-helper" at the client's side, especially for young children] Age 7 is my suggestion, not a standard (S7). |
 | Telepractice consent | **Once per client**, recorded with version and date (FR-26); asked again **only when the wording changes** (new version) or when a new service starts online. [Intl: ASHA Telepractice – informed consent for telepractice] Wording: Q23. |
 | Consent content (outline, for drafting later) | Sessions use the therapist's own Zoom; waiting room + passcode on; the website does not record sessions; family keeps the link private; what happens if the connection drops; dyad sessions include another family. |
@@ -159,7 +183,7 @@ Already asked in `clinic-questions.md` and referenced above, not repeated: **Q8,
 | # | Row | Question |
 |---|---|---|
 | S1 | Initial Assessment | Children already in therapy before the website: may the coordinator mark them "assessment done" so they skip it? |
-| S2 | Speech Therapy, Parent Coaching, AAC | Is online session length the same as face-to-face? |
+| S2 | Speech Therapy, Parent Coaching, AAC | Is online session length the same as face-to-face? (Answering S12 also answers this.) |
 | S3 | Dyad | May the two families in a dyad see each other's child's first name? |
 | S4 | Dyad / Socialization | Is "Socialization Skills" always a dyad (2 children), or sometimes a bigger group? Are pairs usually fixed weekly? |
 | S5 | AAC Screening | For a child, does the AAC Screening replace the Initial Assessment, or come after it? |
@@ -169,10 +193,42 @@ Already asked in `clinic-questions.md` and referenced above, not repeated: **Q8,
 | S9 | Age check | When a child is outside a service's age range (e.g. turns 6 during Parent Coaching), should parents be blocked from self-booking and asked to message you? |
 | S10 | Who books | Should AAC Intervention sessions after the first one be self-booked by the family, or always through the coordinator? |
 
+### New questions from the clinic owner's input (2026-12-04)
+
+Answer with a tick, a word, or a number. Grouped so they can be answered in one pass.
+
+**The 4 sessions**
+
+| # | Row | Question |
+|---|---|---|
+| S11 | All therapy rows | "4 sessions in total": which services are a 4-session program? Tick: Parent Coaching ☐ Speech Therapy ☐ Socialization/Dyad ☐ AAC Intervention ☐ Play Group ☐ None, it was an example ☐ |
+| S12 | Session length | Does "1 hour each" apply to every booking type, online and face-to-face alike? If any type is different (e.g. Play Group, Dyad, AAC Screening), write its length. This replaces my earlier 45-minute suggestions and answers S2. |
+| S13 | Initial Assessment | Does the assessment itself last 1 hour, and is it **one of** the 4 sessions or **before** them? |
+| S14 | After session 4 | What happens after session 4? Tick any: progress talk with the parent ☐ re-assessment ☐ a new set of 4 ☐ continue one session at a time ☐ the therapist decides per child ☐ |
+| S15 | Booking a package | Does the parent book all 4 sessions at once (e.g. same day and time each week) or one at a time? Is it paid per package or per session? (No amounts needed here.) |
+| S16 | Missed sessions | If the family cancels or misses one of the 4, is it rescheduled inside the package, or counted as used? Is there a time limit to finish the 4? |
+
+**Adults**
+
+| # | Row | Question |
+|---|---|---|
+| S17 | Adults | Besides AAC, which services may adults book? (e.g. speech or language therapy for adults, stuttering, voice, or AAC only.) Should the website list an adult service separately? |
+| S18 | Adults, first step | Does an adult start with the Initial Assessment or the AAC Screening? From what age does someone book as an adult (Socialization ends at 15: who books for ages 16–17)? |
+
+**Fee, link and flow**
+
+| # | Row | Question |
+|---|---|---|
+| S19 | Assessment fee | When is the assessment fee paid: before the booking is confirmed, before the Zoom link is sent, or at/after the visit? Same for online and face-to-face? Does it also apply to the AAC Screening? |
+| S20 | Zoom link | "After that the therapist gives the Zoom link": is the link for the **assessment** sent only after payment, or is it the link for the **therapy sessions** that comes after the assessment? |
+| S21 | Forms | Please send blank copies of the forms you use now (intake / case history, consents, others). We compare them with the typical list in `clinical/form-lists-draft.md` (b) and use yours. |
+| S22 | Online path | Can a family outside Manila do the whole path online (assessment and sessions), except Play Group? Or do some clients need at least one face-to-face visit? |
+
 ---
 
 ## Sources
 - Love Faith Hope Speech Therapy e-Clinic, public Facebook page (checked 2026-12-02): services, ages, modes, Play Group min. 3, AAC screening required. Summarised in `00 Project Brief.md`.
+- Clinic owner, message to the project owner, 2026-12-04 (summarised, partly in Taglish): children and adults as clients; 1-hour sessions; 4 sessions in total; assessment fee (Brief; amount kept private until Q42); booking flow; client provinces; website content wishes. Recorded in section 0.
 - `03 Release Plan (PRD).md`: J5–J9, FR-23 to FR-30. `clinic-questions.md`: Q8–Q26.
 - **[PH]** Republic Act No. 11249 (Speech Language Pathology Act of 2019): title "Speech-Language Pathologist" for PRC-licensed professionals only. Applies to how the therapist is named in booking emails and portal.
 - **[PH]** Republic Act No. 10173 (Data Privacy Act of 2012): health information is sensitive personal information; basis for keeping the booking form minimal and moving history to the clinical intake.
@@ -183,17 +239,26 @@ Already asked in `clinic-questions.md` and referenced above, not repeated: **Q8,
 
 ---
 
-## slp-content-check (run 2026-12-02 on this file)
+## slp-content-check (run 2026-12-04 on this file, after the clinic owner update)
 
 | # | Check | Result |
 |---|---|---|
-| 1 | No guarantees, outcomes, statistics, reviews | PASS: none stated; frequency left "to confirm" |
-| 2 | RA 11249 titles; no invented names/licenses | PASS: only "therapist" / "the SLP" (the clinic's licensed SLP); no names |
+| 1 | No guarantees, outcomes, statistics, reviews | PASS: none stated. "4 sessions" is recorded as a scheduling fact, not as a promise of results; no statement that 4 sessions are enough for any child |
+| 2 | RA 11249 titles; no invented names/licenses | PASS: only "therapist", "the SLP", "clinic owner"; no names or license numbers. RSLP careers tab noted for the Chief AI with a pointer to SKILL.md §14.2–14.3 |
 | 3 | Respectful, plain language; jargon explained | PASS: "dyad" and "AAC" explained in sections 3 and 5; Initial Assessment framed as "not a test" |
 | 4 | Milestones / screening not framed as diagnosis | PASS: AAC screening described as planning, not pass/fail; no milestones in this file |
-| 5 | Red flags | PASS: adult stroke-sign wording ("call 911 or go to the nearest emergency room now") and child regression wording placed on AAC request and Initial Assessment pages |
+| 5 | Red flags | PASS: adult stroke-sign line now also required on any form an adult can use (section 2 point 9, section 5); child regression line kept on the Initial Assessment and AAC pages |
 | 6 | Bilingual | PASS: home languages asked for planning only; no advice to drop a language |
-| 7 | Services accuracy | PASS: ages, modes, Play Group in person min. 3, AAC screening required all match the FB facts. Max sizes and lengths flagged |
-| 8 | Privacy in forms | PASS: booking and AAC request ask no diagnosis or history; dyad privacy rule added |
-| 9 | Approval status | ASK SLP: every rule and the parent-facing wording stays `NEEDS SLP APPROVAL` until signed off as `SLP APPROVED <date> <initials>` |
+| 7 | Services accuracy | PASS: FB ages, modes, Play Group in person min. 3, AAC screening required unchanged. Adults beyond AAC not opened until S17/S18; 60 min and 4 sessions marked FACT (clinic owner) with scope questions |
+| 7b | Fees only as given by the clinic | PASS: assessment fee recorded only as a pointer ("fee stated by clinic owner, see Brief"); no amounts or tables. The Brief records that the fee was received; the amount is kept private until Q42 |
+| 8 | Privacy in forms | PASS: inquiry form (Launch 1, emailed) and Initial Assessment booking form (Launch 2, stored) kept apart; inquiry form has no concern field until counsel + clinic decide; booking form stays contact + main concern (C15 open); history in the clinical intake; dyad privacy rule unchanged |
+| 9 | Approval status | ASK SLP: every rule, every FACT (clinic owner) line and all parent-facing wording stays `NEEDS SLP APPROVAL` until signed off as `SLP APPROVED <date> <initials>` |
 | – | International vs Philippine | PASS: ASHA items labelled [Intl]; no foreign guidance presented as Philippine rules |
+
+---
+
+## Change history
+- 2026-12-02: First draft (Speech Therapist Advisor, AI). FB facts, suggested defaults, S1–S10.
+- 2026-12-04: Added the clinic owner's input of 2026-12-04 (section 0, F1–F7): children and adults as target clients; 60-minute sessions; 4 sessions in total; assessment fee as a pointer to the Brief; her booking flow; clients mostly outside Manila; inquiry form. Withdrew the 45-minute suggestions pending S12. Added questions S11–S22. Linked `clinical/form-lists-draft.md`. All new items `NEEDS SLP APPROVAL`. (Speech Therapist Advisor, AI)
+- 2026-12-04: Architecture Guardian findings 6 and 11. Kept the Launch 1 inquiry form and the Launch 2 Initial Assessment booking form apart (F7, section 2 item 1, section 5); the inquiry form has no concern field until counsel + clinic decide. Check 7b updated: the Brief now holds the fee amount. (Speech Therapist Advisor, AI)
+- 2026-12-04: the fee amount is now kept private (public repo); the Brief records only that the fee was received.

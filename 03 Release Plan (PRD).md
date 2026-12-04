@@ -2,7 +2,7 @@
 
 ## Status
 [x] Draft  [ ] In Review  [ ] Approved
-Last updated: 2026-12-02 | Author: Chief AI (AI-assisted) | Related: `00 Project Brief.md`, `02 Roadmap.md`, `decisions/`
+Last updated: 2026-12-04 | Author: Chief AI (AI-assisted) | Related: `00 Project Brief.md`, `02 Roadmap.md`, `decisions/`
 
 Approvers: project owner (scope, tech, launch) · clinic owner / licensed SLP (fees, credentials, clinical wording, booking policy). Anything marked `NEEDS CLINIC APPROVAL` is a placeholder until they say yes.
 
@@ -19,7 +19,9 @@ Parents in Manila, many in the Binondo / Chinese-Filipino community, who worry a
 | **Worried parent of a toddler (0–5)** | Find out if their child needs help, and what to do first | Doesn't know the words ("late talker"? "speech delay"?), fears judgement, unsure of cost | Phone, evenings, often via a Facebook link; English or Taglish |
 | **Parent of a school-age child (3–15)** | Book regular speech therapy or social-skills sessions, online or in clinic | Busy schedule, needs to reschedule, loses Zoom links in chat | Phone; mostly online sessions |
 | **Grandparent / helper bringing the child** | Know where the clinic is and what time to arrive | Small text, complicated apps | Phone, may be less tech-comfortable |
-| **Adult / family member of an adult needing AAC** | Learn if AAC is possible for an adult or senior and request screening | Most sites only talk about children | Phone or desktop |
+| **Adult client, or family member of an adult** (AAC, other services per `SKILL.md` §16.45) | Learn if therapy is possible for an adult or senior and ask for an assessment or screening | Most sites only talk about children | Phone or desktop |
+| **Family in the provinces** (Masbate, Mindoro, Batangas, Catanduanes, Laguna) | Get therapy online without travelling to Manila | Slow or patchy internet, far from Binondo | Phone, mobile data; online sessions (ADR 0010) |
+| **RSLP looking for work** | See if the clinic is hiring and how to apply | – | Phone or desktop |
 | **Therapist (SLP)** | See their day, set availability and Zoom link, block time off | Double bookings, manual reminders | Phone and laptop |
 | **Coordinator / clinic owner** | Confirm bookings, manage Play Group classes, link parents to children, see the week | Messenger overload, no single schedule | Laptop and phone |
 
@@ -91,10 +93,12 @@ Parents in Manila, many in the Binondo / Chinese-Filipino community, who worry a
 - FR-05 Fees shall be shown in ₱ exactly as the clinic approves; if not yet approved, the page says "Contact us for fees" instead of a guess.
 - FR-06 Testimonials and reviews shall appear only when real and consented. None are shown at launch unless provided.
 - FR-07 All clinical wording shall pass the `slp-content-check` skill and the licensed SLP's approval.
+- FR-07a The site shall also have: **Vision and Mission**, **Our Story** (the clinic owner's Parent Coaching story), a **Learning Center** with Parent Coaching and AAC articles (starter articles at Launch 1), a **Testimonials** section (real and consented only, FR-06), and **Join our team** for RSLPs (apply by email, nothing stored). Rules: `SKILL.md` §14.15–14.17 (ADR 0010).
+- FR-07b Pages shall speak to **children and adults** as clients, and to families outside Manila who use online sessions (ADR 0010).
 
 **Contact and enquiry**
 - FR-08 The site shall offer three ways to reach the clinic on every page: Request form, Messenger link, tap-to-call. On phones, **Request** and **Call** stay visible in a bottom bar.
-- FR-09 The request form shall collect only: parent name, mobile and/or email, child's age range, service, preferred mode, optional short message, and a required consent checkbox linking the privacy notice. It shall not ask for diagnoses or medical history.
+- FR-09 The request form shall collect only: name, mobile **and** email, who the help is for (child / myself / an adult I care for) with age range, service, preferred mode, optional short message, and a required consent checkbox linking the privacy notice. It shall not ask for diagnoses, medical history, reports or files. A main-concern field waits for `SKILL.md` §16.56 (ADR 0010).
 - FR-10 Submitting the form shall send an email to the clinic and a confirmation email to the parent, and show a clear success or error message. Spam protection without a puzzle the parent must solve.
 - FR-11 Launch 1 form submissions shall be emailed to the clinic and **not stored** in the database (ADR 0005, proposed). The privacy notice says so.
 
@@ -127,6 +131,8 @@ Parents in Manila, many in the Binondo / Chinese-Filipino community, who worry a
 - FR-28 Play Group: coordinators create classes (date, time, capacity, min. 3); parents request seats; the system shows seats left and flags classes under minimum before a cut-off.
 - FR-29 AAC: families submit a screening request; a coordinator turns it into a screening appointment.
 - FR-30 Coordinators can book, move or cancel on a parent's behalf (e.g. after a phone call), and every change is logged.
+- FR-30a The first appointment of a new client is a paid **Initial Assessment**, except where `SKILL.md` §16.45 / §16.29 route the client to the AAC path (whether that is paid: §16.55). The website takes no payment (`SKILL.md` §5.22); the Join link needs a confirmed appointment (§7.4). Payment timing: §16.55; recording payment: §16.47.
+- FR-30b The clinic works in **programs of 4 sessions of 60 minutes**; the portal shows sessions used per client. Details wait for `SKILL.md` §16.46.
 
 **Parent portal**
 - FR-31 Parents see upcoming and past appointments per child, with mode, time, therapist and location or Join button.
@@ -134,7 +140,7 @@ Parents in Manila, many in the Binondo / Chinese-Filipino community, who worry a
 
 **Staff dashboard**
 - FR-33 Therapists set weekly availability, time off and a default Zoom link; they can override the link per appointment.
-- FR-34 Therapists see a day and week view of their appointments.
+- FR-34 Therapists see a day and week view of their appointments (their calendar), and a session history of the appointments they delivered (dates, attended, sessions used); more only if `SKILL.md` §16.23 allows. Clinical notes stay out until `SKILL.md` §16.49 is decided.
 - FR-35 Coordinators see the whole clinic schedule, pending Launch 2 booking requests and AAC screening requests (Launch 1 form enquiries arrive by email only and are not stored, ADR 0005), Play Group rosters and parent–child link requests.
 
 **Notifications**
@@ -163,13 +169,13 @@ Parents in Manila, many in the Binondo / Chinese-Filipino community, who worry a
 
 ## 7. Out of Scope
 - Online payments (GCash, cards), invoices and receipts.
-- Clinical notes, assessment reports, progress reports, therapy plans.
+- Clinical notes, assessment reports, progress reports, therapy plans. (The clinic owner asked for patient records; open as `SKILL.md` §16.49.)
 - Secure messaging/chat between parents and therapists (Messenger stays for now).
 - Zoom API integration, session recording.
 - App Store / Play Store apps.
 - HMO claims.
 - Full Filipino or Chinese translations.
-- Learning Center articles beyond a few starter pieces (comes after launch).
+- Learning Center articles beyond the starter pieces of FR-07a (more come after launch; who publishes them: `SKILL.md` §16.50).
 - Multiple clinic branches.
 
 ## 8. Dependencies
@@ -232,6 +238,7 @@ Measurement: form counts and bookings from the database; Google Search Console; 
 ## Done when: Launch 1 (public website + PWA basics)
 - [ ] All pages in FR-01 are live on the real domain over HTTPS, built from the approved design and SLP-approved copy.
 - [ ] No `NEEDS CLINIC APPROVAL` placeholder is visible, except ones the owner explicitly accepted in writing.
+- [ ] FR-07a pages (Vision and Mission, Our Story, Learning Center, Testimonials, Join our team) are `SLP APPROVED`; testimonials have written consent.
 - [ ] Team profiles show only verified names, titles and PRC numbers (or are hidden).
 - [ ] Request form works end to end: clinic receives the email, parent gets a confirmation, errors are friendly, consent box required, spam protection on.
 - [ ] Messenger and tap-to-call work from every page; phone bottom bar shows Request + Call.
@@ -275,3 +282,4 @@ Measurement: form counts and bookings from the database; Google Search Console; 
 | 2026-12-02 | Owner removed SMS; Brevo email for all notifications, push optional | Chief AI |
 | 2026-12-02 | PostgreSQL 18; FR-35 aligned with ADR 0005 (Launch 1 enquiries are email-only, not on the dashboard) | Chief AI |
 | 2026-12-03 | Role names updated for the 7-member team (ADR 0008); no requirement changed | Chief AI |
+| 2026-12-04 | Clinic owner's needs (ADR 0010): adults and provincial families as personas; FR-07a/b new pages; FR-09 phone and email, who it is for (concern field waits for `SKILL.md` §16.56); FR-30a paid Initial Assessment; FR-30b 4-session programs; FR-34 session history | Chief AI |
