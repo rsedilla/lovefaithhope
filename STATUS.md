@@ -18,7 +18,8 @@ Owner: Chief AI · Last updated: 2026-12-04 · Phase: **1, Plan and decisions** 
 - [ ] **PR #1 (Phase 1 docs)** waiting for Ranee Nicole's review: https://github.com/rsedilla/lovefaithhope/pull/1
 - [ ] **PR #2 (rule book + Architecture Guardian, from the DREAMS app)** waiting for Ranee's review: https://github.com/rsedilla/lovefaithhope/pull/2 (built on PR #1; guardian PASS after 3 passes)
 - [ ] **Rule book approved (ADR 0009)**, branch `docs/rule-book-approval`, built on PR #3: `SKILL.md` Version 1, §12.13 never drop history, §15.17 required CI checks; scope of §12.13 open (§16.44)
-- [ ] **Clinic owner's needs (ADR 0010)**, branch `docs/therapist-needs`, built on `docs/rule-book-approval`: children and adults, 5 new Launch 1 pages, inquiry with phone + email (concern field waits for counsel), paid Initial Assessment, 4 × 60-min programs; 13 new questions (`SKILL.md` §16.45–16.57), clinic owner to confirm the summary (§16.57)
+- [ ] **Clinic owner's needs (ADR 0010)**, branch `docs/therapist-needs`, built on `docs/rule-book-approval`: children and adults, 5 new Launch 1 pages, inquiry with phone + email (concern field waits for counsel), paid Initial Assessment, 24 × 60-min programs; 13 new questions (`SKILL.md` §16.45–16.57), clinic owner to confirm the summary (§16.57)
+- [ ] **Payment proof + 24 sessions (ADR 0011)**, same branch: client uploads a GCash/bank screenshot, coordinator/admin approves, then confirms and the Join link opens; images in PostgreSQL with RLS, kept for a set time; payment per seat; new rules §5.23–5.29, API cases 15–16; open §16.58 (unpaid hold), §16.59 (screenshot retention), §16.60 (her confirmation), §16.61 (Dyad with an unpaid family), §16.62 (override / cash)
 - [ ] **PR #3 (agent team 11 → 7, ADR 0008)**, branch `chore/agent-team-7`, built on PR #2: Database Engineer → Full-Stack Developer; Content & SEO Writer → UI/UX & Content Designer; System Architect and DevOps → Chief AI (+ `lfh-deploy` skill); one writer per set of files
 
 - [x] ~~Agent files cleaned: DREAMS stack + PostgreSQL 18, Brevo, no SMS, `lfh_*` roles~~ (2026-12-02)
@@ -50,7 +51,7 @@ Owner: Chief AI · Last updated: 2026-12-04 · Phase: **1, Plan and decisions** 
 
 ## Waiting on clinic
 Full list with reasons: `clinic-questions.md`. Most urgent:
-- New from ADR 0010 (2026-12-04): which services adults may book; the 4-session program details; how payment is recorded; blank copies of her forms; vision and mission text; her story; testimonial consent (`clinic-questions.md` section I)
+- New from ADR 0010 (2026-12-04): which services adults may book; the 24-session program details (who sets dates, how it is paid); how long an unpaid booking holds its slot; how long screenshots are kept; blank copies of her forms; vision and mission text; her story; testimonial consent (`clinic-questions.md` section I)
 - Fees (₱), clinic hours, cancellation policy (since 2026-12-02)
 - Therapist names, photos, PRC numbers, consent to publish (since 2026-12-02)
 - Logo as SVG / high-res transparent PNG (since 2026-12-02)

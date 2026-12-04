@@ -25,8 +25,8 @@ The clinic owner sent her list of what the website must do, and the project owne
 | 8 | Clients in 5 provinces | Plan is Binondo-centred (PRD §1, §3). | Online sessions are the main path for clients outside Manila. Local SEO adds service-area wording. The face-to-face address stays Binondo. Pages must stay light for slow provincial connections (§13.9 already). Languages (Bikol, Masbateño) are a question (§16.52). |
 | 9 | Email first, then the website | Partly. Open sign-up plus invite codes (§3.20–3.22). | Whether sign-up stays open or is invite-only is open (§16.48). |
 | 10 | Book, then create the account | No. Today: account first (PRD J4–J5). | The proposed order: see free times without signing in, then sign up, then confirm. Owner/designer decide (§16.48). |
-| 11 | Assessment fee (Brief), then the Zoom link | Partly. The link only shows for confirmed online appointments (§7.4). Online payment is out of scope (PRD §7). | The website takes no payment (`SKILL.md` §5.22). Whether payment comes before confirmation is open (§16.55); bookings stay pending by default (§5.16), so no link before staff confirm. How payment is recorded: §16.47. Showing the fee follows §14.5. |
-| 12 | 1-hour sessions, 4 sessions | Partly. BR suggests 45 min. No idea of a "program" of sessions. | 60 min recorded as a clinic fact in BR. A **4-session program** needs a new idea in the data model (sessions used out of 4). Which services, what happens after session 4, and booking all at once or one by one are for the clinic/SLP (§16.46). |
+| 11 | Assessment fee (Brief), then the Zoom link | Partly. The link only shows for confirmed online appointments (§7.4). Online payment is out of scope (PRD §7). | The website takes no payment (`SKILL.md` §5.22). Payment before confirmation was later decided by ADR 0011 (§16.55); bookings stay pending by default (§5.16), so no link before staff confirm. How payment is recorded: §16.47. Showing the fee follows §14.5. |
+| 12 | 1-hour sessions, 4 sessions (corrected to 24 by ADR 0011) | Partly. BR suggests 45 min. No idea of a "program" of sessions. | 60 min recorded as a clinic fact in BR. A **program of sessions** needs a new idea in the data model (sessions used out of the program length). Which services, what happens after the last session, and booking all at once or one by one are for the clinic/SLP (§16.46). |
 | 13 | Patient records and sessions per child | **Conflicts.** §10.10 stores no clinical notes; PRD §7 puts notes and reports out of scope. | Session history (dates, attended, sessions used) fits now; a therapist sees only the appointments they delivered until §16.23 says more (API permission case 5 holds). Clinical notes, assessment results and reports are a scope change that needs owner, clinic and counsel (§16.49). |
 | 14 | Forms to fill in | Only the telepractice consent and the AAC request are planned. | Which forms, online or not, and where they are kept is open (§16.53). We need her blank forms. |
 | 15 | Calendar for the therapist | Yes: availability, time off, day and week view (FR-33, FR-34). | No change. Syncing to Google Calendar is open (§16.54); client names never leave the site. |
@@ -37,8 +37,8 @@ The clinic owner sent her list of what the website must do, and the project owne
 2. Launch 1 adds these pages: **Vision and Mission**, **Our Story** (the owner's Parent Coaching story), **Learning Center** (Parent Coaching and AAC topics), **Testimonials** (consented only), **Join our team** (RSLP careers).
 3. The inquiry form lets a possible client share the main concern and leave **both a phone number and an email**.
 4. The clinic serves clients in **Masbate, Mindoro, Batangas, Catanduanes and Laguna**, mostly online, plus face-to-face at Binondo.
-5. Every new client starts with a **paid Initial Assessment** (fee: see Brief). The Zoom link is only for an appointment the clinic has confirmed. Adults' first step (§16.45) and payment timing (§16.55) are open.
-6. Sessions are **60 minutes**; the clinic works in **programs of 4 sessions** (details §16.46).
+5. Every new client starts with a **paid Initial Assessment** (fee: see Brief). The Zoom link is only for an appointment the clinic has confirmed. Adults' first step (§16.45) is open; payment timing was decided by ADR 0011 (payment before confirmation).
+6. Sessions are **60 minutes**; the clinic works in **programs of 24 sessions** (corrected from 4 by ADR 0011; details §16.46).
 7. The therapist needs a **calendar** (already planned) and a **session history per client** (own appointments only, §16.23).
 
 **Part B (how, safe defaults now in `SKILL.md`):**
@@ -50,7 +50,7 @@ The clinic owner sent her list of what the website must do, and the project owne
 
 ## Consequences
 **Good:** the site reflects how she actually works (assessment first, Parent Coaching focus, provincial clients online). Most needs fit the current design.
-**Bad:** adults, a 4-session program and a session history add work to the data model (DM needs a re-check). Patient records and online forms, if chosen, are the biggest privacy step in the project and push the PIA and counsel work earlier.
+**Bad:** adults, a program (24 sessions, corrected by ADR 0011) and a session history add work to the data model (DM needs a re-check). Patient records and online forms, if chosen, are the biggest privacy step in the project and push the PIA and counsel work earlier.
 
 ## Cost
 No money cost for Part A and Part B. A content-editing tool (§16.50) or file storage (§16.49, §16.53) would need its own ADR with cost.
@@ -70,3 +70,4 @@ No money cost for Part A and Part B. A content-editing tool (§16.50) or file st
 | Date | Change | By |
 |---|---|---|
 | 2026-12-04 | First version | Clinic owner (needs) / Chief AI (analysis) |
+| 2026-12-04 | A6 corrected to 24 sessions; payment recording and timing decided by ADR 0011 (§16.47, §16.55) | Project owner / Chief AI |

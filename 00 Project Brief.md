@@ -17,8 +17,9 @@ Source: public Facebook page (checked 2026-12-02) — https://web.facebook.com/l
 - **Target clients:** children **and adults**.
 - **Where clients come from:** Masbate, Mindoro, Batangas, Catanduanes, Laguna (mostly online); face-to-face at Binondo.
 - **Specialization:** Parent Coaching; she will share her own story of why.
-- **Initial Assessment fee:** received from the clinic owner (2026-12-04). The amount is kept out of this public repo, in the owner's private notes, until the clinic agrees to show it (`clinic-questions.md` Q42; `SKILL.md` §14.5). When it is paid (before confirming, before the link, or at the visit) is open (`SKILL.md` §16.55); the Zoom link needs a confirmed appointment.
-- **Sessions:** 60 minutes; programs of 4 sessions (details open, `SKILL.md` §16.46).
+- **Initial Assessment fee:** received from the clinic owner (2026-12-04). The amount is kept out of this public repo, in the owner's private notes, until the clinic agrees to show it (`clinic-questions.md` Q42; `SKILL.md` §14.5). Paid before the appointment is confirmed (ADR 0011).
+- **Sessions:** 60 minutes; programs of **24 sessions** (corrected 2026-12-04); the therapist records each session and date (details open, `SKILL.md` §16.46).
+- **Payment:** clients pay by GCash or bank transfer, upload a screenshot in the portal, and the clinic approves it before confirming and giving the Zoom link (ADR 0011).
 - **Wants on the site:** vision and mission, inquiry with the concern + phone + email, her story, Parent Coaching and AAC articles, testimonials, RSLP careers tab, patient records and session history, forms, therapist calendar.
 
 ## Brand
