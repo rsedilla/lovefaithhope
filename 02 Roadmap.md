@@ -1,6 +1,6 @@
 # Love Faith Hope Website: Roadmap
 
-Owner: Chief AI · Last updated: 2026-12-03 · Team: main chat + 6 agents (ADR 0008) · Status details: `STATUS.md`
+Owner: Chief AI · Last updated: 2026-12-04 · Team: main chat + 6 agents (ADR 0008) · Status details: `STATUS.md`
 
 No calendar dates yet: each phase starts when the one before it is done and the clinic inputs it needs have arrived.
 
@@ -30,7 +30,7 @@ Ship in **two launches** so the clinic shows up on Google early while the harder
 |---|---|
 | Site map + design tokens from the clinic's brand | Designer |
 | App icon, splash/theme colors, "Add to Home Screen" guide, offline screen | Designer |
-| Clickable phone mockups: Home, Services (5), Meet the Team, How It Works, Fees & FAQ, Contact | Designer |
+| Clickable phone mockups: Home, Services (5), Meet the Team, How It Works, Fees & FAQ, Contact, plus Vision and Mission, Our Story, Learning Center, Testimonials, Join our team (ADR 0010) | Designer |
 | Mockups for booking, parent portal, staff dashboard, Join-session | Designer |
 | Mockup check as parents | Parent Persona Tester |
 | **Clinic reviews and approves the look** | 👤 Clinic |
@@ -39,7 +39,8 @@ Ship in **two launches** so the clinic shows up on Google early while the harder
 | Task | Agent |
 |---|---|
 | Clinical drafts: first visit, "Is my child on track?", parent coaching, bilingual FAQ, telepractice, glossary | Speech Therapist Advisor |
-| Final page copy, titles, Taglish keywords, structured data | UI/UX & Content Designer |
+| Final page copy, titles, Taglish keywords, structured data (incl. service areas: Masbate, Mindoro, Batangas, Catanduanes, Laguna) | UI/UX & Content Designer |
+| Owner's story, vision and mission, starter Parent Coaching and AAC articles (from the clinic owner's input) | UI/UX & Content Designer + Speech Therapist Advisor |
 | **Licensed SLP approves all clinical wording** | 👤 Clinic SLP |
 
 ## Phase 4: Server setup
@@ -87,7 +88,7 @@ Ship in **two launches** so the clinic shows up on Google early while the harder
 ## Phase 9: After launch
 - Learning Center articles (1–2 per month), weekly Google posts, ethical review requests
 - Monthly: backup restore test, security updates, QA spot check
-- **Later releases (owner decides):** online payments (GCash/cards), clinical notes and progress reports, secure messaging, home-practice materials
+- **Later releases (owner decides):** online payments (GCash/cards), clinical notes and progress reports (asked for by the clinic owner; `SKILL.md` §16.49), secure messaging, home-practice materials
 
 ---
 

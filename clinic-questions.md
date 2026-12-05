@@ -57,3 +57,26 @@ Short answers are fine; "not sure yet" is a fine answer too. Items marked 🔴 b
 36. Do you already own a domain name (e.g. lovefaithhope.ph)? If not, any preferred name?
 37. Which email address should receive website requests?
 38. Is it OK to use privacy-friendly visitor statistics (no ads tracking), or none at all?
+
+## I. From your list of needs (added 2026-12-04, ADR 0010)
+Thank you for the list. These answers let us build it right.
+39. 🔴 **Adults:** besides AAC, which services can adults book (for example speech therapy after a stroke)? Does an adult start with the Initial Assessment or the AAC Screening?
+40. 🔴 **The 24 sessions** (we first wrote 4; corrected 2026-12-04): which services are a program of 24 sessions? Are all sessions 60 minutes (also Parent Coaching, Play Group, AAC)? Do you set each next date yourself, or does the family book it? What happens with a missed session, and after session 24? Is there a time limit?
+41. 🔴 **Payment:** clients will upload a GCash or bank-transfer screenshot and you approve it on the website before the Zoom link is given (decided 2026-12-04). Is the 24-session program paid per session, monthly, or all at once, and how much? Does the AAC Screening also need payment first? How long should we keep the screenshots?
+    - **Answered 2026-12-04 (ADR 0012):** payment is strictly online, also for face-to-face visits (no cash); in a Dyad the session goes ahead for the family who paid.
+    - **Please tell us what you meant** by "kapag di sila dumating sa sched nila automatic cancelled":
+      - (a) a booking that is **not paid** by its scheduled time is cancelled automatically (it keeps its time until then); or
+      - (b) a family who **doesn't show up** for their session; then what happens: is it cancelled, does it use up one of the 24 sessions, can they re-book?
+      - If (a): should we send the family a reminder before the booking is cancelled?
+42. May we show the assessment fee you gave us on the website? (Until you say yes, we keep the amount out of our shared project files.)
+43. 🔴 **Forms:** please send blank copies of the forms you use (intake / case history, consents, others). Which ones should parents fill in online, and which stay on paper or in your own files?
+44. **Patient records:** what do you need to see per child: only the list of sessions (dates, attended), or your session notes and assessment results too? Where do you keep notes today?
+45. **Your provinces** (Masbate, Mindoro, Batangas, Catanduanes, Laguna): are these online clients, or do you also visit them? Should any page be in Bikol or another local language?
+46. **Vision and mission:** please send the text you use, or a few lines and we will draft it for your approval.
+47. **Your story:** a few sentences or a voice note about why you chose Parent Coaching. We will write it up for your approval.
+48. **Articles:** do you want to post new articles yourself, or send them to us to publish?
+49. **Testimonials:** do you have parents willing to give one in writing? We'll prepare a short consent form (first name or initials only, no child details).
+50. **Careers:** what should an RSLP applicant send (CV, PRC licence, availability, online / face-to-face)? Which email should receive applications?
+51. **Calendar:** is the calendar inside the website enough, or do you also want appointments in your Google Calendar (shown only as "Appointment", no client names)?
+52. 🔴 **Please check our summary** of your list (ADR 0010) and tell us what we got wrong. Are you a PRC-licensed Speech-Language Pathologist (so you approve the clinical wording yourself)?
+53. **Sharing the concern:** you want parents to describe the problem in the inquiry. Until a lawyer confirms how we may receive health details through the website, the form will ask no concern, and families share it on a call or in the intake. Is that OK for now?
