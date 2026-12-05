@@ -1,0 +1,718 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Therapist calendar: mockup (DRAFT, synthetic data)</title>
+<style>
+:root{
+  /* brand (design/brand/brand.md), same tokens as design/payment-proof */
+  --sage:#647E7D; --deep-sage:#4A6463; --deep-sage-700:#3B5150;
+  --peach:#E9BA84; --dark-peach:#9A5F22; --blush:#F0DBD8; --mist:#C7D8DA;
+  --navy:#315166; --cream:#FBF7F2; --white:#FFFFFF;
+  --muted:#4F6675; --line:#E2DAD0; --line-strong:#C9BFB2;
+  --status-info-bg:#E4EEEF; --status-attention-bg:#FBE9D5; --status-done-bg:#DDE7E6; --error-bg:#FCF1E6;
+  --hatch:repeating-linear-gradient(135deg,#E3EAEB 0 6px,#F6F8F8 6px 12px);
+  --r-sm:10px; --r-md:16px; --r-lg:22px; --r-pill:999px;
+  /* no web font download (no outside requests): Lexend if installed, else the phone's own font */
+  --font:"Lexend", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:var(--font);font-size:16px;line-height:1.5;color:var(--navy);background:#F7F4EF}
+h1,h2,h3,p,ul,ol{margin:0} ul,ol{padding:0;list-style:none}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:var(--deep-sage)}
+:focus-visible{outline:3px solid var(--navy);outline-offset:3px;border-radius:6px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+svg.i{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+svg.i.sm{width:16px;height:16px} svg.i.xs{width:14px;height:14px;stroke-width:2.2}
+.only-desk{display:none}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 22px;border-radius:var(--r-pill);font-weight:600;font-size:17px;text-decoration:none;border:2px solid transparent;line-height:1.2}
+.btn-primary{background:var(--deep-sage);color:#fff} .btn-primary:hover{background:var(--deep-sage-700)}
+.btn-outline{background:#fff;color:var(--deep-sage);border-color:var(--deep-sage)}
+.btn-block{width:100%}
+.icon-btn{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;border-radius:var(--r-pill);background:#fff;border:1.5px solid var(--line);color:var(--navy);text-decoration:none}
+.link{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-weight:600;color:var(--deep-sage);text-decoration:underline;text-underline-offset:3px;background:none;border:0;padding:0 2px;font-size:16px}
+.flag{display:inline-block;font-size:12.5px;font-weight:600;color:var(--dark-peach);background:#fff;border:1px dashed var(--dark-peach);border-radius:6px;padding:0 6px;line-height:1.6;vertical-align:middle}
+
+/* staff shell (same as design/payment-proof) */
+.s-wrap{min-height:100vh;display:grid;grid-template-columns:1fr}
+.s-side{display:none}
+.s-top{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 14px;background:#fff;border-bottom:1px solid var(--line)}
+.logo{display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:var(--navy);min-height:44px}
+.logo b{display:block;font-weight:600;font-size:17px;line-height:1.1}
+.logo span span{display:block;font-size:13px;color:var(--muted);font-weight:500}
+.s-main{padding:12px 12px 24px;min-width:0}
+
+/* toolbar */
+.toolbar{display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"prev title next" "today views views";align-items:center;gap:8px}
+#prev{grid-area:prev;justify-self:start} #next{grid-area:next;justify-self:end} .toolbar h1{grid-area:title} .btn-today{grid-area:today}
+.toolbar h1{font-size:21px;font-weight:600;letter-spacing:-.015em;line-height:1.2;text-align:center}
+.btn-today{min-height:44px;padding:0 16px;border-radius:var(--r-pill);border:1.5px solid var(--line-strong);background:#fff;font-weight:600;font-size:15.5px}
+.views{grid-area:views;display:grid;grid-template-columns:repeat(3,1fr);background:#EDE7DF;border-radius:var(--r-pill);padding:4px;gap:4px}
+.views button{min-height:44px;border:0;border-radius:var(--r-pill);background:transparent;font-weight:600;font-size:15.5px;color:var(--navy)}
+.views button[aria-pressed="true"]{background:var(--navy);color:#fff}
+.sum{font-size:15px;color:var(--muted);margin:10px 2px 8px;display:flex;flex-wrap:wrap;gap:4px 14px}
+.sum span{display:inline-flex;align-items:center;gap:6px}
+.sum .w svg{color:var(--dark-peach)}
+
+/* legend */
+details.legend{background:#fff;border:1px solid var(--line);border-radius:var(--r-md);margin-bottom:10px}
+details.legend summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;padding:4px 14px;font-weight:600;font-size:15.5px;cursor:pointer}
+details.legend summary::-webkit-details-marker{display:none}
+details.legend[open] summary .chev{transform:rotate(180deg)}
+.lg{display:flex;flex-wrap:wrap;gap:10px 18px;padding:2px 14px 14px;font-size:14.5px}
+.lg li{display:flex;align-items:center;gap:8px}
+.sw{display:inline-grid;place-items:center;width:30px;height:22px;border-radius:6px;flex:none}
+.sw.conf{background:var(--status-done-bg);border-left:5px solid var(--deep-sage)}
+.sw.wait{background:var(--status-attention-bg);border:1.5px dashed var(--dark-peach);border-left:5px solid var(--dark-peach);color:var(--dark-peach)}
+.sw.wclin{background:var(--status-info-bg);border:1.5px dashed var(--navy);border-left:5px solid var(--navy);color:var(--navy)}
+.dot.ring.cl{border-color:var(--navy)}
+.chip.wclin{background:var(--status-info-bg);border:1px dashed var(--navy);border-left:3px solid var(--navy)} .chip.wclin svg{color:var(--navy)}
+.status.info{background:var(--status-info-bg)} .status.info svg{color:var(--navy)}
+.ag-ev.wclin{background:var(--status-info-bg);border-left:5px dashed var(--navy)} .ag-ev.wclin .b .sv2{color:var(--navy)}
+.ev.wide .status{white-space:normal;line-height:1.25;max-width:52%}
+.ag-ev .b .status{align-self:flex-start;margin-top:4px;white-space:normal;line-height:1.25}
+.seats.wl{border-style:dashed} .seats.wl b{color:var(--muted)}
+.sw.cxl{background:#fff;border:1.5px dashed var(--line-strong);color:var(--muted)}
+.sw.off{background:var(--hatch);border:1px solid #B9C7CA;color:var(--navy)}
+.sw.today{background:var(--deep-sage);color:#fff;border-radius:50% 50% 50% 5px;width:24px;height:24px;font-size:12px;font-weight:700}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--deep-sage);flex:none}
+.dot.ring{background:#fff;border:2px solid var(--dark-peach)}
+
+/* month */
+.month{background:#fff;border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden}
+.mhead{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));background:#F6F2EC;font-size:13.5px;font-weight:600;color:var(--muted);text-align:center}
+.mhead div{padding:6px 0}
+.mgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.mday{position:relative;min-width:0;min-height:76px;padding:4px 3px 5px;border:0;border-top:1px solid var(--line);border-left:1px solid var(--line);background:#fff;text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:4px;border-radius:0}
+.mday:nth-child(7n+1){border-left:0}
+.mday:hover{background:#F5F8F7}
+.mday:focus-visible{outline:3px solid var(--navy);outline-offset:-3px;z-index:2;border-radius:0}
+.mday.out{background:#FAF8F5;color:#5E6F7A}
+.mday.alloff{background:var(--hatch)}
+.dnum{display:grid;place-items:center;width:28px;height:28px;font-size:14.5px;font-weight:600;flex:none}
+.today .dnum{background:var(--deep-sage);color:#fff;border-radius:50% 50% 50% 6px}
+.dots{display:flex;flex-wrap:wrap;gap:4px;max-width:44px;padding-left:3px}
+.cnt{display:none}
+.offband{margin-top:auto;align-self:stretch;font-size:12.5px;font-weight:600;line-height:1.3;padding:1px 4px;border-radius:4px;background:var(--hatch);border:1px solid #B9C7CA;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.alloff .offband{background:#fff}
+.chips{display:flex;flex-direction:column;gap:2px;align-self:stretch;min-width:0}
+.chip{display:flex;align-items:center;gap:3px;font-size:11.5px;line-height:1.35;font-weight:600;padding:0 3px;border-radius:4px;background:var(--status-done-bg);border-left:3px solid var(--deep-sage);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.chip span{overflow:hidden;text-overflow:ellipsis}
+.chip.wait{background:var(--status-attention-bg);border:1px dashed var(--dark-peach);border-left:3px solid var(--dark-peach)}
+.chip svg{color:var(--dark-peach)}
+.more{font-size:11.5px;font-weight:600;color:var(--muted);padding-left:3px}
+
+/* time grid (week on desktop, day everywhere) */
+.tg{background:#fff;border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden}
+.tg-head{display:grid;border-bottom:1px solid var(--line);background:#F6F2EC}
+.tg-day{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border:0;border-left:1px solid var(--line);background:transparent;font-weight:600;font-size:15px}
+.tg-day:hover{background:#EFEAE2}
+.tg-day:focus-visible{outline-offset:-3px}
+.tg-body{display:grid}
+.tg-hours{position:relative}
+.tg-hours div{height:var(--hh);font-size:13px;color:var(--muted);text-align:right;padding:2px 8px 0 0;font-weight:500}
+.tg-col{position:relative;border-left:1px solid var(--line);background-image:linear-gradient(var(--line) 1px,transparent 1px);background-size:100% var(--hh)}
+.tg-col.today{background-color:#FBFAF6}
+/* "now" line sits under the sessions so it never strikes through their text */
+.now{position:absolute;left:0;right:0;height:0;border-top:2px solid var(--navy);z-index:0;pointer-events:none}
+.now::before{content:"";position:absolute;left:-6px;top:-6px;width:10px;height:10px;border-radius:50%;background:var(--navy)}
+.ev .sv{overflow:hidden;text-overflow:ellipsis}
+
+.ev{position:absolute;left:3px;right:3px;z-index:1;display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:4px 8px 4px 9px;border-radius:10px;text-align:left;font-size:13.5px;line-height:1.3;overflow:hidden;border:0;color:var(--navy)}
+.ev:focus-visible{outline:3px solid var(--navy);outline-offset:1px;z-index:4;border-radius:10px}
+.ev.conf{background:var(--status-done-bg);border-left:5px solid var(--deep-sage)}
+.ev.wait{background:var(--status-attention-bg);border:1.5px dashed var(--dark-peach);border-left:5px solid var(--dark-peach)}
+/* waiting for clinic: a pending seat whose booking type needs no payment (SKILL.md 5.16) */
+.ev.wclin{background:var(--status-info-bg);border:1.5px dashed var(--navy);border-left:5px solid var(--navy)}
+.ev.wclin .l2{color:var(--navy)} .ev.wclin .flagi{color:var(--navy)}
+.ev.wclin .status.info{background:#fff}
+.ev.cxl{background:#fff;border:1.5px dashed var(--line-strong);color:var(--muted)}
+.ev.cxl .nm{text-decoration:line-through}
+.ev.off{background:var(--hatch);border:1px solid #B9C7CA;z-index:0}
+.ev .l1{display:flex;align-items:center;gap:6px;width:100%;min-width:0;white-space:nowrap}
+.ev .l1 .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.ev .l2{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;max-width:100%}
+.ev.wait .l2,.ev.off .l2{color:var(--navy)}
+.ev .flagi{margin-left:auto;color:var(--dark-peach)}
+.ev.wide{flex-direction:row;align-items:center;gap:12px;padding:6px 12px 6px 12px;font-size:15px}
+.ev.wide .txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ev.wide .l2{font-size:14.5px}
+
+/* status chips: icon + word (SKILL.md 13.6) */
+.status{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;padding:3px 10px 3px 7px;border-radius:var(--r-pill);color:var(--navy);white-space:nowrap;flex:none}
+.status.done{background:var(--status-done-bg)} .status.done svg{color:var(--deep-sage)}
+.status.attention{background:var(--status-attention-bg)} .status.attention svg{color:var(--dark-peach)}
+.status.muted{background:#F1EEEA;color:var(--muted)}
+.status.off{background:#EAF0F1}
+.ev.conf .status.done,.ev.wait .status.attention{background:#fff}
+
+/* phone week: agenda list */
+.ag{display:grid;gap:10px}
+.ag-day{background:#fff;border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden}
+.ag-head{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:4px 12px;border:0;background:#F6F2EC;font-weight:600;font-size:15.5px;text-align:left}
+.ag-head .go{margin-left:auto;color:var(--deep-sage);display:inline-flex;align-items:center;font-size:14px}
+.ag-day.today .ag-head{background:var(--status-done-bg)}
+.ag-list li + li{border-top:1px solid var(--line)}
+.ag-ev{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 12px;border:0;background:#fff;text-align:left;border-left:5px solid var(--deep-sage)}
+.ag-ev:focus-visible{outline-offset:-3px}
+.ag-ev .t{width:62px;flex:none;font-weight:600;font-size:15px;line-height:1.2}
+.ag-ev .t small{display:block;font-weight:500;color:var(--muted);font-size:13px}
+.ag-ev .b{flex:1;min-width:0;display:flex;flex-direction:column}
+.ag-ev .b b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ag-ev .b .sv2{font-size:14px;color:var(--muted);display:flex;align-items:center;gap:5px}
+.ag-ev.wait{background:var(--status-attention-bg);border-left:5px dashed var(--dark-peach)}
+.ag-ev.wait .b .sv2{color:var(--navy)}
+.ag-ev.cxl{border-left:5px dashed var(--line-strong);color:var(--muted)} .ag-ev.cxl .b b{text-decoration:line-through}
+.ag-ev.off{background:var(--hatch);border-left:5px solid #B9C7CA}
+.ag-none{padding:12px 14px;font-size:15px;color:var(--muted)}
+
+/* cards, banners, empty, loading */
+.card-msg{display:flex;gap:14px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:var(--r-md);padding:14px 16px;margin-bottom:10px}
+.card-msg .circle{width:44px;height:44px;border-radius:50%;background:var(--status-done-bg);color:var(--deep-sage);display:grid;place-items:center;flex:none}
+.card-msg h2{font-size:17px;font-weight:600}
+.card-msg p{font-size:15px;color:var(--muted);margin-top:2px}
+.banner{display:flex;gap:12px;align-items:flex-start;border-radius:var(--r-md);padding:14px 16px;font-size:15.5px;margin-bottom:10px;background:var(--error-bg);border:2px solid var(--dark-peach)}
+.banner > svg{color:var(--dark-peach);margin-top:2px}
+.banner b{display:block;font-size:17px}
+.banner .btn{min-height:48px;margin-top:10px;font-size:16px}
+.loadline{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--muted);margin:2px 2px 10px}
+.spin{width:20px;height:20px;border-radius:50%;border:3px solid var(--mist);border-top-color:var(--deep-sage);animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.sk{background:linear-gradient(90deg,#EFEAE3,#F7F3EE,#EFEAE3);background-size:200% 100%;animation:sh 1.4s infinite;border-radius:8px}
+@keyframes sh{to{background-position:-200% 0}}
+.sk-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:6px;background:#fff;border:1px solid var(--line);border-radius:var(--r-md)}
+.sk-grid div{height:68px}
+
+/* details sheet / panel */
+.scrim{position:fixed;inset:0;background:rgba(49,81,102,.45);z-index:30}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:31;max-width:520px;margin:0 auto;background:#fff;border-radius:24px 24px 0 0;padding:8px 18px 22px;max-height:88vh;overflow:auto;box-shadow:0 -8px 30px rgba(49,81,102,.18)}
+.sheet .grab{width:44px;height:5px;border-radius:9px;background:var(--line-strong);margin:2px auto 8px}
+.sh-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.sh-head h2{font-size:22px;font-weight:600;letter-spacing:-.01em;line-height:1.25;padding-top:6px}
+.sh-when{font-size:16.5px;margin-top:4px;display:flex;align-items:center;gap:8px}
+.sh-when svg{color:var(--deep-sage)}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.mode{display:inline-flex;align-items:center;gap:6px;font-size:14.5px;font-weight:500;padding:4px 12px 4px 9px;border-radius:var(--r-pill);background:var(--status-info-bg)}
+.sheet h3{font-size:15px;font-weight:600;color:var(--muted);margin:18px 0 6px}
+.seats{border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden}
+.seats li{display:flex;align-items:center;gap:12px;padding:10px 12px;flex-wrap:wrap}
+.seats li + li{border-top:1px solid var(--line)}
+.av{width:36px;height:36px;border-radius:50%;background:var(--blush);display:grid;place-items:center;font-weight:700;flex:none}
+.seats .who{flex:1;min-width:110px}
+.seats .who b{display:block;font-size:16.5px}
+.seats .who small{display:block;font-size:14px;color:var(--muted)}
+.info-box{display:flex;gap:10px;align-items:flex-start;background:var(--status-info-bg);border-radius:var(--r-md);padding:12px 14px;font-size:15px;margin-top:10px}
+.info-box.attn{background:var(--status-attention-bg)} .info-box.attn svg{color:var(--dark-peach)}
+.sh-acts{margin-top:16px;display:grid;gap:6px}
+.sh-acts .note{font-size:14.5px;color:var(--muted);text-align:center}
+.hist li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
+.hist li:first-child{border-top:0}
+
+/* mockup chrome */
+.demo{margin-top:16px;border:1.5px dashed var(--line-strong);border-radius:var(--r-md);padding:10px 12px;font-size:14px;color:var(--muted);background:#fff}
+.demo b{color:var(--navy)}
+.demo .row{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.demo button{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border-radius:999px;background:#fff;border:1px solid var(--line-strong);font-weight:600;font-size:14px}
+.demo button[aria-pressed="true"]{background:var(--navy);color:#fff;border-color:var(--navy)}
+.draft{font-size:13px;color:var(--muted);border-top:1px dashed var(--line-strong);padding:10px 4px;text-align:center;margin-top:16px}
+.draft strong{color:var(--dark-peach)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:40;background:var(--navy);color:#fff;border-radius:12px;padding:10px 16px;font-size:15px;max-width:min(92vw,440px);display:none}
+#toast.on{display:block}
+
+@media (min-width:960px){
+  .only-desk{display:revert} .only-phone{display:none!important}
+  .s-wrap{grid-template-columns:232px 1fr}
+  .s-side{display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh;padding:16px 12px;background:#fff;border-right:1px solid var(--line)}
+  .s-side .logo{margin-bottom:14px}
+  .s-side a.nav{display:flex;align-items:center;gap:10px;min-height:46px;padding:0 12px;border-radius:12px;color:var(--navy);text-decoration:none;font-weight:500;font-size:15.5px}
+  .s-side a.nav[aria-current="page"]{background:var(--status-done-bg);font-weight:600}
+  .s-side .me{margin-top:auto;font-size:13.5px;color:var(--muted);padding:10px 12px;border-top:1px solid var(--line)}
+  .s-top{display:none}
+  .s-main{padding:20px 28px 32px}
+  .toolbar{display:flex;gap:10px}
+  .toolbar h1{order:4;text-align:left;font-size:24px;margin-left:8px}
+  .btn-today{order:1} #prev{order:2} #next{order:3}
+  .views{order:5;margin-left:auto;width:300px;grid-column:auto}
+  .sum{margin:8px 0 10px}
+  details.legend summary{display:none}
+  .lg{padding:10px 14px}
+  .mday{min-height:104px;padding:6px 6px 6px}
+  .dnum{width:30px;height:30px;font-size:15px}
+  .cnt{display:block;font-size:14.5px;font-weight:600;padding-left:3px}
+  .cnt.w{display:flex;align-items:center;gap:5px;font-weight:500;font-size:13.5px}
+  .cnt.w svg{color:var(--navy)}
+  .dots{max-width:none;gap:5px}
+  .chip{font-size:13px;padding:1px 6px;gap:5px;line-height:1.4}
+  .more{font-size:13px}
+  .offband{font-size:13px;padding:1px 6px}
+  .sheet{left:auto;right:0;top:0;bottom:0;width:440px;max-width:none;margin:0;border-radius:22px 0 0 22px;max-height:none;padding:18px 24px 24px}
+  .sheet .grab{display:none}
+  .sk-grid div{height:96px}
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="6.5" width="12.5" height="11" rx="2.5"/><path d="M15.5 10.5 21 7.5v9l-5.5-3"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3"/><rect x="4" y="8" width="16.5" height="11" rx="2.5"/><circle cx="16" cy="13.5" r="1.2"/></symbol>
+  <symbol id="i-hour" viewBox="0 0 24 24"><path d="M7 3.5h10M7 20.5h10M8 3.5c0 4.5 8 4.5 8 8.5s-8 4-8 8.5M16 3.5c0 2-1.5 3.3-4 4.6"/></symbol>
+  <symbol id="i-checkc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m8.2 12.3 2.6 2.6 5-5.2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.8 21.2 19.5H2.8z"/><path d="M12 10v4.2M12 17h.01"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+  <symbol id="i-xc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m9 9 6 6M15 9l-6 6"/></symbol>
+  <symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5a6 6 0 0 1 12 0M15.5 5.5a3.2 3.2 0 0 1 0 6.2M17.5 14a6 6 0 0 1 3.5 5.5"/></symbol>
+  <symbol id="i-l" viewBox="0 0 24 24"><path d="M14.5 6 8.5 12l6 6"/></symbol>
+  <symbol id="i-r" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6.5 9.5 5.5 5.5 5.5-5.5"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11 12 4.5 20 11M6.5 9.5V19.5h11V9.5"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.8"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-hist" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v4h4"/><path d="M12 8v4.2l2.8 1.6"/></symbol>
+</svg>
+
+<div class="s-wrap">
+  <aside class="s-side" aria-label="Staff menu">
+    <a class="logo" href="#" data-noop="Home"><span data-mark></span><span><b>Love Faith Hope</b><span>Staff</span></span></a>
+    <a class="nav" href="#" data-noop="Today"><svg class="i"><use href="#i-home"/></svg>Today</a>
+    <a class="nav" href="#" aria-current="page"><svg class="i"><use href="#i-cal"/></svg>My calendar</a>
+    <a class="nav" href="#" data-noop="Session history"><svg class="i"><use href="#i-hist"/></svg>Session history</a>
+    <a class="nav" href="#" data-noop="Availability and time off"><svg class="i"><use href="#i-sun"/></svg>Availability and time off</a>
+    <div class="me">Signed in as Therapist (sample).<br>You see only your own sessions.</div>
+  </aside>
+  <div style="min-width:0">
+    <header class="s-top">
+      <a class="logo" href="#" data-noop="Home"><span data-mark></span><span><b>Love Faith Hope</b><span>My calendar</span></span></a>
+      <button class="icon-btn" type="button" aria-label="Menu" data-noop="Menu"><svg class="i"><use href="#i-menu"/></svg></button>
+    </header>
+    <main class="s-main" id="main">
+      <div class="toolbar">
+        <button class="icon-btn" id="prev" type="button" aria-label="Previous month"><svg class="i"><use href="#i-l"/></svg></button>
+        <h1 id="title" aria-live="polite">January 2027</h1>
+        <button class="icon-btn" id="next" type="button" aria-label="Next month"><svg class="i"><use href="#i-r"/></svg></button>
+        <button class="btn-today" id="today" type="button">Today</button>
+        <div class="views" role="group" aria-label="Calendar view">
+          <button type="button" data-view="day" aria-pressed="false">Day</button>
+          <button type="button" data-view="week" aria-pressed="false">Week</button>
+          <button type="button" data-view="month" aria-pressed="true">Month</button>
+        </div>
+      </div>
+      <p class="sum" id="sum"></p>
+      <details class="legend" id="legend">
+        <summary>What the colours and icons mean <svg class="i chev"><use href="#i-chev"/></svg></summary>
+        <ul class="lg" id="lg"></ul>
+      </details>
+      <section id="view" aria-label="Calendar"></section>
+
+      <div class="demo" aria-label="Mockup controls">
+        <b>Mockup controls</b> (not part of the product)
+        <div>Month look:</div>
+        <div class="row" id="opt">
+          <button type="button" data-opt="a">Option A: dots and counts</button>
+          <button type="button" data-opt="b">Option B (not chosen)</button>
+        </div>
+        <div>Show state:</div>
+        <div class="row" id="st">
+          <button type="button" data-st="normal">Normal</button>
+          <button type="button" data-st="loading">Loading</button>
+          <button type="button" data-st="empty">Empty month</button>
+          <button type="button" data-st="error">Didn't load</button>
+        </div>
+        <div>Open sample details:</div>
+        <div class="row">
+          <button type="button" data-sample="dyad">Dyad, one seat waiting</button>
+          <button type="button" data-sample="ia">Initial Assessment, waiting</button>
+          <button type="button" data-sample="clinic">Speech Therapy, waiting for clinic</button>
+          <button type="button" data-sample="pg">Play Group with waitlist</button>
+          <button type="button" data-sample="cxl">Cancelled</button>
+          <button type="button" data-sample="off">Time off</button>
+        </div>
+      </div>
+      <p class="draft"><strong>DRAFT mockup.</strong> Made-up first names and dates (January 2027). No fees, notes or contact details. "Today" is Wed 13 Jan 2027, 10:40 AM. Which services need payment is a sample setting. The clinic decides it. The Play Group size of 6 is a sample capacity, not yet approved by the clinic.</p>
+    </main>
+  </div>
+</div>
+<div id="sheet-root"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+const MARK = '<svg width="46" height="38" viewBox="0 0 46 38" aria-hidden="true"><ellipse cx="13" cy="8" rx="9" ry="6.5" fill="#F0DBD8"/><ellipse cx="31" cy="7" rx="9" ry="6.5" fill="#E9BA84"/><path d="M6 22 23 9l17 13v14H6z" fill="#647E7D"/><circle cx="18" cy="24" r="2.6" fill="#fff"/><circle cx="28" cy="24" r="2.6" fill="#fff"/><path d="M14 35c0-4 1.8-6.5 4-6.5s4 2.5 4 6.5M24 35c0-4 1.8-6.5 4-6.5s4 2.5 4 6.5" fill="#fff"/><path d="M23 31.5c-1.6-1.2-2.6-2-2.6-3.1 0-.8.6-1.4 1.3-1.4.6 0 1 .3 1.3.8.3-.5.7-.8 1.3-.8.7 0 1.3.6 1.3 1.4 0 1.1-1 1.9-2.6 3.1z" fill="#E9BA84"/></svg>';
+document.querySelectorAll('[data-mark]').forEach(e => e.outerHTML = MARK);
+
+/* ---------- dates ---------- */
+const TODAY = new Date(2027,0,13), NOW = 10 + 40/60, H0 = 8, H1 = 18;
+const MON = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const MONS = MON.map(m => m.slice(0,3));
+const DOW = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const DOWS = DOW.map(d => d.slice(0,3));
+const key = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const parse = k => { const [y,m,d] = k.split('-').map(Number); return new Date(y,m-1,d); };
+const add = (d,n) => new Date(d.getFullYear(), d.getMonth(), d.getDate()+n);
+const same = (a,b) => key(a) === key(b);
+const t12 = h => { const hh = Math.floor(h), mm = Math.round((h-hh)*60); return (((hh+11)%12)+1) + ':' + String(mm).padStart(2,'0') + ' ' + (hh < 12 ? 'AM' : 'PM'); };
+const tS = h => (((Math.floor(h)+11)%12)+1) + ':00';
+const tH = h => String(((Math.floor(h)+11)%12)+1);
+const range = (a,b) => { const A = t12(a), B = t12(b); return A.slice(-2) === B.slice(-2) ? A.slice(0,-3) + '–' + B : A + '–' + B; };
+const longDate = d => DOW[d.getDay()] + ' ' + d.getDate() + ' ' + MON[d.getMonth()];
+const midDate = d => DOWS[d.getDay()] + ' ' + d.getDate() + ' ' + MONS[d.getMonth()];
+const ico = (id, c) => '<svg class="i ' + (c||'') + '" aria-hidden="true"><use href="#i-' + id + '"/></svg>';
+
+/* ---------- synthetic data (first names only, made up) ---------- */
+const SVC = {IA:'Initial Assessment', ST:'Speech Therapy', PC:'Parent Coaching', DY:'Dyad session', PG:'Play Group class', AS:'AAC Screening', AI:'AAC Intervention'};
+const PROGRAM = {ST:1, PC:1, AI:1, DY:1};   // which services the program covers is open (SKILL.md 16.46)
+const PROGRAM_LEN = 24;                     // comes from the setting in the build (5.11), never hard-coded (15.6)
+/* booking types with requires_payment on (5.23). Assumption: IA by default (ADR 0011); DY and PG turned on by the clinic in this sample */
+const PAY = {IA:1, DY:1, PG:1};
+/* seat codes in the sample: * = pending, ~ = waitlisted (6.7), ! before the names = appointment cancelled */
+const PG_CAP = 6;   // sample capacity: booking-rules suggests up to 6, NEEDS SLP APPROVAL; comes from the booking type in the build
+const PGK = 'Ami,Lucas,Zia,Noah*,Bo,Luna,Oli~';
+const TPL = {
+  1:[[9,'ST','on','Mia'],[10,'ST','f2f','Paolo'],[13,'DY','f2f','Lia,Enzo'],[16,'PC','on','Gabby']],
+  2:[[9,'PG','f2f',PGK],[11,'ST','f2f','Kai'],[14,'ST','on','Sam']],
+  3:[[9,'ST','on','Migo'],[11,'AI','on','Lito'],[14,'DY','on','Jun,Rafa'],[16,'ST','f2f','Ella']],
+  4:[[9,'ST','on','Enzo'],[10,'ST','f2f','Lia'],[14,'ST','on','Iya'],[15,'ST','on','Lexi']],
+  5:[[9,'PC','on','Sam'],[10,'ST','on','Mia'],[11,'ST','f2f','Migo'],[15,'ST','on','Yna']],
+  6:[[9,'PG','f2f',PGK],[10,'ST','f2f','Kai']]
+};
+const HAND = {
+  '2027-01-11':[[9,'ST','on','Mia'],[10,'ST','f2f','Paolo'],[13,'DY','f2f','Lia,Enzo*'],[15,'IA','on','Bea*'],[16,'PC','on','Gabby']],
+  '2027-01-12':[[9,'PG','f2f','Ami,Lucas,Zia,Noah'],[11,'AS','f2f','Nico'],[14,'ST','on','Sam'],[15,'ST','on','!Iya']],
+  '2027-01-13':[[9,'ST','on','Migo'],[10,'IA','f2f','Tala*'],[11,'AI','on','Lito'],[14,'DY','on','Jun,Rafa*'],[16,'ST','f2f','Ella']],
+  '2027-01-14':[[9,'ST','on','Enzo'],[10,'ST','f2f','Lia']],
+  '2027-01-15':[[9,'PC','on','Sam'],[10,'ST','on','Mia'],[11,'ST','f2f','Migo'],[14,'IA','on','Cali*'],[15,'ST','on','Yna*']],
+  '2027-01-16':[[9,'PG','f2f','Ami,Lucas,Zia,Noah'],[10,'ST','f2f','Kai']]
+};
+const EXTRA = {'2027-01-18':[[15,'IA','on','Dani*']], '2027-01-20':[[10,'IA','f2f','Jojo*']], '2027-01-21':[[11,'ST','on','Rina*']], '2027-01-26':[[15,'IA','on','Pia*']], '2027-01-27':[[10,'IA','f2f','Toby']]};
+const CXL = {'2027-01-06@16':1, '2027-01-26@14':1};
+const OFF = [
+  {id:'o1', k:'2027-01-01', s:H0, e:H1, all:true},
+  {id:'o2', k:'2027-01-14', s:13, e:17},
+  {id:'o3', k:'2027-01-29', s:H0, e:H1, all:true}
+];
+const AP = []; let n = 0;
+for (let d = new Date(2027,0,1); d.getMonth() === 0; d = add(d,1)) {
+  const k = key(d);
+  if (OFF.some(o => o.k === k && o.all)) continue;
+  const hand = HAND[k], future = d > TODAY;
+  (hand || (TPL[d.getDay()] || []).concat(EXTRA[k] || [])).forEach(([h,svc,mode,names]) => {
+    const cx = names[0] === '!' || !!CXL[k+'@'+h];
+    const now = hand || future;
+    const seats = names.replace('!','').split(',').filter(x => now || !x.endsWith('~')).map(x => ({n:x.replace(/[*~]/,''), st: x.endsWith('~') ? 'w' : x.endsWith('*') && now ? 'p' : 'c'}));
+    AP.push({id:'a'+(++n), k, s:h, e:h+1, svc, mode, seats, cx, room: mode === 'f2f' ? (svc === 'PG' ? 'Play room' : 'Room 1') : ''});
+  });
+}
+const BASE = name => 2 + (name.charCodeAt(0) + name.length) % 7;   // sessions used before January (made up)
+const dayAppts = k => AP.filter(a => a.k === k).sort((a,b) => a.s - b.s);
+const dayOff = k => OFF.filter(o => o.k === k);
+const live = list => list.filter(a => !a.cx);
+const seated = a => a.seats.filter(s => s.st !== 'w');          // waitlisted children are not seats in the class
+const pend = a => a.cx ? [] : seated(a).filter(s => s.st === 'p');
+const isWait = a => pend(a).length > 0;
+const cls = a => a.cx ? 'cxl' : isWait(a) ? (PAY[a.svc] ? 'wait' : 'wclin') : 'conf';
+const waitWord = a => PAY[a.svc] ? 'waiting for payment' : 'waiting for clinic';
+const waitIco = a => PAY[a.svc] ? 'wallet' : 'clock';
+const who = (a, short) => { const s = seated(a); return s.length === 1 ? s[0].n : a.svc === 'DY' ? s.map(x => x.n).join(' + ') : (short ? 'Play Group' : 'Play Group, ' + s.length + ' children'); };
+const statusWord = a => {
+  if (a.cx) return 'Cancelled';
+  const p = pend(a).length, n = seated(a).length, w = waitWord(a);
+  if (!p) return 'Confirmed';
+  return n === 1 ? w[0].toUpperCase() + w.slice(1) : p + ' of ' + n + ' ' + w;
+};
+const modeWord = a => a.mode === 'on' ? 'Online' : 'Face-to-face';
+const modeIco = (a,c) => ico(a.mode === 'on' ? 'video' : 'pin', c || 'xs');
+const chipFor = a => a.cx ? '<span class="status muted">' + ico('xc','sm') + 'Cancelled</span>'
+  : isWait(a) ? '<span class="status ' + (PAY[a.svc] ? 'attention' : 'info') + '">' + ico(waitIco(a),'sm') + statusWord(a) + '</span>'
+  : '<span class="status done">' + ico('checkc','sm') + 'Confirmed</span>';
+const seatChip = (a, s) => s.st === 'w' ? '<span class="status muted">' + ico('list','sm') + 'Waitlisted</span>'
+  : s.st === 'p' ? (PAY[a.svc] ? '<span class="status attention">' + ico('wallet','sm') + 'Waiting for payment</span>' : '<span class="status info">' + ico('clock','sm') + 'Waiting for clinic</span>')
+  : '<span class="status done">' + ico('checkc','sm') + 'Confirmed</span>';
+const evLabel = a => range(a.s,a.e) + ', ' + who(a) + ', ' + SVC[a.svc] + ', ' + modeWord(a).toLowerCase() + ', ' + statusWord(a).toLowerCase() + '. Open details.';
+
+/* ---------- state + hash (#v=month&opt=a&d=2027-01-13&st=normal&open=a12) ---------- */
+const S = {v:'month', opt:'a', d:TODAY, st:'normal', open:''};
+function readHash(){
+  const p = new URLSearchParams(location.hash.slice(1));
+  if (['day','week','month'].includes(p.get('v'))) S.v = p.get('v');
+  if (['a','b'].includes(p.get('opt'))) S.opt = p.get('opt');
+  if (/^\d{4}-\d\d-\d\d$/.test(p.get('d') || '')) S.d = parse(p.get('d'));
+  if (['normal','loading','empty','error'].includes(p.get('st'))) S.st = p.get('st');
+  S.open = p.get('open') || '';
+}
+function writeHash(){
+  const h = '#v=' + S.v + '&opt=' + S.opt + '&d=' + key(S.d) + '&st=' + S.st + (S.open ? '&open=' + S.open : '');
+  try { if (location.hash !== h) history.replaceState(null, '', h); } catch (e) { /* preview without a URL */ }
+}
+const weekStart = d => add(d, -d.getDay());
+
+/* ---------- render ---------- */
+const view = document.getElementById('view');
+function render(focusSel){
+  if (S.st === 'empty' && S.d.getMonth() === 0) S.d = new Date(2027,1,1);
+  writeHash();
+  const d = S.d, unit = {day:'day', week:'week', month:'month'}[S.v];
+  document.getElementById('prev').setAttribute('aria-label', 'Previous ' + unit);
+  document.getElementById('next').setAttribute('aria-label', 'Next ' + unit);
+  document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === S.v)));
+  document.querySelectorAll('[data-opt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.opt === S.opt)));
+  document.querySelectorAll('[data-st]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.st === S.st)));
+  let title;
+  if (S.v === 'month') title = MON[d.getMonth()] + ' ' + d.getFullYear();
+  else if (S.v === 'week') { const a = weekStart(d), b = add(a,6); title = a.getMonth() === b.getMonth() ? a.getDate() + '–' + b.getDate() + ' ' + (window.innerWidth < 960 ? MONS : MON)[a.getMonth()] + ' ' + a.getFullYear() : a.getDate() + ' ' + MONS[a.getMonth()] + ' – ' + b.getDate() + ' ' + MONS[b.getMonth()] + ' ' + b.getFullYear(); }
+  else title = (window.innerWidth < 960 ? midDate(d) : longDate(d) + ' ' + d.getFullYear()) + (same(d,TODAY) ? ', today' : '');
+  document.getElementById('title').textContent = title;
+  renderLegend();
+  view.removeAttribute('aria-busy');
+  if (S.st === 'loading') return renderLoading();
+  if (S.st === 'error') return renderError();
+  const days = S.v === 'month' ? monthDays(d).filter(x => x.getMonth() === d.getMonth()) : S.v === 'week' ? [0,1,2,3,4,5,6].map(i => add(weekStart(d), i)) : [d];
+  renderSum(days);
+  view.setAttribute('aria-label', 'Calendar, ' + title);
+  view.innerHTML = S.v === 'month' ? monthView(d) : S.v === 'week' ? weekView(days) : dayView(d);
+  if (focusSel) { const f = view.querySelector(focusSel); if (f) f.focus(); }
+  if (S.open) openDetails(S.open, null, true);
+}
+function renderSum(days){
+  const ks = days.map(key), all = AP.filter(a => ks.includes(a.k)), l = live(all);
+  const wp = l.filter(a => cls(a) === 'wait').length, wc = l.filter(a => cls(a) === 'wclin').length, c = all.length - l.length;
+  const offs = OFF.filter(o => ks.includes(o.k));
+  let h = '<span>' + (l.length ? l.length + (l.length === 1 ? ' session' : ' sessions') : 'No sessions') + '</span>';
+  if (wp) h += '<span class="w">' + ico('wallet','sm') + wp + ' waiting for payment</span>';
+  if (wc) h += '<span>' + ico('clock','sm') + wc + ' waiting for clinic</span>';
+  if (c && S.v !== 'month') h += '<span>' + ico('xc','sm') + c + ' cancelled</span>';
+  if (offs.length) h += '<span>' + ico('ban','sm') + (offs.length === 1 ? 'Time off ' + (S.v === 'day' ? '' : DOWS[parse(offs[0].k).getDay()] + ' ') + (offs[0].all ? 'all day' : range(offs[0].s, offs[0].e)) : 'Time off on ' + offs.length + ' days') + '</span>';
+  document.getElementById('sum').innerHTML = h;
+}
+function renderLegend(){
+  const lg = document.getElementById('lg');
+  let h = '<li><span class="sw conf"></span>Confirmed</li>'
+    + '<li><span class="sw wait">' + ico('wallet','xs') + '</span>Waiting for payment</li>'
+    + '<li><span class="sw wclin">' + ico('clock','xs') + '</span>Waiting for clinic</li>';
+  if (S.v !== 'month') h += '<li><span class="sw cxl">' + ico('x','xs') + '</span>Cancelled</li>';
+  h += '<li><span class="sw off">' + ico('ban','xs') + '</span>Time off (no bookings)</li>';
+  if (S.v === 'month' && S.opt === 'a') h += '<li><span class="dot"></span><span class="dot ring"></span>One dot per session: filled = confirmed, ring = not confirmed yet</li>';
+  h += '<li>' + ico('video','sm') + 'Online</li><li>' + ico('pin','sm') + 'Face-to-face</li><li><span class="sw today">13</span>Today</li>';
+  lg.innerHTML = h;
+}
+function monthDays(d){ const first = new Date(d.getFullYear(), d.getMonth(), 1), start = add(first, -first.getDay()); const out = []; for (let i = 0; i < 42; i++) out.push(add(start,i)); if (out[35].getMonth() !== d.getMonth()) out.length = 35; return out; }
+
+function monthView(d){
+  const days = monthDays(d), inMonth = days.filter(x => x.getMonth() === d.getMonth());
+  const empty = !inMonth.some(x => live(dayAppts(key(x))).length);
+  const focusK = key(S.d.getMonth() === d.getMonth() ? S.d : inMonth[0]);
+  let h = '';
+  if (empty) h += emptyCard('No sessions in ' + MON[d.getMonth()] + ' yet', 'Families can book the times you opened in Availability. New bookings show up here.', true);
+  h += '<div class="month"><div class="mhead" aria-hidden="true">' + DOWS.map((x,i) => '<div><span class="only-phone">' + x[0] + '</span><span class="only-desk">' + x + '</span></div>').join('') + '</div>';
+  h += '<div class="mgrid" role="group" aria-label="Days of ' + MON[d.getMonth()] + '. Use the arrow keys to move between days.">';
+  days.forEach(x => {
+    const k = key(x), list = live(dayAppts(k)), offs = dayOff(k), allOff = offs.some(o => o.all);
+    const w = list.filter(isWait).length, out = x.getMonth() !== d.getMonth(), t = same(x, TODAY);
+    let lab = longDate(x) + (t ? ', today' : '') + '. ' + (list.length ? list.length + (list.length === 1 ? ' session' : ' sessions') : 'No sessions') + (w ? ', ' + w + ' not confirmed yet' : '') + (offs.length ? (allOff ? ', time off all day' : ', time off ' + range(offs[0].s, offs[0].e)) : '') + '. Open day.';
+    let inner = '<span class="dnum">' + x.getDate() + '</span>';
+    if (S.opt === 'a') {
+      if (list.length) {
+        inner += '<span class="cnt">' + list.length + (list.length === 1 ? ' session' : ' sessions') + '</span>';
+        inner += '<span class="dots">' + list.map(a => '<span class="dot' + (isWait(a) ? ' ring' + (PAY[a.svc] ? '' : ' cl') : '') + '"></span>').join('') + '</span>';
+        if (w) inner += '<span class="cnt w">' + ico('hour','xs') + w + ' not confirmed</span>';
+      }
+    } else {
+      const max = window.innerWidth < 960 ? 2 : 3, shown = list.length > max + 1 ? list.slice(0, max) : list;
+      if (list.length) inner += '<span class="chips">' + shown.map(a => '<span class="chip' + (isWait(a) ? ' ' + cls(a) : '') + '">' + (isWait(a) ? ico(waitIco(a),'xs only-desk') : '') + '<span><span class="only-phone">' + tH(a.s) + ' ' + who(a,true).split(' + ')[0] + '</span><span class="only-desk">' + tH(a.s) + (a.s < 12 ? ' AM ' : ' PM ') + who(a,true) + '</span></span></span>').join('') + (list.length > shown.length ? '<span class="more">+' + (list.length - shown.length) + '<span class="only-desk"> more</span></span>' : '') + '</span>';
+    }
+    if (offs.length) inner += '<span class="offband">' + (allOff ? '<span class="only-phone">Off</span><span class="only-desk">Time off</span>' : '<span class="only-phone">Off</span><span class="only-desk">Time off ' + tH(offs[0].s) + '–' + tH(offs[0].e) + (offs[0].e < 12 ? ' AM' : ' PM') + '</span>') + '</span>';
+    h += '<button type="button" class="mday' + (out ? ' out' : '') + (t ? ' today' : '') + (allOff ? ' alloff' : '') + '" data-day="' + k + '" tabindex="' + (k === focusK ? 0 : -1) + '" aria-label="' + lab + '"' + (t ? ' aria-current="date"' : '') + '>' + inner + '</button>';
+  });
+  return h + '</div></div>';
+}
+function emptyCard(t, p, link){
+  return '<div class="card-msg"><span class="circle">' + ico('cal') + '</span><div><h2>' + t + '</h2><p>' + p + '</p>' + (link ? '<a class="link" href="#" data-noop="Availability and time off">Check your availability</a>' : '') + '</div></div>';
+}
+
+function evBtn(a, HH, wide){
+  const top = (a.s - H0) * HH + 2, ht = (a.e - a.s) * HH - 4, c = cls(a);
+  const grp = a.seats.length > 1 ? ico('users','xs') : '';
+  if (wide) return '<button type="button" class="ev wide ' + c + '" data-open="' + a.id + '" style="top:' + top + 'px;height:' + ht + 'px" aria-label="' + evLabel(a) + '"><span class="txt"><span class="l1"><b><span class="only-desk">' + range(a.s,a.e) + '</span><span class="only-phone">' + tS(a.s) + '</span></b> <span class="nm">' + who(a) + '</span></span><span class="l2">' + modeIco(a) + '<span class="sv">' + SVC[a.svc] + ', ' + modeWord(a) + (a.room ? ', ' + a.room : '') + '</span></span></span><span class="only-desk">' + chipFor(a) + '</span>' + (c !== 'conf' ? '<span class="only-phone" style="display:contents">' + chipFor(a) + '</span>' : '') + '</button>';
+  return '<button type="button" class="ev ' + c + '" data-open="' + a.id + '" style="top:' + top + 'px;height:' + ht + 'px" aria-label="' + evLabel(a) + '"><span class="l1"><b>' + tS(a.s) + '</b> <span class="nm">' + who(a,true) + '</span>' + (c === 'wait' || c === 'wclin' ? '<span class="flagi">' + ico(waitIco(a),'sm') + '</span>' : c === 'cxl' ? '<span class="flagi" style="color:var(--muted)">' + ico('x','sm') + '</span>' : '') + '</span><span class="l2">' + modeIco(a) + grp + '<span class="sv">' + (a.cx ? 'Cancelled' : a.svc === 'PG' ? seated(a).length + ' children' : SVC[a.svc]) + '</span></span></button>';
+}
+function offBtn(o, HH, wide){
+  const top = (o.s - H0) * HH + 2, ht = (o.e - o.s) * HH - 4;
+  return '<button type="button" class="ev off' + (wide ? ' wide' : '') + '" data-open="' + o.id + '" style="top:' + top + 'px;height:' + ht + 'px" aria-label="Time off, ' + (o.all ? 'all day' : range(o.s,o.e)) + '. Open details."><span class="' + (wide ? 'txt' : '') + '" style="display:flex;flex-direction:column"><span class="l1"><b>Time off</b></span><span class="l2">' + ico('ban','xs') + (o.all ? 'All day' : range(o.s,o.e)) + '</span></span></button>';
+}
+function timeGrid(days, wide){
+  const HH = wide ? 72 : 58, rows = H1 - H0, cols = 'grid-template-columns:58px repeat(' + days.length + ',minmax(0,1fr))';
+  let h = '<div class="tg">';
+  if (!wide) h += '<div class="tg-head" style="' + cols + '"><div></div>' + days.map(x => { const t = same(x,TODAY); return '<button type="button" class="tg-day' + (t ? ' today' : '') + '" data-day="' + key(x) + '" aria-label="Open ' + longDate(x) + (t ? ', today' : '') + '"' + (t ? ' aria-current="date"' : '') + '><span>' + DOWS[x.getDay()] + '</span><span class="dnum">' + x.getDate() + '</span></button>'; }).join('') + '</div>';
+  h += '<div class="tg-body" style="' + cols + ';--hh:' + HH + 'px"><div class="tg-hours" aria-hidden="true">';
+  for (let i = H0; i < H1; i++) h += '<div>' + tH(i) + (i < 12 ? ' AM' : ' PM') + '</div>';
+  h += '</div>';
+  days.forEach(x => {
+    const k = key(x), t = same(x,TODAY);
+    h += '<div class="tg-col' + (t ? ' today' : '') + '" style="height:' + rows*HH + 'px" role="group" aria-label="' + longDate(x) + '">';
+    dayOff(k).forEach(o => h += offBtn(o, HH, wide));
+    dayAppts(k).forEach(a => h += evBtn(a, HH, wide));
+    if (t && NOW > H0 && NOW < H1) h += '<div class="now" style="top:' + ((NOW - H0) * HH) + 'px" aria-hidden="true"></div>';
+    h += '</div>';
+  });
+  return h + '</div></div>';
+}
+function weekView(days){
+  let ag = '<div class="ag only-phone">';
+  days.forEach(x => {
+    const k = key(x), t = same(x,TODAY), items = dayOff(k).map(o => ({o, s:o.s})).concat(dayAppts(k).map(a => ({a, s:a.s}))).sort((p,q) => p.s - q.s);
+    ag += '<section class="ag-day' + (t ? ' today' : '') + '"><h2 style="font-size:inherit"><button type="button" class="ag-head" data-day="' + k + '"' + (t ? ' aria-current="date"' : '') + '><span class="dnum">' + x.getDate() + '</span>' + DOWS[x.getDay()] + (t ? ', today' : '') + '<span class="go">Open day' + ico('r','sm') + '</span></button></h2>';
+    if (!items.length) ag += '<p class="ag-none">Nothing booked</p>';
+    else ag += '<ul class="ag-list">' + items.map(it => {
+      if (it.o) return '<li><button type="button" class="ag-ev off" data-open="' + it.o.id + '"><span class="t">' + (it.o.all ? 'All day' : t12(it.o.s).slice(0,-3) + '<small>to ' + t12(it.o.e) + '</small>') + '</span><span class="b"><b>Time off</b><span class="sv2">' + ico('ban','xs') + 'No bookings</span></span></button></li>';
+      const a = it.a, c = cls(a);
+      return '<li><button type="button" class="ag-ev ' + c + '" data-open="' + a.id + '" aria-label="' + evLabel(a) + '"><span class="t">' + t12(a.s).slice(0,-3) + '<small>' + t12(a.s).slice(-2) + '</small></span><span class="b"><b>' + who(a) + '</b><span class="sv2">' + modeIco(a) + (a.cx ? 'Cancelled' : SVC[a.svc]) + '</span>' + (c !== 'conf' ? chipFor(a) : '') + '</span></button></li>';
+    }).join('') + '</ul>';
+    ag += '</section>';
+  });
+  ag += '</div>';
+  return ag + '<div class="only-desk">' + timeGrid(days, false) + '</div>';
+}
+function dayView(d){
+  const k = key(d), list = dayAppts(k), offs = dayOff(k);
+  let h = '';
+  if (offs.some(o => o.all)) h += emptyCard('Time off all day', 'No one can book you on ' + longDate(d) + '.', false);
+  else if (!list.length) h += emptyCard('Nothing booked on ' + longDate(d), d.getDay() === 0 ? 'The clinic has no sessions on Sundays in this sample.' : 'Families can book the times you opened in Availability.', d.getDay() !== 0);
+  return h + timeGrid([d], true);
+}
+function renderLoading(){
+  view.setAttribute('aria-busy','true');
+  document.getElementById('sum').innerHTML = '';
+  let cells = ''; const nCells = S.v === 'month' ? 35 : S.v === 'week' ? 7 : 0;
+  for (let i = 0; i < nCells; i++) cells += '<div class="sk"></div>';
+  view.innerHTML = '<p class="loadline"><span class="spin" aria-hidden="true"></span>Loading your calendar…</p>'
+    + (S.v === 'day' ? '<div style="display:grid;gap:8px">' + '<div class="sk" style="height:64px"></div>'.repeat(5) + '</div>' : '<div class="sk-grid">' + cells + '</div>');
+}
+function renderError(){
+  document.getElementById('sum').innerHTML = '';
+  view.innerHTML = '<div class="banner" role="alert">' + ico('alert') + '<div><b>Your calendar didn\'t load</b>Check your signal or Wi-Fi, then try again. Nothing was changed.<br><button type="button" class="btn btn-primary" data-retry>Try again</button></div></div>';
+}
+
+/* ---------- details sheet ---------- */
+let opener = null;
+function openDetails(id, from, silent){
+  const a = AP.find(x => x.id === id), o = OFF.find(x => x.id === id);
+  if (!a && !o) return;
+  S.open = id; writeHash();
+  if (from) opener = from;
+  let h;
+  if (o) {
+    const d = parse(o.k);
+    h = head('Time off') + '<p class="sh-when">' + ico('cal') + longDate(d) + ', ' + (o.all ? 'all day' : range(o.s,o.e)) + '</p>'
+      + '<div class="info-box">' + ico('ban') + '<span>Families can\'t book you in this time.</span></div>'
+      + '<div class="sh-acts"><a class="btn btn-outline btn-block" href="#" data-noop="Availability and time off">Change in Availability and time off</a></div>';
+  } else {
+    const d = parse(a.k), past = d < TODAY, p = pend(a), st = seated(a), wl = a.cx ? [] : a.seats.filter(s => s.st === 'w');
+    h = head(SVC[a.svc]) + '<p class="sh-when">' + ico('clock') + midDate(d) + ' ' + d.getFullYear() + ', ' + range(a.s,a.e) + '</p>'
+      + '<div class="tags"><span class="mode">' + modeIco(a,'sm') + modeWord(a) + (a.room ? ', ' + a.room : '') + '</span>' + (a.svc === 'PG' ? '<span class="mode">' + ico('users','sm') + st.length + ' of ' + PG_CAP + ' seats <span class="flag">sample capacity</span></span>' : st.length > 1 ? '<span class="mode">' + ico('users','sm') + st.length + ' seats</span>' : '') + '</div>';
+    if (a.cx) h += '<div class="info-box">' + ico('xc') + '<span><b>Cancelled.</b> This time is no longer booked.</span></div>';
+    h += '<h3>' + (st.length > 1 ? 'Seats' : 'Client') + '</h3><ul class="seats">' + st.map(s => {
+      const used = PROGRAM[a.svc] ? BASE(s.n) + live(AP.filter(x => x.k <= a.k && x.svc === a.svc && x.seats.some(y => y.n === s.n && y.st !== 'w'))).length : 0;   // mockup only: matches by name; the build counts seated + attended seats (5.28)
+      return '<li><span class="av" aria-hidden="true">' + s.n[0] + '</span><span class="who"><b>' + s.n + '</b>' + (used && !a.cx ? '<small>Session ' + used + ' of ' + PROGRAM_LEN + ' <span class="flag">sample</span></small>' : '') + '</span>'
+        + (a.cx ? '<span class="status muted">' + ico('xc','sm') + 'Cancelled</span>' : seatChip(a, s)) + '</li>';
+    }).join('') + '</ul>';
+    if (wl.length) h += '<h3>Waitlist (not in this class)</h3><ul class="seats wl">' + wl.map(s => '<li><span class="av" aria-hidden="true" style="background:#F1EEEA">' + s.n[0] + '</span><span class="who"><b>' + s.n + '</b><small>Not a seat in this class</small></span>' + seatChip(a, s) + '</li>').join('') + '</ul>';
+    if (p.length) {
+      const names = p.map(s => s.n).join(' and '), group = st.length > 1;
+      if (PAY[a.svc]) h += '<div class="info-box attn">' + ico('wallet') + '<span>' + (group
+        ? 'Each seat is confirmed on its own. ' + (a.svc === 'DY' ? 'The session goes ahead for the confirmed seat. ' : '') + names + '\'s family ' + (a.mode === 'on' ? 'gets no Join button' : 'is not confirmed') + ' until the clinic approves their payment.'
+        : names + '\'s seat is confirmed when the clinic approves the payment. ' + (a.mode === 'on' ? 'Until then the family has no Join button.' : '')) + ' <span class="flag">Payment step: sample setting</span></span></div>';
+      else h += '<div class="info-box">' + ico('clock') + '<span>' + names + '\'s booking is waiting for the clinic to confirm it. ' + (a.mode === 'on' ? 'Until then the family has no Join button.' : '') + '</span></div>';
+    }
+    if (a.mode === 'on' && !a.cx && !past) h += '<div class="sh-acts"><button type="button" class="btn btn-primary btn-block" data-zoom>' + ico('video') + 'Open Zoom</button><p class="note">Opens your Zoom meeting for this session.</p></div>';
+    if (st.length === 1 && !a.cx) {
+      const s = st[0].n, prev = live(AP.filter(x => x.k < a.k && parse(x.k) < TODAY && x.seats.some(y => y.n === s && y.st !== 'w'))).slice(-3).reverse();
+      h += '<h3>Your past sessions with ' + s + '</h3>' + (prev.length ? '<ul class="hist">' + prev.map(x => '<li><span>' + midDate(parse(x.k)) + ', ' + t12(x.s) + '</span><span class="status done">' + ico('check','sm') + 'Attended</span></li>').join('') + '</ul>' : '<p style="font-size:15px;color:var(--muted)">None yet. This is the first session with you.</p>')
+        + '<a class="link" href="#" data-noop="Session history">See full session history</a>';
+    }
+  }
+  const root = document.getElementById('sheet-root');
+  root.innerHTML = '<div class="scrim" data-close></div><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t"><div class="grab" aria-hidden="true"></div>' + h + '</div>';
+  const sheet = root.querySelector('.sheet');
+  sheet.querySelector('#sh-t').focus();
+  sheet.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.preventDefault(); closeDetails(); }
+    if (e.key === 'Tab') {
+      const f = [...sheet.querySelectorAll('button,a[href],[tabindex="0"]')];
+      if (!f.length) return;
+      if (e.shiftKey && (document.activeElement === f[0] || document.activeElement.id === 'sh-t')) { e.preventDefault(); f[f.length-1].focus(); }
+      else if (!e.shiftKey && document.activeElement === f[f.length-1]) { e.preventDefault(); f[0].focus(); }
+    }
+  });
+}
+function head(t){ return '<div class="sh-head"><h2 id="sh-t" tabindex="-1">' + t + '</h2><button type="button" class="icon-btn" data-close aria-label="Close details">' + ico('x') + '</button></div>'; }
+function closeDetails(){
+  document.getElementById('sheet-root').innerHTML = ''; S.open = ''; writeHash();
+  if (opener && document.body.contains(opener)) opener.focus();
+  else { const b = view.querySelector('[data-open]'); if (b) b.focus(); }
+}
+
+/* ---------- events ---------- */
+let toastT;
+function toast(msg){ const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 3200); }
+function step(dir){
+  const d = S.d;
+  S.d = S.v === 'month' ? new Date(d.getFullYear(), d.getMonth() + dir, 1) : add(d, S.v === 'week' ? 7*dir : dir);
+  if (S.v === 'month' && S.d.getMonth() === TODAY.getMonth() && S.d.getFullYear() === TODAY.getFullYear()) S.d = TODAY;
+  if (S.st === 'empty') S.st = 'normal';
+  render();
+}
+document.getElementById('prev').onclick = () => step(-1);
+document.getElementById('next').onclick = () => step(1);
+document.getElementById('today').onclick = () => { S.d = TODAY; if (S.st === 'empty') S.st = 'normal'; render(); };
+document.addEventListener('click', e => {
+  const t = e.target.closest('button,a'); if (!t) return;
+  if (t.dataset.view) { S.v = t.dataset.view; render(); return; }
+  if (t.dataset.opt) { S.opt = t.dataset.opt; S.v = 'month'; render(); return; }
+  if (t.dataset.st) { S.st = t.dataset.st; if (S.st !== 'empty') S.d = TODAY; render(); return; }
+  if (t.hasAttribute('data-retry')) { S.st = 'normal'; render(); return; }
+  if (t.dataset.day) { S.d = parse(t.dataset.day); S.v = 'day'; render(); (view.querySelector('[data-open]') || document.querySelector('.views [data-view="day"]')).focus(); return; }
+  if (t.dataset.open) { openDetails(t.dataset.open, t); return; }
+  if (t.dataset.sample) {
+    const m = {dyad:['2027-01-13','a',a => a.svc === 'DY'], ia:['2027-01-13','a',a => a.svc === 'IA'], clinic:['2027-01-15','a',a => a.seats[0].n === 'Yna'], pg:['2027-01-19','a',a => a.svc === 'PG'], cxl:['2027-01-12','a',a => a.cx], off:['2027-01-14','o']}[t.dataset.sample];
+    S.st = 'normal'; S.v = 'day'; S.d = parse(m[0]); S.open = ''; render(); window.scrollTo(0, 0);
+    const id = m[1] === 'o' ? 'o2' : AP.find(a => a.k === m[0] && m[2](a)).id;
+    openDetails(id, view.querySelector('[data-open="' + id + '"]')); return;
+  }
+  if (t.hasAttribute('data-close')) { closeDetails(); return; }
+  if (t.hasAttribute('data-zoom')) { toast('In the real site this opens your Zoom meeting. The link itself is never shown on screen.'); return; }
+  if (t.dataset.noop) { e.preventDefault(); toast('"' + t.dataset.noop + '" is not part of this mockup.'); return; }
+});
+document.getElementById('sheet-root').addEventListener('click', e => { if (e.target.classList.contains('scrim')) closeDetails(); });
+/* month grid: arrow keys move between days (roving tabindex) */
+view.addEventListener('keydown', e => {
+  const cell = e.target.closest('.mday'); if (!cell) return;
+  const mv = {ArrowLeft:-1, ArrowRight:1, ArrowUp:-7, ArrowDown:7}[e.key]; if (!mv) return;
+  const cells = [...view.querySelectorAll('.mday')], i = cells.indexOf(cell), nx = cells[i + mv];
+  e.preventDefault();
+  if (!nx) return;
+  cell.tabIndex = -1; nx.tabIndex = 0; nx.focus();
+});
+/* the legend is a fold-out on phones and always open on desktop */
+const mq = window.matchMedia('(min-width:960px)');
+const syncLegend = () => { document.getElementById('legend').open = mq.matches; };
+mq.addEventListener('change', () => { syncLegend(); render(); });
+window.addEventListener('hashchange', () => { readHash(); render(); });
+
+readHash(); syncLegend(); render();
+window.calendarMockup = {S, render, openDetails, closeDetails};
+})();
+</script>
+</body>
+</html>

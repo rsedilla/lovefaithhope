@@ -141,7 +141,7 @@ Parents in Manila, many in the Binondo / Chinese-Filipino community, who worry a
 
 **Staff dashboard**
 - FR-33 Therapists set weekly availability, time off and a default Zoom link; they can override the link per appointment.
-- FR-34 Therapists see a day and week view of their appointments (their calendar), and a session history of the appointments they delivered (dates, attended, sessions used); more only if `SKILL.md` §16.23 allows. Clinical notes stay out until `SKILL.md` §16.49 is decided.
+- FR-34 Therapists see a day, week and month view of their own appointments (their calendar), with their time off shown as blocked and unconfirmed seats shown apart from confirmed ones; tapping a day in the month view opens that day, and a session history of the appointments they delivered (dates, attended, sessions used); more only if `SKILL.md` §16.23 allows. Clinical notes stay out until `SKILL.md` §16.49 is decided.
 - FR-35 Coordinators see the whole clinic schedule, pending Launch 2 booking requests and AAC screening requests (Launch 1 form enquiries arrive by email only and are not stored, ADR 0005), Play Group rosters and parent–child link requests.
 
 **Notifications**
@@ -283,6 +283,8 @@ Measurement: form counts and bookings from the database; Google Search Console; 
 | 2026-12-02 | Owner removed SMS; Brevo email for all notifications, push optional | Chief AI |
 | 2026-12-02 | PostgreSQL 18; FR-35 aligned with ADR 0005 (Launch 1 enquiries are email-only, not on the dashboard) | Chief AI |
 | 2026-12-03 | Role names updated for the 7-member team (ADR 0008); no requirement changed | Chief AI |
+| 2026-12-05 | FR-34 month view design: owner picked option A (one dot per session, ring = not confirmed yet; `design/therapist-calendar/`) | Chief AI |
+| 2026-12-04 | FR-34 month view added to the therapist calendar (project owner: "Yes, mock it") | Chief AI |
 | 2026-12-04 | §16.63 decided: approving a payment proof confirms the seat in one step (FR-30a) | Chief AI |
 | 2026-12-04 | ADR 0012: FR-30a online only, no override, approving confirms the seat (proposed), Dyad goes ahead (auto-cancel waits for §16.58); FR-30c soonest first | Chief AI |
 | 2026-12-04 | ADR 0011: FR-30a payment screenshot upload and approval; FR-30b 24 sessions; FR-30c approval list | Chief AI |
