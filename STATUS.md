@@ -1,6 +1,6 @@
 # Status
 
-Owner: Chief AI · Last updated: 2026-12-04 · Phase: **1, Plan and decisions** (see `02 Roadmap.md`)
+Owner: Chief AI · Last updated: 2026-12-05 · Phase: **1, Plan and decisions** (see `02 Roadmap.md`)
 
 ## Done
 - [x] ~~Phase 0: brief, 10 agents + skills, GitHub repo, roadmap, PWA requirement~~ (2026-12-02)
