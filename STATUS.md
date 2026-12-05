@@ -38,7 +38,7 @@ Owner: Chief AI · Last updated: 2026-12-05 · Phase: **1, Plan and decisions** 
 - [x] ~~Data model draft 2: all 5 Must + 12 Should applied, 11/12 Notes (N3 deferred to clinic)~~ (2026-12-02)
 - [ ] **Quick re-check of data model draft 2** (Must items, R1–R5, coordinator disabling parents; `SKILL.md` §16.11–16.16), now by the **Architecture Guardian**, with the Chief AI deciding and making 4 small ADR wording updates (HMAC key secret, `lfh_auth` scope, C17, outbox triggers) → then first migrations by the Full-Stack Developer (ADR 0008)
 - [x] ~~Owner OK for the 2 extra DB logins (`lfh_worker`, `lfh_auth`) in ADR 0003~~ (2026-12-02)
-- [ ] **Phase 2 design**: owner picked home page concept **v3** (brand colours, Filipino style) on 2026-12-05. Next: designer updates v3 for ADR 0010 (adults, provincial families, 5 new Launch 1 pages, inquiry form) and designs the Launch 1 pages
+- [ ] **Phase 2 design**: owner picked home page concept **v3** (brand colours, Filipino style) on 2026-12-05. Launch 1 public site mocked in `design/launch-1/` (31 pages, 61 screenshots; branch `docs/launch-1-design`, not committed). Guardian PASS on the 3rd run (2026-12-05); advisor wording review applied. Owner picked Home A (button first) and Services A (cards), 2026-12-05. Questions for the licensed SLP: `clinical/launch-1-wording-review.md` (17 items)
 
 ## Owner decisions still open
 - Zoom link in the email body, or only an "Open in portal" button? (architect recommends portal only; ADR 0005)

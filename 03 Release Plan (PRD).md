@@ -283,6 +283,7 @@ Measurement: form counts and bookings from the database; Google Search Console; 
 | 2026-12-02 | Owner removed SMS; Brevo email for all notifications, push optional | Chief AI |
 | 2026-12-02 | PostgreSQL 18; FR-35 aligned with ADR 0005 (Launch 1 enquiries are email-only, not on the dashboard) | Chief AI |
 | 2026-12-03 | Role names updated for the 7-member team (ADR 0008); no requirement changed | Chief AI |
+| 2026-12-05 | Launch 1 design (`design/launch-1/`): owner picked Home option A (button first) and Services option A (cards); FR-01/FR-07a pages mocked | Chief AI |
 | 2026-12-05 | Home page concept decided: v3 (brand colours) | Chief AI |
 | 2026-12-05 | FR-30a upload screen design: owner picked option A, one form (method, screenshot, optional reference, Send; `design/payment-proof/`) | Chief AI |
 | 2026-12-05 | FR-34 month view design: owner picked option A (one dot per session, ring = not confirmed yet; `design/therapist-calendar/`) | Chief AI |
