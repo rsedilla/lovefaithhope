@@ -3,7 +3,7 @@
 Date: 2026-12-05 (revised the same day after the Architecture Guardian and Speech Therapist Advisor reviews; see "Review fixes"). Status: draft for the project owner. Nothing here is approved. All people, data and sample answers are made up (`SKILL.md` §1.3). Starts from the home page concept v3 the owner chose (`design/concept-v3-brand/`, left untouched), updated for ADR 0010 (children and adults, provincial families online).
 
 - Mockup: `design/launch-1/mockup.html` (one file, hash router; open `#/pages` for the page list).
-- Screens: `design/launch-1/screens/` (61 PNGs; index at the end).
+- Screens: `design/launch-1/screens/` (67 PNGs; index at the end).
 - Rules followed: `SKILL.md` §1, §8.16–8.18, §9.10, §9.13, §13, §14; PRD FR-01 to FR-18.
 
 ## Pages and the requirements they cover
@@ -16,7 +16,8 @@ Date: 2026-12-05 (revised the same day after the Architecture Guardian and Speec
 | `#/svc-coaching`, `#/svc-playgroup`, `#/svc-speech`, `#/svc-dyad`, `#/svc-aac` | The 5 service pages (one template) | FR-01, FR-03, FR-07 |
 | `#/team` | Meet the team: empty profile slots only | FR-01, FR-04 |
 | `#/how` | How it works | FR-01 |
-| `#/fees` | Fees and FAQ: "Contact us for fees", no amounts | FR-01, FR-05, `SKILL.md` §14.5 |
+| `#/fees` | Fees and FAQ: no amounts; fees are emailed after a request, with a "Send a request" button | FR-01, FR-05, `SKILL.md` §14.5, ADR 0013 |
+| `#/email-preview` (+ `/before`) | Draft of the automatic confirmation email, in two versions: with the fee list, and before the clinic approves fees (mockup only, not a site page) | FR-10, §8.17, §14.5, §16.64, ADR 0013 |
 | `#/contact` | Visit us / Contact: address, phone, Messenger, map placeholder | FR-01, FR-08 |
 | `#/privacy` | Privacy notice placeholder | FR-17 |
 | `#/prepare` | Prepare for an online session | FR-01, §7 |
@@ -36,7 +37,7 @@ Launch 1 has no booking, so the primary action everywhere is **"Request an asses
 **Owner choices (2026-12-05):** Home **A** (button first) and Services overview **A** (cards). The B options stay in the mockup, labelled "Option B (not chosen)", as a record of what was considered.
 
 ### Home
-- **A (owner's choice, 2026-12-05):** v3 order. Headline, "Request an assessment", then the trust facts (therapist photo and PRC slot, first visit "Contact us for fees", Binondo or online), then the FR-02 picker ("Who is this for?" → age → "What's the concern?") lower down. Screens 01–03.
+- **A (owner's choice, 2026-12-05):** v3 order. Headline, "Request an assessment", then the trust facts (therapist photo and PRC slot, first visit "Fees emailed after you send a request", Binondo or online), then the FR-02 picker ("Who is this for?" → age → "What's the concern?") lower down. Screens 01–03.
 - **B (considered, not chosen):** the picker sits in the first screen and the trust facts move below it. Screens 04–05.
 - **Why A, and why not B:** trust facts and the main button stay on the first screen on a 390×844 phone, as in the home page concept v3 the owner chose (`design/concept-v3-brand/notes.md`). On laptop, B pushes the Request button below the fold. A is also the v3 the owner already picked. B suits parents who arrive unsure where to start, so the picker in A is linked from the hero ("Not sure which service?").
 
@@ -80,7 +81,21 @@ Every one is tagged on the page as it appears below. Nothing tagged is approved.
 
 **NEEDS CLINIC APPROVAL**
 - Therapist profiles: name, title, photo, PRC license number, languages, ages served (home trust fact and Meet the team).
-- Fee amounts and HMO. The pages say only "Contact us for fees" (§14.5).
+- Fees by email (`SKILL.md` §14.5, §16.64, ADR 0013). The website shows no amounts. All of the following are tagged NEEDS CLINIC APPROVAL:
+  - the home trust fact "Fees emailed after you send a request";
+  - the service "At a glance" line "Emailed to you after you send a request";
+  - the Fees card, its "Send a request" button and the "How much does it cost?" FAQ;
+  - the How it works and payment FAQ lines;
+  - the request form's "We'll email you the next steps; our fees follow by email.";
+  - the request sidebar "We email you our fees after you send a request.";
+  - the "Sent" screen's "Please check your email for next steps; our fees follow by email."
+  - Every one of these lines is true in both email versions (fee list, or "We'll reply with our fees."), so none says the email already contains the fees.
+- The email's "AAC screening" fee row is also tagged NEEDS SLP APPROVAL, with the note "§16.29 / booking-rules S19 open: whether the screening is charged separately". The Fees page only says "Fees for the first visit and each service".
+- The confirmation email draft (#/email-preview):
+  - sender address, subject, reply time, fee rows, units and amounts, and the payment lines;
+  - the "We'll reply with our fees." version, used until §16.64 is settled;
+  - the footer, which is also tagged COUNSEL.
+- HMO.
 - Clinic hours and a landmark for directions.
 - Reply time after a request ("We usually reply within …").
 - The Messenger `m.me` link (the mockup shows an alert instead).
@@ -142,7 +157,7 @@ Facts used as given in `00 Project Brief.md`:
 | Claims and outcomes (§1–2 of the check) | PASS. No promises, no "guaranteed", no outcome numbers, no fake reviews or testimonials. The testimonials page is an empty state. |
 | Titles and credentials (§3, `SKILL.md` §14.2–14.3) | PASS. No names and no PRC numbers. "Speech-Language Pathologist" / "SLP" appears in these places only: the Meet the team RA 11249 note and its "Are you a Registered Speech-Language Pathologist?" line; the careers page and its title (as the job sought, "Registered Speech-Language Pathologists (RSLP, licensed by the PRC under RA 11249)"); the Learning Center line "reviewed by the clinic's PRC-licensed Speech-Language Pathologist" (tagged CLINIC); the article byline "(the clinic's licensed SLP)" (tagged); and the Team meta. No text calls any named or unnamed staff member an SLP. |
 | Red flags and milestones (§4, §14.8) | FLAGGED, tagged. Each safety text is typed once in the script. `ADULT_911`, `REGRESSION` and `MEALS` are word for word from `clinical/form-lists-draft.md`; the one variant is `CHILD_SAFE` (the Advisor's "your child" regression line). It directs people to 911, a doctor or a pediatrician, and carries `NEEDS SLP APPROVAL`. For the SLP to decide: the form-lists meals line says "chokes or coughs during **most** meals", but `SKILL.md` §14.8 and the slp-content-check say "coughing with **every** meal". The mockup uses "most meals" everywhere, as told. |
-| Fees (§5, §14.5) | PASS. "Contact us for fees" everywhere. The Initial Assessment has no amount. |
+| Fees (§5, §14.5, ADR 0013) | PASS. No amount anywhere on the site or in the email draft. The draft has placeholders only ("₱ [amount from the clinic]"), with the same list for every family, so it does not repeat what anyone typed (§8.17). |
 | Privacy (§6) | PASS for a mockup. The form asks for no diagnosis or medical details, and says the request is emailed and not stored. The legal text waits for counsel. |
 | Service rules (§7) | FLAGGED, tagged. Ages come from the project brief. The session-length, program-length, Play Group and caregiver rules are tagged. |
 | Names and data (§8) | PASS. Sample form answers are made up. No real families. |
@@ -165,7 +180,8 @@ Lengths were checked by script. Titles are on each page as `data-title` in the m
 | AAC | AAC for Children and Adults, Online \| Love Faith Hope | AAC support for children and adults who speak little or have lost speech. Online by Zoom or face-to-face in Binondo, Manila. Screening comes first. |
 | Meet the team | Meet Our Therapists \| Love Faith Hope Speech Therapy | Meet the team at Love Faith Hope in Binondo, Manila. Speech-Language Pathologist profiles show the PRC license number once checked. |
 | How it works | How It Works: Request to First Session \| Love Faith Hope | From your request to the first session: we call or email you, agree a time for the Initial Assessment, and you pay by GCash or bank transfer. (`NEEDS CLINIC APPROVAL`, payment wording, §16.60) |
-| Fees & FAQ | Fees and FAQ \| Love Faith Hope Speech Therapy, Manila | Contact us for fees. Answers to common questions about online sessions, the Initial Assessment, payment by GCash or bank transfer, and languages. |
+| Fees & FAQ | Fees and FAQ \| Love Faith Hope Speech Therapy, Manila | Fees are emailed after you send a request. Answers about online sessions, the first visit, payment by GCash or bank transfer, and languages. (`NEEDS CLINIC APPROVAL`) |
+| Email preview | Confirmation email draft (mockup) | none (mockup only, not a site page) |
 | Contact | Visit Us in Binondo, Manila \| Love Faith Hope Speech Therapy | Visit Love Faith Hope at STP Building, Marquina St. cor. Dasmariñas St., Binondo, Manila. Call +63 960 842 3741 or message us on Messenger. |
 | Privacy | Privacy Notice \| Love Faith Hope Speech Therapy | How Love Faith Hope Speech Therapy collects, uses and protects your personal information under the Philippine Data Privacy Act. |
 | Prepare online | Preparing for Online Speech Therapy \| Love Faith Hope | Getting ready for an online speech therapy session: device, quiet space, a stable connection, and what to have nearby. Simple steps for families. |
@@ -233,6 +249,22 @@ Structured data (`MedicalClinic`, and `Person` once a therapist is approved) goe
 - The form posts to a NestJS endpoint under `/api/v1` (`SKILL.md` §2.1, §2.6), throttled per ADR 0002. It emails the clinic through Brevo, and nothing is stored (§8.16). It is not a Next.js API route.
 - Add the honeypot and the limit of 5 per hour per IP (§8.18), server-side checks that match the client checks, and the generic sent and failed states.
 - The email to the parent is generic and does not repeat what they typed. On failure, show phone and Messenger (§8.17).
+
+**Confirmation email and fees (`SKILL.md` §14.5, §16.64, ADR 0013)**
+- Build it from the #/email-preview draft. Keep the subject generic ("We received your request - Love Faith Hope") and the greeting generic ("Hello,"). Never include the family's name, the service they picked, the age or the message text.
+- The fee list is the same for every family: every row, whatever service was chosen.
+- The list comes from a server-side setting. It is never in the code repository, a public page or a log. Where it lives, who may change it and how changes are logged is the developer's design, reviewed by the Architecture Guardian.
+- **Launch 1 writes nothing to the database (§8.16).** The Launch 1 API reads the fee setting at send time and sends the confirmation straight through the Mailer. There is no outbox in Launch 1.
+- **The outbox rule starts in Launch 2.** Once confirmations go through the Launch 2 outbox, the fee amounts must not be in its payload.
+- **Who changes the setting in Launch 1:** the developer or an admin, on the server. There are no staff logins in Launch 1 (§3.1). A clinic-editable setting comes only with Launch 2 staff accounts.
+- **Site text is true in both states.** The public pages are a static export (§2.3, §2.5) and never read the fee setting. Every line on them ("We email you our fees after you send a request", "our fees follow by email") stays true whether the email carries the fee list or the "We'll reply with our fees." version. If the wording ever needs to differ, use an optional build-time yes/no flag (no amounts) and publish the change with a rebuild.
+- While the setting is empty, or before §16.64 is approved, send the "We'll reply with our fees." version, with no amounts.
+- Tests (ADR 0013 follow-ups):
+  - the same fee list whatever service was chosen;
+  - no fee list while the setting is empty;
+  - no fee amount in logs (and, from Launch 2, none in the outbox payload).
+- The "Sent" screen and the email both give the clinic phone and Messenger link, in case the email doesn't arrive.
+- The "see the draft confirmation email" link on the Sent screen is mockup-only. Do not build it.
 
 **PWA (§9)**
 - The offline page goes in the service worker allow-list (§9.10).
@@ -328,3 +360,4 @@ Phone screens are 390×844 unless the name says `full`. Laptop screens are 1280�
 | 52–53 | 52 Offline | 53 |
 | 54–55 | 54 iPhone Add to Home Screen | 55 |
 | 56 | 56 Phone menu open | none |
+| 57–60 | 57 Email with the fee list (full), 57b the same email's first screen, 58 Email before the clinic approves fees (full) | 59 and 59b Email with the fee list (59b full), 60 Email before approval |

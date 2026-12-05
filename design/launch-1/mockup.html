@@ -261,6 +261,30 @@ section.block.alt-blush{background:var(--blush-50)}
 .fee-card{border-radius:var(--r-md);background:var(--blush-50);padding:18px;display:grid;gap:12px}
 .fee-row{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;background:#fff;border-radius:12px}
 .fee-row b{font-weight:600}
+.fee-inc{list-style:none;padding:0;display:grid;gap:8px}
+.fee-inc li{display:grid;grid-template-columns:22px 1fr;gap:10px;padding:12px 14px;background:#fff;border-radius:12px}
+.fee-inc .ic{color:var(--sage-700);margin-top:2px}
+/* confirmation email preview (ADR 0013) */
+.mail-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.mail-tabs a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:var(--r-pill);border:1.5px solid var(--field);text-decoration:none;color:var(--navy);font-weight:500}
+.mail-tabs a[aria-current="page"]{background:var(--sage-700);border-color:var(--sage-700);color:#fff}
+.mail{margin-top:18px;max-width:680px;border:1.5px solid var(--line);border-radius:var(--r-md);background:#fff;overflow:hidden;box-shadow:0 8px 24px rgba(49,81,102,.08)}
+.mail-head{background:var(--mist-50);padding:14px 18px;display:grid;gap:4px;font-size:16px;border-bottom:1px solid var(--line)}
+.mail-head .k{color:var(--muted);display:inline-block;min-width:64px}
+.mail-head .subj{font-weight:600;font-size:17px;margin-top:4px}
+.mail-body{padding:22px 18px 18px;display:grid;gap:14px}
+.mail-body .logo-line{font-family:var(--font-head);font-weight:700;font-size:20px}
+.mail-body .logo-line .w1{color:var(--sage)}.mail-body .logo-line .w2{color:var(--peach-ink)}.mail-body .logo-line .w3{color:var(--sage-700)}
+.mail-fees{border-radius:12px;background:var(--blush-50);padding:14px 16px}
+.mail-fees h2{font-size:19px;color:var(--navy)}
+.mail-fees table{width:100%;border-collapse:collapse;margin-top:8px;font-size:16px}
+.mail-fees th,.mail-fees td{text-align:left;padding:9px 0;border-top:1px solid #EAD9D5;vertical-align:top}
+.mail-fees th{font-weight:500;padding-right:12px}
+.mail-fees td{white-space:nowrap;color:var(--peach-ink);font-weight:600}
+.mail-fees .row-note{display:block;font-size:16px;font-weight:400;color:var(--muted);margin-top:2px}
+.mail-fees th .flag{white-space:normal}
+.mail-foot{font-size:16px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+@media (max-width:520px){.mail-fees tr{display:grid;border-top:1px solid #EAD9D5;padding:8px 0}.mail-fees th,.mail-fees td{border-top:0;padding:0}.mail-fees td{margin-top:2px}}
 .slots{display:grid;gap:14px;margin-top:20px}
 .slot{border:2px dashed #C9B5B1;border-radius:var(--r-md);padding:18px;display:grid;grid-template-columns:84px 1fr;gap:16px;background:var(--blush-50)}
 .slot .photo-ph{width:84px;height:84px}
@@ -339,6 +363,10 @@ textarea.input{min-height:96px;resize:vertical}
 .status-box .actions{display:grid;gap:10px;margin-top:18px}
 .status-ok{background:var(--mist-50);border:1.5px solid var(--mist)}
 .status-ok > .ic{color:var(--sage-700)}
+.status-box p a{display:inline-flex;align-items:center;min-height:44px}
+.mock-note{font-size:16px;color:var(--peach-ink);border-top:1px dashed #C9965C;padding-top:8px}
+.send-note{display:grid;grid-template-columns:22px 1fr;gap:10px;align-items:start;font-size:16px;font-weight:500}
+.send-note .ic{color:var(--sage-700);margin-top:2px}
 .status-fail{background:var(--peach-50);border:2px solid #E1B98A}
 .status-fail > .ic{color:var(--peach-ink)}
 .spinner{width:20px;height:20px;border-radius:50%;border:3px solid rgba(255,255,255,.4);border-top-color:#fff;animation:spin 1s linear infinite}
@@ -583,7 +611,7 @@ textarea.input{min-height:96px;resize:vertical}
         </div>
         <ul class="facts">
           <li class="fact"><span class="photo-ph" aria-hidden="true"></span><div><b>Therapist photo and PRC license no.</b><span><span class="flag">NEEDS CLINIC APPROVAL</span></span></div></li>
-          <li class="fact"><span class="fact-ic"><i class="ic ic-peso" aria-hidden="true"></i></span><div><b>First visit: Initial Assessment</b><span><a href="#/fees">Contact us for fees</a> <span class="flag">NEEDS SLP APPROVAL</span></span></div></li>
+          <li class="fact"><span class="fact-ic"><i class="ic ic-peso" aria-hidden="true"></i></span><div><b>First visit: Initial Assessment <span class="flag">NEEDS SLP APPROVAL</span></b><span><a href="#/fees">Fees emailed after you send a request</a> <span class="flag">NEEDS CLINIC APPROVAL</span></span></div></li>
           <li class="fact"><span class="fact-ic"><i class="ic ic-pin" aria-hidden="true"></i></span><div><b>Binondo, Manila or online</b><span>By appointment only</span></div></li>
         </ul>
       </div>
@@ -699,7 +727,7 @@ textarea.input{min-height:96px;resize:vertical}
         <div class="hero-art" data-clone-art></div>
         <ul class="facts">
           <li class="fact"><span class="photo-ph" aria-hidden="true"></span><div><b>Therapist photo and PRC license no.</b><span><span class="flag">NEEDS CLINIC APPROVAL</span></span></div></li>
-          <li class="fact"><span class="fact-ic"><i class="ic ic-peso" aria-hidden="true"></i></span><div><b>First visit: Initial Assessment</b><span><a href="#/fees">Contact us for fees</a> <span class="flag">NEEDS SLP APPROVAL</span></span></div></li>
+          <li class="fact"><span class="fact-ic"><i class="ic ic-peso" aria-hidden="true"></i></span><div><b>First visit: Initial Assessment <span class="flag">NEEDS SLP APPROVAL</span></b><span><a href="#/fees">Fees emailed after you send a request</a> <span class="flag">NEEDS CLINIC APPROVAL</span></span></div></li>
           <li class="fact"><span class="fact-ic"><i class="ic ic-pin" aria-hidden="true"></i></span><div><b>Binondo, Manila or online</b><span>By appointment only</span></div></li>
         </ul>
       </div>
@@ -751,7 +779,7 @@ textarea.input{min-height:96px;resize:vertical}
         <div><dt>Where</dt><dd data-f="where"></dd></div>
         <div><dt>Session length</dt><dd>60 minutes <span class="flag">NEEDS SLP APPROVAL</span></dd></div>
         <div><dt>First step</dt><dd data-f="first"></dd></div>
-        <div><dt>Fees</dt><dd><a href="#/fees">Contact us for fees</a></dd></div>
+        <div><dt>Fees</dt><dd><a href="#/fees">Emailed to you after you send a request</a> <span class="flag">NEEDS CLINIC APPROVAL</span></dd></div>
       </dl>
       <a class="btn btn-primary btn-block" data-f="cta" href="#/request">Request this service</a>
       <a class="alt" href="#messenger" data-messenger>Ask a question on Messenger</a>
@@ -787,7 +815,7 @@ textarea.input{min-height:96px;resize:vertical}
     <ol class="steps five">
       <li><div><h3>Send a request</h3><p>Use the short form, message us on Messenger, or call. No documents or reports needed.</p></div></li>
       <li><div><h3>We get back to you</h3><p>By phone or email within <span class="flag">NEEDS CLINIC APPROVAL</span>, to agree a time for the first visit, online or in Binondo.</p></div></li>
-      <li><div><h3>Pay to confirm</h3><p>Pay the Initial Assessment fee by GCash or bank transfer. Once the clinic confirms your payment, your time is confirmed. Online families get the Zoom link.</p><span class="flag">NEEDS CLINIC APPROVAL</span></div></li>
+      <li><div><h3>Pay to confirm</h3><p>We email you our fees after you send a request. Pay the Initial Assessment fee by GCash or bank transfer. Once the clinic confirms your payment, your time is confirmed. Online families get the Zoom link.</p><span class="flag">NEEDS CLINIC APPROVAL</span></div></li>
       <li><div><h3>First visit</h3><p>The Initial Assessment is a chance for the therapist to get to know your child and hear your concerns. It is not a test anyone can pass or fail.</p><span class="flag">NEEDS SLP APPROVAL</span></div></li>
       <li><div><h3>Sessions and coaching</h3><p>The therapist talks with you about which service fits best. You learn activities to use at home.</p><span class="flag">NEEDS SLP APPROVAL</span></div></li>
     </ol>
@@ -816,14 +844,20 @@ textarea.input{min-height:96px;resize:vertical}
     <div>
       <div class="fee-card">
         <h2 style="font-size:22px;color:var(--navy)">Fees</h2>
-        <div class="fee-row"><b>Initial Assessment (first visit)</b><span>Contact us for fees</span></div>
-        <div class="fee-row"><b>Sessions and programs</b><span>Contact us for fees</span></div>
-        <p style="font-size:16px">We'll share our fees when you message or call. Fees appear here in ₱ once the clinic approves them. <span class="flag">NEEDS CLINIC APPROVAL</span></p>
+        <p>We email you our fees after you send a request, with the next steps. Every family gets the same list, for all our services.</p>
+        <ul class="fee-inc" aria-label="What the email includes">
+          <li><i class="ic ic-mail" aria-hidden="true"></i><span>Fees for the first visit and each service</span></li>
+          <li><i class="ic ic-peso" aria-hidden="true"></i><span>How to pay: GCash or bank transfer. This website takes no payment.</span></li>
+          <li><i class="ic ic-phone" aria-hidden="true"></i><span>How to reach us by phone or Messenger</span></li>
+        </ul>
+        <a class="btn btn-primary btn-block" href="#/request">Send a request</a>
+        <p style="font-size:16px">No payment needed to send a request. If the email doesn't arrive, check Spam or Promotions, or call or message us. <span class="flag">NEEDS CLINIC APPROVAL</span></p>
       </div>
       <h2 style="margin-top:34px;font-size:27px;line-height:1.2;color:var(--sage-700)">Frequently asked questions</h2>
       <div class="faq">
-        <details><summary>How do I pay?<i class="ic ic-chev" aria-hidden="true"></i></summary><div class="ans"><p>By GCash or bank transfer, before your time is confirmed. There is no cash payment, also for face-to-face visits. This website does not take payments. <span class="flag">NEEDS CLINIC APPROVAL</span></p></div></details>
-        <details open><summary>What happens at the first visit?<i class="ic ic-chev" aria-hidden="true"></i></summary><div class="ans"><p>The Initial Assessment is a chance for the therapist to get to know your child and hear your concerns. It is not a test your child can pass or fail. Afterwards, the therapist talks with you about which service fits best. <span class="flag">NEEDS SLP APPROVAL</span></p></div></details>
+        <details open><summary>How much does it cost?<i class="ic ic-chev" aria-hidden="true"></i></summary><div class="ans"><p>We don't list fees on this website. We email you our fees after you send a request: the same list for every family, for all our services. <span class="flag">NEEDS CLINIC APPROVAL</span></p><p><a href="#/request">Send a request</a></p></div></details>
+        <details><summary>How do I pay?<i class="ic ic-chev" aria-hidden="true"></i></summary><div class="ans"><p>By GCash or bank transfer, before your time is confirmed. There is no cash payment, also for face-to-face visits. This website does not take payments. The amounts are in the email we send after your request. <span class="flag">NEEDS CLINIC APPROVAL</span></p></div></details>
+        <details><summary>What happens at the first visit?<i class="ic ic-chev" aria-hidden="true"></i></summary><div class="ans"><p>The Initial Assessment is a chance for the therapist to get to know your child and hear your concerns. It is not a test your child can pass or fail. Afterwards, the therapist talks with you about which service fits best. <span class="flag">NEEDS SLP APPROVAL</span></p></div></details>
         <details><summary>We live outside Manila. Can we still join?<i class="ic ic-chev" aria-hidden="true"></i></summary><div class="ans"><p>Yes. Most services are also online by Zoom. Play Group classes are face-to-face only, in Binondo. <a href="#/prepare">How to prepare for an online session</a>.</p><p>The therapist will tell you if a face-to-face visit is needed. <span class="flag">NEEDS SLP APPROVAL</span></p></div></details>
         <details><summary>Do I join my child's session?<i class="ic ic-chev" aria-hidden="true"></i></summary><div class="ans"><p>In Parent Coaching, yes: you are the one being coached. For online sessions with young children, a parent or caregiver stays in the room. The therapist will tell you what works best for your child. <span class="flag">NEEDS SLP APPROVAL</span></p></div></details>
         <details><summary>We speak more than one language at home. Is that a problem?<i class="ic ic-chev" aria-hidden="true"></i></summary><div class="ans"><p>No. Learning two or more languages does not cause speech delay. Keep using the language you are most comfortable with at home. <span class="flag">NEEDS SLP APPROVAL</span></p><p class="sources">International reference: "Learning More Than One Language", Communication Health Support Association (with ASHA), helpingyoucommunicate.org.</p></div></details>
@@ -833,7 +867,7 @@ textarea.input{min-height:96px;resize:vertical}
         <details><summary>Do you accept HMO?<i class="ic ic-chev" aria-hidden="true"></i></summary><div class="ans"><p>Answer from the clinic: <span class="flag">NEEDS CLINIC APPROVAL</span></p></div></details>
       </div>
     </div>
-    <aside class="aside-card"><h2>Ask us about fees</h2><p style="margin-top:8px;color:var(--muted)">We usually reply on Messenger. <span class="flag">NEEDS CLINIC APPROVAL</span></p><a class="btn btn-primary btn-block" href="#messenger" data-messenger><i class="ic ic-chat" aria-hidden="true"></i>Message us on Messenger</a><a class="btn btn-ghost btn-block" style="margin-top:10px" href="tel:+639608423741"><i class="ic ic-phone" aria-hidden="true"></i>Call +63 960 842 3741</a></aside>
+    <aside class="aside-card"><h2>Questions first?</h2><p style="margin-top:8px;color:var(--muted)">Ask us anything before you send a request. <span class="flag">NEEDS CLINIC APPROVAL</span></p><a class="btn btn-primary btn-block" href="#messenger" data-messenger><i class="ic ic-chat" aria-hidden="true"></i>Message us on Messenger</a><a class="btn btn-ghost btn-block" style="margin-top:10px" href="tel:+639608423741"><i class="ic ic-phone" aria-hidden="true"></i>Call +63 960 842 3741</a></aside>
   </div>
 </div>
 
@@ -1087,6 +1121,7 @@ textarea.input{min-height:96px;resize:vertical}
           <div class="field"><label for="msg">Message <span class="opt">(optional)</span></label><textarea class="input" id="msg" name="msg" maxlength="300" aria-describedby="h-msg"></textarea><p class="hint" id="h-msg">For example, the best time to call. Please don't include medical details, diagnoses or reports. <span class="flag">NEEDS SLP APPROVAL</span></p></div>
           <div class="hp" aria-hidden="true"><label for="website">Leave this empty</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
           <div class="field"><div class="consent"><input type="checkbox" id="consent" aria-describedby="e-consent"><label for="consent">I agree that Love Faith Hope may use these details to reply to my request, as explained in the <a href="#/privacy">Privacy notice</a>. <span class="flag">NEEDS COUNSEL REVIEW</span></label></div><p class="err" id="e-consent" hidden><i class="ic ic-alert" aria-hidden="true"></i><span>Tick the box so we can reply to you.</span></p></div>
+          <p class="send-note"><i class="ic ic-mail" aria-hidden="true"></i><span>We'll email you the next steps; our fees follow by email. <span class="flag">NEEDS CLINIC APPROVAL</span></span></p>
           <button class="btn btn-primary btn-block" type="submit" id="send-btn">Send request</button>
           <p class="hint" style="text-align:center">Sent by email to the clinic. Not stored on this website.</p>
         </form>
@@ -1094,9 +1129,12 @@ textarea.input{min-height:96px;resize:vertical}
       <div class="status-box status-ok" data-state="sent" hidden role="status" tabindex="-1">
         <i class="ic ic-check" aria-hidden="true"></i>
         <h2>Request sent</h2>
-        <p>Thank you. We'll get back to you by phone or email within <span class="flag">NEEDS CLINIC APPROVAL</span>. We also sent a confirmation to your email.</p>
-        <p>Can't find it? Check your Spam or Promotions folder.</p>
-        <div class="actions"><a class="btn btn-primary" href="#/how">What happens next</a><a class="btn btn-ghost" href="#/">Back to home</a></div>
+        <p><b>Please check your email for next steps; our fees follow by email.</b> <span class="flag">NEEDS CLINIC APPROVAL</span></p>
+        <p>We'll also get back to you by phone or email within <span class="flag">NEEDS CLINIC APPROVAL</span>.</p>
+        <p>Can't find the email? Check your Spam or Promotions folder. If it still isn't there, call or message us.</p>
+        <div class="actions"><a class="btn btn-primary" href="tel:+639608423741"><i class="ic ic-phone" aria-hidden="true"></i>Call +63 960 842 3741</a><a class="btn btn-ghost" href="#messenger" data-messenger><i class="ic ic-chat" aria-hidden="true"></i>Message us on Messenger</a></div>
+        <p><a href="#/how">What happens next</a> &nbsp; <a href="#/">Back to home</a></p>
+        <p class="mock-note">Mockup only: <a href="#/email-preview">see the draft confirmation email</a></p>
       </div>
       <div class="status-box status-fail" data-state="failed" hidden role="alert" tabindex="-1">
         <i class="ic ic-alert" aria-hidden="true"></i>
@@ -1111,7 +1149,7 @@ textarea.input{min-height:96px;resize:vertical}
       <ol class="steps" style="margin-top:14px">
         <li><div><h3 style="font-size:17px;margin-top:12px">We get back to you</h3><p>By phone or email.</p></div></li>
         <li><div><h3 style="font-size:17px;margin-top:12px">We agree a time</h3><p>For the Initial Assessment.</p></div></li>
-        <li><div><h3 style="font-size:17px;margin-top:12px">Pay to confirm</h3><p>By GCash or bank transfer. <a href="#/fees">Fees</a></p><span class="flag">NEEDS CLINIC APPROVAL</span></div></li>
+        <li><div><h3 style="font-size:17px;margin-top:12px">Pay to confirm</h3><p>By GCash or bank transfer. We email you our fees after you send a request.</p><span class="flag">NEEDS CLINIC APPROVAL</span></div></li>
       </ol>
       <p style="margin-top:18px;font-weight:600">Prefer to talk first?</p>
       <a class="btn btn-ghost btn-block" style="margin-top:8px" href="#messenger" data-messenger><i class="ic ic-chat" aria-hidden="true"></i>Messenger</a>
@@ -1144,6 +1182,61 @@ textarea.input{min-height:96px;resize:vertical}
   </div>
 </div>
 
+<!-- ============ CONFIRMATION EMAIL PREVIEW (ADR 0013, FR-10; not a site page) ============ -->
+<div data-page="email-preview" data-title="Confirmation email draft (mockup)">
+  <div class="wrap page-head">
+    <h1 tabindex="-1">Confirmation email (draft)</h1>
+    <p class="lede">The automatic email a family gets after sending the request form. It is the same for everyone and never repeats what they typed. Not a web page. <span class="flag">NEEDS CLINIC APPROVAL</span></p>
+    <nav class="mail-tabs" aria-label="Email version">
+      <a href="#/email-preview" data-mail-tab="fees">With the fee list</a>
+      <a href="#/email-preview/before" data-mail-tab="before">Before the clinic approves fees</a>
+    </nav>
+  </div>
+  <div class="wrap page-body" style="padding-top:0">
+    <article class="mail" aria-label="Email preview">
+      <div class="mail-head">
+        <div><span class="k">From</span> Love Faith Hope Speech Therapy <span class="flag">NEEDS CLINIC APPROVAL</span> (sender address)</div>
+        <div><span class="k">To</span> parent.sample@example.com</div>
+        <div class="subj">We received your request - Love Faith Hope</div>
+      </div>
+      <div class="mail-body">
+        <p class="logo-line"><span class="w1">Love</span> <span class="w2">Faith</span> <span class="w3">Hope</span></p>
+        <p>Hello,</p>
+        <p>Thank you for sending a request to Love Faith Hope Speech Therapy. We received it, and we'll get back to you by phone or email within <span class="flag">NEEDS CLINIC APPROVAL</span> to agree a time for the first visit.</p>
+        <section class="mail-fees" data-variant="fees" aria-labelledby="mf-h">
+          <h2 id="mf-h">Our fees</h2>
+          <p style="margin-top:4px">The same list goes to every family, for all our services.</p>
+          <table>
+            <tbody>
+              <tr><th scope="row">Initial Assessment (first visit)</th><td>₱ [amount from the clinic]</td></tr>
+              <tr><th scope="row">AAC screening <span class="flag">NEEDS CLINIC APPROVAL</span> <span class="flag">NEEDS SLP APPROVAL</span><span class="row-note">§16.29 / booking-rules S19 open: whether the screening is charged separately</span></th><td>₱ [amount from the clinic]</td></tr>
+              <tr><th scope="row">Parent Coaching Program</th><td>₱ [amount from the clinic]</td></tr>
+              <tr><th scope="row">Play Group Classes</th><td>₱ [amount from the clinic]</td></tr>
+              <tr><th scope="row">Speech Therapy</th><td>₱ [amount from the clinic]</td></tr>
+              <tr><th scope="row">Socialization Skills &amp; Dyad Speech Therapy</th><td>₱ [amount from the clinic]</td></tr>
+              <tr><th scope="row">AAC Intervention</th><td>₱ [amount from the clinic]</td></tr>
+            </tbody>
+          </table>
+          <p style="margin-top:8px"><span class="flag">NEEDS CLINIC APPROVAL</span> (rows, units and amounts; read from a server-side setting)</p>
+        </section>
+        <section class="mail-fees" data-variant="before" aria-labelledby="mf-h2" hidden>
+          <h2 id="mf-h2">Our fees</h2>
+          <p style="margin-top:4px">We'll reply with our fees.</p>
+          <p style="margin-top:8px"><span class="flag">NEEDS CLINIC APPROVAL</span> (sent until the clinic approves the amounts, §16.64)</p>
+        </section>
+        <div>
+          <p><b>How to pay:</b> GCash or bank transfer, after we agree a time. We'll tell you where to send it then. There is no cash payment.</p>
+          <p style="margin-top:6px">This website takes no payment.</p>
+          <p style="margin-top:6px"><span class="flag">NEEDS CLINIC APPROVAL</span></p>
+        </div>
+        <p>Questions? Call us at <a href="tel:+639608423741">+63 960 842 3741</a> or <a href="#messenger" data-messenger>message us on Facebook Messenger</a>.</p>
+        <p>Love Faith Hope Speech Therapy e-Clinic<br>STP Building, Marquina St. cor. Dasmariñas St., Binondo, Manila</p>
+        <p class="mail-foot">You're getting this email because this address was entered on our request form. If that wasn't you, you can ignore this email. We don't store requests on our website. <a href="#/privacy">Privacy notice</a> <span class="flag">NEEDS COUNSEL REVIEW</span></p>
+      </div>
+    </article>
+  </div>
+</div>
+
 <!-- ============ MOCKUP PAGE LIST (not a site page) ============ -->
 <div data-page="pages" data-title="Mockup page list (draft)">
   <div class="wrap page-head"><h1 tabindex="-1">Mockup page list</h1><p class="lede">Every Launch 1 page in this mockup. Not part of the real site.</p></div>
@@ -1156,6 +1249,7 @@ textarea.input{min-height:96px;resize:vertical}
       <li><a href="#/how">How it works</a>, <a href="#/fees">Fees &amp; FAQ</a> (FR-05), <a href="#/contact">Visit us / Contact</a>, <a href="#/privacy">Privacy notice</a> (FR-17), <a href="#/prepare">Preparing for an online session</a></li>
       <li><a href="#/vision">Vision and mission</a>, <a href="#/story">Our story</a>, <a href="#/learn">Learning Center</a>, <a href="#/article">Article layout</a>, <a href="#/testimonials">Testimonials</a>, <a href="#/careers">Join our team</a> (FR-07a)</li>
       <li><a href="#/request">Request form</a> (FR-09, FR-10) and its states: <a href="#/request/error">errors</a>, <a href="#/request/sending">sending</a>, <a href="#/request/sent">sent</a>, <a href="#/request/failed">send failed</a></li>
+      <li>Confirmation email draft (FR-10, ADR 0013): <a href="#/email-preview">with the fee list</a>, <a href="#/email-preview/before">before the clinic approves fees</a></li>
       <li><a href="#/nothing-here">404</a>, <a href="#/offline">Offline</a> (FR-14), <a href="#/iphone">iPhone Add to Home Screen guide</a> (FR-13)</li>
     </ul>
   </div>
@@ -1387,9 +1481,10 @@ textarea.input{min-height:96px;resize:vertical}
     var offline = target === 'offline';
     document.getElementById('banner').hidden = target !== 'home' && target !== 'home-b';
     document.querySelector('.nav-desk').hidden = offline; mb.hidden = offline;
-    document.getElementById('help-strip').hidden = offline || target === 'request' || target === 'pages';
+    var mock = target === 'pages' || target === 'email-preview';
+    document.getElementById('help-strip').hidden = offline || target === 'request' || mock;
     var ab = document.getElementById('actionbar'), abReq = ab.querySelector('[data-ab="req"]');
-    ab.hidden = offline;
+    ab.hidden = offline || target === 'email-preview';
     if(target === 'request'){ abReq.innerHTML = '<i class="ic ic-chat" aria-hidden="true"></i>Messenger'; abReq.setAttribute('href', '#messenger'); abReq.setAttribute('data-messenger', ''); abReq.className = 'btn btn-ghost'; }
     else { abReq.textContent = 'Request an assessment'; abReq.setAttribute('href', '#/request'); abReq.removeAttribute('data-messenger'); abReq.className = 'btn btn-primary'; }
     document.querySelectorAll('[data-nav]').forEach(function(a){ var cur = a.getAttribute('data-nav') === id || (a.getAttribute('data-nav') === 'services' && (target === 'service' || target === 'services-b')); if(cur){ a.setAttribute('aria-current','page'); } else { a.removeAttribute('aria-current'); } });
@@ -1397,6 +1492,7 @@ textarea.input{min-height:96px;resize:vertical}
     closeMenu(); closeDd();
     if(target === 'request' && !sub){ form.reset(); ageSel.innerHTML = '<option value="">Choose who the help is for first</option>'; document.getElementById('mode-online').disabled = false; document.getElementById('h-mode').hidden = true; }
     if(target === 'request'){ state(sub === 'error' || sub === 'sending' || sub === 'sent' || sub === 'failed' ? sub : 'form'); if(params.svc){ document.getElementById('svc').value = params.svc; } }
+    if(target === 'email-preview'){ var v = sub === 'before' ? 'before' : 'fees'; el.querySelectorAll('[data-variant]').forEach(function(s){ s.hidden = s.getAttribute('data-variant') !== v; }); el.querySelectorAll('[data-mail-tab]').forEach(function(a){ if(a.getAttribute('data-mail-tab') === v){ a.setAttribute('aria-current','page'); } else { a.removeAttribute('aria-current'); } }); }
     if(sheetOpen){ openSheet(); } else { sheet.hidden = true; }
     window.scrollTo(0, 0);
     if(!first && !sheetOpen){ var h1 = el.querySelector('h1'); if(h1){ h1.focus({preventScroll:true}); } }

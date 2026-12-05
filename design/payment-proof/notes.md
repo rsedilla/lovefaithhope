@@ -134,7 +134,7 @@ English first, with light Taglish where it reads naturally (§13.11). All paymen
 
 ## Open questions
 **For the clinic owner**
-- O1. The amount: can the portal show the Initial Assessment fee next to the account details once you set it (§14.5, §16.9)? Until then parents must ask, which slows them down.
+- O1. Closed (ADR 0013 Decision 5, `SKILL.md` §14.5, 2026-12-05): a signed-in parent's payment screen may show the amount due for their own seat. The mockup keeps the placeholder "Initial Assessment fee" tagged NEEDS CLINIC APPROVAL until the clinic approves the amounts (§16.64).
 - O2. Your real GCash number, account name and bank account to show under "How to pay", and the clinic phone and Messenger link.
 - O3. Do the 3 screenshots per booking include ones the parent removed, or only ones the clinic rejected? After 3, should staff be able to allow one more?
 - O4. Approve the reject reasons and the parent-facing text above, or tell us what to add.

@@ -308,7 +308,7 @@ Brief = `00 Project Brief.md` · PRD = `03 Release Plan (PRD).md` · ADR 000N = 
 - **14.2** Only PRC-licensed SLPs are called "Speech-Language Pathologist" or "SLP" (RA 11249). Others are named by their real role. [SLP-check §2; BR Sources]
 - **14.3** A team profile (name, photo, title, PRC number) goes live only after the clinic verifies it. Nothing is invented; missing items are `NEEDS CLINIC APPROVAL`. [PRD FR-04; SLP-check §2]
 - **14.4** Public profile data stays in the repo for the static site, not in the database. [DM 1.2 therapist]
-- **14.5** Fees are shown in ₱ exactly as the clinic approves. Until then the page says "Contact us for fees". [PRD FR-05]
+- **14.5** Public pages show no fee amounts. The clinic's fee list is sent in the request confirmation email (§8.17): the same list for everyone, exactly as the clinic approves. A signed-in parent's payment screen may show the amount due for their own seat (FR-30a). Both read a server-side setting that is never in the code repository, a public page or a log. Launch 1 sends the confirmation directly and writes nothing to the database (§8.16); once confirmations go through the outbox, the amounts are not in its payload. Until the clinic approves (§16.64), no amount is sent or shown, and the email says the clinic will reply with its fees. [ADR 0013; PRD FR-05, FR-10, FR-30a]
 - **14.6** Testimonials and reviews appear only when real and consented. Review replies never confirm that someone is a client. [PRD FR-06; agent@phase0:content-seo-writer]
 - **14.7** No guarantees, cures, timelines, success rates or invented numbers. [SLP-check §1]
 - **14.8** Red flags: adult sudden speech loss, slurred speech, face droop or arm weakness → "Call 911 or go to the nearest emergency room now." Child losing skills → "Contact us or your pediatrician promptly." Feeding or swallowing danger signs (choking, coughing with every meal) → see a doctor promptly. [SLP-check §5; BR §5]
@@ -355,7 +355,7 @@ Where the sources are silent or disagree. Do not build a guess. Build behind a s
 - **16.6** Launch 2 `start_url`: `/` or `/portal`. [ADR 0006 Follow-ups] **Owner.**
 - **16.7** Backblaze B2 region (US or EU). [ADR 0004 Follow-ups] **Owner.**
 - **16.8** Analytics at all, and which. Until decided, no analytics (§13.12). [PRD §11] **Owner.**
-- **16.9** Launch 1 without fees ("Contact us for fees"). [PRD §11] **Owner + clinic.**
+- **16.9** Decided 2026-12-05 (ADR 0013): public pages never show fee amounts; the fee list goes in the request confirmation email (§14.5). The amounts wait on §16.64. [PRD §11; ADR 0013]
 - **16.10** Disk encryption for the database volume on the VPS. [ADR 0004 table, Follow-ups] **Chief AI proposes (lfh-deploy), owner decides.**
 
 ### Re-check of data model draft 2 (pending, STATUS "Next"; done by the Architecture Guardian, decided by the Chief AI, ADR 0008)
@@ -405,7 +405,7 @@ Where the sources are silent or disagree. Do not build a guess. Build behind a s
 ### Clinic owner's needs (ADR 0010, 2026-12-04)
 - **16.45** Adults: which services adults may book besides AAC, and whether an adult starts with the Initial Assessment or the AAC Screening. Until decided, adults book only the AAC path (BR §5). [ADR 0010 #1; BR S17–S18] **Clinic / SLP.**
 - **16.46** The program (§5.28; default length 24): which services it covers, whether 60 minutes applies to every type, who sets each next date (the therapist, or the family books), how it is paid (per session, monthly, all at once), what happens with missed sessions and after the last session, and any time limit. The data model has no program yet. [ADR 0010 #12; ADR 0011; BR S11–S16, S23–S24] **Clinic / SLP; then the Full-Stack Developer changes DM.**
-- **16.47** Decided 2026-12-04 (ADR 0011): the client uploads a payment screenshot and staff approve it (§5.24–5.27). Whether the assessment fee (Brief) is shown on the site still follows §14.5 and §16.9.
+- **16.47** Decided 2026-12-04 (ADR 0011): the client uploads a payment screenshot and staff approve it (§5.24–5.27). How the assessment fee (Brief) reaches families follows §14.5 (ADR 0013) and §16.64.
 - **16.48** Sign-up and booking order: keep open sign-up (§3.20–3.22) or invite-only from the clinic's email; and "see free times without signing in → sign up → confirm" instead of account first (PRD J4–J5). [ADR 0010 #9, #10] **Owner; Designer mocks both.**
 - **16.49** Patient records: today the site keeps session history only (dates, attended, sessions used) and no clinical notes (§10.10, PRD §7). Storing notes, assessment results or reports is a scope change: it needs an ADR, a counsel review, an updated PIA and a retention period, and may be a later launch. [ADR 0010 #13] **Owner + clinic + counsel.**
 - **16.50** Who publishes new Learning Center articles: the developer rebuilds the site from text the clinic sends (§2.5, no new tool), or the clinic edits them itself (a content tool, which needs an ADR, §1.10). [ADR 0010 #5] **Owner.**
@@ -422,3 +422,4 @@ Where the sources are silent or disagree. Do not build a guess. Build behind a s
 - **16.61** Dyad: decided 2026-12-04 (ADR 0012): the session goes ahead for the paid family (§6.8). Still open for classes (Play Group): does an unpaid seat count toward the class minimum? Until decided, only confirmed seats count. [ADR 0011 Consequences; ADR 0012 Decision 1; §6.8] **Clinic / SLP.**
 - **16.62** Decided 2026-12-04 (ADR 0012): payment is online only, also face-to-face, and is never overridable (§5.18, §5.23).
 - **16.63** Decided 2026-12-04 (project owner, ADR 0012 Decision 4): approving a payment proof confirms the seat in one step, and a refused confirm rolls the approval back (§5.25).
+- **16.64** Fees by email (ADR 0013): the clinic owner approves the fee amounts and agrees that they are sent in the request confirmation email. Until then no amount is sent. [ADR 0013; clinic Q42] **Clinic owner.**
