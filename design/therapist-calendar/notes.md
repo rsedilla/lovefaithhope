@@ -93,7 +93,7 @@ This is scheduling text with no clinical statements, so it doesn't need SLP sign
 2. `requires_payment` is on for the Initial Assessment (ADR 0011 default). The Dyad and Play Group "waiting for payment" seats assume the clinic turns payment on for them, the same assumption as `design/payment-proof/`. Speech Therapy is assumed off, so its pending seats show "Waiting for clinic". The calendar reads the flag from the booking type; it never decides it.
 3. The mockup shows "Open Zoom" on any upcoming online session. SKILL.md defines a join window for parents (§7.4) but none for staff, so the developer builds no staff window. If one is wanted, it is a new §16 question for the Chief AI, not a choice for the developer.
 4. Past sessions show "Attended" only. How a missed session shows waits for the no-show policy (§16.22).
-5. The staff menu is the same shell as the payment-proof mockup. The therapist has no "Payment proofs" item.
+5. The staff menu is the shared app shell (`design/app-shell/notes.md`), the same as the payment-proof mockup and the parent portal on laptop. The therapist has no "Payment proofs" item. On 2026-12-05 the sidebar was aligned to the shared shell (248 px wide instead of 232, 16 px menu text, a left bar on the active item, "Sign out" at the bottom, a skip link). The views and states did not change. Desktop screens 02, 06, 08 and 10 were retaken.
 6. The logo is a simplified mark drawn from brand.md, not the real file.
 
 ## Open questions

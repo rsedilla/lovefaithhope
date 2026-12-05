@@ -283,6 +283,7 @@ Measurement: form counts and bookings from the database; Google Search Console; 
 | 2026-12-02 | Owner removed SMS; Brevo email for all notifications, push optional | Chief AI |
 | 2026-12-02 | PostgreSQL 18; FR-35 aligned with ADR 0005 (Launch 1 enquiries are email-only, not on the dashboard) | Chief AI |
 | 2026-12-03 | Role names updated for the 7-member team (ADR 0008); no requirement changed | Chief AI |
+| 2026-12-05 | FR-30a upload screen design: owner picked option A, one form (method, screenshot, optional reference, Send; `design/payment-proof/`) | Chief AI |
 | 2026-12-05 | FR-34 month view design: owner picked option A (one dot per session, ring = not confirmed yet; `design/therapist-calendar/`) | Chief AI |
 | 2026-12-04 | FR-34 month view added to the therapist calendar (project owner: "Yes, mock it") | Chief AI |
 | 2026-12-04 | §16.63 decided: approving a payment proof confirms the seat in one step (FR-30a) | Chief AI |
