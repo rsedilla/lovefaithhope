@@ -70,6 +70,12 @@ svg.i.sm{width:18px;height:18px}
 .p-nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;font-size:13px;font-weight:500;color:var(--muted);text-decoration:none;border-radius:12px}
 .p-nav a[aria-current="page"]{color:var(--navy);font-weight:600}
 .p-nav a[aria-current="page"] svg{background:var(--status-done-bg);border-radius:999px;padding:3px 14px;width:52px;height:28px}
+.p-nav a{position:relative}
+.p-nav a .count{position:absolute;top:3px;left:calc(50% + 14px);min-width:20px;height:20px;padding:0 6px;font-size:12px;box-shadow:0 0 0 2px var(--white)}
+/* portal footer: clinic contact (the old Help tab moved here and to Account) */
+.p-foot{padding:4px 16px 22px;font-size:15px;color:var(--muted)}
+.p-foot .acts{display:flex;flex-wrap:wrap;gap:0 20px}
+.p-foot .link{font-size:15.5px}
 
 /* appointment card */
 .card{background:var(--white);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden}
@@ -362,6 +368,7 @@ main:focus,[role="main"]:focus,.sheet:focus{outline:none}
   .app .p-top,.app .p-nav{display:none}
   .app .p-main{width:100%;max-width:1040px;padding:32px 40px 44px}
   .app .p-main.form,.app .p-main.narrow{max-width:680px} /* a 600 px column plus padding */
+  .app .p-foot{padding:0 40px 28px;max-width:1040px}
   .app .hello h1{font-size:28px}
   .app .p-main.two{display:grid;grid-template-columns:minmax(0,600px) minmax(280px,340px);gap:20px 32px;align-items:start;align-content:start}
   .app .p-main.two > *{margin-top:0}
@@ -1036,15 +1043,19 @@ main:focus,[role="main"]:focus,.sheet:focus{outline:none}
 // Simplified logo mark (house + two speech bubbles, brand colours). The real logo file (brand.md asks for an SVG) replaces it.
 const MARK = '<svg width="46" height="38" viewBox="0 0 46 38" aria-hidden="true"><ellipse cx="13" cy="8" rx="9" ry="6.5" fill="#F0DBD8"/><ellipse cx="31" cy="7" rx="9" ry="6.5" fill="#E9BA84"/><path d="M6 22 23 9l17 13v14H6z" fill="#647E7D"/><circle cx="18" cy="24" r="2.6" fill="#fff"/><circle cx="28" cy="24" r="2.6" fill="#fff"/><path d="M14 35c0-4 1.8-6.5 4-6.5s4 2.5 4 6.5M24 35c0-4 1.8-6.5 4-6.5s4 2.5 4 6.5" fill="#fff"/><path d="M23 31.5c-1.6-1.2-2.6-2-2.6-3.1 0-.8.6-1.4 1.3-1.4.6 0 1 .3 1.3.8.3-.5.7-.8 1.3-.8.7 0 1.3.6 1.3 1.4 0 1.1-1 1.9-2.6 3.1z" fill="#E9BA84"/></svg>';
 const P_TOP = '<header class="p-top"><a class="logo" href="#index">' + MARK + '<span><b>Love Faith Hope</b><span>Parent portal</span></span></a><a class="icon-btn" href="#index" aria-label="Account"><svg class="i"><use href="#i-user"/></svg></a></header>';
-const P_NAV = '<nav class="p-nav" aria-label="Portal"><a href="#p-pending" aria-current="page"><svg class="i"><use href="#i-home"/></svg>Home</a><a href="#p-pending"><svg class="i"><use href="#i-cal"/></svg>Appointments</a><a href="#p-pending"><svg class="i"><use href="#i-help"/></svg>Help</a><a href="#index"><svg class="i"><use href="#i-user"/></svg>Account</a></nav>';
+// Appointments badge (owner, 2026-12-05): bookings that still need a payment proof; hidden words for screen readers; no badge at 0
+function DUE(n){ return n ? '<span class="count"><span aria-hidden="true">' + n + '</span><span class="sr-only">, ' + n + (n === 1 ? ' booking needs' : ' bookings need') + ' a payment proof</span></span>' : ''; }
+// phone tabs match the laptop menu (owner, 2026-12-05): Appointments, Book, Children, Account
+function P_NAV(pay){ return '<nav class="p-nav" aria-label="Parent menu"><a href="#p-pending" aria-current="page"><svg class="i"><use href="#i-cal"/></svg>Appointments' + DUE(pay) + '</a><a href="#" data-noop><svg class="i"><use href="#i-plus"/></svg>Book</a><a href="#" data-noop><svg class="i"><use href="#i-users"/></svg>Children</a><a href="#" data-noop><svg class="i"><use href="#i-user"/></svg>Account</a></nav>'; }
+// portal footer: clinic contact (moved here from the old Help tab; also on the Account page)
+const P_FOOT = '<footer class="p-foot"><p>Need help with the portal or a booking?</p><div class="acts"><a class="link" href="#" data-noop><svg class="i sm"><use href="#i-chat"/></svg>Message us on Messenger</a><a class="link" href="#" data-noop><svg class="i sm"><use href="#i-phone"/></svg>Call the clinic</a></div><span class="flag">NEEDS CLINIC APPROVAL: clinic phone and Messenger link</span></footer>';
 // shared app shell (design/app-shell/notes.md): skip link, then the laptop sidebar (logo, menu, who is signed in, Sign out)
 const SKIP = '<a class="skip" href="#main" data-skip>Skip to main content</a>';
 function ME(who, line){ return '<div class="me"><p>Signed in as <b>' + who + '</b><br>' + line + '</p><button class="nav" type="button" data-noop><svg class="i"><use href="#i-out"/></svg>Sign out</button></div>'; }
 function P_SIDE(pay){ return '<nav class="s-side" aria-label="Parent menu"><a class="logo" href="#index">' + MARK + '<span><b>Love Faith Hope</b><span>Parent portal</span></span></a>'
- + '<a class="nav" href="#p-pending" aria-current="page"><svg class="i"><use href="#i-cal"/></svg>Appointments</a>'
+ + '<a class="nav" href="#p-pending" aria-current="page"><svg class="i"><use href="#i-cal"/></svg>Appointments' + DUE(pay) + '</a>'
  + '<a class="nav" href="#" data-noop><svg class="i"><use href="#i-plus"/></svg>Book a session</a>'
  + '<a class="nav" href="#" data-noop><svg class="i"><use href="#i-users"/></svg>My children</a>'
- + '<a class="nav" href="#" data-noop><svg class="i"><use href="#i-wallet"/></svg>Payments' + (pay ? ' <span class="count">' + pay + '<span class="sr-only"> waiting for payment</span></span>' : '') + '</a>'
  + '<a class="nav" href="#" data-noop><svg class="i"><use href="#i-user"/></svg>Account</a>'
  + ME('Ana (sample)', 'Parent account') + '</nav>'; }
 // Payment proofs badge: proofs waiting for approval, with hidden words for screen readers; no badge at 0
@@ -1052,7 +1063,7 @@ function S_SIDE(n){ return '<nav class="s-side" aria-label="Staff menu"><a class
  + '<a class="nav" href="#c-list"><svg class="i"><use href="#i-home"/></svg>Today</a><a class="nav" href="#c-list"><svg class="i"><use href="#i-cal"/></svg>Appointments</a><a class="nav" href="#c-list" aria-current="page"><svg class="i"><use href="#i-wallet"/></svg>Payment proofs' + (n ? ' <span class="count">' + n + '<span class="sr-only"> waiting for approval</span></span>' : '') + '</a><a class="nav" href="#c-list"><svg class="i"><use href="#i-users"/></svg>Clients</a>'
  + ME('Coordinator (sample)', 'Coordinators and admins only') + '</nav>'; }
 const PROOFS_DUE = {'c-approved':3, 'c-empty':0};
-// Payments badge: bookings still waiting for a payment proof (none once the proof is sent or approved)
+// bookings still waiting for a payment proof (none once the proof is sent or approved)
 const PAY_DUE = {'p-submitted':0, 'p-confirmed':0};
 const S_TOP = '<header class="s-top"><a class="logo" href="#index">' + MARK + '<span><b>Love Faith Hope</b><span>Staff, payment proofs</span></span></a><button class="icon-btn" type="button" aria-label="Menu"><svg class="i"><use href="#i-menu"/></svg></button></header>';
 function FOOT(id){ return '<div class="draft"><strong>DRAFT mockup.</strong> Made-up names and numbers. No fee shown (not public yet).<nav aria-label="Mockup screens"><a href="#" data-prev="' + id + '">Previous</a><a href="#index">All screens</a><a href="#" data-next="' + id + '">Next</a></nav></div>'; }
@@ -1061,7 +1072,7 @@ const order = [...document.querySelectorAll('.screen')].map(s => s.id);
 document.querySelectorAll('.screen[data-shell="parent"]').forEach(s => {
   const inner = s.innerHTML;
   const pay = (s.id in PAY_DUE) ? PAY_DUE[s.id] : 1;
-  s.innerHTML = '<div class="app">' + SKIP + P_SIDE(pay) + '<div class="p-wrap">' + P_TOP + inner + (s.dataset.nav === "0" ? "" : P_NAV) + FOOT(s.id) + '</div></div>';
+  s.innerHTML = '<div class="app">' + SKIP + P_SIDE(pay) + '<div class="p-wrap">' + P_TOP + inner + P_FOOT + (s.dataset.nav === "0" ? "" : P_NAV(pay)) + FOOT(s.id) + '</div></div>';
 });
 document.querySelectorAll('.screen[data-shell="staff"]').forEach(s => {
   const inner = s.innerHTML;
@@ -1069,7 +1080,7 @@ document.querySelectorAll('.screen[data-shell="staff"]').forEach(s => {
   s.innerHTML = '<div class="s-wrap">' + SKIP + S_SIDE(due) + '<div style="min-width:0">' + S_TOP + inner + FOOT(s.id) + '</div></div>';
 });
 // option B is a modal dialog: everything behind it is inert, so Tab and screen readers stay inside it (skip link, menu, page, footer)
-document.querySelectorAll('#p-upload-b .skip, #p-upload-b .s-side, #p-upload-b .p-top, #p-upload-b .p-main, #p-upload-b .p-nav, #p-upload-b .draft').forEach(e => { e.inert = true; });
+document.querySelectorAll('#p-upload-b .skip, #p-upload-b .s-side, #p-upload-b .p-top, #p-upload-b .p-main, #p-upload-b .p-nav, #p-upload-b .p-foot, #p-upload-b .draft').forEach(e => { e.inert = true; });
 // the page content is the main landmark and the skip link's target (the hash is used by the mockup's router, so focus is moved by script)
 document.querySelectorAll('.screen[data-shell] .p-main, .screen[data-shell] .s-main').forEach(m => { m.setAttribute('role','main'); m.tabIndex = -1; });
 document.addEventListener('click', e => {

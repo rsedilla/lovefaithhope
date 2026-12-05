@@ -76,6 +76,9 @@ details.legend[open] summary .chev{transform:rotate(180deg)}
 .status.info{background:var(--status-info-bg)} .status.info svg{color:var(--navy)}
 .ag-ev.wclin{background:var(--status-info-bg);border-left:5px dashed var(--navy)} .ag-ev.wclin .b .sv2{color:var(--navy)}
 .ev.wide .status{white-space:normal;line-height:1.25;max-width:52%}
+/* Day view on desktop: the pill sits in an .only-desk wrapper, so 52% was measured against the wrapper and squeezed it to a column. Keep it on one line at its natural width. */
+.ev.wide .only-desk{flex:none}
+.ev.wide .only-desk .status{white-space:nowrap;max-width:none}
 .ag-ev .b .status{align-self:flex-start;margin-top:4px;white-space:normal;line-height:1.25}
 .seats.wl{border-style:dashed} .seats.wl b{color:var(--muted)}
 .sw.cxl{background:#fff;border:1.5px dashed var(--line-strong);color:var(--muted)}
@@ -304,7 +307,6 @@ main:focus,[role="main"]:focus,.sheet:focus{outline:none}
   <a class="skip" href="#main" data-skip>Skip to main content</a>
   <nav class="s-side" aria-label="Staff menu">
     <a class="logo" href="#" data-noop="Home"><span data-mark></span><span><b>Love Faith Hope</b><span>Staff</span></span></a>
-    <a class="nav" href="#" data-noop="Today"><svg class="i"><use href="#i-home"/></svg>Today</a>
     <a class="nav" href="#" aria-current="page"><svg class="i"><use href="#i-cal"/></svg>My calendar</a>
     <a class="nav" href="#" data-noop="Session history"><svg class="i"><use href="#i-hist"/></svg>Session history</a>
     <a class="nav" href="#" data-noop="Availability and time off"><svg class="i"><use href="#i-sun"/></svg>Availability and time off</a>
