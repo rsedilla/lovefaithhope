@@ -1,6 +1,6 @@
 # SKILL.md: Love Faith Hope website rule book
 
-**Status:** Draft 1, 2026-12-03, waiting for owner approval.
+**Status:** Version 1, approved by the owner 2026-12-03 (ADR 0009). Open points stay in §16 until decided.
 
 ## Purpose
 This is the single list of binding rules for the Love Faith Hope Speech Therapy website, booking system, parent portal and staff dashboard.
@@ -14,6 +14,8 @@ Each rule is short, checkable, and ends with its source in brackets. This file a
 4. Agent files in `.claude/agents/`.
 
 If an agent instruction conflicts with this file, this file wins. If this file conflicts with an owner or clinic decision, the decision wins and this file is fixed.
+
+CLAUDE.md holds the process rules (review, Definition of Done, API permission test suite, branches); this file holds the product rules. Where they overlap, this file wins. [ADR 0009]
 
 ## How this file changes
 - A new decision updates its ADR **and** this file in the same change (same PR).
@@ -274,6 +276,7 @@ Brief = `00 Project Brief.md` · PRD = `03 Release Plan (PRD).md` · ADR 000N = 
 - **12.10** `infra/bootstrap.sql` runs once per environment as `postgres`, is reviewed like a migration, and takes passwords from psql variables, never from Git. [DM 3.0; ADR 0003 Database roles (amended)]
 - **12.11** CI runs the DM §10 checks on a freshly migrated database: views, function paths, `PUBLIC` execute, grants vs expected lists, audited-column classification. [DM §10]
 - **12.12** Seeds are separate from migrations, for local and staging only, with synthetic people and `https://example.invalid/...` links. [DM §10 item 8]
+- **12.13** A migration never drops a column or table that holds history (audit tables, the change log, and any record of what happened to a family, child or appointment). A history column that is no longer used is left in place. Deleting data under an approved retention period is done by `lfh.run_retention()` (§10.11–10.13), and erasure by `lfh.delete_own_account()` / `lfh.anonymise_family()` (§10.14), never by a migration. How this applies to down sections (§12.2) and to migrations not yet run in production is open: §16.44. [ADR 0009]
 
 ## §13 Accessibility, wording and design
 
@@ -326,6 +329,7 @@ Brief = `00 Project Brief.md` · PRD = `03 Release Plan (PRD).md` · ADR 000N = 
 - **15.14** The Architecture Guardian reviews every PR before human review, and again after fixes. Every PR to `main` needs the designated approver's review. [ADR 0007; STATUS Done]
 - **15.15** Any Blocker, or any High in access control or privacy, means no release. [agent:qa-privacy-reviewer Severity]
 - **15.16** The 14-case API permission test suite in CLAUDE.md is written as API tests from the first Launch 2 endpoint and stays green. A failing case is a release Blocker. A case changes in the same PR as the rule behind it. [ADR 0007; ADR 0002 Enforcement 4]
+- **15.17** When CI is added, all its checks (including lint, type check, unit, API and database tests with the API permission suite, Playwright with axe, the DM §10 database checks and the precache check; skill:lfh-deploy §2) become required status checks on `main` in the same change; a PR can't merge while one fails. [ADR 0009; skill:lfh-deploy §2]
 
 ## §16 Stop Conditions
 
@@ -381,7 +385,8 @@ Where the sources are silent or disagree. Do not build a guess. Build behind a s
 - **16.39** If Brevo refuses to disable click tracking, links in emails are wrapped by Brevo: record the risk and tell the owner. [ADR 0005 §5] **Chief AI asks Brevo; owner accepts the risk.**
 
 ### Rule book itself (from the first guardian review, 2026-12-03)
-- **16.40** Is this file binding before the owner approves it? Proposed: the guardian reviews against Draft 1 and reports; the owner settles disputes until approval. [ADR 0007] **Owner.**
-- **16.41** Where CLAUDE.md sits in the order of precedence. Proposed: CLAUDE.md holds process rules (review, Definition of Done, test suite, branches), this file holds product rules, and this file wins where they overlap. [ADR 0007] **Owner.**
-- **16.42** Should migrations never drop a column or table that holds history (the DREAMS rule)? No current source says so; §12.2 allows a down section or a recovery note. **Owner, with the Full-Stack Developer.**
-- **16.43** Once code exists, should the CI checks (tests incl. the API permission suite, database checks, precache check) become **required status checks** on `main`? [skill:lfh-deploy §2] **Owner.**
+- **16.40** Decided 2026-12-03 (ADR 0009): this file is approved as Version 1 and binding.
+- **16.41** Decided 2026-12-03 (ADR 0009): CLAUDE.md holds process rules, this file product rules; this file wins where they overlap (Order of precedence).
+- **16.42** Decided 2026-12-03 (ADR 0009): migrations never drop history (§12.13).
+- **16.43** Decided 2026-12-03 (ADR 0009): CI checks become required status checks on `main` once CI exists (§15.17).
+- **16.44** Scope of §12.13: does "never drop history" also cover `-- migrate:down` sections (§12.2; DM plans downs that drop the 0001–0007 tables), migrations that have not yet run in production (the pre-Launch-2 set, a possible C4 column drop), and operational tables such as the outbox (hard-deleted under §10.13)? Until decided, §12.13 applies as written: any migration, up or down, that would drop a history column or table is a Stop Condition for the owner, including the down sections DM plans for 0001–0007. [ADR 0009; Guardian review 2026-12-03] **Owner, with the Full-Stack Developer.**

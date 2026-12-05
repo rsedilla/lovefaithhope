@@ -10,8 +10,8 @@ Before planning, building or reviewing anything, read `SKILL.md` (repo root).
   3. Decision records (`decisions/`), `db/data-model.md`, the PRD.
   4. Agent files.
 
-  If an agent file disagrees with `SKILL.md`, `SKILL.md` wins. This file (CLAUDE.md) holds the **process** rules (review, Definition of Done, test suite, branches); `SKILL.md` holds the **product** rules. Where they overlap, `SKILL.md` wins (proposed; owner to confirm, `SKILL.md` §16.41).
-- `SKILL.md` is Draft 1 until the owner approves it. Until then the guardian reviews against it and reports, and the owner settles any dispute (`SKILL.md` §16.40).
+  If an agent file disagrees with `SKILL.md`, `SKILL.md` wins. This file (CLAUDE.md) holds the **process** rules (review, Definition of Done, test suite, branches); `SKILL.md` holds the **product** rules. Where they overlap, `SKILL.md` wins (ADR 0009).
+- `SKILL.md` is Version 1, approved by the owner on 2026-12-03 (ADR 0009).
 - **A decision that changes or settles a rule** gets a decision record in `decisions/` **and** an edit to `SKILL.md` in the same change. A decision that lives only in chat does not exist.
 - Do not copy rules into agent files, prompts or code comments. Cite them as `SKILL.md §n`, because a second copy goes stale.
 
@@ -101,7 +101,7 @@ When a rule behind a case changes in `SKILL.md`, the case changes in the same PR
 Migrations can destroy history. The rules are in `SKILL.md` §12; they are not repeated here.
 - Written by the Full-Stack Developer, checked with the `review-migration` skill.
 - Every migration gets a full Architecture Guardian review.
-- A stricter "never drop history columns" rule (as in DREAMS) is an open owner question (`SKILL.md` §16.42).
+- A migration never drops history (`SKILL.md` §12.13, ADR 0009).
 
 ## Branches and pull requests
 - `main` is protected. Work on a branch and open a pull request. Every PR needs approval from Ranee Nicole (`@raneenicole`, `.github/CODEOWNERS`).
