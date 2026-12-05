@@ -30,7 +30,7 @@ Owner: Chief AI · Last updated: 2026-12-04 · Phase: **1, Plan and decisions** 
 ## Next (pick up here)
 - [ ] **Resume here (updated 2026-12-05):**
   - Payment proof screens mocked (`design/payment-proof/`, not committed): owner picks option A (one form, recommended) or B (picture first).
-  - Therapist calendar: PRD FR-34 now has a day, week and month view (owner: "Yes, mock it"). Mockup done in `design/therapist-calendar/` (not committed): Guardian PASS on the 3rd run (2026-12-05), screenshots sent to the owner. Owner picked month option A, dots (2026-12-05). No ADR needed (PRD scope only); a calendar library would need one (§1.10).
+  - Therapist calendar: PRD FR-34 now has a day, week and month view (owner: "Yes, mock it"). Mockup done in `design/therapist-calendar/` (committed 82f7a2d): Guardian PASS on the 3rd run (2026-12-05), screenshots sent to the owner. Owner picked month option A, dots (2026-12-05). No ADR needed (PRD scope only); a calendar library would need one (§1.10).
   - The `db/data-model.md` index notes say "day/week" (lines ~2086, 2133). The same index serves the month view, so the developer updates the wording with the next data-model change.
 - [ ] **Send `clinical/booking-rules.md` to the clinic's licensed SLP** for row-by-row approval (owner)
 - [x] ~~System Architect reviewed the data model (`db/data-model-review.md`): APPROVE WITH CHANGES, 5 Must / 12 Should / 12 Note; ADRs amended~~ (2026-12-02)
