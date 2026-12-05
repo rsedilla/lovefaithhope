@@ -30,7 +30,7 @@ Owner: Chief AI · Last updated: 2026-12-04 · Phase: **1, Plan and decisions** 
 ## Next (pick up here)
 - [ ] **Resume here (updated 2026-12-05):**
   - Payment proof screens mocked (`design/payment-proof/`): owner picked upload option A, one form (2026-12-05).
-  - Laptop sidebar ("app shell") for parent, therapist and coordinator, in `design/app-shell/` + both mockups (not committed). Guardian PASS on the 2nd run (2026-12-05). The payment pickers are now GCash / bank transfer only (§5.23). Owner questions: O1 Payments menu item for parents; O2 phone tabs vs laptop menu; O3 therapist "Today"; O4 coordinator items later.
+  - Laptop sidebar ("app shell") for parent, therapist and coordinator, in `design/app-shell/` + both mockups (committed 0f515ff). Guardian PASS on the 2nd run (2026-12-05). The payment pickers are now GCash / bank transfer only (§5.23). Owner questions: O1 Payments menu item for parents; O2 phone tabs vs laptop menu; O3 therapist "Today"; O4 coordinator items later.
   - Therapist calendar: PRD FR-34 now has a day, week and month view (owner: "Yes, mock it"). Mockup done in `design/therapist-calendar/` (committed 82f7a2d): Guardian PASS on the 3rd run (2026-12-05), screenshots sent to the owner. Owner picked month option A, dots (2026-12-05). No ADR needed (PRD scope only); a calendar library would need one (§1.10).
   - The `db/data-model.md` index notes say "day/week" (lines ~2086, 2133). The same index serves the month view, so the developer updates the wording with the next data-model change.
 - [ ] **Send `clinical/booking-rules.md` to the clinic's licensed SLP** for row-by-row approval (owner)
