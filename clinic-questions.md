@@ -1,0 +1,82 @@
+# Questions for the clinic
+
+For: clinic owner / licensed SLP · From: project owner (prepared by Chief AI) · 2026-12-02
+
+Short answers are fine; "not sure yet" is a fine answer too. Items marked 🔴 block design or Launch 1.
+
+## A. About the team (needed for "Meet the Team")
+1. 🔴 Name, professional title and **PRC license number** of each therapist who will appear on the site. (Philippine law, RA 11249, means we only publish titles we can verify.)
+2. 🔴 A clear photo of each therapist, and their written OK to publish name, photo and license number.
+3. Languages each therapist uses in sessions (English, Filipino, Hokkien, Mandarin, others?).
+4. Ages and services each therapist handles.
+5. Professional memberships we may mention (e.g. PASP), only ones that are current.
+
+## B. Fees and payment (needed for "Fees & FAQ")
+6. 🔴 Fee for the first assessment, and for each service (per session / per package), in ₱.
+7. Is the online fee different from face-to-face?
+8. Play Group: fee per class or per term? How many sessions per term?
+9. How do families pay now (cash, GCash, bank transfer)? Any HMO accepted?
+10. ~~Can we show fees publicly?~~ Replaced by Q42 (2026-12-05): fees are emailed after a request, not shown on the site (ADR 0013).
+
+## C. Schedule and booking rules
+11. 🔴 Clinic days and hours, face-to-face and online.
+12. Length of each session type (assessment, therapy, parent coaching, Play Group, AAC screening).
+13. Must every new child have an assessment before regular sessions?
+14. Should online bookings be **confirmed right away**, or wait for the coordinator to approve?
+15. How far ahead can parents book, and how close to the session can they still book?
+16. 🔴 Cancellation and reschedule policy: how many hours before? Any fee? What happens on a no-show?
+17. Play Group: maximum number of children per class? What happens if fewer than 3 sign up?
+18. AAC: what information do you need before a screening?
+19. How many therapy rooms at the Binondo clinic? (Prevents two sessions in one room.)
+20. Who in the clinic will manage bookings day to day (the "coordinator")?
+
+## D. Online sessions (teleconsult)
+21. Does each therapist have their own Zoom account? Can they keep **waiting room + passcode** on?
+22. How long before a session should parents get a reminder (e.g. 24 hours, 2 hours)?
+23. Do you have telepractice consent wording you already use? (Our draft will need your approval.)
+
+## E. Location and contact
+24. 🔴 Exact address check: STP Building, Marquina St. cor. Dasmariñas St., Binondo, Manila. Floor / unit number? Nearby landmarks? Parking?
+25. Is +63 960 842 3741 the number parents should call and text? Is it on Viber/WhatsApp too?
+26. How fast can the clinic reply to a website request (e.g. within 1 working day)?
+
+## F. Brand and content
+27. 🔴 The logo as an **SVG** or a large PNG (at least 1024 px, transparent background), plus the house icon on its own. The current file is too small for the app icon.
+28. The font used in the logo, if the designer knows it.
+29. Real photos of the new clinic (rooms, entrance, building outside) we may use.
+30. Real parent testimonials with written consent to publish (first name or initials only)?
+31. The most common questions parents ask on Messenger (copy-paste 10–20 is perfect).
+
+## G. Privacy (Data Privacy Act) 🔴 blocks Launch 2
+32. Who is the clinic's **Data Protection Officer** (can be the owner)?
+33. Is the clinic registered with the **National Privacy Commission**? If not, do you want help checking if it's required?
+34. How long do you keep client records today, and how should the website handle deletion requests?
+35. Do you have a lawyer or adviser who can review the privacy notice and consents?
+
+## H. Accounts and website
+36. Do you already own a domain name (e.g. lovefaithhope.ph)? If not, any preferred name?
+37. Which email address should receive website requests?
+38. Is it OK to use privacy-friendly visitor statistics (no ads tracking), or none at all?
+
+## I. From your list of needs (added 2026-12-04, ADR 0010)
+Thank you for the list. These answers let us build it right.
+39. 🔴 **Adults:** besides AAC, which services can adults book (for example speech therapy after a stroke)? Does an adult start with the Initial Assessment or the AAC Screening?
+40. 🔴 **The 24 sessions** (we first wrote 4; corrected 2026-12-04): which services are a program of 24 sessions? Are all sessions 60 minutes (also Parent Coaching, Play Group, AAC)? Do you set each next date yourself, or does the family book it? What happens with a missed session, and after session 24? Is there a time limit?
+41. 🔴 **Payment:** clients will upload a GCash or bank-transfer screenshot and you approve it on the website before the Zoom link is given (decided 2026-12-04). Is the 24-session program paid per session, monthly, or all at once, and how much? Does the AAC Screening also need payment first? How long should we keep the screenshots?
+    - **Answered 2026-12-04 (ADR 0012):** payment is strictly online, also for face-to-face visits (no cash); in a Dyad the session goes ahead for the family who paid.
+    - **Please tell us what you meant** by "kapag di sila dumating sa sched nila automatic cancelled":
+      - (a) a booking that is **not paid** by its scheduled time is cancelled automatically (it keeps its time until then); or
+      - (b) a family who **doesn't show up** for their session; then what happens: is it cancelled, does it use up one of the 24 sessions, can they re-book?
+      - If (a): should we send the family a reminder before the booking is cancelled?
+42. **Fees by email (changed 2026-12-05, ADR 0013):** the website will not show fees. Instead, when a family sends the request form, the automatic reply email lists your fees. Is that OK, and what are the fees to list (each service, and how to pay)? Until you say yes, the email says you will reply with your fees, and we keep the amounts out of our shared project files.
+43. 🔴 **Forms:** please send blank copies of the forms you use (intake / case history, consents, others). Which ones should parents fill in online, and which stay on paper or in your own files?
+44. **Patient records:** what do you need to see per child: only the list of sessions (dates, attended), or your session notes and assessment results too? Where do you keep notes today?
+45. **Your provinces** (Masbate, Mindoro, Batangas, Catanduanes, Laguna): are these online clients, or do you also visit them? Should any page be in Bikol or another local language?
+46. **Vision and mission:** please send the text you use, or a few lines and we will draft it for your approval.
+47. **Your story:** a few sentences or a voice note about why you chose Parent Coaching. We will write it up for your approval.
+48. **Articles:** do you want to post new articles yourself, or send them to us to publish?
+49. **Testimonials:** do you have parents willing to give one in writing? We'll prepare a short consent form (first name or initials only, no child details).
+50. **Careers:** what should an RSLP applicant send (CV, PRC licence, availability, online / face-to-face)? Which email should receive applications?
+51. **Calendar:** is the calendar inside the website enough, or do you also want appointments in your Google Calendar (shown only as "Appointment", no client names)?
+52. 🔴 **Please check our summary** of your list (ADR 0010) and tell us what we got wrong. Are you a PRC-licensed Speech-Language Pathologist (so you approve the clinical wording yourself)?
+53. **Sharing the concern:** you want parents to describe the problem in the inquiry. Until a lawyer confirms how we may receive health details through the website, the form will ask no concern, and families share it on a call or in the intake. Is that OK for now?

@@ -1,0 +1,52 @@
+---
+name: lfh-deploy
+description: Runbook for the Love Faith Hope website's server, CI/CD, staging, releases, rollback, backups, restore tests and monitoring (Hostinger VPS in Malaysia, Docker Compose + Caddy, GitHub Actions, restic → Backblaze B2). Use in the main chat for any server setup, deploy, release, rollback, backup, restore or monitoring task. Replaces the former DevOps & Release Engineer agent (ADR 0008).
+---
+
+# lfh-deploy: server and release runbook
+
+Run this in the **main chat**, step by step, so the owner can follow and step in. Server work needs the owner for purchases, logins, DNS and secrets. Never type a password, key or token yourself; the owner enters them (project safety rules).
+
+**The rules are in `SKILL.md` (repo root) §2, plus §9.3, §9.8 and §10.8–10.9. The design is in ADR 0003 (hosting layout) and ADR 0004 (region).** This runbook gives the order of work. For convenience at the server it keeps a few values (retention counts, log sizes, ports) next to the § number they come from; the rule itself lives in `SKILL.md`, and if the two ever differ, `SKILL.md` wins and this file is fixed.
+
+## 1. Server setup (once per VPS)
+1. Owner buys the Hostinger KVM VPS in **Malaysia** (location can't change later) and the domain (`SKILL.md` §2.9, §16.4).
+2. Harden: SSH keys only, no root login, no passwords, non-root deploy user, fail2ban, automatic security updates, firewall open only on 80, 443 and SSH (§2.11).
+3. Docker Compose per ADR 0003: `caddy`, `web`, `api`, `postgres`, `backup`. Only `caddy` publishes ports; PostgreSQL on `internal: true` networks (§2.10).
+4. PostgreSQL 18: pin an exact 18.x image tag; mount the volume at `/var/lib/postgresql`, **never** `/var/lib/postgresql/data` (§2.2, §2.12).
+5. Run `infra/bootstrap.sql` once as `postgres` to create the logins `lfh_owner`, `lfh_app`, `lfh_worker`, `lfh_auth`, `lfh_backup`. Passwords come from psql variables the owner types, never from Git (§4.7, §12.10).
+6. Secrets: one env file per environment on the server (for example `/opt/lfh/prod/.env`, mode 600). GitHub Actions holds **only** the SSH deploy key and the registry token (§2.17). The list of secrets is in ADR 0003 (open point: the code-hash HMAC key, §16.13).
+7. Staging: a separate Compose project on the same VPS with its own database and secrets, synthetic data only, basic auth, `noindex` (§2.13).
+8. DNS for email: Brevo code, DKIM, SPF, DMARC (`p=none` first) (§8.14).
+
+## 2. CI (GitHub Actions)
+- On every PR: lint, type check, unit, API and database tests (including the API permission test suite, §15.16), Playwright with axe, the DM §10 database checks, the precache check (§9.7, §12.11).
+- Build `web` and `api` images on GitHub Actions, tagged with the commit SHA. Nothing is built on the VPS (§2.14).
+- When CI is first added, make these checks **required status checks** on `main` in branch protection, in the same change (`SKILL.md` §15.17). The owner holds the admin rights to turn this on.
+
+## 3. Release (staging on every merge; production only with QA GO + clinic approval, §2.16)
+1. Production only in quiet hours.
+2. Pre-deploy `pg_dump` (§2.15, §2.18).
+3. Pull the new images by SHA tag.
+4. One-shot `migrate` container as `lfh_owner` (dbmate).
+5. `up -d api web`.
+6. Playwright smoke checks: home, services, booking, sign-in, staff dashboard, `/api/v1/health`, no console errors.
+7. **If a smoke check fails: roll back** to the previous SHA tag and alert. Rolling back code does not undo a migration: follow that migration's recovery note (§12.2, §12.4).
+
+## 4. Backups and restore
+- Nightly `pg_dump -Fc` → restic (encrypted) → Backblaze B2; keep 14 daily, 8 weekly, 12 monthly. Staging is not backed up (§2.18).
+- **Monthly restore test** into a scratch database; write the date and result in `RELEASE.md` (§2.19).
+- The restic password and B2 keys live in the **owner's password manager**. Lost restic password = backups can't be opened.
+
+## 5. Monitoring
+- Paid external uptime monitor on `/` and `/api/v1/health` every minute (§2.20).
+- Alerts: nightly backup failed or no snapshot in 26 hours (§2.19); disk, memory, CPU; a reminder more than 30 minutes late in the outbox (§8.7).
+- Logs: structured, no personal data; Docker logs rotate at 10 MB × 5; Caddy access logs kept 14 days (`NEEDS CLINIC APPROVAL`) (§10.8, §10.9).
+- PWA: Caddy serves `/sw.js` with `Cache-Control: no-cache`, and `no-store` on `/portal*`, `/staff*`, `/account*` (§9.3, §9.8).
+
+## 6. Documents to keep current
+- `RELEASE.md` (plain language): deploy, roll back, restore, rotate secrets, what to do if the site is down.
+- Monthly cost in ₱ in `decisions/README.md` (§2.23).
+
+## Open owner decisions this runbook depends on
+Cloudflare in front (§16.5), Backblaze region (§16.7), disk encryption (§16.10), VPS term and staging on the same VPS (§16.4).

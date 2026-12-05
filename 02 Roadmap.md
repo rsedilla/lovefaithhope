@@ -1,6 +1,6 @@
 # Love Faith Hope Website: Roadmap
 
-Owner: Chief AI · Last updated: 2026-12-02 · Status details: `STATUS.md`
+Owner: Chief AI · Last updated: 2026-12-04 · Team: main chat + 6 agents (ADR 0008) · Status details: `STATUS.md`
 
 No calendar dates yet: each phase starts when the one before it is done and the clinic inputs it needs have arrived.
 
@@ -19,9 +19,9 @@ Ship in **two launches** so the clinic shows up on Google early while the harder
 | Task | Agent |
 |---|---|
 | Release plan (PRD) for Launch 1 and Launch 2, with "done when" lists | Chief AI |
-| Decision records: stack, login method, hosting layout, VPS region (Malaysia), email/SMS providers, **PWA approach** (service worker, caching rules, push) | System Architect |
+| Decision records: stack, login method, hosting layout, VPS region (Malaysia), email provider (Brevo; no SMS), **PWA approach** (service worker, caching rules, push) ✅ | System Architect (now Chief AI) |
 | Booking rules table per service (draft) | Speech Therapist Advisor |
-| Data model draft | Database Engineer |
+| Data model draft (draft 2 done; re-check by Architecture Guardian next) | Database Engineer (now Full-Stack Developer) |
 | `STATUS.md` + list of questions for the clinic | Chief AI |
 **Needs from clinic:** fees, hours, cancellation policy, therapist details, logo/colors.
 
@@ -30,7 +30,7 @@ Ship in **two launches** so the clinic shows up on Google early while the harder
 |---|---|
 | Site map + design tokens from the clinic's brand | Designer |
 | App icon, splash/theme colors, "Add to Home Screen" guide, offline screen | Designer |
-| Clickable phone mockups: Home, Services (5), Meet the Team, How It Works, Fees & FAQ, Contact | Designer |
+| Clickable phone mockups: Home, Services (5), Meet the Team, How It Works, Fees & FAQ, Contact, plus Vision and Mission, Our Story, Learning Center, Testimonials, Join our team (ADR 0010) | Designer |
 | Mockups for booking, parent portal, staff dashboard, Join-session | Designer |
 | Mockup check as parents | Parent Persona Tester |
 | **Clinic reviews and approves the look** | 👤 Clinic |
@@ -39,16 +39,17 @@ Ship in **two launches** so the clinic shows up on Google early while the harder
 | Task | Agent |
 |---|---|
 | Clinical drafts: first visit, "Is my child on track?", parent coaching, bilingual FAQ, telepractice, glossary | Speech Therapist Advisor |
-| Final page copy, titles, Taglish keywords, structured data | Content & SEO Writer |
+| Final page copy, titles, Taglish keywords, structured data (incl. service areas: Masbate, Mindoro, Batangas, Catanduanes, Laguna) | UI/UX & Content Designer |
+| Owner's story, vision and mission, starter Parent Coaching and AAC articles (from the clinic owner's input) | UI/UX & Content Designer + Speech Therapist Advisor |
 | **Licensed SLP approves all clinical wording** | 👤 Clinic SLP |
 
 ## Phase 4: Server setup
 **Needs from owner:** 🛒 buy Hostinger VPS (**Malaysia**, can't change later) + domain name.
 | Task | Agent |
 |---|---|
-| Lock down server, Docker + Caddy + PostgreSQL, HTTPS | DevOps |
-| GitHub Actions pipeline, staging site, automatic rollback | DevOps |
-| Backups (restic → Backblaze B2) + restore test, uptime monitor | DevOps |
+| Lock down server, Docker + Caddy + PostgreSQL, HTTPS | Chief AI (`lfh-deploy`) + 👤 Owner |
+| GitHub Actions pipeline, staging site, automatic rollback | Chief AI (`lfh-deploy`) |
+| Backups (restic → Backblaze B2) + restore test, uptime monitor | Chief AI (`lfh-deploy`) + 👤 Owner |
 
 ## Phase 5: Build and ship Launch 1 (public website) 🚀
 | Task | Agent |
@@ -57,20 +58,20 @@ Ship in **two launches** so the clinic shows up on Google early while the harder
 | PWA basics: manifest, icons, service worker, offline page, install prompt | Full-Stack Developer |
 | QA: accessibility, phone speed, wording, security headers | QA & Privacy Reviewer |
 | Parent persona test | Parent Persona Tester |
-| Google Business Profile, Facebook link-up | Content & SEO Writer + 👤 Clinic |
-| **Clinic approves → go live** | 👤 Clinic → DevOps |
+| Google Business Profile, Facebook link-up | UI/UX & Content Designer + 👤 Clinic |
+| **Clinic approves → go live** | 👤 Clinic → Chief AI (`lfh-deploy`) |
 
 ## Phase 6: Build Launch 2 (booking system)
 | Task | Agent |
 |---|---|
-| Database: schema, no-double-booking rule, audit logs, roles | Database Engineer |
+| Database: schema, no-double-booking rule, audit logs, roles | Full-Stack Developer |
 | Parent sign-up/login, roles | Full-Stack Developer |
 | Booking, reschedule, cancel; Play Group; AAC screening | Full-Stack Developer |
 | Parent portal + Join-session (Zoom link) | Full-Stack Developer |
 | Staff dashboard: availability, time off, appointments, Zoom links | Full-Stack Developer |
-| Email + SMS notifications | Full-Stack Developer |
-| PWA push notifications (opt-in; SMS as backup) | Full-Stack Developer |
-| Architecture review against the decisions | System Architect |
+| Email notifications (Brevo) | Full-Stack Developer |
+| PWA push notifications (opt-in; email always sent too) | Full-Stack Developer |
+| Review of every PR against `SKILL.md` | Architecture Guardian |
 
 ## Phase 7: Test and privacy readiness
 | Task | Agent |
@@ -81,13 +82,13 @@ Ship in **two launches** so the clinic shows up on Google early while the harder
 | **Privacy checklist:** DPO named, NPC registration checked, Privacy Impact Assessment, 72-hour breach plan, privacy notice | 👤 Clinic / counsel |
 
 ## Phase 8: Launch 2 🚀
-- Clinic approves → DevOps publishes → smoke checks → monitoring watch for the first week
+- Clinic approves → Chief AI publishes (`lfh-deploy`) → smoke checks → monitoring watch for the first week
 - Announce on Facebook and the Google profile; train staff on the dashboard
 
 ## Phase 9: After launch
 - Learning Center articles (1–2 per month), weekly Google posts, ethical review requests
 - Monthly: backup restore test, security updates, QA spot check
-- **Later releases (owner decides):** online payments (GCash/cards), clinical notes and progress reports, secure messaging, home-practice materials
+- **Later releases (owner decides):** online payments (GCash/cards), clinical notes and progress reports (asked for by the clinic owner; `SKILL.md` §16.49), secure messaging, home-practice materials
 
 ---
 

@@ -1,0 +1,35 @@
+# Decision records (ADRs)
+
+Each record explains one hard-to-reverse choice: the options, what we picked, why, and what it costs. Read one in a few minutes, then approve or ask for changes.
+
+| # | Title | Status | Date | File |
+|---|---|---|---|---|
+| 0001 | Technology stack (NestJS API, PostgreSQL 18, Next.js static client, Tailwind, PWA) | **Accepted** (owner, 2026-12-02) | 2026-12-02 | [2026-12-02-0001-stack.md](2026-12-02-0001-stack.md) |
+| 0002 | Sign-in, sessions and access control | **Accepted** (owner, 2026-12-02) | 2026-12-02 | [2026-12-02-0002-login-method.md](2026-12-02-0002-login-method.md) |
+| 0003 | Hosting layout on one Hostinger VPS | **Accepted** (owner, 2026-12-02); incl. 2 extra DB logins from the data model review | 2026-12-02 | [2026-12-02-0003-hosting-layout.md](2026-12-02-0003-hosting-layout.md) |
+| 0004 | VPS region (Malaysia) and cross-border data | **Accepted** (owner, 2026-12-02) | 2026-12-02 | [2026-12-02-0004-vps-region.md](2026-12-02-0004-vps-region.md) |
+| 0005 | Email provider (no SMS): Brevo | **Accepted** (owner, 2026-12-02) | 2026-12-02 | [2026-12-02-0005-email-provider.md](2026-12-02-0005-email-provider.md) |
+| 0006 | PWA approach (install, offline, caching, push) | **Accepted** (owner, 2026-12-02) | 2026-12-02 | [2026-12-02-0006-pwa-approach.md](2026-12-02-0006-pwa-approach.md) |
+| 0007 | Rule book (`SKILL.md`) and Architecture Guardian on every PR | **Accepted** (owner, 2026-12-03) for the process; `SKILL.md` approved by ADR 0009 | 2026-12-03 | [2026-12-03-0007-rule-book-and-guardian.md](2026-12-03-0007-rule-book-and-guardian.md) |
+| 0008 | Agent team reduced from 11 to 7 (main chat + 6 agents) | **Accepted** (owner, 2026-12-03) | 2026-12-03 | [2026-12-03-0008-agent-team-of-seven.md](2026-12-03-0008-agent-team-of-seven.md) |
+| 0009 | Rule book approved; precedence, history in migrations, required CI checks | **Accepted** (owner, 2026-12-03) | 2026-12-03 | [2026-12-03-0009-rule-book-approved.md](2026-12-03-0009-rule-book-approved.md) |
+| 0010 | Clinic owner's website needs: children and adults, new pages, paid assessment first, programs (24 sessions per ADR 0011) | **Accepted** (project owner for the clinic owner, 2026-12-04); her confirmation pending (`SKILL.md` §16.57); open forks §16.45–16.57 (16.47 and 16.55 decided by ADR 0011) | 2026-12-04 | [2026-12-04-0010-clinic-owner-needs.md](2026-12-04-0010-clinic-owner-needs.md) |
+| 0011 | Payment proof upload (GCash/bank screenshot, staff approve) and 24-session programs | **Accepted** (project owner for the clinic owner, 2026-12-04); her confirmation §16.60; open §16.58, §16.59, §16.61 (classes); payment override superseded by 0012 | 2026-12-04 | [2026-12-04-0011-payment-proof-and-programs.md](2026-12-04-0011-payment-proof-and-programs.md) |
+| 0012 | Clinic owner's payment answers: Dyad goes ahead for the paid family; payment online only, never overridable; approving confirms the seat; auto-cancel of unpaid seats proposed | **Accepted** (clinic owner, 2026-12-04, relayed by the project owner), except Decision 3 (auto-cancel), which waits for her confirmation (§16.58); Decision 4 accepted by the project owner (§16.63) | 2026-12-04 | [2026-12-04-0012-payment-answers.md](2026-12-04-0012-payment-answers.md) |
+| 0013 | Fees sent in the request confirmation email, not shown on public pages; the portal payment screen shows the amount due; amounts in a server-side setting, never in the repo | **Accepted** (project owner, 2026-12-05); amounts and the clinic's agreement wait for the clinic owner (§16.64, Q42) | 2026-12-05 | [2026-12-05-0013-fees-by-email.md](2026-12-05-0013-fees-by-email.md) |
+
+## Estimated monthly cost (from ADR 0003 and 0005, checked 2026-12-02)
+- **Launch 1:** about **₱1,250/month** (VPS ₱529 promo, domain about ₱85, uptime monitor about ₱630, Brevo Free and backups ₱0).
+- **Launch 2:** about **₱1,810/month** (adds Brevo Starter, from US$9, about ₱567; stays about ₱1,250 if the owner keeps Brevo Free). Notification channels: email always, Web Push for parents who opt in.
+- After the VPS promo ends: add about ₱290 (VPS renews at ₱819).
+- One-time: 24-month VPS prepayment ₱12,696. Prices and the ₱63/US$ rate must be rechecked on purchase day.
+
+## How to use
+- **Status:** Proposed (waiting for owner), Accepted (approved), Superseded by #### (replaced).
+- 2026-12-02: owner removed SMS from all launches and chose Brevo for email (ADR 0005; 0002, 0003, 0004, 0006 updated).
+- 2026-12-02: data model review (`db/data-model-review.md`) amended 0001, 0002, 0003, 0005 and 0006 (separate DB logins for jobs and auth, wider RLS rules, outbox key, push tied to session). No owner decision changed; statuses unchanged.
+- To approve: the owner says so in chat; the Chief AI changes the status line and the table above.
+- A decision is never edited away. A change gets a new record that says "Supersedes ####".
+- File name: `YYYY-MM-DD-####-topic.md`. Sections: Status, Date, Deciders, Context, Options considered, Decision, Consequences, Cost, Follow-ups / open questions, Sources.
+- Each record ends with a **Change history** table.
+- Legal and clinical points are marked `NEEDS CLINIC APPROVAL` or `NEEDS COUNSEL REVIEW`. Agents do not decide them.
