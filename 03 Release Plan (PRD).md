@@ -191,7 +191,7 @@ Parents in Manila, many in the Binondo / Chinese-Filipino community, who worry a
 | Brevo account + sender domain (SPF/DKIM/DMARC) | External | `decisions/0005` | ✅ Owner chose Brevo; account not set up |
 | Backblaze B2 account, uptime monitor | External | Owner / Chief AI (`lfh-deploy`) | ❌ Not set up |
 | Privacy readiness: DPO named, NPC registration checked, PIA, privacy notice | External | Clinic / counsel | ❌ Waiting (blocks Launch 2) |
-| Home page concept chosen (v1 / v2 / v3) | Internal | Owner | ❌ Waiting |
+| Home page concept chosen: v3, brand colours (2026-12-05) | Internal | Owner | ✅ Done |
 | Booking rules table | Internal | Speech Therapist Advisor | ⏭️ Phase 1 |
 | Data model draft | Internal | Full-Stack Developer (former Database Engineer) | ⏭️ Phase 1 |
 
@@ -225,7 +225,7 @@ Measurement: form counts and bookings from the database; Google Search Console; 
 ## 11. Open Questions
 | Question | Owner | Due date | Status |
 |---|---|---|---|
-| Which home page concept (v1 / v2 / v3)? | Project owner | Before Phase 2 | Open |
+| Which home page concept (v1 / v2 / v3)? | Project owner | Before Phase 2 | Decided 2026-12-05: v3 (brand colours, Filipino style) |
 | Can Launch 1 go live without fees ("Contact us for fees")? | Project owner + clinic | Before Phase 5 | Open |
 | Are bookings confirmed instantly or held as "pending" until the coordinator confirms? | Clinic | Before Phase 6 | Open |
 | Must every new child have an assessment before regular sessions? | Clinic SLP | Phase 1 (rules table) | Open |
@@ -283,6 +283,7 @@ Measurement: form counts and bookings from the database; Google Search Console; 
 | 2026-12-02 | Owner removed SMS; Brevo email for all notifications, push optional | Chief AI |
 | 2026-12-02 | PostgreSQL 18; FR-35 aligned with ADR 0005 (Launch 1 enquiries are email-only, not on the dashboard) | Chief AI |
 | 2026-12-03 | Role names updated for the 7-member team (ADR 0008); no requirement changed | Chief AI |
+| 2026-12-05 | Home page concept decided: v3 (brand colours) | Chief AI |
 | 2026-12-05 | FR-30a upload screen design: owner picked option A, one form (method, screenshot, optional reference, Send; `design/payment-proof/`) | Chief AI |
 | 2026-12-05 | FR-34 month view design: owner picked option A (one dot per session, ring = not confirmed yet; `design/therapist-calendar/`) | Chief AI |
 | 2026-12-04 | FR-34 month view added to the therapist calendar (project owner: "Yes, mock it") | Chief AI |

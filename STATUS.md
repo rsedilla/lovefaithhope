@@ -38,7 +38,7 @@ Owner: Chief AI · Last updated: 2026-12-04 · Phase: **1, Plan and decisions** 
 - [x] ~~Data model draft 2: all 5 Must + 12 Should applied, 11/12 Notes (N3 deferred to clinic)~~ (2026-12-02)
 - [ ] **Quick re-check of data model draft 2** (Must items, R1–R5, coordinator disabling parents; `SKILL.md` §16.11–16.16), now by the **Architecture Guardian**, with the Chief AI deciding and making 4 small ADR wording updates (HMAC key secret, `lfh_auth` scope, C17, outbox triggers) → then first migrations by the Full-Stack Developer (ADR 0008)
 - [x] ~~Owner OK for the 2 extra DB logins (`lfh_worker`, `lfh_auth`) in ADR 0003~~ (2026-12-02)
-- [ ] **Phase 2 design** once the home page concept is picked
+- [ ] **Phase 2 design**: owner picked home page concept **v3** (brand colours, Filipino style) on 2026-12-05. Next: designer updates v3 for ADR 0010 (adults, provincial families, 5 new Launch 1 pages, inquiry form) and designs the Launch 1 pages
 
 ## Owner decisions still open
 - Zoom link in the email body, or only an "Open in portal" button? (architect recommends portal only; ADR 0005)
@@ -46,13 +46,11 @@ Owner: Chief AI · Last updated: 2026-12-04 · Phase: **1, Plan and decisions** 
 - KVM 2 on a 24-month term (₱12,696 upfront), staging on the same VPS (ADR 0003)
 - Parent password rule (15+ chars, no second factor) and session lengths (ADR 0002)
 - Scope of "migrations never drop history": down sections, pre-launch migrations, outbox? (`SKILL.md` §16.44)
-- Home page concept: v1 / v2 / v3
 - Sign-up open or invite-only; "see times → sign up → confirm" order (`SKILL.md` §16.48)
 - Who publishes Learning Center articles (§16.50); Google Calendar sync (§16.54)
 - Patient records: session history only, or clinical notes too (with clinic + counsel, §16.49)
 
 ## Blocked
-- **Phase 2 design**: waiting on the owner's pick of home page concept
 - **Phase 4 server setup**: Hostinger VPS (Malaysia) + domain not bought yet
 
 ## Waiting on clinic
