@@ -31,7 +31,7 @@ No money cost.
 ## Follow-ups
 - When CI is first added: turn on required status checks in branch protection (Chief AI with the owner, who holds admin rights).
 - A history column that must truly go (for example one holding personal data with no legal need) needs an ADR **and** an amendment to `SKILL.md` §12.13 in the same change.
-- Owner, with the Full-Stack Developer: scope of §12.13 (`SKILL.md` §16.44).
+- Owner, with the Full-Stack Developer: scope of §12.13 (`SKILL.md` §16.44). **Decided 2026-12-05 (ADR 0015)** for down sections and migrations not yet run in production; operational tables still open.
 - Testing: §12.13 and §15.17 can't be tested until code and CI exist. When CI is added, it flags `DROP TABLE` / `DROP COLUMN` in `db/migrations/` for review.
 
 ## Sources

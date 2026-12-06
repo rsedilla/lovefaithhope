@@ -1,15 +1,72 @@
-# Data model: Launch 2 (draft 2)
+# Data model: Launch 2 (draft 3.3)
 
-- **Status:** Draft 2, review applied. Not a migration. Nothing here has run against a database. Next step: System Architect re-checks M1 to M5, then the first migrations are written (each reviewed with `review-migration` before it runs).
-- **Date:** 2026-12-02 (draft 1 and draft 2)
-- **Author:** Database Engineer (AI-assisted)
-- **Reviewers:** System Architect (`db/data-model-review.md`: APPROVE WITH CHANGES on draft 1), then project owner. Clinic owner / licensed SLP for every value marked `NEEDS CLINIC APPROVAL` / `NEEDS SLP APPROVAL`.
-- **Inputs:** ADR 0001 (stack, PG 18, `uuidv7()`, `EXCLUDE ... WHERE`, `set_config`, section 4.4 role cross-check), ADR 0002 (sign-in, sessions, RLS, as amended 2026-12-02), ADR 0003 (logins `lfh_owner`, `lfh_app`, `lfh_worker`, `lfh_auth`, `lfh_backup`; bootstrap; dbmate), ADR 0005 (email outbox, section 8 key, no SMS), ADR 0006 (push subscription tied to the session), PRD FR-19 to FR-41, `clinical/booking-rules.md` (DRAFT, all values `NEEDS SLP APPROVAL`), `db/data-model-review.md` (findings M1 to M5, S1 to S12, N1 to N12, answers A1 to A7).
+- **Status:** Draft 3, Guardian re-check applied, with the Guardian re-run fixes G1–G10 ("Draft 3.1 changes") and the third re-run fixes H1, M1, M3, L1–L3 ("Draft 3.2 changes"), and ADR 0015 with the fourth re-run's findings ("Draft 3.3 changes"). Not a migration. Nothing here has run against a database. Next step: first migrations 0001–0007 by the Full-Stack Developer, each checked with `review-migration` before it runs and given a full Guardian review (CLAUDE.md "Migrations").
+- **Date:** 2026-12-02 (drafts 1 and 2), 2026-12-05 (draft 3)
+- **Author:** Full-Stack Developer (AI-assisted), owner of `db/` since ADR 0008. Drafts 1 and 2 were written before ADR 0008 merged the agent team.
+- **Reviewers:** Architecture Guardian (`architecture/data-model-recheck-2026-12-05.md`: 19 findings on draft 2; re-run on draft 3 on 2026-12-05: findings G1–G10; third re-run on 2026-12-05: findings H1, M1, M3, L1–L3; fourth re-run on 2026-12-05: 3 findings, answered in draft 3.3; fifth re-run on 2026-12-05: 1 Medium and Chief AI decisions, also in draft 3.3; sixth re-run on 2026-12-05: 1 Low, fixed in draft 3.3; seventh re-run on 2026-12-05: verdict PASS on the design, only status text to fix), Chief AI (decides §16.11–16.16), then project owner. Clinic owner / licensed SLP for every value marked `NEEDS CLINIC APPROVAL` / `NEEDS SLP APPROVAL`; counsel for `NEEDS COUNSEL REVIEW`. Draft 1's review: `db/data-model-review.md`.
+- **Inputs:** `SKILL.md` Version 1 (the rule book; wins over this file), especially §3, §4, §5.15–5.29, §6, §7, §8, §10, §12, §14.5 and §16. ADR 0001 (stack, PG 18, `uuidv7()`, `EXCLUDE ... WHERE`, `set_config`, section 4.4 role cross-check), ADR 0002 (sign-in, sessions, RLS, as amended 2026-12-02), ADR 0003 (logins `lfh_owner`, `lfh_app`, `lfh_worker`, `lfh_auth`, `lfh_backup`; bootstrap; dbmate), ADR 0005 (email outbox, section 8 key, no SMS), ADR 0006 (push subscription tied to the session), ADR 0008 (agent team; this file now belongs to the Full-Stack Developer), ADR 0009 (rule book approved; never drop history), ADR 0010 (clinic owner's needs: adults, programs), ADR 0011 (payment proof upload, 24-session programs), ADR 0012 (payment never overridable; approving confirms the seat; Dyad goes ahead for the paid family), ADR 0013 (fee list by email, amount due in the portal), ADR 0015 (undo steps keep history; wrong second-factor codes count toward the sign-in cool-down), PRD FR-19 to FR-41 and FR-30a–c, `clinical/booking-rules.md` (DRAFT, all values `NEEDS SLP APPROVAL`), `db/data-model-review.md` (draft 1 findings M1–M5, S1–S12, N1–N12, answers A1–A7), `architecture/data-model-recheck-2026-12-05.md` (draft 2 findings 1–19), the Chief AI's decisions on §16.11–16.16 and the interim defaults for open Stop Conditions (task brief, 2026-12-05), CLAUDE.md "API permission test suite" cases 1–16.
 - **Engine:** PostgreSQL 18. Syntax checked against the PG 18 manual on 2026-12-02: CREATE TABLE `EXCLUDE ... WHERE (predicate)` and `WITHOUT OVERLAPS`, the btree_gist type list (includes `uuid` and enums), `uuidv7()`, multirange functions, `generate_series(timestamptz, timestamptz, interval [, timezone])`, CREATE POLICY, FORCE ROW LEVEL SECURITY. Added for draft 2: CREATE VIEW `WITH (security_invoker = true)` (caller's RLS and permissions apply), `ALTER DEFAULT PRIVILEGES FOR ROLE ... REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC` (global form; per-schema defaults can't revoke), CREATE FUNCTION "Writing SECURITY DEFINER functions safely" (`pg_temp` last in `search_path`; create, revoke and grant in one transaction), column-level GRANT.
 
 **Channels:** email (always) and Web Push (opt-in). There is no SMS channel anywhere in this model. Phone numbers stored for guardians are for the clinic to **call**, never to send messages.
 
-**Rule values are data.** Ages, lengths, group sizes, who may book, prerequisites and time windows are rows in `booking_type`, editable by an admin. Triggers read them; no number from `booking-rules.md` is hard-coded in a constraint.
+**Rule values are data.** Ages, lengths, group sizes, who may book, prerequisites, time windows, whether a seat needs payment and program length are rows in `booking_type`, editable by an admin. Triggers read them; no number from `booking-rules.md` is hard-coded in a constraint.
+
+**Waiting on a Stop Condition.** Where `SKILL.md` §16 is still open, this draft builds the interim default the Chief AI set and marks it `WAITING §16.n`. Search for that tag to find every one: §16.14 (admin only disables parents), §16.23 (therapists don't see guardian phone or email), §16.25 (no overlapping seats), §16.32 (no payment-proof notice of its own until the wording and recipients are approved), §16.35 / §16.45 (adult clients), §16.44 (only its still-open part: an undo step that would drop an operational table such as the outbox; none does. Undo steps and pre-launch migrations keeping history were decided in ADR 0015), §16.46 (program minimum only), §16.58 (no automatic cancel), §16.59 (image retention placeholder), §16.61 (only confirmed seats count toward a class minimum), §16.64 (no fee amount sent or shown while the list is empty), §16.65 (an approved proof can't be undone; staff cancel the seat instead), §16.66 (amount due = the current fee when the screen is shown), §16.67 (whether a seat needs payment is fixed at booking; changing a type affects only new bookings), §16.68 (a proof the family withdrew before review counts toward the 3 per seat; clinic Q57).
+
+### Draft 3 changes (Guardian re-check applied)
+One line per finding in `architecture/data-model-recheck-2026-12-05.md`.
+- **F1** Payment proofs added. New tables `lfh.payment` (the payment record per upload) and `lfh.payment_proof` (the image, 1:1) in 1.6a; `booking_type.requires_payment` (1.3) copied onto each seat as `appointment_participant.payment_required` (1.6); confirm gate trigger for every login, never overridable (3.11, 3.5); 5 MB and file-type CHECKs, 3 per seat with the seat row locked (3.11); office-only `approve_payment()` that confirms the seat in the same transaction and rolls back on refusal, `reject_payment()`, `payment_proof_image()` (4.7); RLS and 4.5 rows (parent reads only own uploads, never through `can_see_client`; no therapist, worker or auth grant; no DELETE); `audit.access_resource` `payment_proof` and `access_log.payment_id` (1.11); change-log classification with `reference_no` redacted and the image table not change-logged (1.11); retention placeholder (6.1, `WAITING §16.59`) and erasure (6.2); approval-list index, soonest appointment first (7); rows in 1.13, 3.9, 3.10, 8, 9 and 10.
+- **F2** Coordinators can no longer change parent account status: `app_user_guard` is admin only (4.6), matrix row fixed (4.5), the S12 test uses an admin (4.6, 10), and the M4 reply is corrected (12). `WAITING §16.14`.
+- **F3** Migrations 0001–0006 get a written recovery note instead of DROP statements on history tables; only 0007's down revokes and drops policies and functions (10). Was waiting on §16.44; decided by ADR 0015 Decision 1, tag removed in draft 3.3.
+- **F4** Appointment status now follows seat status (3.2a): a seat becoming `confirmed` confirms its `pending` non-class appointment once it is set up; a Dyad's minimum is checked once at set-up (`appointment.setup_complete_at`, 1.6), not at confirmation; `join_link()` still needs both the seat and the appointment confirmed (4.7). Parents now always insert an appointment as `pending` (3.6).
+- **F5** Program minimum (§5.28): `booking_type.program_length` (default 24, 1.3) and `appointment_participant.session_number` (1.6), set by the therapist or office (3.6). The rest `WAITING §16.46`.
+- **F6** Change-of-email delivery: new kind `change_email_code` (to the new address) next to `change_email_notice` (to the old address); both carry the address in `payload.to`, written by `lfh_auth`, cleared after sending; the auth-code unique key now includes `kind` (1.9, 3.7, 4.5).
+- **F7** `consume_invite()` returns `needs_staff` for **any** existing guardian row of the actor, locks the actor's account row first, and the staff merge path is named (4.7).
+- **F8** Staff accounts without a password: `disabled` allowed with no hash (1.1); new code purpose `set_password` that also sets `email_verified_at` (1.1, 4.6); `actor_role()` returns NULL for a staff user with no enrolled TOTP, so the account sees nothing on `lfh_app` until enrolment (4.2).
+- **F9** `lfh_app` has **no grant at all** on `link_invite.code_hash` (column grants, 4.6, as `SKILL.md` §3.19 now says): a coordinator creates an invite through the definer function `lfh.create_invite()`, which writes the hash, and only `consume_invite()` compares hashes (4.7). Q-F6 decided: `SKILL.md` §3.19 now names `create_invite()` (ADR 0014 Decisions 6 and 7).
+- **F10** `lfh_app` has no column SELECT on `guardian.mobile_phone` / `contact_email`; parents (own row) and office read them through `lfh.guardian_contact()`, therapists get nothing (4.5, 4.6, 4.7). `WAITING §16.23`.
+- **F11** Fee list modelled as its own table `lfh.fee` (1.3a; why: 1.3a), RLS and 4.5 row, `label` and `amount_php` redacted in `column_policy` (1.11), NULL amount = nothing sent or shown (`WAITING §16.64`), outbox `payload` limited by CHECK to the keys `code` and `to` so a fee can never be copied into it (1.9), amount due for a seat from `lfh.seat_amount_due()` (4.7, current fee, `WAITING §16.66`).
+- **F12** `telepractice_consent.booking_type_id` is kept whatever C4 decides; the §9 row and C4 no longer suggest dropping it (9, 11). A later drop was tagged as waiting on §16.44; since draft 3.3 it is ruled out by §12.13 (ADR 0015 Decision 1).
+- **F13** Header updated: author and reviewers per ADR 0008, inputs include `SKILL.md` and ADR 0008–0013; this section added.
+- **F14** `idempotency_key.state`, `privacy_request.status` and `privacy_request.outcome_code` are now enums (`idempotency_state`, `privacy_request_status`, `privacy_outcome`) (1.1, 1.10, 1.12).
+- **F15** Plain child-side indexes added on `guardian_client_link (guardian_id)` and `telepractice_consent (client_id)`; also `mfa_recovery_code (user_id)`, which had the same gap (7).
+- **F16** Adding a therapist row is admin only, everywhere (4.5, 4.6); office may update it.
+- **F17** `lfh_worker` column grants on `appointment` and `appointment_participant` listed (4.6).
+- **F18** Adults: "adult client (route per §16.45)"; an adult who is their own client signs in with role `parent`, open with §16.35 (1.2, 1.8, 11).
+- **F19** `Idempotency-Key` scope: booking, reschedule, cancel, payment-proof upload, approve and reject (1.1).
+- **Chief AI decisions applied:** §16.11 (`lfh_auth` runs signed-in credential changes and finds the user only through the current session hash, 1.1, 4.1); §16.12 (who writes outbox rows, and that the internal booking, seat, link and screening triggers enqueue `staff_new_request`; no payment-proof notice yet, 3.7); §16.13 (two HMAC keys, 1.1, 1.2); §16.15 (R3 with F8, R4 with F7, R5 with an explicit preview line, no worker grant on child names; 1.9, 4.6); §16.16 (`https://`, at most 500 characters, no host CHECK, 1.8).
+
+### Draft 3.1 changes (Guardian re-run of draft 3, 2026-12-05)
+One line per finding G1–G10 of the re-run, plus ADR 0014 as updated the same day (Decisions 6 and 7) and `SKILL.md` §3.16, §3.19, §4.7, §5.24, §8.2 and §16.65–16.67.
+- **G1** `admin_reset_mfa()` now, in one transaction, deletes the target's TOTP row, sessions (push subscriptions cascade) and recovery codes, stamps the new column `app_user.mfa_reset_at`, and logs `mfa_reset_by_admin` (4.7 sketch, `SKILL.md` §3.16). TOTP enrolment needs a live session created after the last reset (checked in the statement and by an `lfh_auth` INSERT policy on `staff_mfa`) and the current password, re-checked by the auth module (1.1, 4.5). New §10 tests: after a reset the old session can't enrol and reads nothing.
+- **G2** `participant_status_sync` step 2 confirms a set-up, still `pending` non-class appointment when **any** confirmed seat exists, not only when the current row became `confirmed`; so a Dyad whose seat A was confirmed before seat B was added is confirmed when B arrives (3.2a, 1.6, 3.9). New §10 test.
+- **G3** Sign-out, "sign out everywhere" and "your sessions" (list and revoke) run on `lfh_auth` **for every user**, found through the current session hash; `lfh_app` has no grant on `user_session` any more and no INSERT on `audit.auth_event`. Sessions get a non-secret handle `public_id` for revoking another device. Push subscription registration checks the session through the new helper `lfh.session_is_actors()` (1.1, 1.9, 1.11, 3.8, 4.3, 4.5, 4.7, 7). New §10 tests.
+- **G4b** 4.1: `lfh_worker` also reads `lfh.fee` for the public request confirmation, a direct send with no outbox row (ADR 0014 Decision 7, `SKILL.md` §4.7); 1.3a says the same.
+- **G5** `appointment_participant.payment_required` frozen at booking is tagged `WAITING §16.67` (1.6, 3.11), and the §10 test wording says "interim".
+- **G6** Q-F1, Q-F2 and Q-F6 marked decided; Q-F3 → `WAITING §16.65`, Q-F4 → `WAITING §16.66`; cross-references fixed (F9 and F11 lines above, 1.1, 1.3a, 1.6a, 3.11, 11, 12); §16.32, §16.65, §16.66, §16.67 added to the "Waiting on a Stop Condition" list; the withdrawn-proof rule tagged (now `WAITING §16.68`, draft 3.2 L1) (1.6a, 3.11, C18).
+- **G7** "Staff notices" written by `lfh_worker` now read "job notices (class cut-off, failed deliveries)"; `staff_new_request` comes only from the internal triggers (1.6, 1.9, 3.7, 3.9, 4.1, 4.5).
+- **G8** `lfh_auth` INSERT on `lfh.notification` (code and change-of-email kinds) shown in 4.1, 4.5 and as a column grant in 4.6, next to `lfh_worker`'s.
+- **G10** New §10 test for case 14: the change-log rows for a `payment` insert and update hold `"[redacted]"` for `reference_no` and nothing of the image or a file name.
+- **Optional (done):** `audit.access_log.guardian_id` (nullable): `guardian_contact()` writes one row per guardian ID asked for, so the log shows whose contact details were read (1.11, 4.7).
+
+### Draft 3.2 changes (Guardian third re-run, 2026-12-05)
+One line per finding H1, M1, M3, L1, L2, L3, plus ADR 0014 Decision 6 as updated the same day (sign-out and "your sessions" on `lfh_auth` for everyone; an unverified staff session may only enrol a first TOTP and sign out of the current device; the push endpoint move designed now) and `SKILL.md` §3.13, §8.3, §8.22, §15.9 and §16.68.
+- **H1** Every `lfh_auth` self-service statement now has a **second-factor gate**: for `role <> 'parent'` it needs `s.mfa_verified_at IS NOT NULL`. The only exceptions are first TOTP enrolment, the second-factor check at sign-in, and signing out the current device (`SKILL.md` §3.13, ADR 0014 Decision 6), plus creating the session and the per-request lookup, which aren't user actions. One table in 1.1 lists every statement and its gates. New recovery codes also need an enrolled `staff_mfa` row, a session created after the last reset and the current password, checked in the statement and by the rewritten policy `recovery_code_auth_insert` (1.1, 4.5). Enrolment sets `mfa_verified_at` on the enrolling session in the same transaction (1.1). New `lfh_auth` UPDATE policy `session_auth_update`: `mfa_verified_at` can only be set for a user who has an enrolled TOTP (4.5). New §10 tests: with an unverified staff session, new recovery codes, list, revoke, sign out everywhere, a password change and both email-change steps each affect 0 rows; signing out this device and first enrolment still work.
+- **M1** Job notices can now be de-duplicated. `lfh_worker` gets INSERT on `appointment_id` and `appointment_revision`, and on the new column `notification.failed_notification_id` (FK to the failed outbox row, ON DELETE CASCADE) (1.9, 4.6). `notification_worker_insert` needs `appointment_id` at the appointment's current revision for `staff_class_below_minimum`, and `failed_notification_id` for `staff_delivery_failed` (4.5); the internal trigger `notification_failed_ref_guard` checks that the referenced row is `failed` and is not itself a `staff_delivery_failed`, so failed notices can't loop (1.9, 4.7). Table CHECKs tie each worker kind to its key column, for every writer (1.9). The new unique index `notification_failed_once` covers `staff_delivery_failed`, and `notification_appt_once` covers `staff_class_below_minimum` (3.7). New §10 test: running each job twice gives one row per recipient.
+- **M3** Push on a shared device. The new definer function `lfh.register_push()` is the only way to add a subscription. For the actor's live (and, for staff, second-factor-verified) session, it deletes any row with the same endpoint and inserts the actor's row (1.9, 4.7). `lfh_app` has no INSERT or UPDATE on `push_subscription` any more. The policy `push_own_insert` and the "upsert" wording are gone. `session_is_actors()` is now internal, with no grant (4.3, 4.5, 4.6, 7). At sign-in, `lfh_auth` deletes the browser's previous session by its old cookie hash, if the browser sends one (push subscriptions cascade) (1.1). New §10 shared-device test.
+- **L1** `WAITING clinic Q57` → `WAITING §16.68` everywhere (header, 1.6a, 3.9, 3.11, C18). Q-G1 closed as decided, because §16.68 was opened (11).
+- **L2** "Sign out everywhere" checks that the current session is live (`idle_expires_at`, `absolute_expires_at`), like list and revoke (1.1). New §10 test with an expired session.
+- **L3** `lfh_auth` INSERT on `user_session` has a column list without `created_at` (also without `updated_at`, `public_id` and `mfa_verified_at`), so the G1 backstop (`s.created_at > mfa_reset_at`) can't be faked, and a session always starts with its second factor not done (4.6). New §10 test.
+
+### Draft 3.3 changes (ADR 0015 and the Guardian's fourth re-run, 2026-12-05)
+One line per item: ADR 0015 Decisions 1 and 2 (`SKILL.md` §3.18, §12.13 and §16.44 as updated the same day) and the fourth re-run's findings on draft 3.2.
+- **Wrong codes count toward the cool-down (ADR 0015 Decision 2, `SKILL.md` §3.18; fourth re-run M1).** Wrong TOTP codes (also a replayed time-step) and wrong recovery codes are logged as `mfa_failed` and count together with `signin_failed`: 5 in 15 minutes give the account a 15-minute cool-down, counted from `audit.auth_event`. One definition, the new function `lfh.auth_cooldown_until(user_id)` (invoker, `EXECUTE` for `lfh_auth` only, 4.7), which both the auth module and the database use. During the cool-down the second-factor step refuses every code, even a correct one, without checking it; so does recovery-code use, first TOTP enrolment, and sign-in (1.1). Every sign-in and code attempt locks the account row first, so concurrent guesses are counted one after the other and can't all pass the count (1.1). Database backstops: the statement that sets `mfa_verified_at` carries the cool-down condition; the new internal trigger `session_verify_cooldown_guard` refuses setting `mfa_verified_at` during a cool-down for any `lfh_auth` statement (`LF040`, 3.10); the policy `session_auth_insert` refuses a new session during a cool-down (4.5). Changed: 1.1 (gate table, new "Second factor at sign-in and the cool-down" sketch, enrolment step 1), 1.11, 3.9, 3.10, 4.5, 4.7, 7, §10 (three new tests).
+- **Password re-checks count too (ADR 0015 Decision 2, Chief AI clarification; Q-R4a decided).** A wrong current password in a signed-in re-check (TOTP enrolment, password change, new recovery codes, email change request) is logged as `signin_failed` and counts toward the cool-down (since the fifth re-run: its own kind `recheck_failed`, see the line below). Each re-check locks the account row and is refused during a cool-down without checking the password; the change statements repeat the condition, and so do the policies `staff_mfa_auth_insert` and `recovery_code_auth_insert`. A wrong first code from a new secret at enrolment still doesn't count (confirmed). Changed: 1.1 (gate table, password-change sketch, new "Signed-in password re-checks", enrolment and recovery-code statements), 1.11, 3.9, 4.5, 4.7, 10, 11, 12.
+- **Undo steps keep history (ADR 0015 Decision 1, `SKILL.md` §12.13).** The recovery notes in the `-- migrate:down` sections of 0001–0006 stay; their §16.44 waiting tags are removed, because the owner decided that §12.13 covers down sections and migrations not yet run in production. Tests and development rebuild a fresh test database instead of running undo steps (10). `WAITING §16.44` stays only for the still-open part: an undo step that would drop an operational table such as the outbox. No down in this plan drops one (10). Changed: header, 3 (intro), 9 (consent row), 10, 11 (C4), 12 (F3 note).
+- **`notification_failed_ref_guard` rights (fourth re-run L3).** (The re-run's L2, `SKILL.md` §8.22, was fixed by the Chief AI and needs no data model change.) It is a **SECURITY DEFINER** trigger function owned by `lfh_owner`, with `SET search_path = pg_catalog, lfh, pg_temp` and no `EXECUTE` grant: it follows section 3's rule for integrity triggers that read other rows, so its answer never depends on the writer's grants and RLS. It does the lookup only for `lfh_worker` (the only login a policy lets write `staff_delivery_failed`) and for `lfh_owner` (migrations, tests), testing `session_user`; from any other login a set `failed_notification_id` is refused with `23514` without a lookup, so a widened grant could never turn the errors into a way to tell whether a given outbox row exists or has failed (1.9). On the CI expected list of SECURITY DEFINER functions (new CI check, 10); the 4.7 internal row now points to 1.9 as well as section 3.
+- **Enrolment step 3 (fourth re-run, optional).** The auth module runs step 3 (mark the enrolling session verified) and step 4 (first recovery codes) only when step 2 reports exactly 1 row inserted; otherwise it rolls back. This closes the case where another enrolment of the same user committed with the same `now()` value (1.1). §10 test.
+- **Guardian fifth re-run (2026-12-05) and the Chief AI's decisions under ADR 0015 Decision 2.** M1: the TOTP / recovery-code step of a **staff password reset** (§3.16) is now under the cool-down: the user and code rows are locked through the `reset_password` code, the cool-down is read before any check, a wrong code is logged `mfa_failed` (plus `lockout_started`) **and** uses one of the email code's 5 tries, and a right code is spent through `last_used_step` / `used_at`; the password statement repeats the condition (1.1 new "Staff password reset" part, 3.9). A wrong re-check password is now its own kind `recheck_failed`, counted by `auth_cooldown_until()` (1.1, 1.11, 1.12). A refused attempt writes one non-counting `cooldown_refused` row (no IP, password or code) (1.1, 1.11, 1.12). Every cool-down path starts with `SET LOCAL lock_timeout = '2s'`; a timeout (`55P03`) is answered like a cool-down and writes nothing (1.1, 3.9). §10 tests for each.
+- **Guardian sixth re-run (2026-12-05), L1.** Every `auth_code` writer (send, verify, set-password, email change, reset) locks the `app_user` row first, so a reset and a code send can't deadlock and the 5-sends-per-hour count is race-proof; the staff reset now locks the user row and then the code row in two statements; `40P01` is answered like `55P03` (`LF040` wording, nothing written, no retry) (1.1, 1.1 `auth_code`, 10). Wording: the reset's password statement repeats "every condition the database can see; the TOTP check itself is the app's". (The re-run's other Low was ADR-only, fixed by the Chief AI.)
 
 ### Draft 2 changes (review applied)
 - **Separate database logins** `lfh_worker` (outbox worker, Brevo webhook, nightly jobs) and `lfh_auth` (sign-in, sign-up, codes, sessions, credential changes) replace draft 1's pseudo-roles in `app.role`. `lfh.actor_role()` now knows human roles only and returns NULL for any login other than `lfh_app` (M1; 4.1, 4.2).
@@ -41,7 +98,7 @@
 | Deletes | Live tables are not soft-deleted. People are **anonymised** in place (section 6) so history keeps its foreign keys; operational rows (sessions, codes, subscriptions, outbox) are hard-deleted. `lfh_app` has **no DELETE** on history tables (S2). |
 | ON DELETE | Every FK states it. Default `RESTRICT`. `CASCADE` only for rows that have no meaning without their parent (sessions, codes, subscriptions, outbox rows, meeting links). |
 | Common columns | `created_at timestamptz NOT NULL DEFAULT now()`, `updated_at timestamptz NOT NULL DEFAULT now()` (maintained by a `BEFORE UPDATE` trigger) on mutable tables. Not repeated in every table below. |
-| Logins | Three API pools, three logins (ADR 0003 amended): `lfh_app` (request handlers for a signed-in, active user), `lfh_worker` (outbox worker, Brevo webhook, nightly jobs), `lfh_auth` (sign-in, sign-up, codes, session lookup, credential changes). Section 4.1. |
+| Logins | Three API pools, three logins (ADR 0003 amended): `lfh_app` (request handlers for a signed-in, active user), `lfh_worker` (outbox worker, Brevo webhook, nightly jobs, and the fee list for the public request confirmation), `lfh_auth` (sign-in, sign-up, codes, sessions including sign-out and "your sessions", and the signed-in user's own credential changes, found only through the current session hash, §16.11, `SKILL.md` §4.7). Section 4.1. |
 | Actor context | Each `lfh_app` transaction starts with `select set_config('app.user_id', $1, true), set_config('app.role', $2, true), set_config('app.request_id', $3, true)` (ADR 0001). `app.role` carries a **human** role only (`parent`, `therapist`, `coordinator`, `admin`) and is cross-checked against `app_user` (`LF902`). `lfh_worker` and `lfh_auth` set no actor. There are no other `app.*` settings (overrides are columns, 3.5). |
 | Functions | Every function: `SET search_path = pg_catalog, lfh, pg_temp` (`pg_temp` last) and schema-qualified table names. `EXECUTE` is revoked from `PUBLIC` by default and granted function by function (4.7). SECURITY DEFINER functions are owned by `lfh_owner`; those the API can call check the actor first and return nothing otherwise. |
 | Views | Every view in `lfh` is `WITH (security_invoker = true)` (4.4). |
@@ -51,11 +108,301 @@
 
 ## 1. Tables by area
 
-36 tables + 2 views in `lfh`, all views `security_invoker` (no `reports` views in Launch 2, N4). Type shorthand: `uuid7` = `uuid NOT NULL DEFAULT uuidv7()`; "null" column = NULL allowed, with the meaning stated.
+39 tables (36 in `lfh`, 3 in `audit`) + 2 views in `lfh`, all views `security_invoker` (no `reports` views in Launch 2, N4). Type shorthand: `uuid7` = `uuid NOT NULL DEFAULT uuidv7()`; "null" column = NULL allowed, with the meaning stated.
 
 ### 1.1 Accounts and auth (ADR 0002)
 
-**Credential rule (M1, M4):** password hashes, code hashes and TOTP secrets are read and written **only through the `lfh_auth` login**, also for a signed-in user (password change, email change, TOTP enrolment). `lfh_app` has no column grant on them. A user whose status is not `active` (for example `pending_verification`) never gets an `lfh_app` transaction; until then the API uses `lfh_auth` only.
+**Credential rule (M1, M4, §16.11):** password hashes, sign-in code hashes, recovery code hashes and TOTP secrets are read and written **only through the `lfh_auth` login**, also for a signed-in user (password change, email change, TOTP enrolment, recovery codes). `lfh_app` has no column grant on them. A user whose status is not `active` (for example `pending_verification`) never gets an `lfh_app` transaction; until then the API uses `lfh_auth` only. The exceptions are SECURITY DEFINER functions only, never a grant to `lfh_app` (`SKILL.md` §3.19): `lfh.consume_invite()` reads invite code hashes, `lfh.admin_reset_mfa()` clears another staff member's TOTP rows and, in the same transaction, their sessions and recovery codes (4.7, §3.16, G1), and `lfh.create_invite()` writes a new invite's hash (F9; named in §3.19 since ADR 0014 Decision 6).
+
+**Signed-in credential changes on `lfh_auth` (§16.11, R2 accepted).** The auth module finds the user **only through the current session hash** from the cookie, never through a user ID in the request body, path or query. Every such statement has this shape (one statement, so there is no window between lookup and write):
+
+```sql
+-- $1 = SHA-256 of the session cookie, $2 = new Argon2id hash (the current password was checked first,
+-- under the re-check rule below: account row locked, no cool-down, a wrong password logged recheck_failed)
+UPDATE lfh.app_user u
+SET password_hash = $2, password_changed_at = now()
+FROM lfh.user_session s
+WHERE s.id_hash = $1
+  AND s.idle_expires_at > now() AND s.absolute_expires_at > now()      -- live gate
+  AND (u.role = 'parent' OR s.mfa_verified_at IS NOT NULL)            -- second-factor gate (H1, §3.13)
+  AND u.id = s.user_id
+  AND u.status = 'active'
+  AND lfh.auth_cooldown_until(u.id) IS NULL;                           -- re-check rule (ADR 0015, below)
+```
+
+Signed-out flows (verify, reset, set-password) find the user through a live `auth_code` row matched by HMAC, never by an ID from the request. Code review and an API test (a body `user_id` is ignored) check it; the database can't tell a request ID from a session ID, so this part is an app rule.
+
+**The two gates (H1, ADR 0014 Decision 6, `SKILL.md` §3.13).** Every self-service statement on `lfh_auth` names the two conditions in its own `WHERE`, against the session row `s` found by `s.id_hash = $1` and its user `u`:
+- **Live gate:** `s.idle_expires_at > now() AND s.absolute_expires_at > now()`.
+- **Second-factor gate:** `(u.role = 'parent' OR s.mfa_verified_at IS NOT NULL)`. A staff session that hasn't passed its second factor may only enrol a first TOTP, pass the second factor, and sign out of the current device. Everything else matches 0 rows, so a stolen password alone (staff session before TOTP) can't make recovery codes, see or end other sessions, or change the password or email. Parent sessions never have `mfa_verified_at` set (policy `session_auth_update`, 4.5), so the gate names the parent role instead.
+
+| `lfh_auth` statement (keyed by `$1` = current session hash) | Live gate | Second-factor gate (staff) | Other conditions |
+|---|---|---|---|
+| Sign-in: delete the browser's previous session by its old cookie hash, then insert the new session (M3, below) | n/a (old session: any state) | n/a | account row locked and **no cool-down** (`auth_cooldown_until()` NULL, read before the password is checked, ADR 0015); only after the password matched; new session starts with `mfa_verified_at` NULL (no INSERT grant on it, 4.6); the policy `session_auth_insert` refuses a new session during a cool-down (4.5) |
+| Look up and extend the session on each request (`last_seen_at`, `idle_expires_at`) | yes | no (the API then refuses everything but the exceptions below for an unverified staff session, app rule) | never past `absolute_expires_at` |
+| Pass the second factor at sign-in (TOTP or one recovery code): sets `mfa_verified_at = now()` | yes | **exception**: this sets it | account row locked and **no cool-down**, checked before the code and again in the statement (below; trigger `session_verify_cooldown_guard`, ADR 0015, §3.18); `staff_mfa` row exists (also policy `session_auth_update`); TOTP step newer than `last_used_step`, or an unused recovery code (`used_at` set in the same transaction); a wrong code is logged `mfa_failed` |
+| First TOTP enrolment, which also sets `mfa_verified_at` on the enrolling session (below) | yes | **exception** | `role <> 'parent'`; no `staff_mfa` row yet; session created after `mfa_reset_at`; **no cool-down** (step 1, and `session_verify_cooldown_guard` on step 3); current password re-checked under the re-check rule (below); first code from the new secret verified by the app (a wrong one is not counted); step 3 only if step 2 inserted 1 row |
+| Sign out (this device) | no (deleting an expired row is harmless) | **exception** | — |
+| Sign out everywhere (L2) | yes | yes | — |
+| "Your sessions" list; revoke one other device | yes | yes | revoke matches only the same user's `public_id` |
+| Password change | yes | yes | current password re-checked by the app, under the re-check rule (cool-down, below) |
+| Email change request (insert `change_email` code and `change_email_code` row, 3.7) | yes | yes | as before (F6); current password re-checked under the re-check rule (below, `SKILL.md` §3.17) |
+| Email change confirm (code matched by HMAC, `app_user.email` changes, `change_email_notice` row) | yes | yes | the code's `user_id` equals the session's user |
+| New recovery codes (below) | yes | yes | enrolled `staff_mfa` row; session created after `mfa_reset_at`; current password re-checked under the re-check rule (below) |
+
+The rows without the second-factor gate are the two user actions ADR 0014 Decision 6 allows (first enrolment and this-device sign-out), the second-factor step itself (it is what ends the unverified state, so it can't require it), and the two that aren't user actions (creating the session at sign-in, and the per-request lookup the API needs before it can refuse anything). A CI check reads every SQL text in the auth module that contains `id_hash = $1` and fails if one lacks `mfa_verified_at IS NOT NULL` unless it is tagged in the source as one of those five rows; §10 tests each gated row with an unverified staff session.
+
+**The per-account cool-down (ADR 0015 Decision 2, `SKILL.md` §3.18, ADR 0002 Rate limiting as amended).** Failed sign-ins (`signin_failed`), wrong current passwords in a signed-in re-check (`recheck_failed`, ADR 0015 Decision 2, Chief AI) and wrong second-factor codes (`mfa_failed`: a wrong TOTP code, a TOTP time-step not newer than `last_used_step`, or a recovery code that matches no unused code of the user, at the sign-in second-factor step or at a staff password reset, below) count **together**: 5 failures within 15 minutes start a 15-minute cool-down for the account. A wrong recovery code is logged as `mfa_failed`, the same kind as a wrong TOTP code; `recovery_code_used` is written only when a recovery code is accepted. A wrong first code from a **new** secret during TOTP enrolment does not count (ADR 0015 Decision 2, Chief AI clarification). The count is read from `audit.auth_event` (no counter table). One definition, used by the auth module and by the database:
+
+```sql
+-- Internal helper, SECURITY INVOKER (lfh_auth already reads audit.auth_event), EXECUTE for lfh_auth only (4.7).
+-- Returns when the account's cool-down ends, or NULL when there is none. A cool-down exists when some failure
+-- in the last 15 minutes was at least the 5th failure within the 15 minutes up to it; it ends 15 minutes after
+-- that failure. The values are SKILL.md §3.18's (a rule-book value, not clinic data); changing §3.18 means a
+-- new migration that replaces this function, and the API reads the end time from here, so there is one copy.
+CREATE FUNCTION lfh.auth_cooldown_until(p_user uuid) RETURNS timestamptz
+LANGUAGE sql STABLE SECURITY INVOKER SET search_path = pg_catalog, lfh, pg_temp AS $$
+  SELECT max(f.occurred_at) + interval '15 minutes'
+  FROM audit.auth_event f
+  WHERE f.user_id = p_user
+    AND f.kind IN ('signin_failed', 'mfa_failed', 'recheck_failed')     -- never cooldown_refused
+    AND f.occurred_at > now() - interval '15 minutes'
+    AND (SELECT count(*) FROM audit.auth_event e
+         WHERE e.user_id = p_user
+           AND e.kind IN ('signin_failed', 'mfa_failed', 'recheck_failed')
+           AND e.occurred_at >  f.occurred_at - interval '15 minutes'
+           AND e.occurred_at <= f.occurred_at) >= 5
+$$;
+```
+
+Served by the index `(user_id, kind, occurred_at)` on `audit.auth_event` (7). An attempt refused because of the cool-down checks no password or code and writes **no** failure row: it writes one `cooldown_refused` row (`user_id`, `actor_user_id` where known, `request_id`; no IP, no password, no code; ADR 0015 Decision 2, Chief AI), a kind `auth_cooldown_until()` leaves out, so guessing during the cool-down can't stretch it, and the 5 failures that started it are all older than 15 minutes when it ends (the next failure starts a fresh count). When a failure makes `auth_cooldown_until()` non-NULL, the auth module also writes one `lockout_started` row in the same transaction, for the office's view; the check itself never reads `lockout_started` or `cooldown_refused`. The `cooldown_refused` rows are bounded by the per-IP limit (20 attempts per 15 minutes, API) and purged with the other auth events (6.1).
+
+**Every attempt locks the account row first.** Without it, 100 guesses sent at the same moment would each read "4 failures" and all be checked. Sign-in (when the email matches an account), the second-factor step, recovery-code use, the staff password reset (below) and every signed-in password re-check (below) start with `SELECT ... FOR UPDATE OF u` on the `app_user` row (the same lock `admin_reset_mfa()` and enrolment take), and read `auth_cooldown_until()` in a **separate, later statement**: under READ COMMITTED each statement takes a new snapshot, so it sees the failure rows of the attempt that held the lock before it (a function call inside the locking statement would use that statement's older snapshot and miss them). The transactions are short; at sign-in the lock is held for one Argon2id verify.
+
+**Short lock wait (ADR 0015 Decision 2, Chief AI).** Each of these transactions starts with `SET LOCAL lock_timeout = '2s'`. If the account row stays locked longer (a burst of attempts on one account, each holding the lock for an Argon2id verify), PostgreSQL raises `55P03` (`lock_not_available`): the auth module rolls back and answers exactly like a cool-down ("too many attempts, try again later", `LF040` wording); a deadlock (`40P01`) gets the same answer (one lock order for `auth_code` writers, below). The rolled-back transaction writes **no** failure row and no `cooldown_refused` row, nothing is checked, and the auth pool (2 connections, 4.1) is not tied up by a queue of waiters. The value is an app setting next to the per-IP limit, not a rule value.
+
+**Signed-in password re-checks (ADR 0015 Decision 2, Chief AI clarification; `SKILL.md` §3.18).** TOTP enrolment, password change, new recovery codes and the email change request each re-check the current password. A wrong one is a failed password like at sign-in: it is logged as **`recheck_failed`** (own kind, so the office view can tell it from a failed sign-in; ADR 0015 Decision 2, Chief AI) and counts toward the cool-down. Each re-check is one `lfh_auth` transaction with this order:
+1. `SET LOCAL lock_timeout = '2s'`, then lock the account row through the current session hash (timeout: answered like a cool-down, nothing written), with the statement's own gates (`SELECT u.id ... WHERE s.id_hash = $1 AND <live gate> AND <second-factor gate, except for enrolment> ... FOR UPDATE OF u`).
+2. Read `lfh.auth_cooldown_until(:user)` in a separate statement. Not NULL: write one `cooldown_refused` row, commit and stop. The password is **not** checked, nothing else is written, the API answers "too many attempts, try again later" (`LF040` wording).
+3. Read `password_hash` and verify the password (Argon2id) in the auth module.
+4. Wrong: `INSERT INTO audit.auth_event (user_id, kind, actor_user_id, request_id) VALUES (:user, 'recheck_failed', :user, $n)`, then read `auth_cooldown_until()` again and add one `lockout_started` row if it is now set; commit (the row must stay), and change nothing else.
+5. Right: run the change statement of 1.1, which repeats `AND lfh.auth_cooldown_until(u.id) IS NULL` in its `WHERE` (password change `UPDATE`, email change `auth_code` insert, enrolment step 2, recovery codes insert), so a statement sent without steps 1–4 still does nothing during a cool-down.
+
+The unverified staff session doing the enrolment re-check is covered too: it can guess the password at most 5 times per 15 minutes per account, then gets nothing until the cool-down ends. The policies `staff_mfa_auth_insert` and `recovery_code_auth_insert` also require `lfh.auth_cooldown_until(user_id) IS NULL` (4.5).
+
+**Second factor at sign-in (TOTP or one recovery code).** One `lfh_auth` transaction. `$1` = SHA-256 of the session cookie; `:user` is the ID returned by step 1 in this transaction (from the session row, never from the request).
+
+```sql
+-- 1. Lock the account row of the session's user (live session, active staff user with an enrolled TOTP).
+SELECT u.id FROM lfh.user_session s
+JOIN lfh.app_user  u ON u.id = s.user_id
+JOIN lfh.staff_mfa m ON m.user_id = u.id
+WHERE s.id_hash = $1
+  AND s.idle_expires_at > now() AND s.absolute_expires_at > now()
+  AND u.status = 'active' AND u.role <> 'parent'
+FOR UPDATE OF u;                         -- no row: stop (answered as for a signed-out session)
+-- 2. Read the cool-down (separate statement, see above). Not NULL: write one 'cooldown_refused' row, commit and
+--    stop. The code is not checked, nothing else is written, and the API answers "too many attempts, try again
+--    later" (same answer for a right or wrong code). Step 1 runs after SET LOCAL lock_timeout = '2s'; a timeout
+--    gets the same answer and writes nothing.
+SELECT lfh.auth_cooldown_until(:user);
+-- 3. The auth module checks the code: TOTP (decrypt totp_secret_enc, verify, time-step > last_used_step), or a
+--    recovery code (HMAC with RECOVERY_HMAC_KEY, matched against the user's unused rows).
+-- 4a. Wrong code: log it, then check whether this failure started a cool-down; commit (the row must stay).
+INSERT INTO audit.auth_event (user_id, kind, actor_user_id, request_id) VALUES (:user, 'mfa_failed', :user, $2);
+SELECT lfh.auth_cooldown_until(:user);  -- not NULL now: INSERT one 'lockout_started' row too
+-- 4b. Right code: spend it (1 row, else treat as wrong), then verify the session. The cool-down condition is
+--     repeated in the statement, and the trigger session_verify_cooldown_guard (below) backstops any other UPDATE.
+UPDATE lfh.staff_mfa SET last_used_step = $3
+WHERE user_id = :user AND (last_used_step IS NULL OR last_used_step < $3);           -- TOTP
+UPDATE lfh.mfa_recovery_code SET used_at = now()
+WHERE id = $4 AND user_id = :user AND used_at IS NULL;                                -- or recovery code,
+                                                                                      -- then 'recovery_code_used'
+UPDATE lfh.user_session s SET mfa_verified_at = now()
+FROM lfh.app_user u
+WHERE s.id_hash = $1
+  AND s.idle_expires_at > now() AND s.absolute_expires_at > now()                     -- live gate
+  AND u.id = s.user_id AND u.status = 'active' AND u.role <> 'parent'
+  AND lfh.auth_cooldown_until(u.id) IS NULL;                                           -- cool-down (ADR 0015)
+```
+
+**Staff password reset: the TOTP step (`SKILL.md` §3.16, §3.18; ADR 0015 Decision 2; fifth re-run M1).** A staff password reset needs the emailed `reset_password` code **and** the staff member's TOTP code (or one unused recovery code). That second-factor check is under the same cool-down rule as the sign-in step. Signed out, so the user is found through the code, never through an ID in the request. One `lfh_auth` transaction; the request carries the account email, the 6-digit email code, the TOTP or recovery code and the new password (Argon2id-hashed by the API).
+
+```sql
+-- 0. SET LOCAL lock_timeout = '2s';   -- timeout (55P03) or deadlock (40P01): roll back, answer like a
+--                                       cool-down, write nothing (sixth re-run L1)
+-- 1. Lock the user row first (the one lock order of every auth_code writer, below), then the live code row.
+SELECT u.id, u.role FROM lfh.app_user u
+WHERE u.email = lower($1) AND u.status = 'active'
+FOR UPDATE OF u;                         -- no row: the usual "code invalid or expired" answer
+SELECT c.id, c.code_hash, c.attempts FROM lfh.auth_code c
+WHERE c.user_id = :user
+  AND c.purpose = 'reset_password' AND c.consumed_at IS NULL
+  AND c.expires_at > now() AND c.attempts < 5
+FOR UPDATE OF c;                         -- no row: the same answer
+-- 2. Cool-down (separate statement, as above): not NULL → one 'cooldown_refused' row, commit, stop. Neither the
+--    email code nor the TOTP / recovery code is checked, and the code's attempts don't change.
+SELECT lfh.auth_cooldown_until(:user);
+-- 3. Email code: HMAC($2, CODE_HMAC_KEY) compared with c.code_hash. Wrong: attempts + 1 and 'code_failed' as
+--    today (email codes keep their own limit, not the cool-down); commit; stop.
+-- 4. Staff only (role <> 'parent'): the auth module checks the TOTP code (step > last_used_step) or a recovery
+--    code, as in the sign-in step.
+-- 4a. Wrong TOTP or recovery code: it is a failed try of this reset code too (Chief AI's choice, fifth re-run),
+--     and a cool-down failure.
+UPDATE lfh.auth_code SET attempts = attempts + 1 WHERE id = :code_id;
+INSERT INTO audit.auth_event (user_id, kind, actor_user_id, request_id) VALUES (:user, 'mfa_failed', NULL, $n);
+SELECT lfh.auth_cooldown_until(:user);   -- not NULL now: INSERT one 'lockout_started' row too; commit, stop
+-- 4b. Right code: spend it exactly as at sign-in (1 row, else treat as wrong).
+UPDATE lfh.staff_mfa SET last_used_step = $3
+WHERE user_id = :user AND (last_used_step IS NULL OR last_used_step < $3)
+  AND lfh.auth_cooldown_until(:user) IS NULL;                                         -- TOTP
+UPDATE lfh.mfa_recovery_code SET used_at = now()
+WHERE id = $4 AND user_id = :user AND used_at IS NULL
+  AND lfh.auth_cooldown_until(:user) IS NULL;                                         -- or recovery code,
+                                                                                      -- then 'recovery_code_used'
+-- 5. Set the password and consume the code, repeating every condition the database can see, including the
+--    cool-down; the TOTP check itself is the app's (step 4).
+UPDATE lfh.app_user u SET password_hash = $5, password_changed_at = now()
+FROM lfh.auth_code c
+WHERE c.id = :code_id AND c.user_id = u.id
+  AND c.purpose = 'reset_password' AND c.consumed_at IS NULL AND c.expires_at > now() AND c.attempts < 5
+  AND u.status = 'active'
+  AND lfh.auth_cooldown_until(u.id) IS NULL;
+UPDATE lfh.auth_code SET consumed_at = now() WHERE id = :code_id;  -- then 'password_reset'; kill_sessions_on_change
+                                                                   -- ends every session of the user (1.1 (a))
+```
+
+`actor_user_id` is NULL here (signed out). Because a wrong TOTP code also uses one of the email code's 5 tries, one emailed code allows at most 5 second-factor guesses, and the account at most 5 failures per 15 minutes across sign-in, re-checks, the sign-in second factor and resets. Parents' resets have no step 4 and are limited by the email code's 5 tries, as before.
+
+**One lock order for every `auth_code` writer (sixth re-run L1).** Every `lfh_auth` transaction that writes `lfh.auth_code` takes `SELECT ... FOR UPDATE OF u` on the user's `app_user` row **first**, before it reads, updates or inserts any `auth_code` row: sending a code (verify, reset, set-password, email change; consuming the old live code and inserting the new one), checking a code (verify, set-password, email change confirm, and the reset above), and counting attempts. Without it, a reset (user row, then code row) and a send (old code row first, then the new row's foreign key taking `FOR KEY SHARE` on the user row) take the two locks in opposite orders and can deadlock (`40P01`) before the 2-second `lock_timeout` fires. With one order they queue instead. It also makes the "5 sends per hour per account" count (`created_at`) race-proof: two sends at once are counted one after the other. These transactions also start with `SET LOCAL lock_timeout = '2s'`. The auth module answers `40P01` exactly like `55P03`: roll back, "too many attempts, try again later" (`LF040` wording), nothing written, no retry. The user is still found as before (email for signed-out sends and checks, the current session hash for the email change, the admin's new account for `set_password`), never through an ID in the request.
+
+**Database backstops.**
+- `session_verify_cooldown_guard`: internal `BEFORE UPDATE OF mfa_verified_at` trigger on `lfh.user_session`, `WHEN (OLD.mfa_verified_at IS NULL AND NEW.mfa_verified_at IS NOT NULL)`, SECURITY INVOKER (the only login that updates sessions is `lfh_auth`, which may execute `auth_cooldown_until()`), path pinned, no grant. If `auth_cooldown_until(NEW.user_id)` is not NULL it raises `LF040` (3.10). It covers the second-factor step, enrolment step 3 and any hand-written `UPDATE`. It is a trigger and not part of `session_auth_update` because a policy can't compare the old and new row: a `WITH CHECK` on "verified and in cool-down" would also refuse the per-request extend of a session that was verified **before** the cool-down began, so someone guessing on an account would sign its owner out. An already verified session keeps working during a cool-down (the cool-down limits guessing; ending sessions is `admin_reset_mfa()` or a password change).
+- Policy `session_auth_insert` (4.5): `WITH CHECK (lfh.auth_cooldown_until(user_id) IS NULL)`, so no session is created for an account in cool-down, even by a statement that skipped the app's check.
+- Email codes (`code_failed`, at most 5 attempts per code in `auth_code.attempts`; a wrong TOTP or recovery code at a staff reset also uses one, above) and invite codes (`invite_failed`, 1.2) keep their own limits and don't count toward this cool-down (§3.18 names failed sign-ins, wrong second-factor codes and wrong re-check passwords). The per-IP limit (20 attempts per 15 minutes) stays in the API (Caddy logs IPs, the database doesn't, ADR 0003).
+
+**TOTP enrolment (G1, §3.16).** Conditions, all required:
+- **App:** the auth module re-checks the current password (an `lfh_auth` read of `password_hash`, Argon2id verify) in the enrolment request itself, under the re-check rule (account row locked, refused during a cool-down, a wrong password logged `recheck_failed`, ADR 0015), and verifies one code from the new secret. A stolen session cookie alone can't enrol.
+- **Database:** the session that enrols was created **after** the user's last admin MFA reset. `admin_reset_mfa()` deletes every session of the user anyway (4.7), so a session left on a lost phone no longer exists; the check below is the backstop that keeps holding if a future change forgets that delete. `created_at` can't be chosen by `lfh_auth` (no INSERT or UPDATE grant on it, L3, 4.6), so the backstop can't be faked.
+- **Enrolment verifies the session that enrols (H1):** step 3 sets `mfa_verified_at = now()` on that session only, in the same transaction. The person has just shown the password and a code from the new secret, so asking for a second code at once would add nothing. Their other sessions (if any) stay unverified.
+
+```sql
+-- One lfh_auth transaction. $1 = SHA-256 of the session cookie, $2 = TOTP secret encrypted by the API
+-- The current password is re-checked under the re-check rule (after steps 1 and 1b, before step 2; a wrong one
+-- is logged recheck_failed and the transaction commits with nothing else changed), and a first code from the
+-- new secret is verified by the app before step 2 (a wrong first code is not counted).
+-- 1. Lock the user row. admin_reset_mfa() locks the same row, so a reset and an enrolment run one after
+--    the other; under READ COMMITTED the WHERE is re-checked against the reset's new mfa_reset_at, so a
+--    session older than a reset that just committed matches nothing.
+SELECT u.id FROM lfh.user_session s JOIN lfh.app_user u ON u.id = s.user_id
+WHERE s.id_hash = $1
+  AND s.idle_expires_at > now() AND s.absolute_expires_at > now()
+  AND u.status = 'active' AND u.role <> 'parent'
+  AND s.created_at > coalesce(u.mfa_reset_at, '-infinity')
+FOR UPDATE OF u;                       -- no row: stop (the API answers as for a signed-out session)
+-- 1b. Cool-down (ADR 0015, separate statement as in the second-factor step above): not NULL → one
+--     'cooldown_refused' row, commit, stop. SELECT lfh.auth_cooldown_until(<user from step 1>);
+--     (Step 1 runs after SET LOCAL lock_timeout = '2s'; a timeout is answered like a cool-down, nothing written.)
+-- 2. Enrol, with the same conditions again (one source: the session hash, never a request user ID).
+--    No second-factor gate here: this is the first factor-two step (exception, ADR 0014 Decision 6).
+INSERT INTO lfh.staff_mfa (user_id, totp_secret_enc, enrolled_at)
+SELECT s.user_id, $2, now()
+FROM lfh.user_session s
+JOIN lfh.app_user u ON u.id = s.user_id
+WHERE s.id_hash = $1
+  AND s.idle_expires_at > now() AND s.absolute_expires_at > now()
+  AND u.status = 'active' AND u.role <> 'parent'
+  AND s.created_at > coalesce(u.mfa_reset_at, '-infinity')
+  AND lfh.auth_cooldown_until(u.id) IS NULL                          -- re-check rule (ADR 0015)
+ON CONFLICT (user_id) DO NOTHING;      -- an enrolled user can't overwrite their TOTP here; only after a reset
+-- 3. Only if step 2 reported exactly 1 row inserted (else roll back; draft 3.3): mark this session verified.
+--    The m.enrolled_at = now() match alone would also find a row that another enrolment of the same user
+--    committed with the same now() value (same microsecond); the row count from step 2 closes that.
+--    A separate statement, so the staff_mfa row from step 2 is visible to the policy session_auth_update
+--    (4.5); the trigger session_verify_cooldown_guard refuses it during a cool-down (LF040).
+UPDATE lfh.user_session s SET mfa_verified_at = now()
+FROM lfh.staff_mfa m
+WHERE s.id_hash = $1
+  AND s.idle_expires_at > now() AND s.absolute_expires_at > now()
+  AND m.user_id = s.user_id AND m.enrolled_at = now();
+-- 4. The first 10 recovery codes (§3.13): the "new recovery codes" statements below, now passing both gates.
+--    Also only after step 2 inserted 1 row.
+```
+
+A wrong first code from the **new** secret at enrolment is not a guess against an existing second factor (whoever enrols holds the new secret), so it is not logged as `mfa_failed`; the person scans again. Enrolment is still refused during a cool-down (step 1b and the trigger).
+
+The `lfh_auth` INSERT policy on `staff_mfa` repeats the session condition (`staff_mfa_auth_insert`, 4.5), so even a hand-written `INSERT ... VALUES` on the auth pool can't enrol a user who has no live session created after the last reset.
+
+**New recovery codes (H1, §3.13).** Both gates, plus an enrolled TOTP, a session created after the last reset and the current password (re-checked by the app in the same request). One transaction; the old set is replaced:
+
+```sql
+-- $1 = SHA-256 of the session cookie, $2 = bytea[] of 10 HMAC-SHA-256 hashes (RECOVERY_HMAC_KEY).
+-- Steps 1 and 2 use the same WHERE as step 3; if step 3 inserts 0 rows the API rolls back.
+-- 1. Lock the user row (same lock as admin_reset_mfa(), as in enrolment).
+-- 2. DELETE FROM lfh.mfa_recovery_code c USING lfh.user_session s, lfh.app_user u, lfh.staff_mfa m
+--    WHERE c.user_id = s.user_id AND <conditions of step 3>;
+-- 3. Insert the new set.
+INSERT INTO lfh.mfa_recovery_code (user_id, code_hash)
+SELECT s.user_id, h
+FROM lfh.user_session s
+JOIN lfh.app_user  u ON u.id = s.user_id
+JOIN lfh.staff_mfa m ON m.user_id = s.user_id                         -- an enrolled TOTP
+CROSS JOIN unnest($2::bytea[]) AS h
+WHERE s.id_hash = $1
+  AND s.idle_expires_at > now() AND s.absolute_expires_at > now()      -- live gate
+  AND s.mfa_verified_at IS NOT NULL                                   -- second-factor gate (staff only here)
+  AND u.status = 'active' AND u.role <> 'parent'
+  AND s.created_at > coalesce(u.mfa_reset_at, '-infinity')
+  AND lfh.auth_cooldown_until(u.id) IS NULL;                          -- re-check rule (ADR 0015)
+```
+
+The policy `recovery_code_auth_insert` (4.5) repeats these conditions for any live, verified session of the same user, so a hand-written `INSERT ... VALUES` can't add codes for a user who has no enrolled TOTP or no verified session.
+
+**Sign-out and "your sessions" on `lfh_auth`, for every user (G3, ADR 0014 Decision 6, `SKILL.md` §4.7).** A staff member without enrolled TOTP (after `set_password`, or after an admin MFA reset) gets no `lfh_app` access at all (4.2), so a sign-out on `lfh_app` would silently do nothing for them. One path for everyone is simpler than two and leaves `lfh_app` with **no grant on `user_session`**. Each statement starts from the current session hash:
+
+```sql
+-- Sign out (this device). No gate: allowed for every session, verified or not (exception). The API clears
+-- the cookie whatever the result.
+DELETE FROM lfh.user_session WHERE id_hash = $1 RETURNING user_id;   -- then auth_event 'signout' for that user
+-- Sign out everywhere: every session of the user found through the current one (live gate L2, second-factor gate H1).
+DELETE FROM lfh.user_session o
+USING lfh.user_session s JOIN lfh.app_user u ON u.id = s.user_id
+WHERE s.id_hash = $1
+  AND s.idle_expires_at > now() AND s.absolute_expires_at > now()
+  AND (u.role = 'parent' OR s.mfa_verified_at IS NOT NULL)
+  AND o.user_id = s.user_id RETURNING o.user_id;                     -- then one 'session_revoked'
+-- "Your sessions": list (no hash leaves the database; public_id is the handle).
+SELECT o.public_id, o.device_label, o.created_at, o.last_seen_at, (o.id_hash = $1) AS is_current
+FROM lfh.user_session s
+JOIN lfh.app_user u     ON u.id = s.user_id
+JOIN lfh.user_session o ON o.user_id = s.user_id
+WHERE s.id_hash = $1 AND s.idle_expires_at > now() AND s.absolute_expires_at > now()
+  AND (u.role = 'parent' OR s.mfa_verified_at IS NOT NULL);
+-- Revoke one other device, chosen by its public_id ($2); a public_id of another user matches nothing.
+DELETE FROM lfh.user_session o
+USING lfh.user_session s JOIN lfh.app_user u ON u.id = s.user_id
+WHERE s.id_hash = $1 AND s.idle_expires_at > now() AND s.absolute_expires_at > now()
+  AND (u.role = 'parent' OR s.mfa_verified_at IS NOT NULL)
+  AND o.user_id = s.user_id AND o.public_id = $2 RETURNING o.user_id; -- then 'session_revoked'
+```
+
+Deleting a session cascades its push subscriptions (1.9). The `audit.auth_event` rows are written by `lfh_auth` in the same transaction, with `user_id` and `actor_user_id` both set to the user from `RETURNING`.
+
+**Sign-in replaces the browser's previous session (M3, ADR 0014 Decision 6, `SKILL.md` §8.22).** If the browser still sends an old `__Host-lfh_session` cookie when someone signs in (a shared phone where the last user never signed out, or the same person signing in again), the sign-in transaction deletes that session first, whoever it belonged to, then creates the new one:
+
+```sql
+-- One lfh_auth transaction, only after the password matched. $1 = SHA-256 of the old cookie (skipped if
+-- none was sent), $2 = SHA-256 of the new cookie value (new 256-bit random ID, §3.7, §3.10).
+DELETE FROM lfh.user_session WHERE id_hash = $1 RETURNING user_id;   -- push subscriptions of that session cascade;
+                                                                     -- then 'signout' for that user, actor_user_id NULL
+INSERT INTO lfh.user_session (id_hash, user_id, last_seen_at, idle_expires_at, absolute_expires_at, device_label)
+VALUES ($2, $3, now(), $4, $5, $6);                                  -- $3 = the user whose password matched; created_at,
+                                                                     -- public_id by default; mfa_verified_at NULL (L3)
+```
+
+Holding the old cookie is enough to sign that session out anyway (this-device sign-out has no gate), so deleting it here gives nobody a new power. It means the previous user's push subscriptions on that browser end at once, even before the new user subscribes; `lfh.register_push()` (4.7) then moves the endpoint itself (1.9).
+
+**HMAC keys (§16.13).** Two keys from the server env, never in the database: `CODE_HMAC_KEY` for short-lived codes (`auth_code`, 15 minutes; `link_invite`, at most 72 hours) and `RECOVERY_HMAC_KEY` for MFA recovery codes. Rotation is a `RELEASE.md` step (Chief AI): rotating `CODE_HMAC_KEY` voids live codes and invites (users ask for a new one); rotating `RECOVERY_HMAC_KEY` needs every staff member to make new recovery codes.
 
 #### `lfh.app_user`: one sign-in identity (parent, therapist, coordinator, admin)
 | Column | Type | Null | Notes |
@@ -63,46 +410,51 @@
 | id | uuid7 | | PK |
 | email | text | | lowercased; UNIQUE; CHECK `email = lower(email) AND position('@' in email) > 1`. Written only by `lfh_auth` (and by an admin when creating a staff account) |
 | role | `user_role` | | `parent`, `therapist`, `coordinator`, `admin`. The access level. Being on the calendar is the separate `therapist` row, so an admin who also treats clients has `role = admin` + a `therapist` row. Changed only by an admin, never on their own row (4.6) |
-| status | `user_status` | | `pending_verification`, `active`, `disabled`, `erased`. Changes: `lfh_auth` pending → active after email verification; admin any (not own row); coordinator `active` ↔ `disabled` on **parent** accounts only; `erased` only through `lfh.delete_own_account()` / `lfh.anonymise_family()` (4.6, 6.2) |
+| status | `user_status` | | `pending_verification`, `active`, `disabled`, `erased`. Changes: `lfh_auth` pending → active after email verification (parents) or after the first password is set with a `set_password` code (staff, F8); admin any (not own row, never to or from `erased`); `erased` only through `lfh.delete_own_account()` / `lfh.anonymise_family()` (4.6, 6.2). A coordinator can't change any account's status (`WAITING §16.14`, F2) |
 | display_name | text | | CHECK length 1..120. Changed only by the user on their own row |
-| password_hash | text | null | Argon2id string. CHECK `password_hash IS NOT NULL OR status IN ('pending_verification', 'erased')`: a staff account created by an admin has no password until the person sets one with a reset code |
-| password_changed_at | timestamptz | null | NULL = no password set yet |
+| password_hash | text | null | Argon2id string. CHECK `password_hash IS NOT NULL OR status IN ('pending_verification', 'disabled', 'erased')`: a staff account created by an admin has no password until the person sets one with a `set_password` code, and an admin can disable such an unclaimed account (F8, R3 accepted). `active` always has a hash |
+| password_changed_at | timestamptz | null | NULL = no password set yet. CHECK `(password_hash IS NULL) = (password_changed_at IS NULL)` |
 | email_verified_at | timestamptz | null | NULL = not verified. CHECK `status <> 'active' OR email_verified_at IS NOT NULL` |
 | last_signin_at | timestamptz | null | written by `lfh_auth`; not logged in the change log (ignored column, 1.11) |
 | erased_at | timestamptz | null | CHECK `(status = 'erased') = (erased_at IS NOT NULL)` |
+| mfa_reset_at | timestamptz | null | Time of the last admin MFA reset (G1). Written **only** by `lfh.admin_reset_mfa()` (no column grant to any login). NULL = never reset. TOTP enrolment needs a session created after it (above) |
 
 Why: one table for everyone who signs in keeps sessions, codes, push and audit uniform.
 Triggers:
-- (a) `kill_sessions_on_change` `AFTER UPDATE OF role, status, password_hash`: deletes all the user's `user_session` rows (which cascades their push subscriptions) and writes `audit.auth_event` (`role_changed` / `session_revoked`). **SECURITY DEFINER** with pinned `search_path`, so it works whoever makes the change (S12; a coordinator disabling a parent has no delete right on that parent's sessions).
+- (a) `kill_sessions_on_change` `AFTER UPDATE OF role, status, password_hash`: deletes all the user's `user_session` rows (which cascades their push subscriptions) and writes `audit.auth_event` (`role_changed` / `status_changed` / `session_revoked`). **SECURITY DEFINER** with pinned `search_path`, so it works whoever makes the change (S12; an admin disabling a parent has no delete right on that parent's sessions).
 - (b) Deferred constraint trigger: a change may not leave fewer than 2 active admins once 2 exist (ADR 0002).
 - (c) `app_user_guard` `BEFORE INSERT OR UPDATE` (SECURITY INVOKER on purpose): the column rules above (M4, 4.6).
 
 #### `lfh.user_session`: server-side sessions
 | Column | Type | Null | Notes |
 |---|---|---|---|
-| id_hash | bytea | | PK. SHA-256 of the cookie value (256-bit random, so a plain hash is enough); CHECK `octet_length(id_hash) = 32` |
+| id_hash | bytea | | PK. SHA-256 of the cookie value (256-bit random, so a plain hash is enough); CHECK `octet_length(id_hash) = 32`. Never sent to the browser |
+| public_id | uuid7 | | UNIQUE. Non-secret handle for "your sessions": the browser names another device by it when revoking (G3). Knowing it gives no access; a revoke only matches sessions of the user behind the current session hash |
 | user_id | uuid | | FK `app_user` ON DELETE CASCADE |
 | last_seen_at | timestamptz | | |
 | idle_expires_at | timestamptz | | parents +30 d, staff +12 h (tunable in app) |
 | absolute_expires_at | timestamptz | | parents +90 d, staff +7 d; CHECK `absolute_expires_at > created_at` |
-| mfa_verified_at | timestamptz | null | NULL = second factor not done in this session (staff sessions unusable until set; app rule) |
+| created_at | timestamptz | | DEFAULT now(). **No INSERT or UPDATE grant to any login** (L3, 4.6): the TOTP-enrolment backstop compares it with `app_user.mfa_reset_at` (1.1), so `lfh_auth` must not be able to back-date it |
+| mfa_verified_at | timestamptz | null | NULL = second factor not done in this session. Always NULL at insert (no INSERT grant, L3); set only by `lfh_auth` when the second factor passes or at first enrolment on the enrolling session (1.1), and only for a user with an enrolled TOTP (policy `session_auth_update`, 4.5), so parent sessions keep NULL. Staff sessions are unusable until set: the API allows only the exceptions in 1.1, and every other `lfh_auth` self-service statement checks it (second-factor gate, H1) |
 | device_label | text | null | user-visible in "your sessions" |
 
-Why: opaque cookie, instant revocation by deleting the row. The role is **not** copied here; it is read from `app_user` on each request. `lfh_auth` creates, looks up and extends sessions; `lfh_app` lists and deletes the actor's own rows ("your sessions", sign-out).
+Why: opaque cookie, instant revocation by deleting the row. The role is **not** copied here; it is read from `app_user` on each request. `lfh_auth` creates, looks up, extends, lists and deletes sessions, always starting from the current session hash (sign-out, "your sessions", G3), with the live and second-factor gates of 1.1 (H1); at sign-in it first deletes the browser's previous session by its old cookie hash, if one is sent (M3, 1.1). `lfh_app` has **no grant** on this table. Other people's sessions end only through the definer trigger `kill_sessions_on_change` (S12) or `admin_reset_mfa()` (G1).
 
-#### `lfh.auth_code`: email verification / password reset / email change codes
+#### `lfh.auth_code`: email verification / password reset / first password / email change codes
 | Column | Type | Null | Notes |
 |---|---|---|---|
 | id | uuid7 | | PK |
 | user_id | uuid | | FK `app_user` ON DELETE CASCADE |
-| purpose | `auth_code_purpose` | | `verify_email`, `reset_password`, `change_email` |
-| code_hash | bytea | | **HMAC-SHA-256** of the 6 digits with a server-side key (env, never in the DB) (N5); CHECK `octet_length(code_hash) = 32`. Never the code |
-| new_email | text | null | CHECK `(purpose = 'change_email') = (new_email IS NOT NULL)` |
+| purpose | `auth_code_purpose` | | `verify_email`, `reset_password`, `set_password` (first password of an admin-created staff account, F8), `change_email` |
+| code_hash | bytea | | **HMAC-SHA-256** of the 6 digits with `CODE_HMAC_KEY` (server env, never in the DB) (N5, §16.13); CHECK `octet_length(code_hash) = 32`. Never the code |
+| new_email | text | null | CHECK `(purpose = 'change_email') = (new_email IS NOT NULL)`; lowercased |
 | expires_at | timestamptz | | created + 15 min |
 | attempts | smallint | | DEFAULT 0, CHECK `attempts BETWEEN 0 AND 5` |
 | consumed_at | timestamptz | null | NULL = unused |
 
-Partial unique `(user_id, purpose) WHERE consumed_at IS NULL` (a new code first consumes the old one). Send limit (5/hour) is a count on `created_at`. `lfh_auth` only.
+Partial unique `(user_id, purpose) WHERE consumed_at IS NULL` (a new code first consumes the old one). Send limit (5/hour) is a count on `created_at`. `lfh_auth` only. Every writer locks the `app_user` row first (one lock order, 1.1, sixth re-run L1).
+
+**`set_password` (F8, R3 accepted).** An admin creates a staff account on `lfh_app` (`pending_verification`, no password, 4.6). After that transaction commits, the API asks the auth module to issue a `set_password` code: one `lfh_auth` transaction inserts the `auth_code` row and its `set_password_code` email (3.7). The `lfh_auth` INSERT policy on `auth_code` allows purpose `set_password` only for a user who is `pending_verification`, has no `password_hash` and whose role is not `parent`, so the path can't be used to take over a claimed account. If the second transaction fails, the admin presses "send again". Consuming the code (`lfh_auth`, matched by HMAC) sets `password_hash`, `password_changed_at`, `email_verified_at = now()` (the code proves the address) and `status = 'active'` in one statement, and logs `password_set`. The new account still sees nothing on `lfh_app` until TOTP is enrolled (4.2, F8) and every staff session stays unusable until its second factor is done (`mfa_verified_at`, app rule, §3.13).
 
 #### `lfh.staff_mfa`: TOTP enrolment
 | Column | Type | Null | Notes |
@@ -112,25 +464,27 @@ Partial unique `(user_id, purpose) WHERE consumed_at IS NULL` (a new code first 
 | enrolled_at | timestamptz | | |
 | last_used_step | bigint | null | last accepted TOTP time-step, blocks replay (ignored column in the change log) |
 
-`lfh_auth` only. An admin resets another staff member's second factor through `lfh.admin_reset_mfa(user_id)` (4.7).
+`lfh_auth` only; enrolment as in 1.1 (session created after the last reset, current password re-checked; the enrolling session becomes second-factor verified, H1). An admin resets another staff member's second factor through `lfh.admin_reset_mfa(user_id)` (4.7), which in the same transaction deletes this row, all the person's sessions (and so their push subscriptions) and recovery codes, sets `app_user.mfa_reset_at` and logs `mfa_reset_by_admin` (§3.16, G1).
 
 #### `lfh.mfa_recovery_code`
 | Column | Type | Null | Notes |
 |---|---|---|---|
 | id | uuid7 | | PK |
 | user_id | uuid | | FK `app_user` ON DELETE CASCADE |
-| code_hash | bytea | | HMAC-SHA-256 (N5), 32 bytes |
+| code_hash | bytea | | HMAC-SHA-256 with `RECOVERY_HMAC_KEY` (N5, §16.13), 32 bytes |
 | used_at | timestamptz | null | NULL = unused |
 
-`lfh_auth` only.
+`lfh_auth` only. A new set needs a live, second-factor-verified session created after the last reset, an enrolled TOTP and the current password (1.1, policy `recovery_code_auth_insert`, H1).
 
-#### `lfh.idempotency_key`: `Idempotency-Key` header for booking, reschedule, cancel (ADR 0001)
+#### `lfh.idempotency_key`: `Idempotency-Key` header (ADR 0001, §11.5, §5.24, §5.25)
+Required on booking, reschedule, cancel, payment-proof upload, payment approve and payment reject (F19). The key row is written in the **same transaction** as the change it protects, so a crash can't record success without the change or the reverse.
+
 | Column | Type | Null | Notes |
 |---|---|---|---|
 | user_id | uuid | | FK `app_user` ON DELETE CASCADE |
 | key | uuid | | sent by the web app |
-| request_hash | bytea | | SHA-256 of method + path + body; reused key with another body → 422 |
-| state | text | | CHECK `state IN ('in_progress','done')` |
+| request_hash | bytea | | SHA-256 of method + path + body; reused key with another body → 422. For a proof upload the body includes the base64 image, so the hash covers it; the image itself is never stored here |
+| state | `idempotency_state` | | `in_progress`, `done` (F14) |
 | response_status | smallint | null | NULL while in progress |
 | resource_id | uuid | null | e.g. the appointment id. **No response body stored** (no personal data) |
 | expires_at | timestamptz | | created + 24 h |
@@ -152,9 +506,10 @@ PK `(user_id, key)`.
 
 CHECK `anonymised_at IS NOT NULL OR user_id IS NOT NULL OR contact_email IS NOT NULL OR mobile_phone IS NOT NULL`.
 Column rights (M4, 4.6): `user_id`, `created_by_user_id` and `anonymised_at` have **no UPDATE grant**; an account is attached only by `lfh.consume_invite()` and anonymisation only by `lfh.anonymise_family()`. The parent may change `full_name` and `mobile_phone` on their own row; office may also change `contact_email`. Guard trigger `guardian_guard` checks inserts (4.6).
-Why: separates "a person the clinic serves" from "a login", so phone bookings and invites work. An adult AAC client who manages their own account is their own guardian (`relationship = 'self'`).
+**Contact columns (F10, `WAITING §16.23`):** `lfh_app` has **no column SELECT** on `mobile_phone` and `contact_email`. A parent (own row) and office read them only through `lfh.guardian_contact()` (4.7); a therapist gets nothing, until the clinic decides whether therapists see guardian phone numbers.
+Why: separates "a person the clinic serves" from "a login", so phone bookings and invites work. An adult client (route per §16.45) who manages their own account is their own guardian (`relationship = 'self'`) and signs in with role `parent` (the role name is kept; when an adult manages their own account is open, `WAITING §16.35`) (F18).
 
-#### `lfh.client`: the person receiving therapy (child, or adult for AAC)
+#### `lfh.client`: the person receiving therapy (a child, or an adult client, route per §16.45)
 | Column | Type | Null | Notes |
 |---|---|---|---|
 | id | uuid7 | | PK |
@@ -191,7 +546,7 @@ Partial unique `(guardian_id, client_id) WHERE status <> 'revoked'`.
 |---|---|---|---|
 | id | uuid7 | | PK |
 | guardian_id | uuid | | FK `guardian` ON DELETE CASCADE; the guardian record the new account takes over |
-| code_hash | bytea | | HMAC-SHA-256 of the code (N5), 32 bytes. The code is **10 characters from a 32-character alphabet without look-alikes (50 bits)**, generated by the API, shown once to the coordinator, never stored in plain (S7) |
+| code_hash | bytea | | HMAC-SHA-256 of the code with `CODE_HMAC_KEY` (N5, §16.13), 32 bytes. The code is **10 characters from a 32-character alphabet without look-alikes (50 bits)**, generated by the API, shown once to the coordinator, never stored in plain (S7). `lfh_app` has **no grant** on this column (F9, §3.19): it is written only by `lfh.create_invite()` and compared only by `lfh.consume_invite()` |
 | expires_at | timestamptz | | CHECK `expires_at > created_at AND expires_at <= created_at + interval '72 hours'` (S7) |
 | failed_attempts | smallint | | DEFAULT 0, CHECK `failed_attempts BETWEEN 0 AND 5`. The 5th failure voids the invite |
 | voided_at | timestamptz | null | set at 5 failed attempts or by a coordinator; a voided invite can't be consumed |
@@ -205,7 +560,7 @@ Partial unique `(guardian_id) WHERE consumed_at IS NULL AND voided_at IS NULL` (
 | Column | Type | Null | Notes |
 |---|---|---|---|
 | id | uuid7 | | PK |
-| user_id | uuid | | FK `app_user` ON DELETE RESTRICT, UNIQUE. Trigger: user role must not be `parent`. **No UPDATE grant**: set once by an admin at INSERT (M4) |
+| user_id | uuid | | FK `app_user` ON DELETE RESTRICT, UNIQUE. Trigger: user role must not be `parent`. **No UPDATE grant**: set once at INSERT. **Only an admin inserts a therapist row** (policy + `therapist_guard`, F16); office may update it as below (M4) |
 | display_name | text | | shown to parents in the portal. The therapist (own row) or office may change it |
 | accepts_new_clients | boolean | | DEFAULT true. The therapist (own row) or office may change it |
 | is_active | boolean | | DEFAULT true. Office only, never the therapist on their own row (M4) |
@@ -245,6 +600,8 @@ Seed rows (codes): `initial_assessment`, `parent_coaching`, `play_group`, `speec
 | class_cutoff_before | interval | null | default go/no-go cut-off for new classes (e.g. 48 h). CHECK `is_class = (class_cutoff_before IS NOT NULL)` |
 | buffer_after_min | smallint | | DEFAULT 0; used by the slot finder (3.1 note) |
 | slot_step_min | smallint | | granularity of offered start times, DEFAULT 30 |
+| requires_payment | boolean | | DEFAULT false. A seat of this type needs an approved payment proof before it can be confirmed (§5.23, ADR 0011 Decision 4). Seed: **true for `initial_assessment` only**, false for the others, until BR S19/S23 are answered (`NEEDS CLINIC APPROVAL`). Copied onto each new seat as `appointment_participant.payment_required` (1.6), so changing it later never changes an existing seat's obligation (F1) |
+| program_length | smallint | null | Sessions in a program of this type (§5.28, ADR 0011 Decision 8). DEFAULT 24; CHECK `program_length IS NULL OR program_length BETWEEN 1 AND 200`. NULL = this type is not a program. Seed: 24 for every type except `initial_assessment` and `aac_screening` (single visits), `NEEDS SLP APPROVAL`; which services are programs is `WAITING §16.46` (F5) |
 | is_active | boolean | | |
 | rules_source_version | text | null | which version of `booking-rules.md` the values came from |
 | rules_approved_by_user_id | uuid | null | FK `app_user`; NULL = not approved: parents can't book this type (RLS WITH CHECK) |
@@ -279,6 +636,32 @@ PK `(booking_type_id, room_id)`, both FKs ON DELETE CASCADE. If a booking type h
 | email_includes_meeting_link | boolean | | DEFAULT false (ADR 0005 Option B recommended; owner decides) |
 | current_consent_version | text | null | FK `telepractice_consent_text(version)`; NULL = online booking closed |
 | updated_by_user_id | uuid | | FK `app_user` |
+
+`clinic_setting` holds **no fee list** (F11): every signed-in actor can read this row (reference table, 4.4), and fees are visible only to office, the worker and, for their own seat, the parent. See 1.3a.
+
+#### 1.3a `lfh.fee`: the clinic's fee list (ADR 0013, §14.5, F11)
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| id | uuid7 | | PK |
+| label | text | | the line as the clinic writes it (clinic-authored, no personal data). CHECK length 1..120 |
+| booking_type_id | uuid | null | FK `booking_type` ON DELETE RESTRICT, UNIQUE. Set = this line is the fee for seats of that type (used for the amount due, FR-30a). NULL = a line on the emailed list that is not a bookable type |
+| amount_php | numeric(10,2) | null | CHECK `amount_php IS NULL OR amount_php > 0`. **NULL = no amount**: the line is not sent and not shown (`WAITING §16.64`) |
+| sort_order | smallint | | order in the email |
+| is_active | boolean | | DEFAULT true |
+| updated_by_user_id | uuid | | FK `app_user` |
+
+**Why a table and not a `clinic_setting` column** (ADR 0013 Decision 3 leaves the choice to the developer):
+- The amount due for a seat (FR-30a) needs "the fee for this booking type". A table has a real foreign key to `booking_type` and a typed `numeric(10,2)` amount; a column would be JSON keyed by type code that no constraint can check.
+- `clinic_setting` is readable by every signed-in actor. A table can have its own RLS: parents and therapists read nothing from it, and a parent gets only their own seat's amount through `lfh.seat_amount_due()` (4.7).
+- Each line has its own change-log row, and the amount is redacted there (1.11).
+- Cost: one more table with RLS, a 4.5 matrix row and grants (done below).
+
+**Rules (§14.5):**
+- **No amount while unapproved.** Seeds and a new database have no rows, or rows with `amount_php = NULL`. While no active line has an amount, the confirmation email says the clinic will reply with its fees and the portal shows no amount (`WAITING §16.64`). The admin enters the amounts only after the clinic owner approves them.
+- **Never in a log.** `label` and `amount_php` are redacted in the change log (1.11); the API never logs them (§10.8).
+- **Never in the outbox.** The worker reads the list at send time. `notification.payload` has a CHECK that allows only the keys `code` and `to` (1.9), so a fee can't be copied into it.
+- **Amount due for a seat** = `amount_php` of the active `fee` row whose `booking_type_id` is the seat's appointment type, read at the time the screen is shown (`WAITING §16.66`: the clinic owner decides whether it should be frozen at booking instead; until then the current fee, so a fee change also changes what unpaid families see), and only when the seat has `payment_required`. No row, an inactive row or a NULL amount = no amount shown. How program sessions are priced is `WAITING §16.46`; until then a seat's amount is the line for its booking type. The payment record has no amount field (§5.24).
+- **Launch 1** (no database, ADR 0013 Decision 3): the list is a server env value until Launch 2's database exists; from Launch 2 this table is the only source. **Public request confirmation (Q-F2 decided, ADR 0014 Decision 7, `SKILL.md` §4.7):** the public form has no signed-in user, so `lfh_app` can't read `fee`. The form module calls a send service exported by the worker module; that service reads the active lines on the `lfh_worker` pool (column grant 4.6, policy `fee_worker_read`) and sends the confirmation at once. It is a **direct send with no outbox row**: the fees are read at send time and never stored, and the worker pool stays inside its module (§4.9, §15.5).
 
 ### 1.4 Client eligibility and completed steps (`booking-rules.md` section 2)
 
@@ -368,6 +751,7 @@ Therapist and room double booking stay on the appointment row, so one exclusion 
 | class_capacity | smallint | null | classes only; copied from `booking_type.max_clients`, editable per class |
 | class_min_to_run | smallint | null | classes only; copied from `booking_type.min_clients` |
 | class_cutoff_at | timestamptz | null | go/no-go time (default `lower(slot) − class_cutoff_before`). CHECK `(class_capacity IS NULL) = (class_min_to_run IS NULL) AND (class_capacity IS NULL) = (class_cutoff_at IS NULL)`, `class_min_to_run <= class_capacity`, `class_cutoff_at < lower(slot)` |
+| setup_complete_at | timestamptz | null | **Non-class types only** (F4). Set once, by the internal participant sync trigger (3.2a), when the appointment first holds `booking_type.min_clients` non-cancelled seats (1 for single-client types; 2 for a Dyad, from 2 families). Never cleared, never written by any login (column guard). NULL = not set up yet. CHECK `setup_complete_at IS NULL OR class_capacity IS NULL`. The Dyad minimum is checked here, at set-up, not at confirmation (§6.8, ADR 0012 Decision 1) |
 | override_rules | `override_rule[]` | | DEFAULT `'{}'`. Appointment-level rules a coordinator/admin bypassed (S11). CHECK `override_rules <@ '{duration,class_min_to_run}'` |
 | rule_override_reason | `rule_override_reason` | null | CHECK `cardinality(override_rules) = 0 OR rule_override_reason IS NOT NULL` |
 | created_by_user_id | uuid | | FK `app_user` |
@@ -378,7 +762,8 @@ Therapist and room double booking stay on the appointment row, so one exclusion 
 | cancellation_reason | `cancellation_reason` | null | `parent_request`, `clinic_declined`, `therapist_unavailable`, `class_below_minimum`, `client_erased`, `other`. CHECK `(status = 'cancelled') = (cancelled_at IS NOT NULL AND cancellation_reason IS NOT NULL)` |
 
 The per-appointment Zoom link override is **not** a column: it is a `lfh.meeting_link` row (1.8, S8).
-Trigger rules (3.3): mode allowed for the type, `tentative` and class columns only for class types, therapist delivers the type, room allowed for the type, duration matches the type and mode, parent booking window and working hours, confirmation needs enough participants. Column guard (3.6): what a parent may set on INSERT and change on UPDATE (S5). Deferred constraint trigger `appointment_needs_participant` (3.6): an appointment a parent created must have a non-cancelled participant at commit (`LF024`, S4).
+Trigger rules (3.3): mode allowed for the type, `tentative` and class columns only for class types, therapist delivers the type, room allowed for the type, duration matches the type and mode, parent booking window and working hours, confirmation needs set-up plus a confirmed seat (non-class) or the class minimum of confirmed seats (3.2, 3.2a). Column guard (3.6): what a parent may set on INSERT and change on UPDATE (S5); parents always insert `pending`. Deferred constraint trigger `appointment_needs_participant` (3.6): an appointment a parent created must have a non-cancelled participant at commit (`LF024`, S4).
+**Status follows the seats (F4, G2, 3.2a):** a non-class appointment that is still `pending` is confirmed in the same transaction as soon as it is set up **and** holds a confirmed seat, whichever comes last: a seat being confirmed after set-up, or the set-up itself (second Dyad seat added) when a seat was already confirmed. So approving a payment proof on a single-client appointment confirms both, and in a Dyad the paid family's seat confirms the appointment while the unpaid seat stays `pending` with no Join link.
 Reschedule = update `slot` in place (revision +1; the change log keeps the old value). Decline = `cancelled` with `clinic_declined`. No DELETE grant (S2).
 
 #### `lfh.appointment_participant`: one client (and their family) in an appointment
@@ -396,9 +781,12 @@ Reschedule = update `slot` in place (revision +1; the change log keeps the old v
 | rule_override_reason | `rule_override_reason` | null | `clinical_exception`, `existing_arrangement`, `clinic_decision`. CHECK `cardinality(override_rules) = 0 OR rule_override_reason IS NOT NULL` |
 | waitlisted_at | timestamptz | null | orders the waitlist; CHECK `status <> 'waitlisted' OR waitlisted_at IS NOT NULL` |
 | cancelled_at | timestamptz | null | CHECK `(status = 'cancelled') = (cancelled_at IS NOT NULL)` |
+| payment_required | boolean | | **Copy** of `booking_type.requires_payment`, set by a BEFORE INSERT trigger whatever the statement sends; a BEFORE UPDATE trigger refuses any change, for every login (`LF034`) (F1). **`WAITING §16.67`** (clinic owner): whether a seat's need for payment is fixed at booking or follows the type's current setting is open; the interim is "fixed at booking; changing a type's setting affects only new bookings" (clinic Q56). The confirm gate (3.11) reads it. Also lets a later automatic-cancel job (`WAITING §16.58`, not built) find unpaid seats without any grant on the payment tables |
+| session_number | smallint | null | Program session number recorded by the therapist or office (§5.28, F5). CHECK `session_number IS NULL OR (session_number >= 1 AND status IN ('attended', 'no_show'))`: a number is given to a session that happened ("attended or not"). The date is `lower(slot)`. No uniqueness yet: how numbering works across programs, missed sessions and repeats is `WAITING §16.46`. Parents can't set it (guard 3.6) |
 
-Constraints: partial unique `(appointment_id, client_id) WHERE status <> 'cancelled'`; per-client overlap exclusion; capacity trigger; rules trigger (eligibility, prerequisite, age, consent, distinct families, link check, who may book); column guard (3.6).
-Sync triggers: appointment `slot` change updates participants' `slot`; appointment `cancelled` cancels its participants; participant set to `attended` inserts `client_step_done`. For a Dyad, one family cancelling does **not** cancel the appointment (the therapist decides, `booking-rules.md` section 3); for single-client types, cancelling the only participant cancels the appointment. No DELETE grant (S2): a seat ends as `cancelled`.
+Constraints: partial unique `(appointment_id, client_id) WHERE status <> 'cancelled'`; per-client overlap exclusion; capacity trigger; payment gate (3.11); rules trigger (eligibility, prerequisite, age, consent, distinct families, link check, who may book); column guard (3.6).
+Sync triggers: appointment `slot` change updates participants' `slot`; appointment `cancelled` cancels its participants; participant set to `attended` inserts `client_step_done`; participant status changes set `appointment.setup_complete_at` and confirm a `pending` non-class appointment (3.2a). For a Dyad, one family cancelling does **not** cancel the appointment (the therapist decides, `booking-rules.md` section 3); for single-client types, cancelling the only participant cancels the appointment. No DELETE grant (S2): a seat ends as `cancelled`.
+"Session N of [program length]" in the portal = `session_number` of the client's own seat and `booking_type.program_length` of its type (current value; `WAITING §16.46` for whether a program keeps its starting length).
 
 #### `lfh.booking_override`: log of every rule a staff member bypassed
 | Column | Type | Null | Notes |
@@ -414,7 +802,44 @@ Sync triggers: appointment `slot` change updates participants' `slot`; appointme
 Partial unique `(participant_id, rule) WHERE participant_id IS NOT NULL` and `(appointment_id, rule) WHERE appointment_id IS NOT NULL`: each override is logged **once**, on its first use (S11). Written **only** by the internal function `lfh.check_override()` from the rules triggers (3.5). No INSERT/UPDATE/DELETE grant to any login.
 
 #### `lfh.play_group_class` (view, `security_invoker = true`)
-Class appointments with `seats_taken` (participants `pending` + `confirmed`), `seats_confirmed`, `seats_left`, `waitlist_count`, `below_minimum` (`seats_confirmed < class_min_to_run`), `cutoff_passed` (`now() >= class_cutoff_at`), and `needs_decision` (`below_minimum AND cutoff_passed AND status = 'tentative'`). Because it runs with the **caller's** RLS (M2), office users see full counts and a parent would see only their own seats; parents get counts only through `lfh.class_seats()` (4.7). `lfh_worker` reads it for the cut-off job (its own policies give it all class rows) and enqueues a `staff_class_below_minimum` notice when `needs_decision` becomes true.
+Class appointments with `seats_taken` (participants `pending` + `confirmed`), `seats_confirmed`, `seats_left`, `waitlist_count`, `below_minimum` (`seats_confirmed < class_min_to_run`; only confirmed seats count, so an unpaid seat never counts toward the minimum, `WAITING §16.61`), `cutoff_passed` (`now() >= class_cutoff_at`), and `needs_decision` (`below_minimum AND cutoff_passed AND status = 'tentative'`). Because it runs with the **caller's** RLS (M2), office users see full counts and a parent would see only their own seats; parents get counts only through `lfh.class_seats()` (4.7). `lfh_worker` reads it for the cut-off job (its own policies give it all class rows) and enqueues the job notice `staff_class_below_minimum` when `needs_decision` becomes true (one of the two job notices `lfh_worker` writes, 3.7).
+
+### 1.6a Payment proofs (§5.22–5.29, ADR 0011, ADR 0012; F1)
+
+**Shape.** Payment belongs to the **seat** (`appointment_participant`), never to the appointment, so one family's payment never touches another family's seat in a Dyad or class (§5.23). Each upload is one `payment` row (the payment record: method, reference, status, who reviewed it, when) with exactly one `payment_proof` row (the image). Retention deletes the image row and keeps the record (§5.27). The website takes no money (§5.22): these tables only hold what the family reports and what staff decided.
+
+#### `lfh.payment`: one row per uploaded proof (the payment record)
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| id | uuid7 | | PK. The API generates it first and inserts **without `RETURNING`**, like appointments (S4) |
+| participant_id | uuid | | FK `appointment_participant` ON DELETE RESTRICT. The seat this payment is for. Trigger (3.11): the seat has `payment_required`, is `pending`, its appointment is not `cancelled`, and it has no approved payment yet (`LF032`) |
+| uploaded_by_user_id | uuid | | FK `app_user` ON DELETE RESTRICT. Parent RLS pins it to the actor (4.5). Parents read **only** rows where this is themselves (never through `can_see_client`), so the second guardian of the same child and the other Dyad family see nothing |
+| method | `payment_method` | | `gcash`, `bank_transfer`. No cash value exists: payment is online only (§5.23, ADR 0012 Decision 2). A new method needs a clinic decision and an ADR first |
+| reference_no | text | null | optional reference number the family types. CHECK `reference_no ~ '^[A-Za-z0-9 -]{1,40}$'` (letters, digits, spaces and dashes only, so it can't hold a sentence). **Redacted** in the change log (1.11), never in API logs, outbox, email or push (§5.27). Set to NULL by `anonymise_family()`; how long it is kept after the image is `WAITING §16.59` |
+| status | `payment_status` | | `submitted` (waiting for staff), `approved`, `rejected`, `withdrawn` (the parent took it back before review, §5.29) |
+| reject_reason | `payment_reject_reason` | null | `unclear`, `amount_mismatch`, `not_found`, `not_a_payment`, `other_booking` (the designer's list, `design/payment-proof/notes.md`, `NEEDS CLINIC APPROVAL`). No free text (§10.10). CHECK `(status = 'rejected') = (reject_reason IS NOT NULL)` |
+| reviewed_by_user_id | uuid | null | FK `app_user` ON DELETE RESTRICT; the coordinator or admin who approved or rejected |
+| reviewed_at | timestamptz | null | CHECK `(status IN ('approved', 'rejected')) = (reviewed_at IS NOT NULL AND reviewed_by_user_id IS NOT NULL)` |
+| withdrawn_at | timestamptz | null | CHECK `(status = 'withdrawn') = (withdrawn_at IS NOT NULL)` |
+| image_deleted_at | timestamptz | null | set when `run_retention()` or `anonymise_family()` deletes the `payment_proof` row. NULL = the image still exists |
+
+Partial unique `(participant_id) WHERE status = 'approved'` (at most one approved payment per seat) and `(participant_id) WHERE status = 'submitted'` (one proof waiting per seat at a time; the family withdraws or waits for a decision before sending another; Q-F1 decided, ADR 0014 Decision 7, `SKILL.md` §5.24).
+**Limits (3.11):** at most 3 `payment` rows per seat, counted with the seat row locked (`LF030`). Every row counts, whatever its status. **`WAITING §16.68`** (clinic Q57): whether a proof withdrawn before review still counts toward the 3 (the designer's assumption, design O3) is the clinic owner's call; until she answers, it counts. If the answer is "it doesn't count", only the count's `WHERE` changes (3.11).
+**Final states:** `approved`, `rejected` and `withdrawn` rows never change again, for any login (`LF034`). There is no un-approve path: **`WAITING §16.65`** (project owner with the clinic owner, clinic Q54; design O9). Until decided, staff fix a mistaken approval by cancelling the seat.
+**No amount column** (§5.24): the amount is on the screenshot; the amount due comes from `lfh.fee` (1.3a). **No file name** is stored anywhere: the upload DTO doesn't accept one (§5.27).
+
+#### `lfh.payment_proof`: the image, 1:1 with `payment`
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| payment_id | uuid | | PK, FK `payment` ON DELETE RESTRICT |
+| content_type | text | | CHECK `content_type IN ('image/png', 'image/jpeg', 'image/webp')`, the type the API found from the first bytes (§5.24) |
+| image | bytea | | the decoded file after the API removed the personal-data blocks (§5.24). CHECK `octet_length(image) BETWEEN 1 AND 5242880` (5 MB). CHECK that the first bytes match `content_type` (PNG `\x89504e470d0a1a0a`; JPEG `\xffd8ff`; WebP `RIFF` at byte 1 and `WEBP` at byte 9), a database backstop for the API's own check. `ALTER COLUMN image SET STORAGE EXTERNAL` (already-compressed images; no pointless compression) |
+| created_at | timestamptz | | DEFAULT now(). No `updated_at`: the row is write-once |
+
+- **No SELECT grant to any login except `lfh_backup`.** The image is read only through `lfh.payment_proof_image(payment_id)` (4.7): the uploading parent or an office user, never a therapist, and every call writes an `audit.access_log` row, also when denied (§5.26). A later broad grant or a `SELECT *` on `payment` can't return image bytes, because they are not in that table.
+- `lfh_app` may INSERT it once, for its own `submitted` payment (RLS 4.5). No UPDATE for any login: an image is never replaced. No DELETE for any login: only `run_retention()` and `anonymise_family()` remove it (definer rights).
+- Deferred constraint trigger `payment_needs_image` (3.11): a `payment` row inserted in a transaction must have its `payment_proof` row at commit (`LF033`).
+- Not change-logged (1.11): `to_jsonb()` of a 5 MB `bytea` would be built in memory on every insert, and the event is already in the change log through the `payment` row. `audit.column_policy()` still classifies its columns, with `image` redacted, so adding the trigger later can't log the bytes.
 
 ### 1.7 AAC screening (`booking-rules.md` section 5)
 
@@ -449,7 +874,7 @@ No diagnoses, history or reports (they belong to the clinical intake, out of sco
 | id | uuid7 | | PK |
 | therapist_id | uuid | null | FK `therapist` ON DELETE CASCADE, UNIQUE. Set = the therapist's **default** link. No row = no online sessions for that therapist until set |
 | appointment_id | uuid | null | FK `appointment` ON DELETE CASCADE, UNIQUE. Set = **override** for one appointment |
-| url | text | | CHECK `url ~ '^https://[^\s]+$' AND length(url) <= 500` |
+| url | text | | CHECK `url ~ '^https://[^\s]+$' AND length(url) <= 500`. No host CHECK in the database (§16.16, decided as DM 1.8); the staff screen may warn when the host is not `zoom.us` |
 | updated_by_user_id | uuid | | FK `app_user` |
 
 CHECK `num_nonnulls(therapist_id, appointment_id) = 1`. Trigger: an override row only for an `online` appointment; when an appointment changes to `face_to_face`, its override row is deleted (SECURITY DEFINER sync trigger).
@@ -467,7 +892,7 @@ The link a parent gets is `coalesce(override, default)`.
 | id | uuid7 | | PK |
 | client_id | uuid | | FK `client` ON DELETE RESTRICT |
 | booking_type_id | uuid | | FK `booking_type` ON DELETE RESTRICT: consent is asked again "when a new service starts online" (`booking-rules.md` section 6) |
-| guardian_id | uuid | | FK `guardian` ON DELETE RESTRICT (person consenting; `self` guardian for an adult AAC client) |
+| guardian_id | uuid | | FK `guardian` ON DELETE RESTRICT (person consenting; the `self` guardian for an adult client who manages their own account, `WAITING §16.35`) |
 | consent_version | text | | FK `telepractice_consent_text(version)` ON DELETE RESTRICT |
 | method | `consent_method` | | `portal` (parent ticked) or `recorded_by_staff` (verbal, coordinator booking on behalf) |
 | recorded_by_user_id | uuid | | FK `app_user` |
@@ -484,7 +909,7 @@ Partial unique `(client_id, booking_type_id, consent_version) WHERE withdrawn_at
 | id | uuid7 | | PK |
 | kind | `notification_kind` | | list in 1.12 |
 | channel | `notification_channel` | | `email`, `push`. **No other channel exists** |
-| recipient_user_id | uuid | null | FK `app_user` ON DELETE CASCADE (staff notices, auth codes) |
+| recipient_user_id | uuid | null | FK `app_user` ON DELETE CASCADE (staff notices: `staff_new_request` from the internal triggers and the job notices from `lfh_worker`; auth codes). The worker emails `app_user.email`, except for `change_email_code` and `change_email_notice`, which go to `payload.to` (F6) |
 | recipient_guardian_id | uuid | null | FK `guardian` ON DELETE CASCADE (family notices; email to the account email, else `contact_email`; push to `guardian.user_id`'s devices) |
 | appointment_id | uuid | null | FK `appointment` ON DELETE CASCADE |
 | appointment_revision | integer | null | CHECK `(appointment_id IS NULL) = (appointment_revision IS NULL)` |
@@ -493,7 +918,8 @@ Partial unique `(client_id, booking_type_id, consent_version) WHERE withdrawn_at
 | auth_code_id | uuid | null | FK `auth_code` ON DELETE SET NULL |
 | link_id | uuid | null | FK `guardian_client_link` ON DELETE CASCADE |
 | screening_request_id | uuid | null | FK `aac_screening_request` ON DELETE CASCADE |
-| payload | jsonb | null | **only** values that can't be read back at send time (the plain 6-digit code). NULL once sent, failed or expired. No health data, names or Zoom links (the Zoom link, if the owner chooses ADR 0005 Option A, is fetched at send time by `lfh.meeting_link_for_notification()`, S10) |
+| failed_notification_id | uuid | null | FK `notification(id)` ON DELETE CASCADE (M1). Set only on `staff_delivery_failed`: the outbox row whose delivery failed. It is that notice's unique key (`notification_failed_once`, 3.7), so the failed-deliveries job can run any number of times and queue one notice per failed row, recipient and channel. CHECK `(kind = 'staff_delivery_failed') = (failed_notification_id IS NOT NULL)`. Internal BEFORE INSERT trigger `notification_failed_ref_guard`: the referenced row is `failed` and its kind is not `staff_delivery_failed` (no notice about a failed notice), else `23514`. **SECURITY DEFINER**, owned by `lfh_owner` (not subject to RLS, 4.1), `SET search_path = pg_catalog, lfh, pg_temp`, no `EXECUTE` grant (draft 3.3, fourth re-run Low 3). Why definer: section 3's rule that every integrity trigger that reads other rows is SECURITY DEFINER (3.2), so the answer never depends on what the writer's grants and RLS let it see (today `lfh_worker` reads every outbox row, but a narrower worker policy later must not change what the guard decides). Only `lfh_worker` (column grant, 4.6) and `lfh_owner` can set `failed_notification_id` at all; `lfh_auth` and `lfh_app` are stopped by column privileges before the trigger runs. It returns at once when `failed_notification_id` is NULL; it does the lookup only when `session_user = 'lfh_worker'` (the only login `notification_worker_insert` lets write `staff_delivery_failed`) or `session_user = 'lfh_owner'` (migrations and database tests). It tests `session_user`, not `current_user`, because inside a definer function `current_user` is always `lfh_owner`. No internal trigger writes `staff_delivery_failed`. From any other login a set `failed_notification_id` raises `23514` without a lookup, so even if a column grant were widened by mistake, a caller couldn't learn from the error whether some outbox row exists or has failed. It reads only `kind` and `status` of that one row and returns nothing but the unchanged `NEW` |
+| payload | jsonb | null | **only** values that can't be read back at send time (§8.8): the plain 6-digit `code`, and for the two change-of-email kinds the address `to` (F6). CHECK `payload IS NULL OR (jsonb_typeof(payload) = 'object' AND (payload - '{code,to}'::text[]) = '{}'::jsonb)`: no other key can exist, so a fee amount, name, file name, reference number or Zoom link can't be copied into it (F11, §5.27, §7.8). CHECK `payload IS NULL OR (payload ? 'to') = (kind IN ('change_email_code', 'change_email_notice'))`. CHECK `status <> 'pending' OR kind NOT IN ('verify_email_code', 'reset_password_code', 'set_password_code', 'change_email_code', 'change_email_notice') OR payload IS NOT NULL` (a pending code or address mail always has what it needs). NULL once sent, failed or expired. The Zoom link, if the owner chooses ADR 0005 Option A, is fetched at send time by `lfh.meeting_link_for_notification()` (S10) |
 | not_before | timestamptz | | DEFAULT now(); reminders = start − offset |
 | status | `notification_status` | | `pending`, `sending`, `sent`, `failed`, `cancelled` |
 | attempts | smallint | | DEFAULT 0 |
@@ -503,7 +929,7 @@ Partial unique `(client_id, booking_type_id, consent_version) WHERE withdrawn_at
 | provider_message_id | text | null | Brevo message id |
 | sent_at | timestamptz | null | CHECK `(status = 'sent') = (sent_at IS NOT NULL)` |
 
-CHECKs: `num_nonnulls(recipient_user_id, recipient_guardian_id) = 1`; `num_nonnulls(appointment_id, auth_code_id, link_id, screening_request_id) <= 1`; code kinds only on `email`; `status <> 'sent' OR payload IS NULL`. Unique keys: 3.7. **Who writes rows:** booking, seat, link and screening notices are enqueued by internal SECURITY DEFINER triggers in the same transaction as the change (3.7); auth-code emails by `lfh_auth` with the `auth_code` row; staff notices (`staff_class_below_minimum`, `staff_delivery_failed`) by `lfh_worker`. `lfh_app` has no INSERT. Text is rendered by the worker from current data; email subject/preview and push text stay generic (FR-37). For a Dyad or class, each family's notices mention only their own child.
+CHECKs: `num_nonnulls(recipient_user_id, recipient_guardian_id) = 1`; `num_nonnulls(appointment_id, auth_code_id, link_id, screening_request_id, failed_notification_id) <= 1`; `kind <> 'staff_class_below_minimum' OR appointment_id IS NOT NULL` (M1: the cut-off notice is keyed by its class, `notification_appt_once`); code and change-of-email kinds only on `email`; `status <> 'sent' OR payload IS NULL`. Unique keys: 3.7. **Who writes rows (§16.12, R1 accepted):** booking, seat, link and screening notices, **including `staff_new_request`**, are enqueued by internal SECURITY DEFINER triggers in the same transaction as the change (3.7); auth-code and change-of-email emails by `lfh_auth` with the `auth_code` row or the email change; job notices only (class cut-off `staff_class_below_minimum`, failed deliveries `staff_delivery_failed`) by `lfh_worker` (`SKILL.md` §8.2). `lfh_app` has no INSERT. The public request confirmation is not an outbox row at all (direct send, 1.3a, ADR 0014 Decision 7). Payment-proof events (upload, approve, reject) enqueue **no** notice of their own for now (`WAITING §16.32`: wording and recipients wait on the clinic and designer); approving still sends the ordinary seat confirmation, because it confirms the seat. Text is rendered by the worker from current data; every email has an **explicit preview line** (generic, §8.9), so the greeting with the guardian's name never becomes the inbox preview (R5 accepted). Push text stays generic (FR-37). For a Dyad or class, each family's notices mention only their own child. The worker has no grant on child names (`client`), so no template can name a child; adding one needs an ADR (§16.15).
 
 #### `lfh.notification_preference`
 PK `user_id` (FK `app_user` ON DELETE CASCADE), `push_enabled boolean DEFAULT false` (opt-in, FR-38), `push_reminders boolean DEFAULT true`, `push_changes boolean DEFAULT true`. **No email switch** (booking emails always go, ADR 0005). No SMS column.
@@ -513,8 +939,8 @@ PK `user_id` (FK `app_user` ON DELETE CASCADE), `push_enabled boolean DEFAULT fa
 |---|---|---|---|
 | id | uuid7 | | PK |
 | user_id | uuid | | FK `app_user` ON DELETE CASCADE |
-| session_id_hash | bytea | | FK `user_session(id_hash)` ON DELETE CASCADE: sign-out or session expiry deletes the subscription in the DB (ADR 0006); the page re-posts it after the next sign-in |
-| endpoint | text | | UNIQUE; CHECK `~ '^https://'`. On a shared phone the endpoint moves to the newly signed-in user (upsert) |
+| session_id_hash | bytea | | FK `user_session(id_hash)` ON DELETE CASCADE: sign-out, session expiry, an admin MFA reset, or a new sign-in on the same browser (old cookie, 1.1) deletes the subscription in the DB (ADR 0006, G1, M3); the page re-posts it after the next sign-in. Written only by `lfh.register_push()` (4.7), which checks it is a live session of the actor (and second-factor verified for staff) through the internal helper `lfh.session_is_actors()` (4.3) |
+| endpoint | text | | UNIQUE; CHECK `~ '^https://'`. On a shared phone the endpoint moves to the newly signed-in user through `lfh.register_push()` (M3, ADR 0014 Decision 6): it deletes any row with that endpoint, whoever it belonged to, and inserts the actor's row |
 | p256dh | text | | |
 | auth_secret | text | | |
 | device_label | text | null | |
@@ -523,6 +949,8 @@ PK `user_id` (FK `app_user` ON DELETE CASCADE), `push_enabled boolean DEFAULT fa
 | failure_count | smallint | | DEFAULT 0 |
 
 404/410 from the push service deletes the row (worker).
+
+**Registering a subscription (M3, `SKILL.md` §8.22).** `lfh_app` has **no INSERT or UPDATE** on this table; the browser's `POST` goes to `lfh.register_push(session_id_hash, endpoint, p256dh, auth_secret, device_label)` (definer, 4.7). A plain upsert can't work: the endpoint is UNIQUE, and when it still belongs to the previous user of the phone, `ON CONFLICT DO UPDATE` would have `lfh_app` update another user's row, which RLS refuses (and must). The function does the move as the table owner, for the actor's own live session only, so one browser endpoint belongs to at most one user at a time and the previous user gets no push on that device. Parents and staff still read and delete their own rows directly (unsubscribe, 4.5).
 
 #### `lfh.email_delivery_issue`: Brevo bounce/block flags
 PK `email` (lowercased), `issue email_issue` (`soft_bounce`, `hard_bounce`, `blocked`, `invalid`), `first_seen_at`, `last_seen_at`, `event_count integer`. Keyed by address so it covers account emails and guardian `contact_email`. The dashboard shows "email not reaching this family, please call".
@@ -538,9 +966,9 @@ PK `email` (lowercased), `issue email_issue` (`soft_bounce`, `hard_bounce`, `blo
 | requested_by_user_id | uuid | null | FK `app_user` ON DELETE SET NULL; NULL when received on paper/phone |
 | received_at | timestamptz | | |
 | identity_checked_by_user_id | uuid | null | FK `app_user` |
-| status | text | | CHECK `IN ('received','in_progress','completed','refused')` |
-| outcome_code | text | null | CHECK `IN ('anonymised','deleted','retained_legal_hold','access_provided','corrected','refused')` (`NEEDS COUNSEL REVIEW`) |
-| completed_at | timestamptz | null | |
+| status | `privacy_request_status` | | `received`, `in_progress`, `completed`, `refused` (F14) |
+| outcome_code | `privacy_outcome` | null | `anonymised`, `deleted`, `retained_legal_hold`, `access_provided`, `corrected`, `refused` (`NEEDS COUNSEL REVIEW`) (F14). CHECK `(status IN ('completed', 'refused')) = (outcome_code IS NOT NULL)` |
+| completed_at | timestamptz | null | CHECK `(status IN ('completed', 'refused')) = (completed_at IS NOT NULL)` |
 
 ### 1.11 Audit and access logs (schema `audit`, append-only)
 
@@ -563,13 +991,13 @@ No foreign keys on audit tables, on purpose: rows must survive anonymisation, an
 | new_row | jsonb | null | same |
 | changed_columns | text[] | null | every changed column is named, including redacted ones |
 
-Tables with the trigger: `app_user`, `guardian`, `client`, `guardian_client_link`, `link_invite`, `therapist`, `meeting_link`, `therapist_booking_type`, `booking_type`, `booking_type_room`, `room`, `clinic_setting`, `client_eligibility`, `client_step_done`, `therapist_weekly_hours`, `therapist_time_off`, `clinic_closure`, `appointment`, `appointment_participant`, `booking_override`, `aac_screening_request`, `telepractice_consent_text`, `telepractice_consent`, `staff_mfa`, `privacy_request`. Not on high-churn operational tables (`user_session`, `notification`, `push_subscription`, `idempotency_key`, `notification_preference`, `email_delivery_issue`) or on `auth_code` / `mfa_recovery_code` (secrets; their events go to `audit.auth_event`).
+Tables with the trigger: `app_user`, `guardian`, `client`, `guardian_client_link`, `link_invite`, `therapist`, `meeting_link`, `therapist_booking_type`, `booking_type`, `booking_type_room`, `room`, `clinic_setting`, `fee`, `client_eligibility`, `client_step_done`, `therapist_weekly_hours`, `therapist_time_off`, `clinic_closure`, `appointment`, `appointment_participant`, `booking_override`, `payment`, `aac_screening_request`, `telepractice_consent_text`, `telepractice_consent`, `staff_mfa`, `privacy_request`. Not on high-churn operational tables (`user_session`, `notification`, `push_subscription`, `idempotency_key`, `notification_preference`, `email_delivery_issue`), on `auth_code` / `mfa_recovery_code` (secrets; their events go to `audit.auth_event`), or on `payment_proof` (image bytes; the event is logged on `payment`, 1.6a). A CI test fails if `payment_proof` gets a change-log trigger without `image` in its redacted list.
 
 **Redaction is an allow-list per table (M5).** `audit.log_change()` stores a column's value only if the column is on the table's **logged** list in `audit.column_policy()` (one SQL function next to the trigger, 3.8). Every other column, including any column added later and not yet classified, is stored as `"[redacted]"` (NULL stays NULL) and is still named in `changed_columns`. **Fingerprinted** columns are stored as `{"host": ..., "sha256_12": ...}` (S9). An UPDATE that changes only **ignored** columns writes no row. CI fails if any column of an audited table is not classified in exactly one list.
 
 | Table | Logged with value | Redacted | Fingerprinted / ignored |
 |---|---|---|---|
-| `app_user` | `id, role, status, email_verified_at, password_changed_at, erased_at, created_at, updated_at` | `email, display_name, password_hash` | ignored: `last_signin_at` |
+| `app_user` | `id, role, status, email_verified_at, password_changed_at, erased_at, mfa_reset_at, created_at, updated_at` | `email, display_name, password_hash` | ignored: `last_signin_at` |
 | `staff_mfa` | `user_id, enrolled_at, created_at, updated_at` | `totp_secret_enc` | ignored: `last_used_step` |
 | `guardian` | `id, user_id, created_by_user_id, anonymised_at, created_at, updated_at` | `full_name, contact_email, mobile_phone` | |
 | `client` | `id, status, created_by_user_id, anonymised_at, created_at, updated_at` | `given_name, family_name, preferred_name, date_of_birth` | |
@@ -578,23 +1006,27 @@ Tables with the trigger: `app_user`, `guardian`, `client`, `guardian_client_link
 | `therapist` | `id, user_id, accepts_new_clients, is_active, created_at, updated_at` | `display_name` | |
 | `meeting_link` | `id, therapist_id, appointment_id, updated_by_user_id, created_at, updated_at` | none | fingerprinted: `url` |
 | `aac_screening_request` | `id, client_id, guardian_id, submitted_by_user_id, status, screening_appointment_id, handled_by_user_id, created_at, updated_at` | `for_whom, age_group, communication_methods, uses_aac_tool, aac_tool_name, preferred_mode, home_languages, note` (every form answer) | |
-| `appointment`, `appointment_participant`, `booking_override`, `client_eligibility`, `client_step_done`, `telepractice_consent`, `privacy_request` | all columns (IDs, enums, ranges, timestamps, booleans, counts; no free text) | none | |
-| `booking_type`, `therapist_booking_type`, `room`, `booking_type_room`, `clinic_setting`, `therapist_weekly_hours`, `therapist_time_off`, `clinic_closure`, `telepractice_consent_text` | all columns (clinic rules and clinic-authored text, no personal data) | none | |
+| `appointment`, `appointment_participant`, `booking_override`, `client_eligibility`, `client_step_done`, `telepractice_consent`, `privacy_request` | all columns (IDs, enums, ranges, timestamps, booleans, counts; no free text). Includes the new `setup_complete_at`, `payment_required` and `session_number` | none | |
+| `payment` | `id, participant_id, uploaded_by_user_id, method, status, reject_reason, reviewed_by_user_id, reviewed_at, withdrawn_at, image_deleted_at, created_at, updated_at` | `reference_no` (§5.27) | |
+| `payment_proof` (not audited; classified so a later trigger fails closed) | `payment_id, content_type, created_at` | `image` | |
+| `fee` | `id, booking_type_id, sort_order, is_active, updated_by_user_id, created_at, updated_at` | `label, amount_php` (§14.5: never in a log) | |
+| `booking_type`, `therapist_booking_type`, `room`, `booking_type_room`, `clinic_setting`, `therapist_weekly_hours`, `therapist_time_off`, `clinic_closure`, `telepractice_consent_text` | all columns (clinic rules and clinic-authored text, no personal data). Includes `requires_payment` and `program_length` | none | |
 
 So erasure never needs to rewrite an append-only log: names, contact details, dates of birth, form answers and display names are never in it. `NEEDS COUNSEL REVIEW` (O2: is "column changed, value redacted" enough for DPA accountability; S9: is host + fingerprint enough evidence for FR-40).
 
 #### `audit.access_log`: one row per view of a child's record, written by the API in the same transaction
-`id bigint` identity, `occurred_at`, `actor_user_id uuid null`, `actor_role text null`, `request_id text null`, `action audit.access_action` (`view`, `list`, `join_link`, `export`), `resource audit.access_resource` (`client`, `appointment`, `guardian_link`, `consent`, `screening`, `eligibility`, `meeting_url`), `client_id uuid null`, `appointment_id uuid null`, `outcome audit.access_outcome` (`allowed`, `denied`, `not_found`). For denied/not-found the API still commits (a 404 is not a DB error), so the row is kept. `lfh.join_link()` writes its own row and returns NULL on deny instead of raising, so the denied row is never rolled back (S10). Any `client_id` is accepted on insert so denied probes are logged; the policy only pins `actor_user_id` to the actor (N9).
+`id bigint` identity, `occurred_at`, `actor_user_id uuid null`, `actor_role text null`, `request_id text null`, `action audit.access_action` (`view`, `list`, `join_link`, `export`), `resource audit.access_resource` (`client`, `appointment`, `guardian_link`, `consent`, `screening`, `eligibility`, `meeting_url`, `payment_proof`, `guardian_contact`), `client_id uuid null`, `appointment_id uuid null`, `payment_id uuid null` (F1; the payment whose image was asked for), `guardian_id uuid null` (draft 3.1; the guardian whose contact details were asked for), `outcome audit.access_outcome` (`allowed`, `denied`, `not_found`). `lfh.payment_proof_image()` writes one `payment_proof` row per call, allowed or not (§5.26); `lfh.guardian_contact()` writes one `guardian_contact` row **per guardian ID asked for**, with that `guardian_id` and its own outcome, so the log shows whose phone and email were read, and denied probes keep only the probed ID (4.7). For denied/not-found the API still commits (a 404 is not a DB error), so the row is kept. `lfh.join_link()` writes its own row and returns NULL on deny instead of raising, so the denied row is never rolled back (S10). Any `client_id` is accepted on insert so denied probes are logged; the policy only pins `actor_user_id` to the actor (N9).
 
 #### `audit.auth_event`: sign-in and account security events
-`id bigint` identity, `occurred_at`, `user_id uuid null` (NULL when the email matched no account; no email stored then), `kind audit.auth_event_kind` (list in 1.12), `actor_user_id uuid null`, `request_id text null`. The per-account lockout (5 failures in 15 min) and the per-account invite limit (5 `invite_failed` in 24 h) are counts here. No IP addresses (Caddy keeps them 14 days, ADR 0003). Written by `lfh_auth` (sign-in, codes, credentials), by `lfh_app` for the actor's own `signout` / `session_revoked`, and by definer functions (`role_changed`, `mfa_reset_by_admin`, invite events).
+`id bigint` identity, `occurred_at`, `user_id uuid null` (NULL when the email matched no account; no email stored then), `kind audit.auth_event_kind` (list in 1.12), `actor_user_id uuid null`, `request_id text null`. The per-account cool-down (`signin_failed` and `mfa_failed` counted together; a wrong current password in a signed-in re-check is logged as `recheck_failed`, wrong TOTP and wrong recovery codes (sign-in second factor and staff password reset) both as `mfa_failed`; an attempt refused during a cool-down writes one `cooldown_refused` row, which doesn't count: 5 in 15 minutes give 15 minutes, read through `lfh.auth_cooldown_until()`, 1.1; ADR 0015 Decision 2, `SKILL.md` §3.18) and the per-account invite limit (5 `invite_failed` in 24 h) are counts here; `invite_needs_staff` does not count toward the invite limit (F7). No IP addresses (Caddy keeps them 14 days, ADR 0003). Written by `lfh_auth` (sign-in, codes, credentials, `password_set`, and `signout` / `session_revoked` for the user's own sessions, G3) and by definer functions and the definer trigger (`role_changed`, `status_changed`, `session_revoked` from `kill_sessions_on_change`, `mfa_reset_by_admin`, invite events). `lfh_app` only reads it (office), and has no INSERT.
 
 ### 1.12 Enum list
 
 ```
 lfh.user_role              parent | therapist | coordinator | admin
 lfh.user_status            pending_verification | active | disabled | erased
-lfh.auth_code_purpose      verify_email | reset_password | change_email
+lfh.auth_code_purpose      verify_email | reset_password | set_password | change_email
+lfh.idempotency_state      in_progress | done
 lfh.client_status          active | inactive
 lfh.guardian_relationship  mother | father | grandparent | legal_guardian | other_relative | self | other
 lfh.link_status            pending | confirmed | revoked
@@ -616,26 +1048,36 @@ lfh.aac_comm_method        speech | sounds | gestures | pointing | pictures | de
 lfh.preferred_mode         online | face_to_face | either
 lfh.screening_status       submitted | under_review | scheduled | completed | declined | withdrawn
 lfh.consent_method         portal | recorded_by_staff
+lfh.payment_method         gcash | bank_transfer
+lfh.payment_status         submitted | approved | rejected | withdrawn
+lfh.payment_reject_reason  unclear | amount_mismatch | not_found | not_a_payment | other_booking
 lfh.notification_kind      booking_received | booking_confirmed | reminder | appointment_rescheduled |
                            appointment_cancelled | seat_confirmed | seat_waitlisted | seat_offered |
                            class_confirmed | class_cancelled | link_confirmed | screening_update |
-                           verify_email_code | reset_password_code | change_email_notice |
+                           verify_email_code | reset_password_code | set_password_code |
+                           change_email_code | change_email_notice |
                            staff_new_request | staff_class_below_minimum | staff_delivery_failed
 lfh.notification_channel   email | push
 lfh.notification_status    pending | sending | sent | failed | cancelled
 lfh.email_issue            soft_bounce | hard_bounce | blocked | invalid
 lfh.privacy_request_kind   access | correction | erasure | account_deletion
+lfh.privacy_request_status received | in_progress | completed | refused
+lfh.privacy_outcome        anonymised | deleted | retained_legal_hold | access_provided | corrected | refused
 audit.access_action        view | list | join_link | export
-audit.access_resource      client | appointment | guardian_link | consent | screening | eligibility | meeting_url
+audit.access_resource      client | appointment | guardian_link | consent | screening | eligibility | meeting_url |
+                           payment_proof | guardian_contact
 audit.access_outcome       allowed | denied | not_found
 audit.auth_event_kind      signin_ok | signin_failed | lockout_started | signout | session_revoked |
                            code_sent | code_failed | email_verified | password_reset | password_changed |
-                           email_changed | mfa_enrolled | mfa_failed | mfa_reset_by_admin |
-                           recovery_code_used | role_changed | status_changed |
-                           invite_consumed | invite_failed | invite_voided
+                           password_set | email_changed | mfa_enrolled | mfa_failed | mfa_reset_by_admin |
+                           recovery_code_used | recheck_failed | cooldown_refused | role_changed | status_changed |
+                           invite_consumed | invite_failed | invite_voided | invite_needs_staff
 ```
 
 Draft 2: `override_rule` lost `booking_window`, `availability` and `first_booking_by_coordinator` (those checks apply to parents only, and staff are never blocked by them, so nothing can be overridden); `invite_result` and the `status_changed` / `invite_*` auth events are new. No migration has run, so this is not an enum change in production.
+
+Draft 3.3: `audit.auth_event_kind` gains `recheck_failed` (a wrong current password in a signed-in re-check; counts toward the cool-down) and `cooldown_refused` (an attempt refused during a cool-down; does not count) (ADR 0015 Decision 2, Chief AI; fifth re-run). No migration has run, so these are part of the first enum, not an `ALTER TYPE`.
+Draft 3: new enums `idempotency_state`, `privacy_request_status`, `privacy_outcome` (F14), `payment_method`, `payment_status`, `payment_reject_reason` (F1); new values `set_password` (F8), `set_password_code`, `change_email_code` (F6, F8), `payment_proof`, `guardian_contact` (F1, F10), `password_set`, `invite_needs_staff` (F7, F8). Draft 3.1: no enum change (new columns only: `app_user.mfa_reset_at`, `user_session.public_id`, `access_log.guardian_id`). Draft 3.2: no enum change (new column `notification.failed_notification_id`, M1). **`override_rule` gets no `payment` value, ever** (§5.18, ADR 0012 Decision 2): payment is not overridable, so there is nothing to put on the row.
 
 ### 1.13 Table count
 
@@ -643,16 +1085,17 @@ Draft 2: `override_rule` lost `booking_window`, `availability` and `first_bookin
 |---|---|
 | Accounts and auth | `app_user`, `user_session`, `auth_code`, `staff_mfa`, `mfa_recovery_code`, `idempotency_key` (6) |
 | People and links | `guardian`, `client`, `guardian_client_link`, `link_invite`, `therapist` (5) |
-| Booking types and rules | `booking_type`, `therapist_booking_type`, `room`, `booking_type_room`, `clinic_setting` (5) |
+| Booking types and rules | `booking_type`, `therapist_booking_type`, `room`, `booking_type_room`, `clinic_setting`, `fee` (6) |
 | Eligibility | `client_step_done`, `client_eligibility` (2) |
 | Availability | `therapist_weekly_hours`, `therapist_time_off`, `clinic_closure` (3) |
 | Appointments and Play Group | `appointment`, `appointment_participant`, `booking_override` (3) + views `play_group_class`, `client_ready_for_dyad` (both `security_invoker`) |
+| Payment proofs | `payment`, `payment_proof` (2) |
 | AAC screening | `aac_screening_request` (1) |
 | Teleconsult and consent | `meeting_link`, `telepractice_consent_text`, `telepractice_consent` (3) |
 | Notifications and push | `notification`, `notification_preference`, `push_subscription`, `email_delivery_issue` (4) |
 | Privacy | `privacy_request` (1) |
 | Audit | `audit.change_log`, `audit.access_log`, `audit.auth_event` (3) |
-| **Total** | **36 tables**, 2 views in `lfh`. No `reports` schema in Launch 2 (N4) |
+| **Total** | **39 tables** (draft 2's 36 + `fee`, `payment`, `payment_proof`): 36 in `lfh`, 3 in `audit`; 2 views in `lfh`. No `reports` schema in Launch 2 (N4) |
 
 ---
 
@@ -696,6 +1139,9 @@ erDiagram
     AAC_SCREENING_REQUEST |o--o| APPOINTMENT : "scheduled as"
     APPOINTMENT ||--o{ NOTIFICATION : "triggers"
     GUARDIAN ||--o{ NOTIFICATION : "receives"
+    APPOINTMENT_PARTICIPANT ||--o{ PAYMENT : "paid through (max 3)"
+    PAYMENT ||--o| PAYMENT_PROOF : "image (until retention)"
+    BOOKING_TYPE ||--o| FEE : "priced by"
 
     BOOKING_TYPE {
         uuid id PK
@@ -762,7 +1208,7 @@ erDiagram
 
 ## 3. Key constraints as SQL
 
-Sketches for review. Final DDL goes into dbmate migrations with `-- migrate:down` sections.
+Sketches for review. Final DDL goes into dbmate migrations, each with a `-- migrate:down` section or a written recovery note (§12.2); for tables that hold history it is a recovery note, not a DROP (section 10; `SKILL.md` §12.13, ADR 0015 Decision 1).
 
 ### 3.0 Bootstrap, extensions and helper types
 
@@ -894,22 +1340,72 @@ CREATE TRIGGER participant_capacity
 - When a class is full the API inserts the seat as `waitlisted` instead (or the parent sees "full, join the waitlist"). Offering a freed seat = coordinator moves the oldest `waitlisted` row to `pending`/`confirmed`, which re-runs this check.
 - **Why SECURITY DEFINER:** statements inside a trigger run under the caller's RLS. Under a parent's RLS the count would see only that family's seats and overfill the class. Every integrity trigger that reads other rows is `SECURITY DEFINER` (owned by `lfh_owner`) with `SET search_path = pg_catalog, lfh, pg_temp` and no `EXECUTE` grant to any login (4.7).
 
-**Minimums** are checked on **status transitions**, not as a standing constraint, because a class legitimately sits below minimum until its cut-off, and a confirmed Dyad may lose one family:
+**Minimums** are checked at **set-up** (non-class) or on the **go decision** (class), not as a standing constraint: a class legitimately sits below minimum until its cut-off, and a set-up Dyad goes ahead for the paid family while the other seat is still unpaid or later cancelled (§6.8, ADR 0012 Decision 1).
 
 ```sql
--- BEFORE UPDATE OF status ON appointment, when NEW.status = 'confirmed' AND OLD.status <> 'confirmed':
-SELECT count(*) INTO v_ready FROM lfh.appointment_participant
-WHERE appointment_id = NEW.id
-  AND status IN ('confirmed', 'pending');   -- for classes: only 'confirmed'
-IF v_ready < coalesce(NEW.class_min_to_run, v_bt.min_clients) THEN
-  -- classes: allowed when 'class_min_to_run' is in NEW.override_rules (office only, logged once, 3.5)
-  -- dyad: never; a Dyad is confirmed only with 2 clients
-  RAISE EXCEPTION 'not enough clients to confirm' USING ERRCODE = 'LF011';
+-- BEFORE UPDATE OF status ON appointment, when NEW.status = 'confirmed' AND OLD.status <> 'confirmed'
+-- (internal, SECURITY DEFINER: it counts every family's seats):
+SELECT count(*) FILTER (WHERE status = 'confirmed') INTO v_confirmed
+FROM lfh.appointment_participant WHERE appointment_id = NEW.id;
+IF NOT v_bt.is_class THEN
+  -- Single-client and Dyad: set up once (setup_complete_at, 3.2a) and at least one confirmed seat.
+  -- A paid Dyad seat confirms the appointment; the unpaid seat stays pending (ADR 0012 Decision 1).
+  IF NEW.setup_complete_at IS NULL OR v_confirmed < 1 THEN
+    RAISE EXCEPTION 'appointment not set up or no confirmed seat' USING ERRCODE = 'LF011';
+  END IF;
 END IF;
+-- Classes: the minimum counts confirmed seats only (WAITING §16.61), checked in the AFTER trigger
+-- appointment_overrides (3.3) so the office override 'class_min_to_run' can be logged once (3.5).
 ```
 
 Also on `appointment`: `class_capacity` can't be set below current seat count (`LF012`).
-Distinct families (Dyad) is in the participant rules trigger (3.4).
+Distinct families (Dyad) is in the participant rules trigger (3.4), so set-up can only be reached with 2 families.
+
+### 3.2a Appointment status follows seat status (F4)
+
+One internal AFTER trigger on `appointment_participant` (`participant_status_sync`, SECURITY DEFINER, path pinned, no grant), fired `AFTER INSERT OR UPDATE OF status`:
+
+```sql
+SELECT * INTO v_appt FROM lfh.appointment WHERE id = NEW.appointment_id FOR UPDATE;
+SELECT * INTO v_bt   FROM lfh.booking_type WHERE id = v_appt.booking_type_id;
+
+IF NOT v_bt.is_class THEN
+  -- 1. Set-up: first time the appointment holds min_clients non-cancelled seats.
+  IF v_appt.setup_complete_at IS NULL
+     AND (SELECT count(*) FROM lfh.appointment_participant p
+          WHERE p.appointment_id = v_appt.id
+            AND p.status IN ('pending', 'confirmed')) >= v_bt.min_clients THEN
+    UPDATE lfh.appointment SET setup_complete_at = now() WHERE id = v_appt.id;
+    v_appt.setup_complete_at := now();
+  END IF;
+
+  -- 2. Follow (G2): a set-up appointment that is still pending is confirmed as soon as ANY of its
+  --    seats is confirmed, whichever statement made that true: a seat confirmed after set-up, or the
+  --    set-up itself (second Dyad seat added) when seat A was already confirmed. Deliberately NOT
+  --    keyed on NEW.status (draft 3 was, and missed "seat A confirmed before seat B was added").
+  --    An AFTER row trigger sees this statement's own row change, so NEW is counted.
+  IF v_appt.status = 'pending' AND v_appt.setup_complete_at IS NOT NULL
+     AND EXISTS (SELECT 1 FROM lfh.appointment_participant p
+                 WHERE p.appointment_id = v_appt.id AND p.status = 'confirmed') THEN
+    UPDATE lfh.appointment
+    SET status = 'confirmed', confirmed_at = now(), confirmed_by_user_id = lfh.actor_id()
+    WHERE id = v_appt.id;                     -- runs the 3.2 check; a refusal rolls everything back
+  END IF;
+
+  -- 3. Single-client: cancelling the only seat cancels the appointment (unchanged from draft 2).
+END IF;
+```
+
+What this gives:
+- **Single-client** (`min_clients = max_clients = 1`): the appointment's status is its seat's. Approving a payment proof confirms the seat, and through this trigger the appointment, in one transaction, so `join_link()` (which needs both) works at once (§5.25, §7.4).
+- **Dyad:** set up when the second family's seat is added (pending or confirmed). The appointment is confirmed by whichever comes last: set-up, or the first confirmed seat. So if Parent A's seat was paid and confirmed while the Dyad had only one seat, adding Parent B's seat sets it up **and** confirms it in that same statement (G2); `confirmed_by_user_id` is then the actor who added the second seat. The unpaid family's seat stays `pending`: no Join link, no confirmation notice (§6.8). If the unpaid seat is cancelled **before** set-up, the Dyad was never set up and can't be confirmed (the therapist or coordinator re-pairs or cancels, BR §3). If it is cancelled **after** set-up, the paid seat still confirms the appointment.
+- **Classes:** unchanged. Seats are confirmed one by one; the class itself goes from `tentative` to `confirmed` only by a coordinator's go decision, with the minimum counted from confirmed seats only (`WAITING §16.61`).
+- **Direct staff confirmation** of an appointment still works, through the same 3.2 check (`LF011` when not set up or no seat confirmed).
+- **Notices** are queued per seat (3.7): `booking_confirmed` (single-client) or `seat_confirmed` (Dyad, class) when a seat becomes `confirmed`, plus its reminders. Confirming the appointment itself queues nothing for non-class types (no duplicate), and `class_confirmed` for a class go.
+- `confirmed_by_user_id` is the actor whose statement confirmed the appointment (the approving coordinator, the parent for an instant self-booking, or the coordinator who added the second Dyad seat).
+- **Notice for the late set-up case (G2):** the confirmation notice is per seat and was already queued when seat A was confirmed; confirming the appointment at set-up queues nothing more (no duplicate), as above.
+
+Locks: functions that will touch both rows lock in the order **appointment → seat → payment** (`approve_payment()`, 3.11, takes the appointment row `FOR UPDATE` first). Plain statements can't always follow that order (a seat UPDATE holds the seat before its triggers lock the appointment, while a reschedule holds the appointment before the sync trigger updates its seats). PostgreSQL detects such a rare deadlock and fails one transaction with `40P01`; the API retries that transaction once with the same `Idempotency-Key` (one retry layer) and otherwise returns a generic "try again". Nothing is half-done, because each side is one transaction.
 
 ### 3.3 Appointment rules: mode, room, therapist, duration, parent window (DB-enforced, trigger)
 
@@ -1136,7 +1632,7 @@ REVOKE ALL ON FUNCTION lfh.check_override(lfh.override_rule, lfh.override_rule[]
 ```
 
 `approved_by_user_id` is NOT NULL, so a first use without a human actor (no `app.user_id`) fails instead of logging an anonymous override.
-Never overridable: the exclusion constraints, capacity, consent, the guardian–client link, distinct families. "Booked on behalf" is recorded by `booked_by_user_id` ≠ the guardian's own user, `consent_method = 'recorded_by_staff'` and the change log (FR-30).
+Never overridable (§5.18): the exclusion constraints, capacity, consent, the guardian–client link, distinct families, and **an approved payment on a seat that needs payment** (ADR 0012 Decision 2). The payment gate (3.11) never calls `check_override()` and never reads `override_rules` or `rule_override_reason`; `override_rule` has no `payment` value and the CHECKs on `override_rules` (1.6) can't hold one. No role, login or reason confirms an unpaid seat. "Booked on behalf" is recorded by `booked_by_user_id` ≠ the guardian's own user, `consent_method = 'recorded_by_staff'` and the change log (FR-30).
 
 ### 3.6 Column guards, parent windows and "appointment needs a participant" (DB-enforced)
 
@@ -1151,18 +1647,24 @@ IF current_user = 'lfh_app' THEN
     RAISE EXCEPTION 'only the clinic office can override a booking rule' USING ERRCODE = 'LF017';
   END IF;
 
+  -- setup_complete_at is written only by the internal sync trigger (3.2a), never by a login.
+  IF NEW.setup_complete_at IS DISTINCT FROM (CASE WHEN TG_OP = 'UPDATE' THEN OLD.setup_complete_at END) THEN
+    RAISE EXCEPTION 'set-up time is set by the database' USING ERRCODE = 'LF018';
+  END IF;
+
   IF lfh.actor_role() = 'parent' THEN
     SELECT * INTO v_bt FROM lfh.booking_type WHERE id = NEW.booking_type_id;
     IF TG_OP = 'INSERT' THEN                                                   -- S5
+      -- Draft 3 (F4): a parent always inserts 'pending'. If the seat may be confirmed at once
+      -- (self-book, not start-pending, no payment), the seat is inserted 'confirmed' and the
+      -- appointment follows it through the sync trigger (3.2a).
       IF NEW.created_by_user_id IS DISTINCT FROM lfh.actor_id()
          OR NEW.class_capacity IS NOT NULL OR NEW.class_min_to_run IS NOT NULL
          OR NEW.class_cutoff_at IS NOT NULL
          OR cardinality(NEW.override_rules) > 0 OR NEW.rule_override_reason IS NOT NULL
-         OR NEW.confirmed_by_user_id IS NOT NULL OR NEW.cancelled_at IS NOT NULL
-         OR NEW.status NOT IN ('pending', 'confirmed')
-         OR (NEW.status = 'confirmed'
-             AND (v_bt.booking_mode <> 'parent_self_book'
-                  OR (SELECT s.parent_bookings_start_pending FROM lfh.clinic_setting s))) THEN
+         OR NEW.confirmed_by_user_id IS NOT NULL OR NEW.confirmed_at IS NOT NULL
+         OR NEW.cancelled_at IS NOT NULL
+         OR NEW.status <> 'pending' THEN
         RAISE EXCEPTION 'parents may not set this' USING ERRCODE = 'LF018';
       END IF;
     ELSE                                                                       -- UPDATE
@@ -1186,9 +1688,13 @@ RETURN NEW;
 
 `appointment_participant` has the same shape of guard:
 - **Office only:** setting or changing `override_rules` (`LF017`).
-- **Parent INSERT:** `status` in `pending` / `waitlisted`, or `confirmed` only when the type is `parent_self_book` and `clinic_setting.parent_bookings_start_pending` is false (S5); `override_rules` empty, `rule_override_reason` NULL. RLS (4.5) already pins `guardian_id`, `booked_by_user_id` and the target appointment (S3).
+- **Every login:** `payment_required` is set by its own BEFORE INSERT trigger and can't change (`LF034`); the confirm gate (3.11) is a separate SECURITY DEFINER trigger that applies to every login, including office and therapists (who may UPDATE seats in their own appointments, 4.5), which is why it is a trigger and not a policy.
+- **Parent INSERT:** `status` in `pending` / `waitlisted`, or `confirmed` only when the type is `parent_self_book`, `clinic_setting.parent_bookings_start_pending` is false **and the type does not require payment** (S5, §5.23); `override_rules` empty, `rule_override_reason` NULL, `session_number` NULL. RLS (4.5) already pins `guardian_id`, `booked_by_user_id` and the target appointment (S3). The payment gate refuses a paid seat inserted as `confirmed` anyway, whoever sends it.
 - **Parent UPDATE:** only `status` → `cancelled` (+ `cancelled_at`), and only before `coalesce(class_cutoff_at, lower(slot) − cancel_window)` (`LF006`). Anything else `LF018`. This works for a seat a coordinator booked for the family and for the second guardian (S2), because RLS on UPDATE checks `can_see_client`, not who booked.
+- **Therapist UPDATE (own appointments):** `status` → `attended` / `no_show` and `session_number` (§5.28); nothing else (`LF018`). Office may change them too.
 - A parent can never reschedule or cancel a Dyad or class appointment as a whole (other families).
+
+`payment` has a guard of the same kind (`payment_guard`, SECURITY INVOKER, 3.11): from `lfh_app`, only a parent may change a row, only their own, only `submitted` → `withdrawn` with `withdrawn_at`; every other change from `lfh_app` is `LF034`. Approve and reject happen only inside `approve_payment()` / `reject_payment()` (definer, `current_user = lfh_owner`), and even there a row leaves `submitted` once and never changes again (checked for every login).
 
 **An appointment a parent creates must have a participant (S4).** The parent flow is: `SELECT uuidv7()` → `INSERT INTO lfh.appointment (...)` **without `RETURNING`** → `INSERT INTO lfh.appointment_participant (...)`, one transaction. A deferred constraint trigger closes the gap where a parent inserts an appointment alone (it would block the therapist's slot through the exclusion constraint):
 
@@ -1214,7 +1720,19 @@ The check reads the creator's role from `app_user` (data), not from the session,
 
 ### 3.7 Outbox: who enqueues, and unique keys (DB-enforced)
 
-**Enqueued by the database.** Internal SECURITY DEFINER AFTER triggers on `appointment`, `appointment_participant`, `guardian_client_link` and `aac_screening_request` insert the outbox rows in the same transaction as the change (ADR 0005 section 8): one `email` row per recipient always, plus a `push` row when the recipient's `notification_preference.push_enabled` (and the matching kind switch) is on. When a seat or single-client appointment becomes `confirmed`, one `reminder` row per `clinic_setting.reminder_offsets` value is queued with `not_before = lower(slot) − offset`. Why in the database: a parent's transaction has no INSERT right on `notification` (a parent must not be able to queue messages to other families), and a trigger can't forget a notice. `lfh_auth` inserts auth-code emails (with the plain code in `payload`) in the same transaction as the `auth_code` row; `lfh_worker` inserts staff notices.
+**Who writes outbox rows (§16.12, R1 accepted).** Always in the same transaction as the change:
+
+| Writer | Kinds | Source of the change |
+|---|---|---|
+| Internal SECURITY DEFINER AFTER triggers on `appointment`, `appointment_participant`, `guardian_client_link`, `aac_screening_request` | every family notice (`booking_*`, `appointment_*`, `seat_*`, `class_*`, `reminder`, `link_confirmed`, `screening_update`) and **`staff_new_request`** | the booking, seat, link or screening change itself, whoever made it |
+| `lfh_auth` | `verify_email_code`, `reset_password_code`, `set_password_code`, `change_email_code`, `change_email_notice` | the `auth_code` row or the email change, in the same `lfh_auth` transaction |
+| `lfh_worker` | job notices only: `staff_class_below_minimum` (class cut-off; `appointment_id` + current `appointment_revision` set), `staff_delivery_failed` (failed deliveries; `failed_notification_id` set). Never `staff_new_request` and never a family notice (policy `notification_worker_insert`, 4.5) | its own jobs (cut-off check, failed deliveries), with `ON CONFLICT DO NOTHING`, so a job run twice queues nothing new (M1) |
+
+- Family notices: one `email` row per recipient always, plus a `push` row when the recipient's `notification_preference.push_enabled` (and the matching kind switch) is on. When a **seat** becomes `confirmed`, one `reminder` row per `clinic_setting.reminder_offsets` value is queued for that seat's family with `not_before = lower(slot) − offset`, plus `booking_confirmed` (single-client) or `seat_confirmed` (Dyad, class). Confirming a non-class appointment through 3.2a adds nothing, so there is no duplicate.
+- **`staff_new_request`** is enqueued by the same internal triggers when a parent's statement creates something the office must act on: a seat inserted as `pending` (booking request or class seat request), a `pending` link request, or a new screening request. Recipients: every active `coordinator`; if there is none, every active `admin` (`recipient_user_id`, email always, push per preference). Keyed by the appointment, link or screening request (unique indexes below).
+- **Payment proofs get no notice of their own yet** (upload, approve, reject): recipients and wording wait on the clinic and designer (`WAITING §16.32`, ADR 0014 Decision 2). Approving still sends the normal seat confirmation through the seat trigger above.
+- Why in the database: a parent's transaction has no INSERT right on `notification` (a parent must not be able to queue messages to other families), and a trigger can't forget a notice. `lfh_app` has no INSERT at all.
+- **Change of email (F6):** when the signed-in user asks to change their email, `lfh_auth` inserts the `change_email` code and a `change_email_code` row with `payload = {"code": ..., "to": <new address>}` (the worker can't read `auth_code.new_email`). When the code is confirmed and `app_user.email` changes, the same `lfh_auth` transaction inserts `change_email_notice` with `payload = {"to": <old address>}` (§3.17), because the old address can't be read back after the change. Both share the `auth_code_id`; the unique key includes `kind`, so neither drops the other. Payloads are cleared after sending (§8.8).
 
 ADR 0005 section 8 (amended) key: appointment, **revision**, kind, **reminder offset**, channel, **recipient**. Draft 2 adds `participant_id` for seat-level kinds (N6).
 
@@ -1225,8 +1743,10 @@ CREATE UNIQUE INDEX notification_appt_once
   NULLS NOT DISTINCT
   WHERE appointment_id IS NOT NULL;
 
+-- Draft 3 (F6): kind added, so change_email_code (new address) and change_email_notice
+-- (old address) for the same auth_code both survive.
 CREATE UNIQUE INDEX notification_auth_code_once
-  ON lfh.notification (auth_code_id, channel)
+  ON lfh.notification (auth_code_id, kind, channel)
   WHERE auth_code_id IS NOT NULL;
 
 CREATE UNIQUE INDEX notification_link_once
@@ -1236,7 +1756,25 @@ CREATE UNIQUE INDEX notification_link_once
 CREATE UNIQUE INDEX notification_screening_once
   ON lfh.notification (screening_request_id, kind, channel, recipient_guardian_id, recipient_user_id)
   NULLS NOT DISTINCT WHERE screening_request_id IS NOT NULL;
+
+-- Draft 3.2 (M1): one failed-delivery notice per failed outbox row, recipient and channel.
+CREATE UNIQUE INDEX notification_failed_once
+  ON lfh.notification (failed_notification_id, kind, channel, recipient_user_id)
+  WHERE failed_notification_id IS NOT NULL;
 ```
+
+**Every kind falls under a unique key (M1, `SKILL.md` §8.3, §15.9).** The table CHECKs (1.9) make each kind carry its key column, for every writer:
+
+| Kinds | Key column (CHECK or policy) | Unique index |
+|---|---|---|
+| `booking_*`, `appointment_*`, `seat_*`, `class_*`, `reminder`, `staff_new_request` for a booking or seat | `appointment_id` (+ revision; `participant_id` for seat kinds) | `notification_appt_once` |
+| `staff_class_below_minimum` (worker) | `appointment_id` at the current revision (CHECK + `notification_worker_insert`) | `notification_appt_once` |
+| `staff_delivery_failed` (worker) | `failed_notification_id` (CHECK + `notification_worker_insert`) | `notification_failed_once` |
+| `link_confirmed`, `staff_new_request` for a link | `link_id` | `notification_link_once` |
+| `screening_update`, `staff_new_request` for a screening | `screening_request_id` | `notification_screening_once` |
+| code and change-of-email kinds (`lfh_auth`) | `auth_code_id` (`notification_auth_insert`) | `notification_auth_code_once` |
+
+§10 enqueues every kind twice and expects one row; CI fails if a `notification_kind` value has no such test.
 
 The enqueue triggers insert with `ON CONFLICT DO NOTHING`, so a retried request or a repeated status write is a no-op. On reschedule (revision +1), a trigger cancels older-revision `pending` rows; the worker also skips rows whose revision is no longer current.
 
@@ -1257,6 +1795,8 @@ RETURNING n.id, n.kind, n.channel, n.recipient_user_id, n.recipient_guardian_id,
           n.appointment_id, n.appointment_revision, n.participant_id, n.payload;
 ```
 
+Where the worker gets each address at send time (F6): family notices → the account email of `guardian.user_id`, else `guardian.contact_email` (worker column grants, 4.6); staff notices (`staff_new_request` and the two job notices) and `verify_email_code` / `reset_password_code` / `set_password_code` → `app_user.email`; `change_email_code` / `change_email_notice` → `payload.to`. The worker never reads `auth_code`.
+
 Sending happens after commit (no network call inside a transaction). Worst case is at-least-once: a crash after Brevo accepted but before `sent` is recorded resends once. Accepted: a rare duplicate email, never a lost reminder.
 
 ### 3.8 Append-only audit tables and the change-log trigger
@@ -1264,8 +1804,9 @@ Sending happens after commit (no network call inside a transaction). Worst case 
 ```sql
 REVOKE ALL ON ALL TABLES IN SCHEMA audit FROM PUBLIC;
 GRANT INSERT, SELECT ON audit.access_log TO lfh_app;            -- RLS: insert as self; office reads
-GRANT INSERT, SELECT ON audit.auth_event TO lfh_app, lfh_auth;  -- RLS: app inserts own signout etc.; office reads;
-                                                                --      auth inserts and counts (lockout, invites)
+GRANT SELECT         ON audit.auth_event TO lfh_app;            -- RLS: office reads. No INSERT (G3): sign-out
+                                                                --      and session events are written by lfh_auth
+GRANT INSERT, SELECT ON audit.auth_event TO lfh_auth;           -- inserts and counts (cool-down, invites, sign-out)
 GRANT SELECT ON audit.change_log TO lfh_app;                    -- RLS: office only
 -- No UPDATE, DELETE or TRUNCATE for any login. change_log rows come only from audit.log_change().
 -- lfh_worker has no grant on audit tables; its changes are logged by the trigger (owner rights).
@@ -1310,7 +1851,13 @@ LANGUAGE sql IMMUTABLE SET search_path = pg_catalog, lfh, pg_temp AS $$
     ('meeting_link', '{id,therapist_id,appointment_id,updated_by_user_id,created_at,updated_at}',
                      '{}', '{url}', '{}'),
     ('client', '{id,status,created_by_user_id,anonymised_at,created_at,updated_at}',
-               '{given_name,family_name,preferred_name,date_of_birth}', '{}', '{}')
+               '{given_name,family_name,preferred_name,date_of_birth}', '{}', '{}'),
+    ('payment', '{id,participant_id,uploaded_by_user_id,method,status,reject_reason,reviewed_by_user_id,
+                  reviewed_at,withdrawn_at,image_deleted_at,created_at,updated_at}',
+                '{reference_no}', '{}', '{}'),                                   -- §5.27
+    ('payment_proof', '{payment_id,content_type,created_at}', '{image}', '{}', '{}'),   -- not audited; fails closed
+    ('fee', '{id,booking_type_id,sort_order,is_active,updated_by_user_id,created_at,updated_at}',
+            '{label,amount_php}', '{}', '{}')                                    -- §14.5
     -- ... one row per audited table, exactly as in 1.11
   ) AS v(tbl, logged, redacted, fingerprinted, ignored)
   WHERE v.tbl = p_table
@@ -1399,7 +1946,13 @@ Residual risk: `lfh_owner` can still `DROP` or `DISABLE TRIGGER` (DDL). Controls
 | No overlapping time off, weekly hours, closures | **DB** `WITHOUT OVERLAPS` / exclusion | |
 | Slot shape, enums, status ⇔ timestamps, URL format, lowercased email | **DB** CHECK | |
 | Max clients (1 / Dyad 2 / class capacity) | **DB** trigger + row lock | concurrency |
-| Dyad confirmed only with 2; class go only at min (override on the row, logged) | **DB** trigger on status change | |
+| Dyad set up only with 2 (`setup_complete_at`); a pending non-class appointment is confirmed as soon as it is set up and holds any confirmed seat (G2); class go only at min of confirmed seats (override on the row, logged) | **DB** triggers (3.2, 3.2a) | §6.8, ADR 0012 D1, `WAITING §16.61` |
+| A seat that needs payment is confirmed (or marked attended / no-show) only with an approved payment; never overridable; every login | **DB** SECURITY DEFINER gate trigger (3.11) | §5.18, §5.23, case 16 |
+| Approving a proof confirms that seat (and a single-client appointment) in the same transaction; a refused confirm rolls the approval back | **DB** `approve_payment()` (3.11, 4.7) | §5.25, §16.63 |
+| At most 3 proofs per seat (seat row locked; a withdrawn one counts, `WAITING §16.68`); one waiting at a time; one approved; image ≤ 5 MB, PNG / JPEG / WebP by first bytes; final states never change (no undo, `WAITING §16.65`) | **DB** trigger + partial uniques + CHECKs + guard (1.6a, 3.11) | §5.24, §5.25 |
+| Parent sees only own uploads; image only via `payment_proof_image()` (logged); no therapist, worker or auth access; no DELETE | **DB** RLS, grants, definer function | §5.25, §5.26, §5.29, cases 13, 15 |
+| Fee amount never in the outbox payload | **DB** CHECK on `payload` keys (1.9) | §14.5 |
+| Therapists don't see guardian phone or email | **DB** column grants + `guardian_contact()` | `WAITING §16.23` |
 | Dyad clients from different families | **DB** trigger | |
 | Seat guardian linked to the client | **DB** trigger + RLS | |
 | Mode allowed per type; therapist delivers type; duration | **DB** trigger (duration overridable) | FR-23, FR-25 |
@@ -1420,10 +1973,17 @@ Residual risk: `lfh_owner` can still `DROP` or `DISABLE TRIGGER` (DDL). Controls
 | At least two admins; sessions killed on role/status/password change | **DB** triggers (session kill is SECURITY DEFINER) | ADR 0002, S12 |
 | Only confirmed links open child data; each family sees only its own seat | **DB** RLS + **API** scoped queries | ADR 0002 |
 | Zoom link only to linked parent, from 15 min before; staff-only table | **DB** table RLS + SECURITY DEFINER `join_link()` | FR-32, S8 |
-| Class below minimum at cut-off is flagged | **DB** view + `lfh_worker` job enqueues staff notice; decision is a coordinator action | FR-28 |
+| Class below minimum at cut-off is flagged | **DB** view + `lfh_worker` job enqueues the job notice `staff_class_below_minimum`, keyed by appointment and revision so a repeated run adds nothing (M1); decision is a coordinator action | FR-28 |
 | Bookable types and free slots shown in the UI | **DB** functions `bookable_types()` / `free_slots()`, called by the API (same rule predicates as the triggers) | A6 |
-| Password rules, Argon2id, TOTP, HMAC of codes, lockout decision | **App only** (`lfh_auth` pool) | crypto and secrets |
-| Staff must complete TOTP in a session | **App** (`mfa_verified_at`) | sign-in flow |
+| Password rules, Argon2id, TOTP, HMAC of codes | **App only** (`lfh_auth` pool) | crypto and secrets |
+| Per-account cool-down: failed sign-ins, wrong re-check passwords (`recheck_failed`) and wrong TOTP / recovery codes (`mfa_failed`, at the sign-in second factor **and at a staff password reset**) count together (5 in 15 min → 15 min); during it no password or code is checked, even a right one, and one non-counting `cooldown_refused` row is written; a lock wait over 2 s is answered the same way and writes nothing | **App** (account row locked with `lock_timeout` 2 s, `auth_cooldown_until()` read before any check, 1.1); **DB** backstops: the statement that sets `mfa_verified_at`, every re-check change statement and the staff-reset statements (spend the code, set the password) carry the condition, policies `staff_mfa_auth_insert` / `recovery_code_auth_insert`, trigger `session_verify_cooldown_guard` (`LF040`), policy `session_auth_insert` (1.1, 4.5). Per-IP limit: **App only** | §3.18, ADR 0015 |
+| Staff must complete TOTP in a session | **App** (`mfa_verified_at`, API refuses an unverified staff session); **DB** backstops: no `lfh_app` access at all for a staff user with no enrolled TOTP (4.2); every `lfh_auth` self-service statement except first enrolment, the second-factor check and this-device sign-out needs `mfa_verified_at` for staff (1.1, H1); `mfa_verified_at` only for a user with an enrolled TOTP (`session_auth_update`) and never set at insert (4.6); `register_push()` needs it for staff (4.7) | §3.13, F8, H1 |
+| Admin MFA reset ends the person's sessions, push subscriptions and recovery codes in the same step; enrolment needs a session created after the last reset | **DB** `admin_reset_mfa()` (4.7) + enrolment statement and `staff_mfa_auth_insert` policy (1.1, 4.5); **App** re-checks the current password at enrolment | §3.16, G1 |
+| Sign-out and "your sessions" work for every user, also staff without TOTP | **DB** `lfh_auth` statements keyed by the session hash, with the live gate (also on sign out everywhere, L2) (1.1); `lfh_app` has no grant on `user_session`. An unverified staff session may only sign out this device (H1) | §4.7, G3 |
+| One browser push endpoint belongs to one user; a new sign-in on the browser ends the old session's pushes | **DB** `register_push()` (4.7) + sign-in deletes the old cookie's session (1.1) | §8.22, M3 |
+| Job notices (class cut-off, failed deliveries) are queued once, however often the job runs | **DB** CHECKs, `notification_worker_insert`, unique indexes (1.9, 3.7) | §8.3, §15.9, M1 |
+| Signed-in credential changes find the user through the session hash only | **App** (one-statement shape in 1.1, code review, API test) | §16.11 |
+| Image cleaning (personal-data blocks removed, colour blocks kept), type check by first bytes, 7 MB body limit, upload rate limit | **App** (DB re-checks size and first bytes) | §5.24 |
 | Generic push/email text, other dyad child never named | **App** (templates) + QA | content rule (S3) |
 | Rule errors on another family's row look like "not found" (RLS `42501`, `LF001`, `LF021` → 404 for parents) | **App** error mapping | N1 |
 | `23P01` mapped by constraint name: `child_already_booked` vs `slot_taken` | **App** error mapping (`architecture/api-contracts.md`) | N2 |
@@ -1435,7 +1995,113 @@ Residual risk: `lfh_owner` can still `DROP` or `DISABLE TRIGGER` (DDL). Controls
 
 ### 3.10 Custom error codes
 
-`LF001` full · `LF002` mode not allowed · `LF004` age · `LF005` booking window · `LF006` cancel window · `LF007` consent required · `LF009` therapist doesn't deliver type · `LF010` outside availability · `LF011` not enough clients to confirm · `LF012` capacity below seats · `LF013` class fields mismatch · `LF014` room not suitable · `LF015` wrong duration · `LF016` prerequisite missing · `LF017` override only by office · `LF018` may not set / change this field (parents, self-updates, sign-up) · `LF019` not eligible · `LF020` first session by clinic · `LF021` dyad needs two families · `LF022` guardian not linked · `LF023` booking mode / type not open · `LF024` appointment created without a participant · `LF900` audit append-only · `LF901` actor not set · `LF902` role mismatch. Plus `23P01` (overlap), `23505`, `23503`, `23514`, and `42501` (RLS `WITH CHECK` refused: mapped to 404 for parents, N1). Callable functions don't raise on "not allowed"; they return nothing (4.7).
+`LF001` full · `LF002` mode not allowed · `LF004` age · `LF005` booking window · `LF006` cancel window · `LF007` consent required · `LF009` therapist doesn't deliver type · `LF010` outside availability · `LF011` not enough clients to confirm · `LF012` capacity below seats · `LF013` class fields mismatch · `LF014` room not suitable · `LF015` wrong duration · `LF016` prerequisite missing · `LF017` override only by office · `LF018` may not set / change this field (parents, self-updates, sign-up) · `LF019` not eligible · `LF020` first session by clinic · `LF021` dyad needs two families · `LF022` guardian not linked · `LF023` booking mode / type not open · `LF024` appointment created without a participant · `LF030` three proofs already sent for this seat · `LF031` seat needs an approved payment to be confirmed · `LF032` this seat can't take a payment (not required, not pending, cancelled, or already paid) · `LF033` payment record without its image at commit · `LF034` payment record or `payment_required` can't be changed · `LF040` account in its sign-in cool-down (second factor not set, ADR 0015; the API answers "too many attempts, try again later") · `LF900` audit append-only · `LF901` actor not set · `LF902` role mismatch. Plus `23P01` (overlap), `23505`, `23503`, `23514`, and `42501` (RLS `WITH CHECK` refused: mapped to 404 for parents, N1). Callable functions don't raise on "not allowed"; they return nothing (4.7). For parents, `LF030`–`LF034` on a seat or payment that isn't theirs never happen (RLS refuses first with `42501`, mapped to 404, N1); on their own seat they map to friendly messages (`architecture/api-contracts.md`, Chief AI). For office, `approve_payment()` passes the refusing rule's code through so the screen can say why (§5.25).
+
+### 3.11 Payment proofs: gate, limits, approval (DB-enforced; F1, F4)
+
+**The confirm gate.** Internal, SECURITY DEFINER (it must read `payment`, which most callers can't), path pinned, no grant. It applies to **every login and every role**, including `lfh_owner` inside other definer functions: there is no `current_user` bypass and no override.
+
+```sql
+CREATE FUNCTION lfh.participant_payment_gate() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, lfh, pg_temp AS $$
+BEGIN
+  -- Any status that means "this seat was confirmed" is gated, so pending -> attended / no_show
+  -- (therapists may UPDATE seats in their own appointments) can't skip payment either.
+  IF NEW.payment_required
+     AND NEW.status IN ('confirmed', 'attended', 'no_show')
+     AND (TG_OP = 'INSERT' OR OLD.status NOT IN ('confirmed', 'attended', 'no_show'))
+     AND NOT EXISTS (SELECT 1 FROM lfh.payment p
+                     WHERE p.participant_id = NEW.id AND p.status = 'approved') THEN
+    -- override_rules and rule_override_reason are deliberately not read (§5.18).
+    RAISE EXCEPTION 'seat needs an approved payment' USING ERRCODE = 'LF031';
+  END IF;
+  RETURN NEW;
+END $$;
+
+CREATE TRIGGER b_participant_payment_gate          -- after a_guard_..., before capacity and rules
+  BEFORE INSERT OR UPDATE OF status ON lfh.appointment_participant
+  FOR EACH ROW EXECUTE FUNCTION lfh.participant_payment_gate();
+```
+
+- On INSERT a seat has no payment yet (the payment's foreign key needs the seat to exist first), so **a seat that needs payment can never be inserted as `confirmed`**, by a parent (closing draft 2's gap where a parent could insert `confirmed`), a coordinator, a therapist or a function.
+- `payment_required` is the seat's own copy (1.6). A BEFORE INSERT trigger (`a_set_payment_required`, SECURITY DEFINER, named so it runs after `a_guard_...` and before `b_participant_payment_gate`) sets it from `booking_type.requires_payment` and ignores what the statement sent; a BEFORE UPDATE trigger refuses any change for every login (`LF034`). Nobody can clear the flag on one seat (there is no per-seat waiver, ADR 0012 Decision 2). **`WAITING §16.67`** (clinic owner, Q56): freezing the flag at booking is the interim default, so changing a type's `requires_payment` affects only new bookings: switching it off doesn't free existing unpaid seats, and switching it on doesn't put a payment on seats already booked. If the clinic decides seats follow the type's current setting, the copy trigger and `LF034` guard change (and the gate reads the type); nothing else in this file depends on it.
+- A seat that was confirmed and later `cancelled` stays cancelled; re-booking is a new seat with a new obligation.
+
+**Upload checks.** `payment_insert_guard`, internal BEFORE INSERT trigger on `payment`, SECURITY DEFINER (it counts every row of the seat, also rows the caller can't see), every login:
+
+```sql
+-- Lock the appointment, then the seat (lock order, 3.2a): parallel uploads for one seat queue here.
+SELECT a.* INTO v_appt FROM lfh.appointment a
+  JOIN lfh.appointment_participant p ON p.appointment_id = a.id
+  WHERE p.id = NEW.participant_id FOR UPDATE OF a;
+SELECT * INTO v_seat FROM lfh.appointment_participant WHERE id = NEW.participant_id FOR UPDATE;
+
+IF NOT v_seat.payment_required OR v_seat.status <> 'pending' OR v_appt.status = 'cancelled'
+   OR EXISTS (SELECT 1 FROM lfh.payment WHERE participant_id = NEW.participant_id AND status = 'approved') THEN
+  RAISE EXCEPTION 'this seat cannot take a payment' USING ERRCODE = 'LF032';
+END IF;
+-- Every status counts, also 'withdrawn' (WAITING §16.68; interim: a withdrawn proof counts).
+IF (SELECT count(*) FROM lfh.payment WHERE participant_id = NEW.participant_id) >= 3 THEN
+  RAISE EXCEPTION 'three proofs already sent for this seat' USING ERRCODE = 'LF030';   -- §5.24
+END IF;
+IF NEW.status <> 'submitted' OR NEW.reviewed_by_user_id IS NOT NULL OR NEW.withdrawn_at IS NOT NULL
+   OR NEW.image_deleted_at IS NOT NULL THEN
+  RAISE EXCEPTION 'a new payment starts as submitted' USING ERRCODE = 'LF034';
+END IF;
+```
+
+The count runs with the seat row locked, so two uploads sent at the same moment can't both be the third (the second waits, then sees 3 rows, `LF030`). The partial unique on `submitted` (1.6a: one proof waiting per seat, ADR 0014 Decision 7, `SKILL.md` §5.24) is a second, race-proof backstop: a second upload while one waits fails with `23505` on that index (friendly message: `architecture/api-contracts.md`, Chief AI; wording by the designer).
+
+**Image at commit.** `payment_needs_image`, a `DEFERRABLE INITIALLY DEFERRED` constraint trigger `AFTER INSERT ON lfh.payment`: at commit a `payment_proof` row with that `payment_id` must exist (`LF033`). So the API's two inserts (`payment`, then `payment_proof`, both without `RETURNING`) are all or nothing.
+
+**Final states.** `payment_guard`, BEFORE UPDATE on `payment`, every login: `OLD.status <> 'submitted'` → `LF034` (approved, rejected and withdrawn rows never change), except setting `image_deleted_at` / clearing `reference_no` when `current_user = 'lfh_owner'` (retention and erasure only). From `lfh_app` (SECURITY INVOKER part, 3.6): only a parent, only their own row, only `submitted` → `withdrawn`. `payment_proof` has no UPDATE grant for any login.
+
+**Approval: one transaction, refused confirm rolls back (§5.25, ADR 0012 Decision 4).**
+
+```sql
+CREATE FUNCTION lfh.approve_payment(p_payment_id uuid) RETURNS boolean
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = pg_catalog, lfh, pg_temp AS $$
+DECLARE
+  v_pay  lfh.payment;
+  v_seat lfh.appointment_participant;
+BEGIN
+  IF NOT lfh.is_office() THEN
+    RETURN false;                                  -- parents, therapists, unknown actors: nothing happens
+  END IF;
+  -- Lock order appointment -> seat -> payment (3.2a).
+  PERFORM 1 FROM lfh.appointment a JOIN lfh.appointment_participant s ON s.appointment_id = a.id
+    JOIN lfh.payment p ON p.participant_id = s.id WHERE p.id = p_payment_id FOR UPDATE OF a;
+  SELECT s.* INTO v_seat FROM lfh.appointment_participant s
+    JOIN lfh.payment p ON p.participant_id = s.id WHERE p.id = p_payment_id FOR UPDATE OF s;
+  SELECT * INTO v_pay FROM lfh.payment WHERE id = p_payment_id FOR UPDATE;
+  IF NOT FOUND THEN
+    RETURN false;
+  END IF;
+  IF v_pay.status <> 'submitted' OR v_seat.status <> 'pending' THEN
+    RAISE EXCEPTION 'payment is not waiting or seat is not pending' USING ERRCODE = 'LF032';
+  END IF;
+
+  UPDATE lfh.payment
+  SET status = 'approved', reviewed_by_user_id = lfh.actor_id(), reviewed_at = now()
+  WHERE id = v_pay.id;
+
+  -- Confirms THIS seat only (never another family's seat in a Dyad or class). Runs the gate
+  -- (now satisfied), capacity, the rules trigger (consent at the current version, link, age ...)
+  -- and the sync trigger, which confirms a set-up non-class appointment (3.2a).
+  -- Any refusal raises here and rolls back the approval too: the proof stays 'submitted'.
+  UPDATE lfh.appointment_participant SET status = 'confirmed' WHERE id = v_seat.id;
+  RETURN true;
+END $$;
+REVOKE ALL ON FUNCTION lfh.approve_payment(uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION lfh.approve_payment(uuid) TO lfh_app;
+```
+
+- The API calls it inside the request transaction (with the `Idempotency-Key` row, 1.1). `false` → 404. A raised `LFxxx` → the "not approved: the seat couldn't be confirmed" screen with the reason; the transaction rolls back, so no approval, no confirmation and no email exist (the outbox rows were in the same transaction).
+- `lfh.reject_payment(p_payment_id uuid, p_reason lfh.payment_reject_reason) RETURNS boolean`: same actor check and locks; `submitted` → `rejected` with the reason, reviewer and time; the seat stays `pending` (§5.25). Not office → `false`.
+- Neither function takes an actor parameter; the reviewer is `actor_id()` (§4.13).
+- There is no un-approve function: **`WAITING §16.65`** (project owner with the clinic owner, clinic Q54). Until decided, an approved proof can't be changed by any login (`LF034`), and staff fix a mistaken approval by cancelling the seat. If an undo is approved, it needs its own definer function, rule and review (who, what happens to the confirmed seat and the confirmation already sent).
+
+**Not built (`WAITING §16.58`):** no automatic cancel of unpaid seats at the start time, no `lfh_worker` UPDATE policy on `appointment_participant`, no worker path through the column guard. Staff cancel unpaid seats by hand. When the clinic owner confirms, `payment_required` + `status = 'pending'` + `lower(slot)` is all the job needs (no payment grant, §5.29).
 
 ---
 
@@ -1448,8 +2114,8 @@ Residual risk: `lfh_owner` can still `DROP` or `DISABLE TRIGGER` (DDL). Controls
 | `postgres` | `infra/bootstrap.sql`, once (3.0) | superuser; password only in the owner's password manager, not in any app env | n/a |
 | `lfh_owner` | dbmate `migrate` step during deploy, nothing else | owns the database, schemas `lfh` and `audit`, every table, view and function; DDL | owner, not subject to RLS (no `FORCE`); the SECURITY DEFINER functions rely on that |
 | `lfh_app` | API request handlers, for a signed-in **active** user | table and column grants per 4.5 / 4.6, `EXECUTE` per 4.7. No DDL, no `TRUNCATE`, no DELETE on history tables, not owner, `NOBYPASSRLS` | **subject**; every transaction sets the actor (4.2); restrictive `require_actor` policy |
-| `lfh_worker` | outbox worker, Brevo bounce webhook, nightly jobs (retention, class cut-off); own pool (2 connections) | read what notices need (appointment, participant, guardian and account contact columns, therapist name, booking type, settings, preferences), write the outbox, push subscriptions and email issues; `EXECUTE` `run_retention()` and `meeting_link_for_notification()` only. **No grant on `client`, `meeting_link`, `aac_screening_request` form answers, consent or eligibility** | **subject**; only policies `TO lfh_worker` (no actor; change log shows `system`) |
-| `lfh_auth` | sign-in, sign-up, verification and reset codes, session lookup, password / email change, TOTP; own pool (2 connections) | `app_user` (read all columns; insert parent sign-ups; update credential columns), `user_session`, `auth_code`, `staff_mfa`, `mfa_recovery_code`, `audit.auth_event` (insert, read for lockout), `notification` (INSERT of code kinds only). **No grant on `client`, `guardian`, links, invites, appointments, participants, consent, screening, meeting links** | **subject**; only policies `TO lfh_auth` |
+| `lfh_worker` | outbox worker, Brevo bounce webhook, nightly jobs (retention, class cut-off), and reading `lfh.fee` for the public request confirmation: a send service in the worker module, called by the public form module, reads the active fee lines at send time and sends at once, a **direct send with no outbox row**, the fees never stored (ADR 0014 Decision 7, `SKILL.md` §4.7, 1.3a); own pool (2 connections) | read what notices need (listed column by column in 4.6: appointment, participant, guardian and account contact columns, therapist name, booking type, settings, preferences, the fee list); update outbox rows it sends; **insert only job notices** (class cut-off `staff_class_below_minimum`, keyed by appointment and revision; failed deliveries `staff_delivery_failed`, keyed by the failed row; never `staff_new_request` or a family notice, `SKILL.md` §8.2, M1); write push subscriptions and email issues; `EXECUTE` `run_retention()` and `meeting_link_for_notification()` only. **No grant on `client` (no child names, §16.15), `meeting_link`, `aac_screening_request` form answers, consent, eligibility, `payment` or `payment_proof`** (§4.10, §5.29). No UPDATE on `appointment_participant` (`WAITING §16.58`) | **subject**; only policies `TO lfh_worker` (no actor; change log shows `system`) |
+| `lfh_auth` | sign-in, sign-up, verification, reset and set-password codes, sessions (create, look up, extend, **sign-out, sign out everywhere, "your sessions" list and revoke**, for every user, G3), and the signed-in user's own password / email / TOTP / recovery-code changes, finding the user only through the current session hash, with the live and second-factor gates (§16.11, `SKILL.md` §3.13, §4.7, 1.1, H1); own pool (2 connections) | `app_user` (read all columns; insert parent sign-ups; update credential columns; never `mfa_reset_at`), `user_session` (INSERT without `created_at` or `mfa_verified_at`, L3; `mfa_verified_at` only for a user with an enrolled TOTP, H1), `auth_code`, `staff_mfa` (INSERT only with a session created after the last reset, G1), `mfa_recovery_code`, `audit.auth_event` (insert, read for the per-account cool-down through `auth_cooldown_until()`, ADR 0015), **`notification`: INSERT of the code and change-of-email kinds only** (`verify_email_code`, `reset_password_code`, `set_password_code`, `change_email_code`, `change_email_notice`; column grant 4.6, policy `notification_auth_insert` 4.5; no SELECT, UPDATE or DELETE). **No grant on `client`, `guardian`, links, invites, appointments, participants, consent, screening, meeting links, `payment`, `payment_proof` or `fee`** | **subject**; only policies `TO lfh_auth` |
 | `lfh_backup` | nightly `pg_dump` | `SELECT` on everything in `lfh` and `audit`; `BYPASSRLS` | bypass (complete dumps) |
 | `lfh_readonly` | deferred (N4) | not created in Launch 2 | |
 
@@ -1485,6 +2151,13 @@ BEGIN
   IF v_claimed IS DISTINCT FROM v_db THEN
     RAISE EXCEPTION 'app.role does not match user role' USING ERRCODE = 'LF902';
   END IF;
+  -- F8 / §3.13 backstop: a staff account with no enrolled TOTP sees nothing on lfh_app.
+  -- Enrolment runs on lfh_auth, so such an account has nothing to do here yet. Per-session
+  -- verification (user_session.mfa_verified_at) is an app rule on lfh_app (which can't read
+  -- user_session); lfh_auth's own statements check it in SQL (1.1, H1), and so does register_push().
+  IF v_db <> 'parent' AND NOT EXISTS (SELECT 1 FROM lfh.staff_mfa m WHERE m.user_id = lfh.actor_id()) THEN
+    RETURN NULL;
+  END IF;
   RETURN v_db;
 END $$;
 
@@ -1498,7 +2171,7 @@ $$;
 
 ### 4.3 Helper predicates (SECURITY DEFINER, about the actor only)
 
-All are `STABLE SECURITY DEFINER`, owned by `lfh_owner`, `SET search_path = pg_catalog, lfh, pg_temp`, `EXECUTE` granted to `lfh_app` only (policies run with the caller's rights). The actor always comes from `app.user_id`, **never from a parameter**. Each returns a boolean or the actor's own ID, so it can't reveal another family's data; an unknown ID gives `false`, the same as "not allowed".
+All are `STABLE SECURITY DEFINER`, owned by `lfh_owner`, `SET search_path = pg_catalog, lfh, pg_temp`, `EXECUTE` granted to `lfh_app` only (policies run with the caller's rights), except `session_is_actors()`, which is internal since draft 3.2 (no grant; only `register_push()` calls it, M3). The actor always comes from `app.user_id`, **never from a parameter**. Each returns a boolean or the actor's own ID, so it can't reveal another family's data; an unknown ID gives `false`, the same as "not allowed".
 
 ```
 lfh.actor_guardian_id()                     guardian.id of the actor (parent); NULL otherwise
@@ -1516,7 +2189,20 @@ lfh.can_see_appointment(appointment_id)     office: true; therapist: own; parent
 lfh.parent_may_join_appointment(appt_id)    parent only: the appointment was created by the actor, is not a
                                               class and is pending/confirmed; OR it is an open class
                                               (is_class, tentative/confirmed, now() < class_cutoff_at) (S3)
+lfh.parent_may_pay_seat(participant_id)     parent only: the seat's guardian_id is the actor's guardian, the
+                                              seat is pending and payment_required, its appointment is not
+                                              cancelled (F1). Not can_see_client: a second guardian of the
+                                              same child can't pay for a seat that isn't theirs
+lfh.payment_uploaded_by_actor(payment_id)   parent only: payment.uploaded_by_user_id = actor and status
+                                              'submitted' (used by the payment_proof INSERT policy) (F1)
+lfh.session_is_actors(session_id_hash)      true when a live user_session with this hash belongs to the
+                                              actor and, for staff, has mfa_verified_at set (H1). Internal,
+                                              no grant (M3): called only inside register_push(), because
+                                              lfh_app has no grant on user_session (G3). Reveals nothing:
+                                              another user's hash and an unknown hash both give false
 ```
+
+`can_see_client()` for therapists is unchanged (any past appointment with the therapist, or an eligibility they granted, no time limit); how long a therapist keeps seeing past clients, and whether they see guardian phone numbers, is `WAITING §16.23` (CLAUDE.md case 5).
 
 ```sql
 CREATE FUNCTION lfh.can_see_client(p_client_id uuid) RETURNS boolean
@@ -1563,7 +2249,7 @@ CREATE POLICY require_actor ON lfh.appointment_participant AS RESTRICTIVE TO lfh
   WITH CHECK ((SELECT lfh.actor_role()) IS NOT NULL);
 ```
 
-RLS is enabled on every `lfh` and `audit` table (ADR 0002 amended). `lfh_worker` and `lfh_auth` have no actor, so they get no `require_actor` policy; they see only what their own narrow `TO lfh_worker` / `TO lfh_auth` policies allow, on the few tables they have grants on. Reference tables (`booking_type`, `room`, `booking_type_room`, `therapist_booking_type`, `clinic_setting`, `telepractice_consent_text`, `clinic_closure`) get "any actor reads, office (admin for rules and settings) writes".
+RLS is enabled on every `lfh` and `audit` table (ADR 0002 amended), including `payment`, `payment_proof` and `fee`, each in the migration that creates it (§12.5). `lfh_worker` and `lfh_auth` have no actor, so they get no `require_actor` policy; they see only what their own narrow `TO lfh_worker` / `TO lfh_auth` policies allow, on the few tables they have grants on. Reference tables (`booking_type`, `room`, `booking_type_room`, `therapist_booking_type`, `clinic_setting`, `telepractice_consent_text`, `clinic_closure`) get "any actor reads, office (admin for rules and settings) writes". `fee` is **not** a reference table: office reads, admin writes, parents and therapists have no policy (4.5).
 
 **Views (M2).** A view normally reads its tables with its owner's rights, and the owner (`lfh_owner`) is not subject to RLS. So every view in `lfh` is created as security invoker, and the caller's grants and policies apply:
 
@@ -1591,35 +2277,38 @@ Parent / therapist / office columns are policies `TO lfh_app`; the last two colu
 
 | Table | Parent | Therapist | Coordinator / admin | `lfh_worker` | `lfh_auth` |
 |---|---|---|---|---|---|
-| `app_user` | S own (no `password_hash`); U `display_name` own | same | S all (no `password_hash`); I staff accounts (admin); U `role` (admin), `status` (admin; coordinator: parent accounts `active` ↔ `disabled`); never own `role`/`status` | S `id, email, role, status, display_name` | S all; I parent sign-up; U credential columns, `last_signin_at`, `status` pending → active |
-| `user_session` | S/D own | S/D own | S/D own (others' sessions end through the S12 trigger) | none (expiry purge in `run_retention()`) | S/I/U/D |
-| `auth_code`, `staff_mfa`, `mfa_recovery_code` | none | none | none (admin MFA reset via `admin_reset_mfa()`) | none | S/I/U/D |
+| `app_user` | S own (no `password_hash`); U `display_name` own | same | S all (no `password_hash`); I staff accounts (admin); U `role` and `status` (**admin only**, `WAITING §16.14`, F2); never own `role`/`status` | S `id, email, role, status, display_name` | S all; I parent sign-up; U credential columns, `last_signin_at`, `status` pending → active (after verification or `set_password`) |
+| `user_session` | **none** (sign-out and "your sessions" run on `lfh_auth`, G3) | none | none (others' sessions end only through the S12 trigger or `admin_reset_mfa()`) | none (expiry purge in `run_retention()`) | S/I/U/D, every statement keyed by the current session hash with the live and second-factor gates (1.1, H1); at sign-in also D of the browser's old session (M3); I without `created_at` / `mfa_verified_at` (L3); U of `mfa_verified_at` only for a user with an enrolled TOTP (policy `session_auth_update`, H1) and never during a cool-down (trigger `session_verify_cooldown_guard`, ADR 0015); I refused during a cool-down (policy `session_auth_insert`, ADR 0015) |
+| `auth_code`, `staff_mfa`, `mfa_recovery_code` | none | none | none (admin MFA reset via `admin_reset_mfa()`, which also deletes the person's sessions and recovery codes, G1) | none | S/I/U/D (`auth_code` INSERT of `set_password` only for an unclaimed staff account, 1.1; `staff_mfa` INSERT only with a live session of that user created after `app_user.mfa_reset_at`, policy `staff_mfa_auth_insert`, G1; `mfa_recovery_code` INSERT only with an enrolled TOTP and a live, second-factor-verified session created after the reset, policy `recovery_code_auth_insert`, H1; on `staff_mfa` UPDATE only `last_used_step` and no DELETE, so a TOTP secret is never swapped in place, 4.6) |
 | `idempotency_key` | own | own | own | none | none |
-| `guardian` | S own row; I own row once (`user_id` = actor); U own `full_name`, `mobile_phone` | S guardians of visible clients (phone per C6) | S/I/U (`user_id` only NULL on insert; linking accounts only via `consume_invite()`) | S `id, user_id, full_name, contact_email` | none |
+| `guardian` | S own row (no `mobile_phone`, `contact_email` columns: own contact via `guardian_contact()`); I own row once (`user_id` = actor); U own `full_name`, `mobile_phone` | S guardians of visible clients, **without** `mobile_phone` / `contact_email` (column grant; `guardian_contact()` returns nothing to therapists, `WAITING §16.23`, F10) | S/I/U (`user_id` only NULL on insert; linking accounts only via `consume_invite()`); contact columns via `guardian_contact()` | S `id, user_id, full_name, contact_email` | none |
 | `client` | S `can_see_client` or `is_own_pending_submission`; I (creator = self); U own pending submission | S `can_see_client` | S/I/U; no D (erasure function only) | none | none |
 | `guardian_client_link` | S own; I `pending`, own guardian, **client the actor created** (S6); U own `pending` → `revoked` | S links of visible clients | S/I/U | none | none |
-| `link_invite` | none (only `consume_invite()`) | none | S/I; U `voided_at` | none | none |
-| `therapist` | S active rows | S all; U own `display_name`, `accepts_new_clients` | S/I/U | S `id, display_name` | none |
+| `link_invite` | none (only `consume_invite()`) | none | S (every column **except `code_hash`**, F9); I only through `create_invite()` (no INSERT grant); U `voided_at` | none | none |
+| `therapist` | S active rows | S all; U own `display_name`, `accepts_new_clients` | S; U (office; `is_active` office only); **I admin only** (F16) | S `id, display_name` | none |
 | `meeting_link` | **none** (only `join_link()`) | S/I/U/D own default and overrides on own appointments | S/I/U/D | none (only `meeting_link_for_notification()`) | none |
 | `client_step_done` | S visible clients | S/I visible clients | S/I | none | none |
 | `client_eligibility` | S visible clients | S/I visible clients; U revoke columns | S/I/U | none | none |
 | `therapist_weekly_hours`, `therapist_time_off` | none (free slots via function) | S/I/U/D own | S/I/U/D | none | none |
 | reference tables (4.4) | S | S | S; I/U/D office (admin only for `booking_type`, `clinic_setting`) | S `booking_type`, `clinic_setting`, `room` | none |
-| `appointment` | S `can_see_appointment`; I `created_by_user_id` = actor (guard 3.6); U `can_see_appointment` (guard: single-client, slot / cancel only) | S/I/U own | S/I/U | S | none |
-| `appointment_participant` | S `can_see_client`; I see example below (S3); U `can_see_client` (guard: cancel only) | S/I/U own appointments | S/I/U | S | none |
+| `fee` (F11) | none (own seat's amount only via `seat_amount_due()`) | none | S office; I/U admin; no D (`is_active = false` instead) | S `label, amount_php, sort_order, is_active, booking_type_id` (renders the list at send time; never copied into the outbox) | none |
+| `appointment` | S `can_see_appointment`; I `created_by_user_id` = actor, status `pending` (guard 3.6); U `can_see_appointment` (guard: single-client, slot / cancel only) | S/I/U own | S/I/U | S (columns in 4.6, F17) | none |
+| `appointment_participant` | S `can_see_client`; I see example below (S3); U `can_see_client` (guard: cancel only) | S/I/U own appointments (guard: `attended` / `no_show`, `session_number`; payment gate 3.11) | S/I/U (payment gate 3.11, no override) | S (columns in 4.6, F17); no U (`WAITING §16.58`) | none |
+| `payment` (F1) | S **own uploads only** (`uploaded_by_user_id` = actor; never via `can_see_client`); I `parent_may_pay_seat(participant_id)`, `uploaded_by_user_id` = actor, status `submitted`; U own `submitted` → `withdrawn` (guard) | **none** | S all; approve / reject **only** through `approve_payment()` / `reject_payment()` (no direct U) | **none** | **none** |
+| `payment_proof` (F1) | I once, `payment_uploaded_by_actor(payment_id)`; **no S** (image only via `payment_proof_image()`) | **none** | **no S** (image only via `payment_proof_image()`) | **none** (removed only by `run_retention()`) | **none** |
 | `booking_override` | none | S own appointments | S | none | none |
 | `aac_screening_request` | S/I visible client or own pending submission; U `status` → `withdrawn` | S visible clients or own screening appointment | S/I/U | S `id, guardian_id, client_id, status, screening_appointment_id` | none |
 | `telepractice_consent` | S/I `can_see_client` and `guardian_id` = actor's guardian; U `withdrawn_at` own | S visible clients | S/I/U | none | none |
-| `notification` | none | none | S (failed deliveries) | S/I/U (D via `run_retention()`) | I code kinds only (`auth_code_id` set) |
+| `notification` | none | none | S (failed deliveries) | S/U; **I job notices only** (`staff_class_below_minimum` with `appointment_id` at the current revision, `staff_delivery_failed` with `failed_notification_id` of a `failed` row that is not itself a `staff_delivery_failed` (trigger `notification_failed_ref_guard`); policy `notification_worker_insert`, M1); D via `run_retention()` | **I** code and change-of-email kinds only (`verify_email_code`, `reset_password_code`, `set_password_code`, `change_email_code`, `change_email_notice`; `auth_code_id` set; policy `notification_auth_insert`); no S/U/D |
 | `notification_preference` | S/I/U own | own | own | S | none |
-| `push_subscription` | S/I/D own, `session_id_hash` = current session | own | own | S/U/D | none |
+| `push_subscription` | S/D own; **no I/U**: added or moved only through `register_push()` (4.7, M3) | S/D own; same | S/D own; same | S/U/D | none |
 | `email_delivery_issue` | none | none | S | S/I/U/D | none |
 | `privacy_request` | S/I own | none | S/I/U | none | none |
 | `audit.change_log` | none | none | S | none | none |
 | `audit.access_log` | I (actor = self) | I | I, S | none | none |
-| `audit.auth_event` | I own `signout` / `session_revoked` | same | I, S | none | I, S |
+| `audit.auth_event` | none (sign-out events are written by `lfh_auth`, G3) | none | S | none | I, S |
 
-**No DELETE grant to `lfh_app`** on `appointment`, `appointment_participant`, `telepractice_consent`, `client_eligibility`, `client_step_done`, `guardian_client_link`, `booking_override` (S2) nor on `client`, `guardian`, `app_user`. Those change through status columns; removal happens only in `run_retention()` / `anonymise_family()`.
+**No DELETE grant to `lfh_app`** on `appointment`, `appointment_participant`, `telepractice_consent`, `client_eligibility`, `client_step_done`, `guardian_client_link`, `booking_override` (S2) nor on `client`, `guardian`, `app_user`, `payment`, `payment_proof`, `fee` (§4.20, §5.29). Those change through status columns; removal happens only in `run_retention()` / `anonymise_family()`.
 
 Example policies:
 
@@ -1679,8 +2368,107 @@ CREATE POLICY access_log_insert ON audit.access_log FOR INSERT TO lfh_app
 
 CREATE POLICY notification_auth_insert ON lfh.notification FOR INSERT TO lfh_auth
   WITH CHECK (auth_code_id IS NOT NULL AND channel = 'email'
-              AND kind IN ('verify_email_code', 'reset_password_code', 'change_email_notice')
+              AND kind IN ('verify_email_code', 'reset_password_code', 'set_password_code',
+                           'change_email_code', 'change_email_notice')
               AND recipient_user_id IS NOT NULL AND status = 'pending');
+  -- payload keys are limited to {code, to} by a table CHECK for every writer (1.9).
+
+-- G7: the worker inserts job notices only; staff_new_request and family notices come from the
+-- internal definer triggers (3.7), never from a login.
+-- M1: each job notice carries its unique key, so a job run twice queues one row (3.7).
+CREATE POLICY notification_worker_insert ON lfh.notification FOR INSERT TO lfh_worker
+  WITH CHECK (recipient_user_id IS NOT NULL AND payload IS NULL AND status = 'pending'
+              AND (   (kind = 'staff_class_below_minimum'
+                       AND failed_notification_id IS NULL
+                       AND EXISTS (SELECT 1 FROM lfh.appointment a           -- worker reads id, revision (4.6)
+                                   WHERE a.id = appointment_id
+                                     AND a.revision = appointment_revision))
+                   OR (kind = 'staff_delivery_failed'
+                       AND appointment_id IS NULL
+                       AND failed_notification_id IS NOT NULL)));
+-- A policy on lfh.notification can't query lfh.notification (PostgreSQL stops it as policy recursion), so
+-- "the referenced row is failed, and is not itself a staff_delivery_failed" (no notice about a notice)
+-- is the internal BEFORE INSERT trigger notification_failed_ref_guard (raises 23514), for every writer
+-- (SECURITY DEFINER, path pinned, no grant; lookup only when session_user is lfh_worker or lfh_owner, 1.9).
+-- (+ notification_worker_select / _update USING (true): pick, mark sent / failed, clear payload)
+
+-- G1: TOTP enrolment only with a live session created after the last reset. No second-factor gate:
+-- first enrolment is one of the exceptions (ADR 0014 Decision 6).
+CREATE POLICY staff_mfa_auth_insert ON lfh.staff_mfa FOR INSERT TO lfh_auth
+  WITH CHECK (EXISTS (SELECT 1 FROM lfh.user_session s JOIN lfh.app_user u ON u.id = s.user_id
+                      WHERE s.user_id = staff_mfa.user_id
+                        AND s.idle_expires_at > now() AND s.absolute_expires_at > now()
+                        AND s.created_at > coalesce(u.mfa_reset_at, '-infinity')
+                        AND u.status = 'active' AND u.role <> 'parent')
+              AND lfh.auth_cooldown_until(staff_mfa.user_id) IS NULL);       -- ADR 0015 re-check rule
+-- (+ staff_mfa_auth_select / _update USING (true) for sign-in checks and last_used_step)
+
+-- H1: new recovery codes only for a user with an enrolled TOTP and a live, second-factor-verified
+-- session created after the last reset (the statement in 1.1 also requires it to be the current session).
+CREATE POLICY recovery_code_auth_insert ON lfh.mfa_recovery_code FOR INSERT TO lfh_auth
+  WITH CHECK (EXISTS (SELECT 1 FROM lfh.staff_mfa m WHERE m.user_id = mfa_recovery_code.user_id)
+              AND EXISTS (SELECT 1 FROM lfh.user_session s JOIN lfh.app_user u ON u.id = s.user_id
+                          WHERE s.user_id = mfa_recovery_code.user_id
+                            AND s.idle_expires_at > now() AND s.absolute_expires_at > now()
+                            AND s.mfa_verified_at IS NOT NULL
+                            AND s.created_at > coalesce(u.mfa_reset_at, '-infinity')
+                            AND u.status = 'active' AND u.role <> 'parent')
+              AND lfh.auth_cooldown_until(mfa_recovery_code.user_id) IS NULL); -- ADR 0015 re-check rule
+-- (+ recovery_code_auth_select / _update / _delete USING (true); every statement keyed by the session, 1.1)
+
+-- H1: a session can be marked second-factor verified only for a user with an enrolled TOTP, so parent
+-- sessions keep NULL and an unenrolled staff session can't be "verified" by a stray UPDATE.
+CREATE POLICY session_auth_update ON lfh.user_session FOR UPDATE TO lfh_auth
+  USING (true)
+  WITH CHECK (mfa_verified_at IS NULL
+              OR EXISTS (SELECT 1 FROM lfh.staff_mfa m WHERE m.user_id = user_session.user_id));
+-- (+ session_auth_select / _delete USING (true); the column grant keeps created_at and mfa_verified_at
+--  out of INSERT, L3, 4.6)
+-- Setting mfa_verified_at during a cool-down is refused by the trigger session_verify_cooldown_guard (1.1),
+-- not here: a policy can't compare old and new, and must not block extending an already verified session.
+
+-- ADR 0015 Decision 2 (§3.18): no new session for an account in its cool-down, even from a statement that
+-- skipped the auth module's check (1.1).
+CREATE POLICY session_auth_insert ON lfh.user_session FOR INSERT TO lfh_auth
+  WITH CHECK (lfh.auth_cooldown_until(user_id) IS NULL);
+
+-- M3: no INSERT or UPDATE policy (and no grant) for lfh_app on push_subscription: register_push() (4.7)
+-- adds or moves a subscription; push_own_insert is removed.
+CREATE POLICY push_own_select ON lfh.push_subscription FOR SELECT TO lfh_app
+  USING (user_id = (SELECT lfh.actor_id()));
+CREATE POLICY push_own_delete ON lfh.push_subscription FOR DELETE TO lfh_app
+  USING (user_id = (SELECT lfh.actor_id()));
+
+-- Payment proofs (F1). A parent reads only what they uploaded: never through can_see_client,
+-- so the other Dyad family and a second guardian of the same child see and count nothing.
+CREATE POLICY payment_parent_select ON lfh.payment FOR SELECT TO lfh_app
+  USING ((SELECT lfh.actor_role()) = 'parent' AND uploaded_by_user_id = (SELECT lfh.actor_id()));
+
+CREATE POLICY payment_parent_insert ON lfh.payment FOR INSERT TO lfh_app
+  WITH CHECK ((SELECT lfh.actor_role()) = 'parent'
+              AND uploaded_by_user_id = (SELECT lfh.actor_id())
+              AND status = 'submitted'
+              AND lfh.parent_may_pay_seat(participant_id));
+
+CREATE POLICY payment_parent_withdraw ON lfh.payment FOR UPDATE TO lfh_app
+  USING      ((SELECT lfh.actor_role()) = 'parent' AND uploaded_by_user_id = (SELECT lfh.actor_id()))
+  WITH CHECK ((SELECT lfh.actor_role()) = 'parent' AND uploaded_by_user_id = (SELECT lfh.actor_id()));
+  -- payment_guard (3.11): only submitted -> withdrawn.
+
+CREATE POLICY payment_office_select ON lfh.payment FOR SELECT TO lfh_app
+  USING ((SELECT lfh.is_office()));
+  -- no office UPDATE policy: approve / reject only inside the definer functions.
+  -- no therapist policy, no lfh_worker / lfh_auth policy or grant.
+
+CREATE POLICY payment_proof_parent_insert ON lfh.payment_proof FOR INSERT TO lfh_app
+  WITH CHECK ((SELECT lfh.actor_role()) = 'parent'
+              AND lfh.payment_uploaded_by_actor(payment_id));
+  -- no SELECT policy and no SELECT grant for any login but lfh_backup: image via payment_proof_image().
+
+CREATE POLICY fee_office_select ON lfh.fee FOR SELECT TO lfh_app USING ((SELECT lfh.is_office()));
+CREATE POLICY fee_admin_write   ON lfh.fee FOR INSERT TO lfh_app
+  WITH CHECK ((SELECT lfh.actor_role()) = 'admin' AND updated_by_user_id = (SELECT lfh.actor_id()));
+-- (+ matching admin UPDATE policy; fee_worker_read FOR SELECT TO lfh_worker USING (true), column-limited)
 ```
 
 Linking a child the clinic already holds goes only through an invite (`consume_invite()`). UX note for the designer: the coordinator's link-confirmation screen shows the child's existing guardians before confirming (S6). Not found and not allowed look the same (zero rows or `42501` → 404), matching ADR 0002.
@@ -1701,19 +2489,82 @@ GRANT INSERT (id, email, role, status, display_name, password_hash, password_cha
 GRANT UPDATE (email, email_verified_at, password_hash, password_changed_at, last_signin_at, status)
                                                       ON lfh.app_user TO lfh_auth;
 GRANT SELECT (id, email, role, status, display_name)  ON lfh.app_user TO lfh_worker;
+-- mfa_reset_at (G1): no INSERT or UPDATE grant for any login; only admin_reset_mfa() (definer) writes it.
 
--- guardian: user_id, created_by_user_id, anonymised_at have no UPDATE grant at all
-GRANT SELECT ON lfh.guardian TO lfh_app;
+-- Sessions and second factor (G1, G3): lfh_app has NO grant on user_session, staff_mfa or
+-- mfa_recovery_code. lfh_auth keys every session statement by the current session hash (1.1).
+-- L3: INSERT has a column list. No created_at (the enrolment backstop compares it with mfa_reset_at, so it
+-- must be the database's now()), no updated_at, no public_id (defaults), no mfa_verified_at (a session
+-- always starts with its second factor not done; it is set later by UPDATE, under session_auth_update, 4.5).
+GRANT SELECT, INSERT (id_hash, user_id, last_seen_at, idle_expires_at, absolute_expires_at, device_label),
+              UPDATE (last_seen_at, idle_expires_at, mfa_verified_at, device_label), DELETE
+                                                      ON lfh.user_session TO lfh_auth;
+GRANT SELECT, INSERT, UPDATE (last_used_step)         ON lfh.staff_mfa TO lfh_auth;   -- no DELETE: only the reset
+GRANT SELECT, INSERT, UPDATE (used_at), DELETE        ON lfh.mfa_recovery_code TO lfh_auth;  -- DELETE: new set replaces old
+
+-- Outbox inserts (G7, G8). lfh_app: no grant at all (triggers enqueue, 3.7).
+GRANT INSERT (id, kind, channel, recipient_user_id, auth_code_id, payload, not_before, status)
+                                                      ON lfh.notification TO lfh_auth;    -- code + change-of-email kinds (policy)
+GRANT INSERT (id, kind, channel, recipient_user_id, appointment_id, appointment_revision,
+              failed_notification_id, not_before, status)
+                                                      ON lfh.notification TO lfh_worker;  -- job notices only (policy);
+                                                      -- the key columns let ON CONFLICT DO NOTHING de-duplicate (M1)
+GRANT SELECT, UPDATE (status, attempts, next_attempt_at, locked_at, last_error_code, provider_message_id,
+                      sent_at, payload)               ON lfh.notification TO lfh_worker;  -- send loop
+-- payload: a BEFORE UPDATE guard lets lfh_worker only clear it (NEW.payload IS NULL OR NEW.payload = OLD.payload).
+
+-- Push subscriptions (M3): lfh_app reads and deletes its own rows (policies push_own_select / _delete);
+-- no INSERT or UPDATE: only lfh.register_push() (definer, 4.7) adds a row or moves an endpoint.
+GRANT SELECT (id, endpoint, device_label, last_success_at, last_failure_at, created_at), DELETE
+                                                      ON lfh.push_subscription TO lfh_app;
+GRANT SELECT, UPDATE (last_success_at, last_failure_at, failure_count), DELETE
+                                                      ON lfh.push_subscription TO lfh_worker; -- send, 404/410
+
+-- guardian: user_id, created_by_user_id, anonymised_at have no UPDATE grant at all.
+-- F10 (WAITING §16.23): no column SELECT on mobile_phone / contact_email for lfh_app, so a therapist
+-- can't read them by any query; parents (own row) and office use lfh.guardian_contact() (4.7).
+-- UPDATE ... WHERE id = $1 without RETURNING needs no SELECT on the updated columns.
+GRANT SELECT (id, user_id, full_name, created_by_user_id, anonymised_at, created_at, updated_at)
+                                                      ON lfh.guardian TO lfh_app;
 GRANT INSERT (id, user_id, full_name, contact_email, mobile_phone, created_by_user_id) ON lfh.guardian TO lfh_app;
 GRANT UPDATE (full_name, contact_email, mobile_phone) ON lfh.guardian TO lfh_app;
 GRANT SELECT (id, user_id, full_name, contact_email) ON lfh.guardian TO lfh_worker;
 
--- therapist: user_id has no UPDATE grant
+-- therapist: user_id has no UPDATE grant; INSERT is admin only (policy + therapist_guard, F16)
 GRANT SELECT ON lfh.therapist TO lfh_app;
-GRANT INSERT (id, user_id, display_name, accepts_new_clients, is_active) ON lfh.therapist TO lfh_app;  -- admin policy
+GRANT INSERT (id, user_id, display_name, accepts_new_clients, is_active) ON lfh.therapist TO lfh_app;  -- admin only
 GRANT UPDATE (display_name, accepts_new_clients, is_active)             ON lfh.therapist TO lfh_app;
 GRANT SELECT (id, display_name) ON lfh.therapist TO lfh_worker;
+
+-- link_invite (F9, §3.19): no grant at all on code_hash for lfh_app. Invites are created only by
+-- lfh.create_invite() (definer, office only, 4.7); hashes are compared only inside consume_invite().
+GRANT SELECT (id, guardian_id, expires_at, failed_attempts, voided_at, consumed_at, consumed_by_user_id,
+              created_by_user_id, created_at, updated_at)          ON lfh.link_invite TO lfh_app;
+GRANT UPDATE (voided_at)                                          ON lfh.link_invite TO lfh_app;
+
+-- Worker reads (F17): only what notices and the cut-off job need. No override columns, no
+-- *_by_user_id, no client_id (no route to child names), no consent link, no session_number.
+GRANT SELECT (id, booking_type_id, therapist_id, mode, room_id, slot, status, revision,
+              class_capacity, class_min_to_run, class_cutoff_at, cancellation_reason)
+                                                      ON lfh.appointment TO lfh_worker;
+GRANT SELECT (id, appointment_id, guardian_id, status, slot, payment_required)
+                                                      ON lfh.appointment_participant TO lfh_worker;
+-- No UPDATE on appointment_participant for lfh_worker (WAITING §16.58).
+GRANT SELECT (id, label, amount_php, sort_order, is_active, booking_type_id) ON lfh.fee TO lfh_worker;
+
+-- Payments (F1): lfh_app only; nothing for lfh_worker or lfh_auth (§5.29). No DELETE anywhere.
+GRANT SELECT                                          ON lfh.payment TO lfh_app;   -- RLS: own uploads / office
+GRANT INSERT (id, participant_id, uploaded_by_user_id, method, reference_no) ON lfh.payment TO lfh_app;
+GRANT UPDATE (status, withdrawn_at)                   ON lfh.payment TO lfh_app;   -- guard: parent withdraw only
+GRANT INSERT (payment_id, content_type, image)        ON lfh.payment_proof TO lfh_app;  -- no SELECT, no UPDATE
+
+-- fee: lfh_app reads and writes per policy (office reads, admin writes); parents have no policy.
+GRANT SELECT, INSERT (id, label, booking_type_id, amount_php, sort_order, is_active, updated_by_user_id),
+              UPDATE (label, booking_type_id, amount_php, sort_order, is_active, updated_by_user_id)
+                                                      ON lfh.fee TO lfh_app;
 ```
+
+`play_group_class` is security invoker, so the worker's column grants above must cover every column the view reads; the view uses only `appointment` class columns, `slot`, `status` and the participants' `appointment_id` and `status`.
 
 Guard triggers (`BEFORE INSERT OR UPDATE`, **SECURITY INVOKER** so `current_user` shows whether the statement came straight from a login or from a reviewed definer function; path pinned; internal, no grant):
 
@@ -1727,10 +2578,15 @@ BEGIN
     IF TG_OP = 'INSERT' AND (NEW.role <> 'parent' OR NEW.status <> 'pending_verification') THEN
       RAISE EXCEPTION 'sign-up creates parent accounts only' USING ERRCODE = 'LF018';
     END IF;
+    -- Parents: pending -> active after email verification. Staff (F8): pending -> active only when
+    -- the set_password code sets the first password and email_verified_at in the same statement.
     IF TG_OP = 'UPDATE' AND NEW.status IS DISTINCT FROM OLD.status
        AND NOT (OLD.status = 'pending_verification' AND NEW.status = 'active'
-                AND NEW.email_verified_at IS NOT NULL) THEN
+                AND NEW.email_verified_at IS NOT NULL AND NEW.password_hash IS NOT NULL) THEN
       RAISE EXCEPTION 'status change not allowed here' USING ERRCODE = 'LF018';
+    END IF;
+    IF TG_OP = 'UPDATE' AND NEW.role IS DISTINCT FROM OLD.role THEN
+      RAISE EXCEPTION 'role change not allowed here' USING ERRCODE = 'LF018';
     END IF;
     RETURN NEW;
   END IF;
@@ -1752,22 +2608,24 @@ BEGIN
      AND (v_role IS DISTINCT FROM 'admin' OR NEW.id = lfh.actor_id()) THEN
     RAISE EXCEPTION 'role: admin only, never own account' USING ERRCODE = 'LF018';
   END IF;
+  -- Admin only, never own row, never to or from 'erased' (F2). Whether a coordinator may disable
+  -- parent accounts is WAITING §16.14; until the clinic decides, only an admin changes any status.
   IF NEW.status IS DISTINCT FROM OLD.status AND NOT (
-       NEW.id <> lfh.actor_id()
-       AND 'erased' NOT IN (OLD.status, NEW.status)
-       AND (v_role = 'admin'
-            OR (v_role = 'coordinator' AND OLD.role = 'parent' AND NEW.role = 'parent'
-                AND OLD.status IN ('active', 'disabled') AND NEW.status IN ('active', 'disabled')))) THEN
-    RAISE EXCEPTION 'status: not allowed' USING ERRCODE = 'LF018';
+       v_role = 'admin'
+       AND NEW.id <> lfh.actor_id()
+       AND 'erased' NOT IN (OLD.status, NEW.status)) THEN
+    RAISE EXCEPTION 'status: admin only, never own account' USING ERRCODE = 'LF018';
   END IF;
   RETURN NEW;
 END $$;
 ```
 
-- `guardian_guard`: on `lfh_app` INSERT, a parent may insert only `user_id = actor`, `created_by_user_id = actor`, `contact_email` NULL, and only if they have no guardian row yet; an office user may insert only `user_id IS NULL` (an account is attached only by `consume_invite()`). Updates are limited by the column grant + "own row / office" policy; `contact_email` changes are office-only.
-- `therapist_guard`: on `lfh_app` UPDATE, `is_active` changes need an office actor; a therapist on their own row may change `display_name` and `accepts_new_clients` only. INSERT is admin only (policy) and the target user must not be a parent.
+The CHECKs on `app_user` (1.1) still hold under any status change: `active` needs a password and a verified email, so an admin can disable an unclaimed staff account (no password) but can't make it `active`; it becomes active only through `set_password` (F8).
 
-Tests (synthetic users): parent `UPDATE app_user SET role = 'admin' WHERE id = <self>` → `LF018`; parent `UPDATE guardian SET user_id = ...` → permission denied (no column grant); therapist `UPDATE therapist SET user_id = ...` → permission denied; therapist sets own `is_active = false` → `LF018`; coordinator sets another coordinator's status → `LF018`; coordinator disables a parent → allowed, and that parent's sessions and push subscriptions are gone (S12).
+- `guardian_guard`: on `lfh_app` INSERT, a parent may insert only `user_id = actor`, `created_by_user_id = actor`, `contact_email` NULL, and only if they have no guardian row yet; an office user may insert only `user_id IS NULL` (an account is attached only by `consume_invite()`). Updates are limited by the column grant + "own row / office" policy; `contact_email` changes are office-only.
+- `therapist_guard`: on `lfh_app` INSERT, the actor must be an **admin** and the target user must not be a parent (F16, same rule as the policy); on UPDATE, `is_active` changes need an office actor, and a therapist on their own row may change `display_name` and `accepts_new_clients` only.
+
+Tests (synthetic users): parent `UPDATE app_user SET role = 'admin' WHERE id = <self>` → `LF018`; parent `UPDATE guardian SET user_id = ...` → permission denied (no column grant); therapist `UPDATE therapist SET user_id = ...` → permission denied; therapist sets own `is_active = false` → `LF018`; coordinator sets another coordinator's status → `LF018`; **coordinator disables a parent → `LF018`** (F2, `WAITING §16.14`); **admin disables a parent → allowed, and that parent's sessions and push subscriptions are gone (S12)**; admin disables an unclaimed staff account with no password → allowed; admin sets that account `active` → `23514` (CHECK); coordinator inserts a `therapist` row → refused (F16); therapist `SELECT mobile_phone FROM lfh.guardian` → permission denied (F10); coordinator `SELECT code_hash FROM lfh.link_invite` or a direct `INSERT INTO lfh.link_invite` → permission denied; `create_invite()` by a coordinator → an invite id, by a parent or therapist → NULL (F9); any `lfh_app` actor `UPDATE app_user SET mfa_reset_at = ...` or `SELECT ... FROM lfh.user_session` → permission denied (G1, G3); `lfh_auth` `UPDATE lfh.staff_mfa SET totp_secret_enc = ...` → permission denied (G1); `lfh_auth` `INSERT INTO lfh.user_session (..., created_at)` or `(..., mfa_verified_at)` → permission denied (L3); any `lfh_app` actor `INSERT` or `UPDATE` on `lfh.push_subscription` → permission denied (M3).
 
 ### 4.7 Function catalogue and EXECUTE rights (M3, S1)
 
@@ -1792,18 +2650,26 @@ Each function below is created, `REVOKE ALL ... FROM PUBLIC`'d (belt and braces)
 | `lfh.actor_role()` | definer | `lfh_app` | `session_user = 'lfh_app'`; active user; `LF902` on mismatch | NULL | STABLE |
 | `lfh.is_office()` | invoker | `lfh_app` | via `actor_role()` | false | STABLE |
 | `lfh.actor_guardian_id()`, `lfh.actor_therapist_id()` | definer | `lfh_app` | no parameter; actor's own row only | NULL | STABLE |
-| `lfh.can_see_client(id)`, `lfh.is_own_pending_submission(id)`, `lfh.client_created_by_actor(id)`, `lfh.can_see_appointment(id)`, `lfh.parent_may_join_appointment(id)` | definer | `lfh_app` | the function **is** the check, for `actor_id()` | false | STABLE |
+| `lfh.can_see_client(id)`, `lfh.is_own_pending_submission(id)`, `lfh.client_created_by_actor(id)`, `lfh.can_see_appointment(id)`, `lfh.parent_may_join_appointment(id)`, `lfh.parent_may_pay_seat(id)`, `lfh.payment_uploaded_by_actor(id)` | definer | `lfh_app` | the function **is** the check, for `actor_id()` | false | STABLE |
 | `lfh.free_slots(therapist, type, mode, from, to)` | definer | `lfh_app` | actor not NULL; therapist active and delivers the type; type active (and approved, for parents); `to − from` ≤ 31 days, `from` not before today (N8) | empty set | STABLE |
 | `lfh.bookable_types(client_id)` | definer | `lfh_app` | `can_see_client(client_id)` first (M3b) | empty set | STABLE |
 | `lfh.class_seats(appointment_id)` | definer | `lfh_app` | actor not NULL; appointment is a class (`is_class`) in `tentative`/`confirmed` (M3c) | empty set | STABLE |
-| `lfh.join_link(appointment_id)` | definer | `lfh_app` | parent: confirmed seat of a visible client, appointment online + confirmed, inside the join window; therapist: own appointment; office: any | NULL, and the `denied` / `not_found` row is still written to `audit.access_log` (S10) | **VOLATILE** |
-| `lfh.consume_invite(code_hmac bytea)` | definer | `lfh_app` | parent actor with active account; per-account and per-invite limits; email match (S7) | `invalid` / `locked` / `needs_staff`, never child data | VOLATILE |
+| `lfh.join_link(appointment_id)` | definer | `lfh_app` | parent: a **`confirmed` seat of a client they can see** (so never an unpaid seat, 3.11), appointment online + **confirmed**, inside the join window; therapist: own appointment; office: any | NULL, and the `denied` / `not_found` row is still written to `audit.access_log` (S10) | **VOLATILE** |
+| `lfh.consume_invite(code_hmac bytea)` | definer | `lfh_app` | parent actor with active account; account row locked; any existing guardian row → `needs_staff` (F7); per-account and per-invite limits; email match (S7) | `invalid` / `locked` / `needs_staff`, never child data | VOLATILE |
+| `lfh.create_invite(guardian_id, code_hmac bytea, expires_at)` | definer | `lfh_app` | `is_office()`; guardian has no account (`user_id IS NULL`); `expires_at` ≤ now + 72 h (CHECK too); voids any live invite for that guardian first; `created_by_user_id = actor_id()` (F9) | NULL (else the new invite's `id`, never the hash) | VOLATILE |
+| `lfh.approve_payment(payment_id)` | definer | `lfh_app` | `is_office()`; payment `submitted`, seat `pending` (3.11) | false (not office / not found); raises the refusing `LFxxx` for office so the transaction rolls back (§5.25) | VOLATILE |
+| `lfh.reject_payment(payment_id, reason)` | definer | `lfh_app` | `is_office()`; payment `submitted` | false | VOLATILE |
+| `lfh.payment_proof_image(payment_id)` | definer | `lfh_app` | parent: `payment.uploaded_by_user_id = actor`; office: any; **therapist: never** (§5.26) | empty set; one `audit.access_log` row (`payment_proof`, with `payment_id`) is written on every call, allowed or not, and the API commits (like `join_link()`) | **VOLATILE** |
+| `lfh.seat_amount_due(participant_id)` | definer | `lfh_app` | parent: the seat's `guardian_id` is the actor's guardian and `payment_required`; office: any. Returns the **current** fee line's amount (`WAITING §16.66`: current fee vs frozen at booking, clinic owner, Q55) | NULL (also when the fee line has no amount, `WAITING §16.64`) | STABLE |
+| `lfh.guardian_contact(guardian_ids uuid[])` | definer | `lfh_app` | parent: own guardian row only; office: any; **therapist: none** (`WAITING §16.23`, F10); at most 50 IDs per call | empty set; writes one `guardian_contact` access-log row **per guardian ID asked for**, with `guardian_id` and that ID's outcome (more than 50 IDs: empty set and one `denied` row with `guardian_id` NULL) | VOLATILE |
+| `lfh.register_push(session_id_hash bytea, endpoint text, p256dh text, auth_secret text, device_label text)` (M3) | definer | `lfh_app` | `actor_role()` not NULL and `session_is_actors(session_id_hash)` (a live session of the actor; for staff, second-factor verified). Then, in one call: deletes **any** row with this endpoint (another user's row on a shared browser, or the actor's own older row), inserts the actor's row tied to that session | false, nothing changed | VOLATILE |
 | `lfh.delete_own_account()` | definer | `lfh_app` | parent actor; acts on `actor_id()` only (no parameter) | false | VOLATILE |
-| `lfh.admin_reset_mfa(user_id)` | definer | `lfh_app` | admin; target is staff and not the actor | false | VOLATILE |
+| `lfh.admin_reset_mfa(user_id)` | definer | `lfh_app` | admin; target is staff and not the actor. In the same transaction: deletes the target's `staff_mfa` row, every `user_session` row (push subscriptions cascade) and every `mfa_recovery_code` row, sets `app_user.mfa_reset_at = now()`, logs `mfa_reset_by_admin` (sketch below; §3.16, G1) | false, nothing changed | VOLATILE |
 | `lfh.anonymise_family(guardian_id, privacy_request_id)` | definer | `lfh_app` | admin; the `privacy_request` is `erasure`, `in_progress`, `identity_checked_by_user_id` set, and its `guardian_id` equals the parameter (M3e) | false, nothing changed | VOLATILE |
+| `lfh.auth_cooldown_until(user_id)` (draft 3.3, ADR 0015) | invoker | **`lfh_auth` only** (the auth module, and the policies `session_auth_insert`, `staff_mfa_auth_insert`, `recovery_code_auth_insert` and trigger `session_verify_cooldown_guard`, which run as `lfh_auth`) | none needed: it reads only `audit.auth_event` with the caller's own rights, and `lfh_auth` already reads that table; it returns a time, never event rows (1.1) | NULL = no cool-down | STABLE |
 | `lfh.run_retention()` | definer | **`lfh_worker` only** | `session_user = 'lfh_worker'` (answer A2) | returns without doing anything | VOLATILE |
 | `lfh.meeting_link_for_notification(notification_id)` | definer | **`lfh_worker` only** | `session_user = 'lfh_worker'`; row is `email`, kind `booking_confirmed` or `reminder`, status `sending`; appointment online, confirmed, at the row's revision; `clinic_setting.email_includes_meeting_link` on (S10) | NULL | STABLE |
-| **Internal, no grant to any login:** all trigger functions (`*_guard`, `*_sync`, `enqueue_*`, `kill_sessions_on_change`, `appointment_needs_participant`, `audit.log_change`, `audit.block_mutation`), `lfh.check_override` (draft 1's `require_override`, M3f), `lfh.slot_within_availability`, the rule predicates `lfh.rule_*` (4.9), `audit.column_policy`, `audit.redact` | definer or invoker as noted in section 3 | nobody | not callable from SQL by `lfh_app` (`permission denied`); trigger functions can't be called directly at all | n/a | |
+| **Internal, no grant to any login:** all trigger functions (`*_guard` incl. `notification_failed_ref_guard` (definer, 1.9) and `session_verify_cooldown_guard` (invoker, 1.1), `*_sync`, `enqueue_*`, `kill_sessions_on_change`, `appointment_needs_participant`, `participant_status_sync`, `participant_payment_gate`, `payment_insert_guard`, `payment_guard`, `payment_needs_image`, `audit.log_change`, `audit.block_mutation`), `lfh.check_override` (draft 1's `require_override`, M3f), `lfh.session_is_actors` (draft 3.2, M3: only `register_push()` calls it), `lfh.slot_within_availability`, the rule predicates `lfh.rule_*` (4.9), `audit.column_policy`, `audit.redact` | definer or invoker as noted in sections 1 and 3 | nobody | not callable from SQL by `lfh_app` (`permission denied`); trigger functions can't be called directly at all | n/a | |
 
 Draft 1's `lfh.meeting_link_for_staff(p_therapist_id)` is **removed** (M3a): a therapist reads their own `meeting_link` row through RLS, and office users read any row the same way. Draft 1's `lfh.appointment_has_participants()` is removed (S4, M3d).
 
@@ -1824,6 +2690,8 @@ BEGIN
       WHEN 'coordinator' THEN true
       WHEN 'admin'       THEN true
       WHEN 'therapist'   THEN v_appt.therapist_id = lfh.actor_therapist_id()
+      -- Own seat must be confirmed: an unpaid seat is never confirmed (gate 3.11), so it gets no
+      -- link even when the other Dyad family's seat confirmed the appointment (case 3, §6.8).
       WHEN 'parent'      THEN EXISTS (SELECT 1 FROM lfh.appointment_participant p
                                       WHERE p.appointment_id = v_appt.id AND p.status = 'confirmed'
                                         AND lfh.can_see_client(p.client_id))
@@ -1850,12 +2718,43 @@ GRANT EXECUTE ON FUNCTION lfh.join_link(uuid) TO lfh_app;
 ```
 
 `lfh.consume_invite(p_code_hmac bytea) RETURNS lfh.invite_result` (the API computes the HMAC; the key never reaches the DB):
-1. `actor_role() = 'parent'`, else `invalid`. If the actor already has a guardian row with links, return `needs_staff` (a coordinator merges).
+1. `actor_role() = 'parent'`, else `invalid`. Lock the actor's `app_user` row `FOR UPDATE`, so two invites redeemed at once by one account run one after the other.
 2. Per account: 5 or more `invite_failed` events for this user in the last 24 h in `audit.auth_event` → write `invite_failed`, return `locked`.
-3. Candidate: the live invite (not consumed, not voided, not expired) whose guardian's `contact_email` equals the actor's verified email; if there is none, the live invite with `code_hash = p_code_hmac` whose guardian has **no** `contact_email`.
-4. No candidate, or hash mismatch → `failed_attempts + 1` on the email-matched candidate (if any; at 5 set `voided_at` and log `invite_voided`), log `invite_failed`, return `invalid` (or `locked`).
-5. Match → `guardian.user_id = actor`, `contact_email = NULL`, invite consumed, log `invite_consumed`, return `linked`.
+3. **If the actor already has a guardian row, with or without links, return `needs_staff`** and log `invite_needs_staff` (F7, R4 accepted). This runs before any code is compared, so it reveals nothing about any invite and touches no counter; it doesn't count toward the per-account limit. Draft 2 returned `needs_staff` only when that row had links, so an existing row without links reached step 6 and failed with `23505` on `guardian.user_id` UNIQUE.
+4. Candidate: the live invite (not consumed, not voided, not expired) whose guardian's `contact_email` equals the actor's verified email; if there is none, the live invite with `code_hash = p_code_hmac` whose guardian has **no** `contact_email`. The hash is compared only here, inside the definer function (F9).
+5. No candidate, or hash mismatch → `failed_attempts + 1` on the email-matched candidate (if any; at 5 set `voided_at` and log `invite_voided`), log `invite_failed`, return `invalid` (or `locked`).
+6. Match → `guardian.user_id = actor`, `contact_email = NULL`, invite consumed, log `invite_consumed`, return `linked`. Step 3 guarantees the actor has no guardian row, so the UNIQUE on `guardian.user_id` can't fire.
 It always commits (no raise), so failed attempts are counted and logged. It returns nothing about the child or guardian.
+
+**Staff merge path for `needs_staff` (F7).** There is no merge function in Launch 2. The portal tells the parent to contact the clinic; the coordinator then, with ordinary office rights:
+- adds **confirmed** links from the account's existing guardian row to the clinic's children (`guardian_client_link` INSERT with `status = 'confirmed'`, office policy 4.5), after the usual identity check (§16.28);
+- voids the invite (`link_invite.voided_at`);
+- leaves the clinic-held guardian row (no account) in place: its past seats keep pointing at it (history), new bookings use the account's guardian row, and the coordinator may later revoke that row's links (`guardian_request`) or erase it through a privacy request.
+An automatic `merge_guardian()` would re-point history rows and needs its own design review; it is not planned.
+
+`lfh.payment_proof_image(p_payment_id uuid) RETURNS TABLE (content_type text, image bytea)`, same pattern as `join_link()` (F1, §5.26):
+
+```sql
+v_role := lfh.actor_role();
+SELECT p.*, s.client_id, s.appointment_id INTO v_pay FROM lfh.payment p
+  JOIN lfh.appointment_participant s ON s.id = p.participant_id WHERE p.id = p_payment_id;
+v_ok := FOUND AND (   (v_role = 'parent' AND v_pay.uploaded_by_user_id = lfh.actor_id())
+                   OR v_role IN ('coordinator', 'admin'));        -- therapists: never
+INSERT INTO audit.access_log (actor_user_id, actor_role, request_id, action, resource,
+                              client_id, appointment_id, payment_id, outcome)
+VALUES (lfh.actor_id(), v_role, nullif(current_setting('app.request_id', true), ''), 'view', 'payment_proof',
+        CASE WHEN v_ok THEN v_pay.client_id END, CASE WHEN v_ok THEN v_pay.appointment_id END,
+        p_payment_id,
+        CASE WHEN v_ok AND v_pay.image_deleted_at IS NULL THEN 'allowed'
+             WHEN v_pay.id IS NULL OR (v_ok AND v_pay.image_deleted_at IS NOT NULL) THEN 'not_found'
+             ELSE 'denied' END);
+IF v_ok THEN
+  RETURN QUERY SELECT i.content_type, i.image FROM lfh.payment_proof i WHERE i.payment_id = p_payment_id;
+END IF;
+-- Empty set on deny or after retention: the API answers 404 with the same body and COMMITS (log row stays).
+```
+
+The API then serves the bytes with the stored `content_type`, `X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'; sandbox` and `Cache-Control: no-store` (§5.26). A denied probe logs only the probed ID, never the other family's client or appointment.
 
 Other actor checks in code form:
 
@@ -1868,6 +2767,44 @@ IF lfh.actor_role() IS DISTINCT FROM 'admin' OR NOT EXISTS (
        AND r.identity_checked_by_user_id IS NOT NULL) THEN
   RETURN false;                                 -- nothing done, nothing revealed
 END IF;
+
+-- admin_reset_mfa(p_user_id) (G1, §3.16). The identity check of the person happens before this call,
+-- outside the system (ADR 0002 Account recovery). One transaction: all or nothing.
+IF lfh.actor_role() IS DISTINCT FROM 'admin' OR p_user_id = lfh.actor_id() THEN
+  RETURN false;
+END IF;
+PERFORM 1 FROM lfh.app_user WHERE id = p_user_id AND role <> 'parent' FOR UPDATE;  -- staff only; same row lock
+IF NOT FOUND THEN                                                                -- as enrolment (1.1)
+  RETURN false;
+END IF;
+UPDATE lfh.app_user SET mfa_reset_at = now() WHERE id = p_user_id;   -- enrolment needs a session newer than this
+DELETE FROM lfh.user_session      WHERE user_id = p_user_id;         -- every device signed out; push subs cascade
+DELETE FROM lfh.mfa_recovery_code WHERE user_id = p_user_id;         -- old recovery codes void
+DELETE FROM lfh.staff_mfa         WHERE user_id = p_user_id;         -- TOTP cleared (change-logged, secret redacted)
+INSERT INTO audit.auth_event (user_id, kind, actor_user_id, request_id)
+VALUES (p_user_id, 'mfa_reset_by_admin', lfh.actor_id(), nullif(current_setting('app.request_id', true), ''));
+RETURN true;
+-- After this, the person signs in again with their password (new session, created after mfa_reset_at),
+-- re-enters the password at enrolment and enrols a new TOTP (1.1). Until then actor_role() is NULL for
+-- them on lfh_app (4.2), and the old session cookie finds no row anywhere.
+
+-- register_push(p_session_id_hash, p_endpoint, p_p256dh, p_auth_secret, p_device_label) (M3, §8.22,
+-- ADR 0014 Decision 6). The API passes the SHA-256 of the request's own session cookie, never a value
+-- from the body. Runs as the table owner, so it may remove another user's row with the same endpoint.
+IF lfh.actor_role() IS NULL OR NOT lfh.session_is_actors(p_session_id_hash) THEN
+  RETURN false;                                  -- nothing done, nothing revealed
+END IF;
+DELETE FROM lfh.push_subscription WHERE endpoint = p_endpoint;   -- whoever had it: one endpoint, one user
+INSERT INTO lfh.push_subscription (user_id, session_id_hash, endpoint, p256dh, auth_secret, device_label)
+VALUES (lfh.actor_id(), p_session_id_hash, p_endpoint, p_p256dh, p_auth_secret, p_device_label)
+ON CONFLICT (endpoint) DO UPDATE                 -- a parallel call for the same endpoint: last one wins,
+  SET user_id = EXCLUDED.user_id, session_id_hash = EXCLUDED.session_id_hash,    -- never a 23505
+      p256dh = EXCLUDED.p256dh, auth_secret = EXCLUDED.auth_secret, device_label = EXCLUDED.device_label,
+      last_success_at = NULL, last_failure_at = NULL, failure_count = 0;
+RETURN true;
+-- Not change-logged (operational table, 1.11). Knowing someone's endpoint URL lets a caller only take
+-- that endpoint over for their own account: pushes are encrypted to the keys the caller sent, so the
+-- other browser can't read them, and the endpoint's owner re-registers on their next visit.
 
 -- run_retention(), first statement (EXECUTE is granted to lfh_worker only):
 IF session_user <> 'lfh_worker' THEN RETURN; END IF;
@@ -1893,7 +2830,7 @@ WHERE p.pronamespace IN ('lfh'::regnamespace, 'audit'::regnamespace)
 -- 3. EXECUTE grants equal the table above (expected list kept in db/tests/expected_function_grants.csv).
 ```
 
-Tests (synthetic): `meeting_link_for_notification()` and `run_retention()` called by `lfh_app` → permission denied; `join_link()` by a parent outside the window → NULL and one `denied` access-log row after commit; `bookable_types(<other family's child>)` → 0 rows; `class_seats(<single-client appointment>)` → 0 rows; `check_override(...)` called by `lfh_app` → permission denied; `anonymise_family()` by a coordinator → false, no rows changed.
+Tests (synthetic): `meeting_link_for_notification()` and `run_retention()` called by `lfh_app` → permission denied; `join_link()` by a parent outside the window → NULL and one `denied` access-log row after commit; `bookable_types(<other family's child>)` → 0 rows; `class_seats(<single-client appointment>)` → 0 rows; `check_override(...)` called by `lfh_app` → permission denied; `anonymise_family()` by a coordinator → false, no rows changed; `approve_payment()` by a parent or therapist → false, nothing changed; `payment_proof_image(<Parent B's payment>)` by Parent A or by any therapist → empty set and a committed `denied` row; `seat_amount_due(<Parent B's seat>)` by Parent A → NULL; `guardian_contact(<any id>)` by a therapist → empty set and one `denied` access-log row per ID, each holding that `guardian_id`; `admin_reset_mfa()` by a coordinator, by an admin on their own account, or on a parent → false, nothing changed; `session_is_actors()` called by `lfh_app` → permission denied (internal since M3); `register_push()` with another user's session hash, an expired hash, or (staff) an unverified session → false, no row changed; `consume_invite()` by an account that already has a guardian row without links → `needs_staff`, no error (F7).
 
 ### 4.8 Meeting links: one guarded read path per reader (S8, S10, answer A4)
 
@@ -2008,7 +2945,7 @@ Notes:
 
 ## 6. Retention and erasure
 
-**All periods below are placeholders for discussion: `NEEDS CLINIC APPROVAL` and `NEEDS COUNSEL REVIEW`.** The database engineer implements whatever is approved; nothing here is a legal opinion.
+**All periods below are placeholders for discussion: `NEEDS CLINIC APPROVAL` and `NEEDS COUNSEL REVIEW`.** The Full-Stack Developer implements whatever is approved; nothing here is a legal opinion.
 
 ### 6.1 Retention table
 
@@ -2028,6 +2965,9 @@ Notes:
 | `appointment`, `appointment_participant`, `booking_override` | same as the client record | kept, pointing at anonymised rows (statistics) |
 | `meeting_link` overrides | with the appointment; defaults while the therapist is active | cascade / hard delete |
 | `telepractice_consent` | same as the appointments it covered (evidence) | kept with anonymised parties |
+| `payment_proof` (the image) | **placeholder, `WAITING §16.59`**: e.g. 90 days after the payment is approved, rejected or withdrawn (`NEEDS CLINIC APPROVAL`, `NEEDS COUNSEL REVIEW`) | hard delete of the row by `run_retention()`; sets `payment.image_deleted_at` in the same statement batch |
+| `payment` (the record: method, status, reviewer, time) | same as the client record (§5.27: the record stays) | kept; `reference_no` cleared on erasure. Whether `reference_no` is kept longer or shorter than the image is `WAITING §16.59` (placeholder: same as the record) |
+| `fee` | while the clinic uses the line (`is_active`) | kept (history in the change log, amount redacted) |
 | `aac_screening_request` | completed: with the client record; declined/withdrawn: shorter (e.g. 1 year) | anonymise (every form answer cleared or set to a neutral value) / hard delete |
 | Pending links / submissions never confirmed | e.g. 90 days | hard delete (no clinic relationship started) |
 | Waitlisted seats on past classes | e.g. 30 days after the class | hard delete (never attended) |
@@ -2037,17 +2977,20 @@ Notes:
 | `privacy_request` | e.g. 5 years after completion | hard delete |
 | Encrypted backups (restic, B2) | 14 daily, 8 weekly, 12 monthly (ADR 0003) | expire with snapshots; erased data lives there until then (privacy notice must say so) |
 
+Images held in backups stay there until those snapshots expire (up to 12 months, §10.15, ADR 0011 Decision 6).
+
 Retention runs nightly as `lfh.run_retention()` (answer A2): SECURITY DEFINER, owned by `lfh_owner`, `EXECUTE` granted to **`lfh_worker` only**, first statement `IF session_user <> 'lfh_worker' THEN RETURN`. The API's nightly job calls it on the worker pool; there is no cron container with owner credentials, and the DDL-capable password stays in the deploy-time `migrate` step. Periods are constants in the function, changed only by a reviewed migration. For audit tables it sets `set_config('audit.retention_purge', 'on', true)` and deletes by `occurred_at < cutoff`, the only DELETE the append-only trigger allows (3.8: owner rights + `lfh_worker` session + flag).
 
 ### 6.2 Three different requests
 
-1. **Account deletion (FR-22, parent):** `lfh.delete_own_account()` (definer; acts only on `actor_id()`, parent only). Removes the **login**, not the clinic's records: `app_user` → `status = 'erased'`, email `erased+<id>@invalid`, `password_hash = NULL`, `display_name = 'Erased user'`; sessions, codes, push subscriptions, preferences, idempotency keys deleted (cascade); `guardian.user_id = NULL`. Future seats: the parent is asked to cancel first, or a coordinator handles them. A `privacy_request` row (`account_deletion`, `completed`) records it.
+1. **Account deletion (FR-22, parent):** `lfh.delete_own_account()` (definer; acts only on `actor_id()`, parent only). Removes the **login**, not the clinic's records (§10.14): `app_user` → `status = 'erased'`, email `erased+<id>@invalid`, `password_hash = NULL`, `password_changed_at = NULL`, `display_name = 'Erased user'`; sessions, codes, push subscriptions, preferences, idempotency keys deleted (cascade); `guardian.user_id = NULL`. Future seats: the parent is asked to cancel first, or a coordinator handles them. Payment records and images they uploaded stay under the clinic's retention (`uploaded_by_user_id` now points at the erased user); images go on their normal retention date or with family erasure (2). A `privacy_request` row (`account_deletion`, `completed`) records it.
 2. **Erasure of a family (privacy request, approved by the DPO):** `lfh.anonymise_family(p_guardian_id, p_privacy_request_id)`, one transaction. **Actor check first (M3e):** the actor is an admin, the request is `erasure`, `in_progress`, has `identity_checked_by_user_id`, and belongs to that guardian; otherwise it returns false and changes nothing.
    - If the family was never served (no participant rows, no consents), it **hard-deletes** the pending links, the clients only this guardian is linked to, the screening requests and the guardian (`outcome_code = 'deleted'`). FK `RESTRICT` makes this fail if any history exists, so history can't be removed by mistake.
    - Otherwise, for each client linked to this guardian **and to no other active guardian**: cancel future seats (single-client appointments → `cancellation_reason = 'client_erased'`; in a Dyad or class only this family's participant row is cancelled, the other family's booking stays), cancel pending notifications, then `given_name = 'Erased'`, `family_name = 'Client'`, `preferred_name = NULL`, `date_of_birth = NULL`, `anonymised_at = now()`; screening requests: `note`, `aac_tool_name` = NULL, `home_languages = '{und}'`, `communication_methods = '{other}'` (neutral values that satisfy the CHECKs).
    - Clients shared with another guardian: only this guardian's link is revoked (`guardian_request`); participant rows where this guardian was the seat's family are re-pointed to the remaining guardian (`NEEDS CLINIC APPROVAL`, custody cases).
    - The guardian: `full_name = 'Erased guardian'`, `contact_email = NULL`, `mobile_phone = NULL`, `anonymised_at = now()`; their account as in (1).
-   - Past appointments, participants, eligibility, overrides and consents stay, pointing at anonymous rows.
+   - **Payment proofs (§5.27, F1):** for every seat of this family's erased clients, and every payment this guardian's account uploaded, the `payment_proof` rows (images) are deleted, `payment.reference_no = NULL` and `payment.image_deleted_at = now()`. The payment records (method, status, reviewer, time) stay as history. Pending unpaid seats are cancelled with the other future seats above.
+   - Past appointments, participants, eligibility, overrides, payment records and consents stay, pointing at anonymous rows.
    - `email_delivery_issue` rows for the family's addresses deleted.
    - Audit logs are not rewritten: they hold UUIDs and allow-listed non-personal values only (1.11, M5).
    - `privacy_request` → `completed`, `outcome_code = 'anonymised'`.
@@ -2062,14 +3005,14 @@ Rule: every FK gets a btree on the child side (PostgreSQL doesn't create one) un
 | Table | Index | Serves |
 |---|---|---|
 | `app_user` | UNIQUE `(email)`; `(role) WHERE status = 'active'` | sign-in; admin-count trigger, staff lists |
-| `user_session` | PK `(id_hash)`; `(user_id)`; `(absolute_expires_at)` | FK, "your sessions", purge |
+| `user_session` | PK `(id_hash)`; UNIQUE `(public_id)`; `(user_id)`; `(absolute_expires_at)` | FK, revoke by handle (G3), "your sessions", purge |
 | `auth_code` | UNIQUE `(user_id, purpose) WHERE consumed_at IS NULL`; `(user_id, created_at)`; `(expires_at)` | FK + live code, send-rate count, purge |
 | `staff_mfa` | PK `(user_id)` | FK |
-| `mfa_recovery_code` | `(user_id) WHERE used_at IS NULL` | FK, lookup |
+| `mfa_recovery_code` | `(user_id)`; `(user_id) WHERE used_at IS NULL` | FK (plain, found with F15: the partial index alone can't serve the FK check), lookup |
 | `idempotency_key` | PK `(user_id, key)`; `(expires_at)` | FK, purge |
 | `guardian` | UNIQUE `(user_id)`; `(created_by_user_id)`; `(lower(full_name) text_pattern_ops)`; `(contact_email) WHERE contact_email IS NOT NULL` | FK, staff name search, invite email match (`consume_invite`) |
 | `client` | `(created_by_user_id)`; `(family_name, given_name)` | FK, staff search |
-| `guardian_client_link` | UNIQUE `(guardian_id, client_id) WHERE status <> 'revoked'`; `(client_id, status)`; `(requested_by_user_id)`, `(confirmed_by_user_id)`, `(revoked_by_user_id)`; `(created_at) WHERE status = 'pending'` | `can_see_client`, FKs, link queue |
+| `guardian_client_link` | UNIQUE `(guardian_id, client_id) WHERE status <> 'revoked'`; **`(guardian_id)`** (F15: plain FK index; the partial unique can't serve `WHERE guardian_id = $1` for revoked rows); `(client_id, status)`; `(requested_by_user_id)`, `(confirmed_by_user_id)`, `(revoked_by_user_id)`; `(created_at) WHERE status = 'pending'` | `can_see_client`, FKs, link queue |
 | `link_invite` | UNIQUE `(guardian_id) WHERE consumed_at IS NULL AND voided_at IS NULL`; `(code_hash) WHERE consumed_at IS NULL AND voided_at IS NULL`; `(guardian_id)`; `(consumed_by_user_id)`, `(created_by_user_id)`; `(expires_at)` | FKs, live invite, code lookup, purge |
 | `therapist` | UNIQUE `(user_id)` | FK, `actor_therapist_id()` |
 | `meeting_link` | UNIQUE `(therapist_id)`; UNIQUE `(appointment_id)`; `(updated_by_user_id)` | FKs, `join_link()` lookups |
@@ -2077,6 +3020,7 @@ Rule: every FK gets a btree on the child side (PostgreSQL doesn't create one) un
 | `therapist_booking_type` | PK `(therapist_id, booking_type_id)`; `(booking_type_id, therapist_id)` | "any therapist for type" |
 | `booking_type_room` | PK `(booking_type_id, room_id)`; `(room_id)` | room check, FK |
 | `clinic_setting` | `(current_consent_version)`, `(updated_by_user_id)` | FKs (one row) |
+| `fee` | UNIQUE `(booking_type_id)` (NULLs allowed, many); `(updated_by_user_id)`; `(sort_order) WHERE is_active` | amount due lookup + FK, FK, email list order |
 | `client_step_done` | UNIQUE `(client_id, booking_type_id)`; UNIQUE `(participant_id)`; `(booking_type_id)`; `(marked_by_user_id)` | prerequisite check, FKs |
 | `client_eligibility` | UNIQUE `(client_id, booking_type_id) WHERE revoked_at IS NULL`; `(client_id)`; `(booking_type_id) WHERE revoked_at IS NULL`; `(granted_by_user_id)`, `(revoked_by_user_id)` | eligibility check, "ready for dyad" list, FKs |
 | `therapist_weekly_hours` | GiST from `weekly_hours_no_overlap`; btree `(therapist_id, iso_weekday)` | FK, slot finder |
@@ -2094,20 +3038,23 @@ Rule: every FK gets a btree on the child side (PostgreSQL doesn't create one) un
 | | btree `(client_id, slot)` | portal "per child, upcoming and past" (FR-31), FK |
 | | btree `(guardian_id)`, `(booked_by_user_id)`, `(telepractice_consent_id)` | FKs, erasure |
 | | btree `(appointment_id, waitlisted_at) WHERE status = 'waitlisted'` | waitlist order |
+| | btree `(lower(slot)) WHERE status = 'pending' AND payment_required` | **payment approval list, soonest appointment first** (§5.23, FR-30c): join to `payment` waiting rows below |
+| `payment` | UNIQUE `(participant_id) WHERE status = 'approved'`; UNIQUE `(participant_id) WHERE status = 'submitted'`; `(participant_id)` (plain FK index, also the 3-per-seat count); `(uploaded_by_user_id, created_at)` (FK, parent's own list); `(reviewed_by_user_id)` | gate check, one waiting per seat, FKs, count |
+| `payment_proof` | PK `(payment_id)` | FK, image lookup |
 | `booking_override` | UNIQUE `(participant_id, rule) WHERE participant_id IS NOT NULL`; UNIQUE `(appointment_id, rule) WHERE appointment_id IS NOT NULL`; `(approved_by_user_id)`; `(created_at)` | log once per rule (S11) + FKs, override report |
 | `aac_screening_request` | `(client_id, status)`; UNIQUE `(screening_appointment_id)`; `(guardian_id)`, `(submitted_by_user_id)`, `(handled_by_user_id)`; `(created_at) WHERE status IN ('submitted','under_review')` | FKs, coordinator queue |
 | `telepractice_consent_text` | PK `(version)`; `(approved_by_user_id)` | FK |
-| `telepractice_consent` | UNIQUE `(client_id, booking_type_id, consent_version) WHERE withdrawn_at IS NULL`; `(guardian_id)`; `(booking_type_id)`; `(consent_version)`; `(recorded_by_user_id)` | consent check, FKs |
-| `notification` | `(next_attempt_at) WHERE status = 'pending'`; `(locked_at) WHERE status = 'sending'`; `(created_at) WHERE status = 'failed'`; the 4 unique indexes in 3.7; `(recipient_user_id)`, `(recipient_guardian_id)`, `(participant_id)`, `(auth_code_id)`, `(link_id)`, `(screening_request_id)`; `(created_at)` | worker, reclaim, dashboard, idempotency + FKs, erasure, purge |
+| `telepractice_consent` | UNIQUE `(client_id, booking_type_id, consent_version) WHERE withdrawn_at IS NULL`; **`(client_id)`** (F15: plain FK index); `(guardian_id)`; `(booking_type_id)`; `(consent_version)`; `(recorded_by_user_id)` | consent check, FKs |
+| `notification` | `(next_attempt_at) WHERE status = 'pending'`; `(locked_at) WHERE status = 'sending'`; `(created_at) WHERE status = 'failed'`; the 5 unique indexes in 3.7 (incl. `notification_failed_once`, which leads with `failed_notification_id` and so also serves its FK, M1); `(recipient_user_id)`, `(recipient_guardian_id)`, `(participant_id)`, `(auth_code_id)`, `(link_id)`, `(screening_request_id)`; `(created_at)` | worker, reclaim, dashboard, idempotency + FKs, erasure, purge |
 | `notification_preference` | PK `(user_id)` | FK |
-| `push_subscription` | UNIQUE `(endpoint)`; `(user_id)`; `(session_id_hash)` | upsert, FKs |
+| `push_subscription` | UNIQUE `(endpoint)`; `(user_id)`; `(session_id_hash)` | `register_push()` endpoint move (M3), FKs |
 | `email_delivery_issue` | PK `(email)` | webhook upsert, dashboard |
 | `privacy_request` | `(guardian_id)`, `(requested_by_user_id)`, `(identity_checked_by_user_id)`; `(received_at) WHERE status <> 'completed'` | FKs, DPO queue |
 | `audit.change_log` | `(table_name, row_id, occurred_at)`; `(actor_user_id, occurred_at)`; BRIN `(occurred_at)` | record history, actor history, purge |
-| `audit.access_log` | `(client_id, occurred_at)`; `(actor_user_id, occurred_at)`; `(occurred_at) WHERE outcome <> 'allowed'`; BRIN `(occurred_at)` | "who viewed this child", denied review, purge |
-| `audit.auth_event` | `(user_id, kind, occurred_at)`; BRIN `(occurred_at)` | lockout count, purge |
+| `audit.access_log` | `(client_id, occurred_at)`; `(actor_user_id, occurred_at)`; `(payment_id, occurred_at) WHERE payment_id IS NOT NULL`; `(guardian_id, occurred_at) WHERE guardian_id IS NOT NULL` ("who read this family's contact details"); `(occurred_at) WHERE outcome <> 'allowed'`; BRIN `(occurred_at)` | "who viewed this child", "who opened this proof", denied review, purge |
+| `audit.auth_event` | `(user_id, kind, occurred_at)`; BRIN `(occurred_at)` | cool-down count (`auth_cooldown_until()`, `signin_failed` and `mfa_failed`, ADR 0015), invite count, purge |
 
-Expected size: ~300 families, ~400 appointments/month (ADR 0005). Every table stays under a few hundred thousand rows for years; the audit tables are the largest. Monthly partitioning of audit tables is a later option past a few million rows.
+Expected size: ~300 families, ~400 appointments/month (ADR 0005). Every table stays under a few hundred thousand rows for years; the audit tables are the largest by rows, `payment_proof` by bytes (worst case 3 × 5 MB per seat, usually under 1 MB per screenshot; bounded by the §16.59 retention period). Monthly partitioning of audit tables is a later option past a few million rows.
 
 ---
 
@@ -2127,6 +3074,10 @@ Expected size: ~300 families, ~400 appointments/month (ADR 0005). Every table st
 | FR-28 Play Group | `appointment` (class type, `tentative`, `room_id`, `class_capacity`, `class_min_to_run`, `class_cutoff_at`), `appointment_participant` (`pending`/`confirmed`/`waitlisted`), view `play_group_class`, `lfh.class_seats()`, staff notice `staff_class_below_minimum` |
 | FR-29 AAC screening | `aac_screening_request` → `aac_screening` appointment → `client_step_done` → AAC Intervention `prerequisite_type_id` |
 | FR-30 act for parents, changes logged | `booked_by_user_id`, `created_by_user_id`, `cancelled_by_user_id`, `consent_method = 'recorded_by_staff'`, `booking_override`, `audit.change_log` |
+| FR-30a paid seats, proof upload and approval | `booking_type.requires_payment`, `appointment_participant.payment_required`, `payment`, `payment_proof`, confirm gate and upload checks (3.11), `approve_payment()`, `reject_payment()`, `payment_proof_image()`, `audit.access_log` (`payment_proof`), amount due via `fee` + `seat_amount_due()` |
+| FR-30b programs, "session N of [length]" | `booking_type.program_length`, `appointment_participant.session_number` (rest `WAITING §16.46`) |
+| FR-30c approval list, soonest first | `payment` (`submitted`) joined to `appointment_participant` on the `(lower(slot)) WHERE status = 'pending' AND payment_required` index |
+| FR-05 / FR-10 fee list (Launch 2 onward) | `fee` (1.3a), read by the worker at send time; never in `payload` |
 | FR-31 portal appointments per child | `appointment_participant` (own seat only), `appointment`, `therapist`, `room` via RLS |
 | FR-32 Join session | `meeting_link` (default + override), `lfh.join_link()`, `clinic_setting.join_window_before`, `audit.access_log` |
 | FR-33 availability, time off, Zoom link | `therapist_weekly_hours`, `therapist_time_off`, `meeting_link` (therapist RLS on own rows) |
@@ -2134,7 +3085,7 @@ Expected size: ~300 families, ~400 appointments/month (ADR 0005). Every table st
 | FR-35 coordinator views | `appointment` (`pending`, `tentative`), `play_group_class`, `client_ready_for_dyad`, `guardian_client_link` (`pending`), `aac_screening_request`, `notification` (`failed`). Launch 1 forms are emailed, not stored (FR-35 aligned, N10) |
 | FR-36 email always + push opt-in, no SMS | `notification` (`email`/`push`), `notification_preference`, `push_subscription` |
 | FR-37 generic text | worker templates; `payload` holds no personal data; `clinic_setting.email_includes_meeting_link`, `lfh.meeting_link_for_notification()` |
-| FR-38 push opt-in/off | `notification_preference`, `push_subscription` |
+| FR-38 push opt-in/off | `notification_preference`, `push_subscription` (added or moved only through `lfh.register_push()`, M3) |
 | FR-39 no duplicates on retry | `notification` unique indexes, `idempotency_key` |
 | FR-40 audit of views and changes | `audit.change_log` (allow-list, Zoom URL fingerprint), `audit.access_log`, `lfh.join_link()` logging, `booking_override` |
 | FR-41 sign-out clears device data | DB side: deleting `user_session` cascades `push_subscription` |
@@ -2143,7 +3094,7 @@ Expected size: ~300 families, ~400 appointments/month (ADR 0005). Every table st
 
 ## 9. Changes vs. the ADRs, the agent file and the brief
 
-"Review" = the architect's decision in `db/data-model-review.md`.
+"Review" = the architect's decision in `db/data-model-review.md` (drafts 1–2), or the Chief AI's decision on the Guardian re-check (draft 3).
 
 | Item | Before | This draft | Why | Review |
 |---|---|---|---|---|
@@ -2154,10 +3105,16 @@ Expected size: ~300 families, ~400 appointments/month (ADR 0005). Every table st
 | Appointment statuses | requested, confirmed, cancelled, completed, no_show (agent file) | appointment: `pending`, `tentative`, `confirmed`, `cancelled`, `completed`; attendance `attended`/`no_show` per participant | `pending` = coordinator approval (Q14); attendance differs per child in a Dyad/class | Accepted (`pending` default still C1) |
 | AAC screening outcome | (first draft had proceed / not proceed) | no outcome stored; gate is "screening completed" | `booking-rules.md`: screening is not pass/fail | Accepted |
 | Room | optional | required for every face-to-face appointment (CHECK); allowed rooms per type as data | coordinator request 7 | Accepted |
-| Telepractice consent | per client | per client **and booking type**, at the current wording version | `booking-rules.md` section 6 | Accepted as built (C4 may drop a column) |
+| Telepractice consent | per client | per client **and booking type**, at the current wording version | `booking-rules.md` section 6 | Accepted as built. Whatever C4 decides, `booking_type_id` is kept: if consent becomes per client only, the column stays in place and is no longer checked (§12.13 rules out a drop, also in a down section, ADR 0015 Decision 1) (F12) |
 | Overrides | change log only | explicit `booking_override` rows, logged once, from an `override_rules` **column** on the row (draft 1: transaction setting) | coordinator request 6; S11 | Accepted, mechanism changed (S11, A7) |
 | Outbox unique key | `(appointment_id, kind, channel)` (ADR 0005) | adds `appointment_revision`, `reminder_offset`, recipient, and `participant_id` (N6) | reschedules need new reminders; each family gets its own copy | Accepted; ADR 0005 section 8 amended (`participant_id` is a further detail of the same key) |
-| Who enqueues notices | the API, in the booking transaction (ADR 0005) | DB triggers, in the same transaction; `lfh_auth` for code emails; `lfh_worker` for staff notices | parents must not insert outbox rows; a trigger can't forget a notice | **New in draft 2**, for the architect's re-check (still "same transaction", so ADR 0005 holds) |
+| Who enqueues notices | the API, in the booking transaction (ADR 0005) | internal DB triggers (booking, seat, link, screening, incl. `staff_new_request`), in the same transaction; `lfh_auth` for code and change-of-email emails; `lfh_worker` for job notices | parents must not insert outbox rows; a trigger can't forget a notice | **Accepted by the Chief AI (§16.12, R1)**; ADR 0005 §8 and SKILL §8.2 reworded by the Chief AI |
+| `lfh_auth` scope | "before a user is known" (ADR 0001 §4.4) | also the signed-in user's own credential changes, user found only through the session hash | `lfh_app` never touches credential columns | **Accepted by the Chief AI (§16.11, R2)**; ADR 0001 §4.4 and ADR 0003 widened by the Chief AI |
+| Payment | none (ADR 0010: site takes no payment) | `payment` + `payment_proof` per seat, `requires_payment` per type copied to the seat, confirm gate trigger for every login, office-only approval that confirms the seat in one transaction | ADR 0011, ADR 0012, §5.22–5.29 | **New in draft 3** (F1) |
+| Appointment vs seat status | appointment confirmed by staff, Dyad only with 2 confirmed-or-pending seats | appointment follows its seats; Dyad minimum checked at set-up (`setup_complete_at`) | ADR 0012 Decisions 1 and 4, §6.8 | **New in draft 3** (F4) |
+| Fee list | none | `lfh.fee` table, office reads, admin writes, amount redacted in change log, never in payload | ADR 0013, §14.5 | **New in draft 3** (F11) |
+| Programs | none | `booking_type.program_length`, `appointment_participant.session_number` | ADR 0011 Decision 8, §5.28 | **New in draft 3** (F5), rest `WAITING §16.46` |
+| Code HMAC key | one key (draft 2) | two keys: `CODE_HMAC_KEY`, `RECOVERY_HMAC_KEY` | §16.13 | **Accepted by the Chief AI**; ADR 0003 secrets list updated by the Chief AI |
 | `app.role` | set by the app (ADR 0001/0002) | DB derives the role from `app_user`, raises `LF902` if `app.role` differs; human roles only | a wrong role fails loudly | Accepted; ADR 0001 section 4.4 and ADR 0002 amended |
 | Jobs and pre-sign-in auth | draft 1: pseudo-roles in `app.role` | separate logins `lfh_worker` and `lfh_auth` with their own grants and policies | a login can't be claimed by `set_config` (M1) | Draft 1 rejected; ADR 0003 role table amended; owner approved the two logins on 2026-12-02 |
 | RLS scope | child-related tables (ADR 0002) | all `lfh` and `audit` tables, default-deny restrictive policy; views `security_invoker` | fails closed (M2) | Accepted; ADR 0002 amended |
@@ -2169,8 +3126,8 @@ Expected size: ~300 families, ~400 appointments/month (ADR 0005). Every table st
 | Meeting link | text columns (ADR 0001); draft 1 hid them with column grants | staff-only table `lfh.meeting_link`; parents via `join_link()`, worker via `meeting_link_for_notification()` | fails closed (S8, A4) | Accepted, storage changed; ADR 0002 amended |
 | Audit content | old/new rows (agent file) | **allow-list** per table; everything else `"[redacted]"`; Zoom URL as host + fingerprint | erasure never rewrites an append-only log (M5, S9) | Accepted with allow-list; ADR 0002 amended; counsel O2 open |
 | DDL audit | draft 1 asked about an event trigger | `log_statement = 'ddl'` set at bootstrap; no event trigger | N7, A5 | Accepted |
-| Code hashes | "stored hashed" (ADR 0002) | HMAC-SHA-256 with a server-side key | short codes can't be brute-forced from a stolen dump (N5) | Note accepted; **ADR 0003 secrets list needs the HMAC key** (see reply) |
-| New tables | | `idempotency_key`, `email_delivery_issue`, `privacy_request`, `room`, `booking_type_room`, `clinic_setting`, `clinic_closure`, `client_step_done`, `client_eligibility`, `booking_override`, `meeting_link` | needed by stated requirements | Accepted; `reports` views deferred (N4) |
+| Code hashes | "stored hashed" (ADR 0002) | HMAC-SHA-256 with server-side keys (two keys since draft 3) | short codes can't be brute-forced from a stolen dump (N5) | Accepted (§16.13) |
+| New tables | | `idempotency_key`, `email_delivery_issue`, `privacy_request`, `room`, `booking_type_room`, `clinic_setting`, `clinic_closure`, `client_step_done`, `client_eligibility`, `booking_override`, `meeting_link`; draft 3: `fee`, `payment`, `payment_proof` | needed by stated requirements | Accepted; `reports` views deferred (N4) |
 | DB roles / double booking / no SMS | agent file: app/migrator/readonly; WITHOUT OVERLAPS; SMS prefs | `lfh_*` logins; `EXCLUDE ... WHERE`; push only + email always; no SMS anywhere | corrections already decided | Accepted (ADR 0001, 0003, 0005) |
 
 ---
@@ -2178,37 +3135,150 @@ Expected size: ~300 families, ~400 appointments/month (ADR 0005). Every table st
 ## 10. Migration plan outline (later; each file reviewed with `review-migration` before it runs)
 
 0. **`infra/bootstrap.sql`** (once per environment, as `postgres`, reviewed): the five logins, database owned by `lfh_owner`, `BYPASSRLS` for `lfh_backup`, `btree_gist`, revoke `CONNECT`/`TEMP` on the database and `CREATE` on `public` from `PUBLIC`, `log_statement = 'ddl'` (3.0). Recovery plan: drop and recreate the empty database; nothing else depends on it yet.
-1. `0001_schemas_types_privileges`: schemas `lfh`, `audit`; `lfh.timerange`; enums; `ALTER DEFAULT PRIVILEGES FOR ROLE lfh_owner REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC`; default `SELECT` for `lfh_backup`; schema `USAGE` (4.7). Must run before any function exists.
-2. `0002_accounts_audit`: auth tables; actor helpers (`actor_id`, `actor_role`, `is_office`) with their grants; audit tables; `audit.block_mutation`, `audit.column_policy`, `audit.redact`, `audit.log_change`; `app_user_guard`; `kill_sessions_on_change` (definer).
+1. `0001_schemas_types_privileges`: schemas `lfh`, `audit`; `lfh.timerange`; enums (incl. the draft 3 enums, 1.12); `ALTER DEFAULT PRIVILEGES FOR ROLE lfh_owner REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC`; default `SELECT` for `lfh_backup`; schema `USAGE` (4.7). Must run before any function exists.
+2. `0002_accounts_audit`: auth tables (incl. `app_user.mfa_reset_at`, `user_session.public_id`); actor helpers (`actor_id`, `actor_role` with the TOTP backstop, `is_office`) with their grants; audit tables (incl. `access_log.payment_id`, `access_log.guardian_id`); `audit.block_mutation`, `audit.column_policy`, `audit.redact`, `audit.log_change`; `app_user_guard`; `kill_sessions_on_change` (definer).
 3. `0003_people_links`: `guardian`, `client`, `guardian_client_link`, `link_invite`, `therapist`, `meeting_link`; guards and change-log triggers.
-4. `0004_booking_types_availability`: `booking_type`, `therapist_booking_type`, `room`, `booking_type_room`, `clinic_setting`, eligibility tables, hours, time off, closures.
-5. `0005_appointments`: `appointment`, `appointment_participant`, `booking_override`, consent tables, screening requests; exclusion constraints; rule predicates `lfh.rule_*`, `check_override`, rule and column-guard triggers, `appointment_needs_participant` (deferred), sync triggers; views `WITH (security_invoker = true)`.
-6. `0006_notifications_privacy`: outbox and its unique indexes, enqueue triggers, preferences, push, email issues, privacy requests.
-7. `0007_access`: table and column grants for `lfh_app`, `lfh_worker`, `lfh_auth`, `lfh_backup`; all policies; the callable functions of 4.7 (`free_slots`, `bookable_types`, `class_seats`, `join_link`, `consume_invite`, `delete_own_account`, `admin_reset_mfa`, `anonymise_family`, `run_retention`, `meeting_link_for_notification`), each created, revoked from `PUBLIC` and granted in the same transaction.
-8. Seeds (local/staging only, separate from migrations): 7 booking types with the `booking-rules.md` suggestions (`rules_approved_at = NULL`), 2 rooms, 2 synthetic therapists ("Therapist A", "Therapist B") with `https://example.invalid/...` meeting links, synthetic families ("Guardian Test 01", "Client Test 01"); never real people.
+4. `0004_booking_types_availability`: `booking_type` (incl. `requires_payment`, `program_length`), `therapist_booking_type`, `room`, `booking_type_room`, `clinic_setting`, `fee`, eligibility tables, hours, time off, closures.
+5. `0005_appointments_payments`: `appointment` (incl. `setup_complete_at`), `appointment_participant` (incl. `payment_required`, `session_number`), `booking_override`, `payment`, `payment_proof`, consent tables, screening requests; exclusion constraints; rule predicates `lfh.rule_*`, `check_override`, rule and column-guard triggers, `appointment_needs_participant` (deferred), sync triggers incl. `participant_status_sync` (3.2a); payment gate, upload checks, `payment_guard`, `payment_needs_image` (deferred) (3.11); views `WITH (security_invoker = true)`.
+6. `0006_notifications_privacy`: outbox (incl. the `payload` key CHECK, `failed_notification_id` and the job-notice key CHECKs, M1) and its unique indexes (incl. `notification_failed_once`), enqueue triggers (incl. `staff_new_request`), `notification_failed_ref_guard`, preferences, push, email issues, privacy requests.
+7. `0007_access`: table and column grants for `lfh_app`, `lfh_worker`, `lfh_auth`, `lfh_backup` (4.5, 4.6); all policies; the callable functions of 4.7 (`free_slots`, `bookable_types`, `class_seats`, `join_link`, `create_invite`, `consume_invite`, `delete_own_account`, `admin_reset_mfa`, `anonymise_family`, `run_retention`, `meeting_link_for_notification`, `approve_payment`, `reject_payment`, `payment_proof_image`, `seat_amount_due`, `guardian_contact`, `register_push`), each created, revoked from `PUBLIC` and granted in the same transaction; the internal helper `session_is_actors` is created there with no grant (M3); `auth_cooldown_until` (`EXECUTE` for `lfh_auth` only) and, after it, the trigger `session_verify_cooldown_guard` on `user_session` (draft 3.3, ADR 0015), both in 0007 so the function is created and granted in one transaction before anything uses it.
+8. Seeds (local/staging only, separate from migrations, §12.12): 7 booking types with the `booking-rules.md` suggestions (`rules_approved_at = NULL`; `requires_payment` true for `initial_assessment` only; `program_length` as in 1.3), 2 rooms, 2 synthetic therapists ("Therapist A", "Therapist B") with `https://example.invalid/...` meeting links, synthetic families ("Guardian Test 01", "Client Test 01"), the test cast of CLAUDE.md (Parent A / A1, Parent B / B1, Therapist 1 and 2, Coordinator, Admin), synthetic payment images (a generated 1×1 PNG, never a real receipt), and `fee` lines with labels only and `amount_php = NULL` (no real or invented fees, §1.8); never real people.
 
-Fail-closed order: every table is created with `ENABLE ROW LEVEL SECURITY` in its own migration, and no app login has a table grant before `0007`, so a half-applied set exposes nothing. All of 0001 to 0007 ship in one deploy before Launch 2 opens, so there is no live traffic between them. Down sections drop in reverse order; `0007`'s down revokes grants and drops policies and functions without touching data.
+**Down sections and recovery notes (F3; decided by ADR 0015 Decision 1, `SKILL.md` §12.13).** §12.13 says a migration never drops a table or column that holds history, and the owner decided on 2026-12-05 that this covers `-- migrate:down` sections and migrations not yet run in production, including this first set written before Launch 2:
+- **0001 to 0006** have **no DROP statements** in their `-- migrate:down` sections for tables that hold history (audit tables; `app_user`, `guardian`, `client`, `guardian_client_link`, `therapist`, `appointment`, `appointment_participant`, `booking_override`, `payment`, `payment_proof`, consent tables, eligibility and step tables, screening requests, privacy requests). Each has a **written recovery note** instead (§12.2): what to do if the deploy is bad (restore the pre-deploy dump taken by the deploy, §2.15; or, before Launch 2 opens, recreate the empty database from `infra/bootstrap.sql` and re-run the migrations), and a `-- migrate:down` that raises a clear error rather than dropping anything.
+- **Operational tables** (rows deleted by retention, §10.13: for example `user_session`, `auth_code`, `idempotency_key`, `notification`, `push_subscription`, `email_delivery_issue`) are created in 0001–0006 too, whose downs drop nothing at all. Whether an undo step may drop an operational table such as the outbox is the still-open part of §16.44 (owner); no down in this plan does, so nothing here waits on it. A later down that would drop one is a Stop Condition for the owner (`WAITING §16.44`).
+- **0007** keeps a real down: it revokes grants and drops policies and functions, and touches no data. ADR 0015 Decision 1 allows an undo that drops only non-history objects.
+- **Tests and development don't run undo steps.** To reset, the developer rebuilds a fresh test database (`infra/bootstrap.sql`, then `dbmate up`, then the synthetic seeds); CI does the same for every run (§12.11). A test that needs an earlier schema builds a fresh database migrated only up to that migration.
+- CI flags `DROP TABLE` and `DROP COLUMN` in up **and** down sections (ADR 0009 and ADR 0015 follow-ups; check list below).
 
-The first migrations create empty tables, so lock budget is not a concern. Later: `ALTER TYPE ... ADD VALUE` has no honest `down` (recovery note: leave the value unused); new CHECKs on live tables use `NOT VALID` then `VALIDATE`; new indexes on live tables use `CONCURRENTLY` with `-- migrate:up transaction:false`; every new column on an audited table is added to `audit.column_policy()` in the same migration (CI fails otherwise).
+Fail-closed order: every table is created with `ENABLE ROW LEVEL SECURITY` in its own migration (§12.5), and no app login has a table grant before `0007`, so a half-applied set exposes nothing. All of 0001 to 0007 ship in one deploy before Launch 2 opens, so there is no live traffic between them.
 
-**CI checks** (run against a freshly migrated database): views without `security_invoker` (4.4); functions without a pinned `search_path` or executable by `PUBLIC` (4.7); `EXECUTE` grants vs the expected list; table/column grants vs 4.5 / 4.6 (no table-level UPDATE on `app_user`, `guardian`, `therapist`); every audited column classified exactly once (3.8).
+The first migrations create empty tables, so lock budget is not a concern. Later: `ALTER TYPE ... ADD VALUE` has no honest `down` (recovery note: leave the value unused); new CHECKs on live tables use `NOT VALID` then `VALIDATE`; new indexes on live tables use `CONCURRENTLY` with `-- migrate:up transaction:false`; every new column on an audited table is added to `audit.column_policy()` in the same migration (CI fails otherwise); a history column that is no longer used stays in place (§12.13).
 
-**Tests** (plain SQL or pgTAP in CI; synthetic users and families only; each test sets `app.user_id`/`app.role` for a synthetic actor):
-- Per role, visible rows on every table; parent A asks for parent B's child → 0 rows; in a synthetic Dyad each family sees exactly 1 participant row.
-- Two parallel bookings of one slot → one `23P01`; two parallel seat requests for the last class seat → one `LF001`; AAC Intervention before a completed screening → `LF016`.
-- Age override set by a coordinator → one `booking_override` row; a second coordinator confirms the seat later → no error, still one row (S11). A therapist sets `override_rules` → `LF017`.
+**CI checks** (run against a freshly migrated database, §12.11): views without `security_invoker` (4.4); functions without a pinned `search_path` or executable by `PUBLIC` (4.7); `EXECUTE` grants vs the expected list; table/column grants vs 4.5 / 4.6 (no table-level UPDATE on `app_user`, `guardian`, `therapist`; no `lfh_app` SELECT on `guardian.mobile_phone`, `guardian.contact_email`, and no `lfh_app` grant of any kind on `link_invite.code_hash`; no grant at all on `payment` / `payment_proof` for `lfh_worker` and `lfh_auth`; no `lfh_app` grant on `user_session`, `staff_mfa`, `mfa_recovery_code` or INSERT on `audit.auth_event` / `lfh.notification`; no grant of any kind on `app_user.mfa_reset_at` (G1, G3); no INSERT or UPDATE grant of any kind on `user_session.created_at`, and no INSERT on `user_session.mfa_verified_at` (L3, H1); no `lfh_app` INSERT or UPDATE on `push_subscription` and no `EXECUTE` on `session_is_actors` (M3); every `lfh_auth` session-keyed statement not tagged as one of the five ungated rows of the 1.1 table carries the second-factor gate (1.1, H1); no SELECT on `payment_proof` for any login but `lfh_backup`); every audited column classified exactly once (3.8); `payment_proof` has no change-log trigger, or has one with `image` redacted (1.11). **Draft 3.3:** the set of SECURITY DEFINER functions (`pg_proc.prosecdef`, schemas `lfh` and `audit`) equals an expected list kept with the tests: every function marked definer in 4.7 and the definer trigger functions named in sections 1 and 3, **including `notification_failed_ref_guard`** (1.9); a definer function not on the list, or a listed one that is invoker, fails CI (`session_verify_cooldown_guard` and `auth_cooldown_until` are on the invoker side); `EXECUTE` on `auth_cooldown_until` for `lfh_auth` only (4.7). **File check on the migration files (not the database):** `DROP TABLE` or `DROP COLUMN` in an up **or** a `-- migrate:down` section is flagged and fails CI until the PR shows the object holds no history (§12.13) and is not an operational table while §16.44 is open (ADR 0009, ADR 0015 follow-ups).
+
+**Database tests** (plain SQL or pgTAP in CI; synthetic users and families only; each test sets `app.user_id`/`app.role` for a synthetic actor, or connects as the named login; every "must fail" write is sent **straight to the database**, bypassing the API, per CLAUDE.md Definition of Done). Case numbers are the CLAUDE.md API permission test suite; the API tests for the same cases are written with the endpoints.
+
+*Rows and roles*
+- Per role, visible rows on every table; Parent A asks for Parent B's child → 0 rows; in the synthetic Dyad each family sees exactly 1 participant row (cases 1, 2).
 - A parent sees 0 rows in `client_ready_for_dyad`, and in `play_group_class` only what RLS allows (M2).
 - `bookable_types(<other family's child>)` → 0 rows; `join_link()` for a parent outside the window → NULL and a committed `denied` row; `check_override()` / `run_retention()` / `meeting_link_for_notification()` called by `lfh_app` → permission denied (M3).
-- A parent tries `UPDATE app_user SET role = 'admin'` on self → `LF018`; a therapist tries to change `therapist.user_id` → permission denied (M4).
-- The change-log row for an `aac_screening_request` insert holds no `communication_methods` value; a `meeting_link` change holds host + fingerprint, not the URL (M5, S9).
+- A parent tries `UPDATE app_user SET role = 'admin'` on self → `LF018`; a therapist tries to change `therapist.user_id` → permission denied (M4, case 8).
+- A coordinator changes a parent's status → `LF018` (F2, `WAITING §16.14`); an admin disables a synthetic parent → that parent's `user_session` rows and push subscriptions are gone (S12, case 11).
+- A coordinator inserts a `therapist` row → refused; an admin → allowed (F16).
+- A therapist `SELECT mobile_phone` or `contact_email` from `lfh.guardian` → permission denied; `guardian_contact()` by a therapist → empty set; by Parent A for Parent B's guardian row → empty set (F10, cases 1, 5).
+- A coordinator `SELECT code_hash FROM lfh.link_invite` → permission denied; a direct `INSERT INTO lfh.link_invite` → permission denied; `create_invite()` as a coordinator → an invite id (never the hash), as a parent or therapist → NULL (F9).
+- A staff user with no `staff_mfa` row: `actor_role()` → NULL and every table returns 0 rows on `lfh_app` (F8, case 10 database half).
+
+*Admin MFA reset and enrolment (G1, §3.16; cases 10, 11)*
+- Synthetic Therapist 1 has an enrolled TOTP, two live sessions (S-old-1, S-old-2), a push subscription on S-old-1 and 10 recovery codes. Admin calls `admin_reset_mfa(<Therapist 1>)` → true; in the same committed transaction: 0 `user_session`, 0 `push_subscription`, 0 `mfa_recovery_code` and 0 `staff_mfa` rows for Therapist 1, `app_user.mfa_reset_at` set, exactly one `audit.auth_event` row `mfa_reset_by_admin` with `user_id` = Therapist 1 and `actor_user_id` = Admin.
+- **Old session can't enrol:** as `lfh_auth`, the 1.1 enrolment statements with S-old-1's hash → the lock step returns no row and the INSERT inserts 0 rows; a hand-written `INSERT INTO lfh.staff_mfa VALUES (<Therapist 1>, ...)` on `lfh_auth` while Therapist 1 has no session newer than `mfa_reset_at` → `42501` (policy `staff_mfa_auth_insert`); the same for `mfa_recovery_code` (`recovery_code_auth_insert`).
+- **Old session reads nothing:** the sign-in lookup with S-old-1's hash finds no row; on `lfh_app` with `app.user_id` = Therapist 1, `actor_role()` → NULL and `appointment`, `appointment_participant`, `client`, `meeting_link` return 0 rows; `join_link(<Therapist 1's appointment>)` → NULL.
+- **Race:** `admin_reset_mfa()` and an enrolment with S-old-1's hash started together from two connections → in either order, Therapist 1 ends with no `staff_mfa` row (the row lock on `app_user` serialises them, 1.1).
+- **New session can enrol:** Therapist 1 signs in again (new session created after `mfa_reset_at`) → the enrolment statements insert one `staff_mfa` row; a second enrolment on the same session → 0 rows (`ON CONFLICT DO NOTHING`, no overwrite).
+- `admin_reset_mfa()` by a coordinator, by an admin on their own account, or on a parent → false, no row changed, no event logged.
+
+*Sign-out and "your sessions" on `lfh_auth` (G3; case 11)*
+- Synthetic staff user right after `set_password` (no TOTP yet, so `actor_role()` is NULL on `lfh_app`): sign-out on `lfh_auth` with their session hash deletes that session, writes one `signout` event, and the next lookup with that hash finds nothing. The same right after an admin MFA reset, with the new pre-enrolment session.
+- Parent A, two sessions: "your sessions" with session 1's hash lists 2 rows with `public_id` and no `id_hash`; revoke by session 2's `public_id` → deleted, its push subscription gone, one `session_revoked` event; revoke with Parent B's `public_id` → 0 rows deleted, Parent B's session untouched; "sign out everywhere" → 0 sessions left for Parent A only.
+- As `lfh_app` (any actor): `SELECT` / `DELETE` on `lfh.user_session` → permission denied; `INSERT INTO audit.auth_event` → permission denied. `INSERT INTO lfh.push_subscription` as Parent A → permission denied (no grant, M3); `register_push()` with Parent B's session hash as Parent A → false, no row changed.
+- **Expired session can't sign out everywhere (L2):** Parent A with session 1 past `idle_expires_at` (or past `absolute_expires_at`) and a live session 2 → "sign out everywhere" with session 1's hash deletes 0 rows; session 2 still exists; no `session_revoked` event. "Sign out (this device)" with session 1's hash still deletes session 1.
+- **`created_at` can't be faked (L3):** as `lfh_auth`, `INSERT INTO lfh.user_session (id_hash, user_id, ..., created_at) VALUES (..., now() + interval '1 day')` → permission denied; the same with `mfa_verified_at` → permission denied; `UPDATE lfh.user_session SET created_at = ...` → permission denied. A session inserted with the allowed columns has `created_at` = the transaction time and `mfa_verified_at` NULL.
+
+*Unverified staff sessions (H1, ADR 0014 Decision 6, `SKILL.md` §3.13; cases 10, 11)*
+Synthetic Therapist 1 has an enrolled TOTP, 10 recovery codes, a password, and two live sessions: S-unv (signed in, second factor **not** done, `mfa_verified_at` NULL) and S-ok (verified). Each statement below is the 1.1 statement sent as `lfh_auth` with S-unv's hash, straight to the database:
+- New recovery codes (delete and insert steps) → 0 rows each; the 10 old codes are unchanged. A hand-written `INSERT INTO lfh.mfa_recovery_code` for Therapist 1 while S-unv is their only live session → `42501` (`recovery_code_auth_insert`).
+- "Your sessions" list → 0 rows; revoke S-ok by its `public_id` → 0 rows, S-ok still exists; "sign out everywhere" → 0 rows, both sessions still exist.
+- Password change → 0 rows, `password_hash` and `password_changed_at` unchanged, no `password_changed` event; email change request → 0 `auth_code` and 0 `notification` rows; email change confirm with a valid `change_email` code made earlier from S-ok → 0 rows, `app_user.email` unchanged.
+- Still allowed: "sign out (this device)" with S-unv's hash → 1 row deleted. The second-factor check with S-unv's hash → `mfa_verified_at` set on S-unv only.
+- The same statements with S-ok's hash → each succeeds (positive control, so the 0-row results above come from the gate, not a broken statement).
+- **First enrolment:** a synthetic staff user right after `set_password` (no `staff_mfa` row, one unverified session S-new, a second unverified session S-other) → the 1.1 enrolment steps with S-new's hash insert one `staff_mfa` row and set `mfa_verified_at` on S-new only; S-other stays NULL. A second enrolment run → 0 rows in steps 2 and 3, `mfa_verified_at` on S-new unchanged.
+- **Who can be verified:** as `lfh_auth`, `UPDATE lfh.user_session SET mfa_verified_at = now()` on a parent's session, or on a staff session whose user has no `staff_mfa` row → `42501` (`session_auth_update`).
+- Parent A (role `parent`, `mfa_verified_at` NULL) → list, revoke, sign out everywhere and password change all work (the gate names the parent role).
+- `register_push()` on `lfh_app` as Therapist 1 with S-unv's hash → false, no row (`session_is_actors()` needs a verified staff session).
+- **Enrolment step 3 only after step 2 inserted a row (draft 3.3, optional finding):** a synthetic staff user right after `set_password` with two unverified sessions S-new and S-other; the auth module's enrolment run with S-new and with S-other from two connections at the same moment → exactly one `staff_mfa` row; the other run's step 2 reports 0 rows, the module rolls back without sending steps 3 and 4 (integration test of the auth module against the real database), so only the winning session has `mfa_verified_at` set and only one set of 10 recovery codes exists.
+
+*Per-account cool-down: sign-in and second-factor failures together (ADR 0015 Decision 2, `SKILL.md` §3.18; cases 10, 11)*
+Synthetic Therapist 1 has an enrolled TOTP with a test-only secret, 10 recovery codes and one live unverified session S-unv. Each attempt is the 1.1 second-factor transaction sent as `lfh_auth` straight to the database; earlier failures are inserted by the test setup as `lfh_owner` with chosen `occurred_at` values where a test needs past times.
+- **The 6th wrong code within 15 minutes is refused:** 5 attempts with wrong TOTP codes → 5 `mfa_failed` rows and one `lockout_started` row after the 5th; a 6th attempt with a wrong code → step 2 returns a time (5th failure + 15 minutes), the code is not checked, no 6th `mfa_failed` row is written (one `cooldown_refused` row is). The same with wrong recovery codes: each is logged as `mfa_failed` (never another kind), and the 6th is refused.
+- **A correct code during the cool-down is refused:** after the 5 failures, the right TOTP code for the current step → step 2 returns a time and the transaction stops; `staff_mfa.last_used_step` unchanged, S-unv's `mfa_verified_at` still NULL. Sent anyway, step 4b's `UPDATE lfh.user_session ... SET mfa_verified_at` → 0 rows (statement condition), and a hand-written `UPDATE lfh.user_session SET mfa_verified_at = now() WHERE id_hash = <S-unv>` → `LF040` (`session_verify_cooldown_guard`). A correct unused recovery code → refused the same way and stays unused (`used_at` NULL). First enrolment of a synthetic unenrolled staff user in cool-down → step 1b stops it, and step 3 sent anyway → `LF040`.
+- **Mixed failures count together:** 3 `signin_failed` and then 2 `mfa_failed` within 15 minutes → `auth_cooldown_until()` returns a time; a sign-in with the right password → the session `INSERT` is refused (`42501`, policy `session_auth_insert`), and a second-factor attempt with the right code is refused as above. Also in the other order (2 `mfa_failed`, then 3 `signin_failed`). Positive control: 2 `signin_failed` and 2 `mfa_failed` → NULL, and the right code verifies S-unv.
+- **Window and end:** 5 failures with the 5th 14 minutes ago → cool-down until the 5th + 15 minutes; with the 5th 16 minutes ago → NULL and the right code verifies S-unv; 5 failures spread over 20 minutes, never 5 within 15 → NULL. `code_failed` and `invite_failed` rows don't count (5 of them → NULL).
+- **Concurrent guesses:** no earlier failures; 10 wrong-code attempts sent from 10 connections at the same moment → exactly 5 `mfa_failed` rows; the other 5 attempts stop at step 2 (the account row lock serialises them, 1.1).
+- **A verified session keeps working:** Therapist 1's other session S-ok, verified before the failures → during the cool-down the per-request extend (`last_seen_at`, `idle_expires_at`) on S-ok updates 1 row, no `LF040`.
+- **Parents too:** Parent A with 5 `signin_failed` in 15 minutes → a new session `INSERT` for Parent A → `42501` (`session_auth_insert`); Parent B unaffected.
+- **Only `lfh_auth` may call it:** `lfh.auth_cooldown_until()` as `lfh_app` or `lfh_worker` → permission denied.
+- **Wrong re-check passwords lock the account (Q-R4a, ADR 0015 Decision 2 clarification):** Therapist 1 with verified session S-ok sends 5 password changes with a wrong current password (the 1.1 re-check transaction as `lfh_auth`) → 5 `recheck_failed` rows, one `lockout_started`, `password_hash` unchanged; a 6th password change with the **right** current password → step 2 returns a time, the password is not checked, one `cooldown_refused` row and nothing else written; the change `UPDATE` sent anyway → 0 rows. The same 5-then-refused pattern for new recovery codes (insert sent anyway → 0 rows, and a hand-written `INSERT INTO lfh.mfa_recovery_code` → `42501`, policy `recovery_code_auth_insert`) and for the email change request (0 `auth_code` and 0 `notification` rows).
+- **Enrolment re-check on an unverified staff session:** a synthetic staff user right after `set_password` (no `staff_mfa` row, one unverified session S-new) sends 5 enrolment requests with a wrong current password → 5 `recheck_failed` rows; a 6th with the right password and a right first code → refused at step 1b, no `staff_mfa` row; enrolment step 2 sent anyway → 0 rows; a hand-written `INSERT INTO lfh.staff_mfa` for that user → `42501` (`staff_mfa_auth_insert`). Control: 5 wrong first codes from the new secret with the right password → no `mfa_failed`, `recheck_failed` or `signin_failed` rows, and the next enrolment with a right code succeeds.
+- **Re-check and sign-in failures count together:** 3 `signin_failed` and then 2 `recheck_failed` within 15 minutes → `auth_cooldown_until()` returns a time; sign-in with the right password → session `INSERT` refused (`42501`, `session_auth_insert`), and a password change with the right password → refused. Also 2 wrong re-check passwords, 2 failed sign-ins and 1 wrong TOTP code → cool-down. Control: 2 + 2 → NULL and the password change succeeds.
+- **Staff password reset TOTP step (fifth re-run M1, §3.16):** Therapist 1 asks for a reset (one live `reset_password` code R, attempts 0). 5 reset requests with the right email code and a wrong TOTP code (as `lfh_auth`, the 1.1 reset transaction) → 5 `mfa_failed` rows, one `lockout_started`, R's `attempts` = 5 (each wrong TOTP code uses a try), `password_hash` unchanged. With a fresh code R2 sent during the cool-down, a 6th request with the right email code and the **right** TOTP code → step 2 returns a time; no code is checked, R2's `attempts` stays 0, `last_used_step` unchanged, `password_hash` unchanged, one `cooldown_refused` row. Steps 4b and 5 sent anyway → 0 rows each. The same with wrong recovery codes (logged `mfa_failed`, never another kind), and the right recovery code during the cool-down stays unused. Control: after the cool-down, R2 with the right TOTP code → password set, R2 consumed, `password_reset` logged, all of Therapist 1's sessions gone.
+- **Mixed with the reset:** 2 `signin_failed`, 2 `recheck_failed` and 1 `mfa_failed` from a reset → cool-down; a sign-in with the right password is then refused.
+- **A refused attempt doesn't extend the cool-down:** 5 failures with the 5th at T; 3 more attempts during the cool-down (sign-in, second factor, re-check) → 3 `cooldown_refused` rows, no new failure rows, and `auth_cooldown_until()` still returns T + 15 minutes; with the 5th failure moved to 16 minutes ago (test setup) and the 3 `cooldown_refused` rows inside the last 15 minutes → NULL. 10 `cooldown_refused` rows alone → NULL. `cooldown_refused` rows hold no IP, password, code or session ID (case 14 search over the row).
+- **Lock wait times out (ADR 0015 Decision 2, Chief AI):** connection A (test, `lfh_owner`) holds `SELECT ... FOR UPDATE` on Therapist 1's `app_user` row; connection B runs the sign-in transaction (and, separately, the second-factor, re-check and reset transactions) as `lfh_auth` → `55P03` after the 2-second `lock_timeout`, B rolls back, and no `auth_event` row of any kind exists for Therapist 1 from B; the API test maps it to the cool-down answer. Release A's lock → the same request goes through.
+- **Reset and code send at once (sixth re-run L1):** Therapist 1 has a live `reset_password` code R. From two `lfh_auth` connections started together: the reset transaction with R (right email and TOTP codes) and a new reset-code send for the same account (which consumes R and inserts R2). Run 50 times in both start orders → every run ends with one transaction committed and the other either committed after it (queued on the user row lock) or answered with the cool-down wording (`55P03`, or `40P01` if one ever occurs); never another SQLSTATE reaching the API, never a half-written state (R consumed without R2, or a password set from a consumed R). The same pair with a verify-email code check and a resend. Two sends at once when 4 sends were made in the last hour → exactly one more send succeeds (the count is serialised).
+
+*Push on a shared device (M3, ADR 0014 Decision 6, `SKILL.md` §8.22, §15.9; case 11)*
+Synthetic users X (Parent A) and Y (Parent B), one browser, push endpoint E (`https://push.example.invalid/E`), both with `push_enabled`:
+- X signs in (session SX) and calls `register_push(SX, E, ...)` → true; one `push_subscription` row for E, `user_id` = X.
+- **Y signs in on the same browser, which still sends SX's cookie:** the sign-in transaction deletes SX (one `signout` event for X), and X's row for E is gone by cascade before Y subscribes. Y calls `register_push(SY, E, ...)` → true; exactly one row for E, `user_id` = Y, `session_id_hash` = SY.
+- **Same, but the browser lost SX's cookie** (so SX lives on): Y's `register_push(SY, E, ...)` deletes X's row and inserts Y's → exactly one row for E, owned by Y; X's session SX is untouched.
+- In both runs, a reminder for X's seat and one for Y's seat are enqueued with push on: the worker's push pick finds **no** subscription for X on E (X gets no push there) and one for Y on E (Y does).
+- `register_push(SY, E, ...)` called twice, and called twice concurrently from two connections → one row for E, never `23505` (§15.9).
+- Parent A `register_push(<SY>, E, ...)` (Y's hash) → false, no row changed.
+
+*Double booking and capacity (§6.15), all sent **concurrently** from two connections that start together*
+- **Case 6:** two bookings for the same therapist and overlapping slot → exactly one commits, the other gets `23P01` on `appointment_therapist_no_overlap`. Same for the last free room (`appointment_room_no_overlap`).
+- **Case 7:** the same child booked into two **different** appointments (two therapists) with overlapping slots, sent at the same moment → exactly one commits, the other gets `23P01` on `participant_client_no_overlap` (`WAITING §16.25`: the rule stays until the clinic decides). Also a reschedule that would overlap the child's other seat → `23P01`, whole reschedule rolled back.
+- Two parallel seat requests for the last class seat → exactly one `LF001`.
+- AAC Intervention before a completed screening → `LF016`.
+
+*Overrides, guards, outbox*
+- Age override set by a coordinator → one `booking_override` row; a second coordinator confirms the seat later → no error, still one row (S11). A therapist sets `override_rules` → `LF017`.
 - A parent cancels a seat the coordinator booked for them → succeeds; `DELETE` on `appointment_participant` → permission denied (S2).
-- A parent inserts a participant into another family's single-client appointment → `42501` (API: same 404 as not found) (S3).
+- A parent inserts a participant into another family's single-client appointment → `42501` (S3, case 1).
 - A parent-context transaction that inserts an appointment without a participant fails at commit with `LF024` (S4).
-- A parent inserts an appointment with `status = 'confirmed'` while `parent_bookings_start_pending` → `LF018` (S5).
+- A parent inserts an appointment with `status = 'confirmed'` → `LF018` (S5, F4: parents always insert `pending`).
 - A parent requests a link to a child they didn't add → `42501` (S6).
-- Six wrong invite codes from one account → `locked`; an invite for a guardian with `contact_email` fails for an account with another email (S7).
-- A coordinator disables a synthetic parent → that parent's `user_session` rows and push subscriptions are gone (S12).
-- `lfh_auth` can't `SELECT` from `lfh.client`; `lfh_worker` can't `SELECT` from `lfh.client` or `lfh.meeting_link` (M1).
+- Six wrong invite codes from one account → `locked`; an invite for a guardian with `contact_email` fails for an account with another email (S7); an account that already has a guardian row with no links → `needs_staff`, no `23505` (F7).
+- The change-log row for an `aac_screening_request` insert holds no `communication_methods` value; a `meeting_link` change holds host + fingerprint, not the URL (M5, S9, case 14).
+- Retrying the same enqueue (same appointment, revision, kind, participant, channel, recipient) inserts one row (case 12 database half). A `change_email_code` and a `change_email_notice` for one `auth_code` both exist (F6).
+- **Job notices run twice (M1, `SKILL.md` §8.3, §15.9):** a synthetic class past its cut-off and below its minimum, two active coordinators. Run the cut-off job twice (and once more from two connections at the same moment) → exactly one `staff_class_below_minimum` row per coordinator and channel, all with that class's `appointment_id` and current `appointment_revision`. Reschedule the class (revision +1) and run again → one new row per coordinator for the new revision. Mark a synthetic `booking_confirmed` email row `failed` and run the failed-deliveries job twice → exactly one `staff_delivery_failed` row per recipient and channel, `failed_notification_id` = that row. As `lfh_worker`: `staff_class_below_minimum` with `appointment_id` NULL, or with an old `appointment_revision` → refused (`23514` from the CHECK or `42501` from the policy, whichever PostgreSQL checks first); `staff_delivery_failed` without `failed_notification_id` → `23514`; pointing at a row that is not `failed`, or at another `staff_delivery_failed` row → `23514` (`notification_failed_ref_guard`). **Draft 3.3 (fourth re-run, Low 3):** as `lfh_auth`, an insert naming `failed_notification_id` (a real `failed` row, and a random UUID) → permission denied both times (no column grant, 4.6); as a test-only login created in the CI database only (never in `infra/bootstrap.sql`), with INSERT on those columns and no policy, an insert of `staff_delivery_failed` naming the real `failed` row and a random UUID → `23514` both times (the BEFORE trigger refuses without a lookup, before RLS and the CHECKs are applied), never a different answer for the real row; `pg_proc.prosecdef` is true for `notification_failed_ref_guard` and its `proconfig` holds the pinned `search_path` (also in the CI definer list).
+- `INSERT INTO lfh.notification (..., payload) VALUES (..., '{"code":"000000","amount":"1"}')` by any login → `23514` (F11, case 14).
+- Who writes the outbox (G7, G8): as `lfh_worker`, INSERT of `staff_class_below_minimum` → allowed; of `staff_new_request` or `booking_confirmed` → `42501`. As `lfh_auth`, INSERT of `verify_email_code` with its `auth_code_id` → allowed; of `staff_new_request` or a family kind → `42501`. As `lfh_app` (any actor) → permission denied. A parent's booking request inserts the `staff_new_request` rows through the trigger (every active coordinator, else every active admin). As `lfh_worker`, `UPDATE lfh.notification SET payload = '{"code":"1"}'` on a row whose payload is NULL → refused by the guard.
+- **Case 14, payment change log (G10):** insert a synthetic `payment` with `reference_no = 'TEST-0001'` and its `payment_proof` (generated 1×1 PNG); then withdraw it (UPDATE). Both `audit.change_log` rows for `payment` hold `"[redacted]"` for `reference_no` in `new_row` (and `old_row` on the update) and name it in `changed_columns` only when it changed; no `change_log` row exists for `payment_proof`; no `change_log`, `access_log` or `notification` row contains the text `TEST-0001`, the PNG's bytes (hex or base64), a `content_type` paired with image data, or any key such as `file_name` / `filename` (searched as text over `old_row`, `new_row` and `payload`).
+- `guardian_contact(ARRAY[<A's guardian>, <B's guardian>])` as Parent A → one row (A's own contact) and two committed access-log rows: `allowed` with A's `guardian_id`, `denied` with B's `guardian_id`. As a coordinator → two rows, two `allowed` log rows (optional finding, 1.11).
+
+*Status follows seats (F4)*
+- Single-client paid seat: approve its proof → seat and appointment both `confirmed` in one transaction; `join_link()` inside the window → the URL.
+- Synthetic Dyad (A1 and B1, both paid types): set up with 2 pending seats; approve Parent A's proof → A's seat and the appointment `confirmed`, B's seat still `pending`; `join_link()` for Parent A → URL, for Parent B → NULL (case 3, §6.8). Cancel B's unpaid seat after set-up → A's seat and the appointment stay confirmed. A Dyad whose second seat was cancelled before set-up → the appointment can't be confirmed (`LF011`).
+- **Seat A confirmed before seat B is added (G2):** a Dyad appointment with only A1's seat; approve Parent A's proof → A's seat `confirmed`, appointment still `pending` (`setup_complete_at` NULL), no `join_link()` for Parent A; the coordinator then adds B1's seat as `pending` → in that same statement `setup_complete_at` is set **and** the appointment becomes `confirmed`; `join_link()` for Parent A inside the window → URL, for Parent B → NULL; no second `seat_confirmed` row and no new reminder rows for A's family (confirming the appointment queues nothing, 3.7).
+- A class with confirmed seats below `class_min_to_run` and unpaid pending seats that would reach it → go refused (`LF011`) unless the office override is set (`WAITING §16.61`).
+
+*Case 13: logins (database-level)*
+- As `lfh_auth`: `SELECT` from `lfh.client`, `lfh.appointment`, `lfh.appointment_participant`, `lfh.meeting_link`, `lfh.payment`, `lfh.payment_proof` → permission denied each.
+- As `lfh_worker`: `SELECT` from `lfh.client`, `lfh.meeting_link`, `lfh.payment`, `lfh.payment_proof` → permission denied each; `SELECT client_id FROM lfh.appointment_participant` → permission denied (F17); `UPDATE lfh.appointment_participant` → permission denied (`WAITING §16.58`).
+
+*Case 15: payment proofs, who can see them*
+- Parent A `SELECT` from `lfh.payment` → only rows A uploaded; `count(*)` in the shared Dyad counts only A's rows, never B's.
+- Parent A `payment_proof_image(<B's payment id>)` → empty set, committed `denied` access-log row holding only the probed `payment_id` (no B client or appointment ID).
+- Parent A inserts a `payment` for B's seat → `42501` (policy: `parent_may_pay_seat()` false); inserts a `payment_proof` for B's payment → `42501`; `UPDATE lfh.payment_proof` → permission denied (no grant: an image is never replaced).
+- Therapist 1 and Therapist 2: `SELECT` from `lfh.payment` → 0 rows (no policy); `SELECT` from `lfh.payment_proof` → permission denied; `payment_proof_image()` → empty set, `denied` row.
+- A second guardian of child A1 (synthetic) → sees none of Parent A's uploads.
+- `DELETE` on `lfh.payment` or `lfh.payment_proof` by any `lfh_app` actor → permission denied (§5.29).
+
+*Case 16: approval and the confirm gate, also straight against the database*
+- Parent A `UPDATE lfh.payment SET status = 'approved'` on own row → `LF034`; `approve_payment()` / `reject_payment()` as Parent A → false, nothing changed.
+- Parent A inserts a paid-type seat with `status = 'confirmed'` → refused (`LF018` from the guard; and with the guard bypassed in a test as `lfh_owner`, `LF031` from the gate).
+- Coordinator `UPDATE appointment_participant SET status = 'confirmed', override_rules = '{age}', rule_override_reason = 'clinic_decision'` on an unpaid seat → `LF031` (override doesn't help, §5.18). Same with any `override_rules` value and as admin and as Therapist 1 (`attended` / `no_show` too).
+- As `lfh_owner` (definer context), `UPDATE` an unpaid seat to `confirmed` → `LF031` (the gate has no login bypass).
+- Coordinator `approve_payment(<A's payment>)` → A's seat confirmed; B's seat in the same Dyad unchanged (`pending`).
+- Approve while the seat's consent version is no longer current → raises `LF007`; afterwards the payment is still `submitted`, the seat `pending`, no outbox row exists (rollback, §5.25).
+- An approved, rejected or withdrawn payment: `UPDATE` of any column by a parent or coordinator → `LF034`; `DELETE` → permission denied.
+- `UPDATE appointment_participant SET payment_required = false` by any login → `LF034`. Interim rule while `WAITING §16.67` is open ("fixed at booking; changing a type affects only new bookings"): switching `booking_type.requires_payment` off leaves existing pending seats needing payment, switching it on puts no payment on seats already booked, and a seat booked after the switch follows the new setting. If the clinic owner decides otherwise, this test changes with the rule.
+- Fourth upload for one seat → `LF030`; two third uploads sent concurrently → exactly one commits (seat row lock); a second `submitted` while one waits → `23505`; a `payment` without its `payment_proof` at commit → `LF033`; an image over 5 MB or with wrong first bytes → `23514`.
+
+*Fee list*
+- `seat_amount_due()` with no `fee` row, or `amount_php = NULL` → NULL (`WAITING §16.64`); with a test-only amount set inside the test transaction (rolled back, never a seed) → that amount for the parent's own seat, NULL for Parent B's seat; a parent or therapist `SELECT` from `lfh.fee` → 0 rows; the change-log row for a `fee` change holds `"[redacted]"` for `label` and `amount_php`.
 
 ---
 
@@ -2220,44 +3290,60 @@ Answered by the architect and removed: A1 to A7 (section 12), O1 (FR-35 aligned;
 - **C1.** Default for parent bookings: `pending` (coordinator approves) or instant `confirmed`? (Q14; built as `clinic_setting.parent_bookings_start_pending`, default pending, now enforced in the DB.)
 - **C2.** Number of rooms (Q19), and which rooms Play Group may use (S6).
 - **C3.** Prerequisites per type (Q13): the draft seeds Initial Assessment as prerequisite for Parent Coaching, Speech Therapy, Play Group and Dyad. Does AAC Screening replace the Initial Assessment for a child (S5)?
-- **C4.** Telepractice consent per client **per booking type** and wording version (as `booking-rules.md` section 6 suggests)? (Q23)
+- **C4.** Telepractice consent per client **per booking type** and wording version (as `booking-rules.md` section 6 suggests)? (Q23, §16.26) Either answer keeps the `booking_type_id` column (F12, §12.13).
 - **C5.** Who receives a seat's notices: only the seat's guardian (draft), or every confirmed guardian of that child?
-- **C6.** Therapist caseload: which clients a therapist may see (draft: any past appointment or an eligibility they granted, **with no time limit**), and whether therapists see guardians' phone numbers. The architect suggests a limit such as "active eligibility, or an appointment in the last 12 months" (N3).
+- **C6.** Therapist caseload: which clients a therapist may see (draft: any past appointment or an eligibility they granted, **with no time limit**), and whether therapists see guardians' phone numbers. The architect suggests a limit such as "active eligibility, or an appointment in the last 12 months" (N3). `WAITING §16.23`; interim: therapists see no guardian phone or email (F10).
 - **C7.** Dyad: may the two families see each other's child's first name (S3)? The draft shows neither. Weekly repeating pairs (S4): needed in Launch 2 (would add an `appointment_series` table)?
 - **C8.** Buffer time between sessions: hard rule in the DB or a slot-finder preference?
 - **C9.** Play Group waitlist: offered automatically or by the coordinator (draft: coordinator)? Cut-off default 48 h?
-- **C10.** May a child ever hold two overlapping seats (e.g. Parent Coaching during Play Group)? The draft forbids it.
+- **C10.** May a child ever hold two overlapping seats (e.g. Parent Coaching during Play Group)? The draft forbids it (`WAITING §16.25`).
 - **C11.** Start times aligned to the clock (:00/:30) or right after the previous session?
 - **C12.** All retention periods in 6.1; custody handling when erasing a shared child.
 - **C13.** Staff who are also parents of a client: separate accounts (recommended)?
 - **C14.** Reminder offsets (24 h default; also 2 h?).
 - **C15.** Initial Assessment "main concern" on the booking form (`booking-rules.md` section 2): store it? If so, as a fixed list (enum) and treated as sensitive. Not modelled yet.
 - **C16.** Online session length same as face-to-face (S2)? Modelled as two columns either way.
-- **C17.** May a coordinator disable a parent account (draft: yes, `active` ↔ `disabled`, never staff accounts), or only an admin?
+- **C17.** May a coordinator disable a parent account, or only an admin? `WAITING §16.14`; draft 3 builds **admin only** (F2).
+- **C18.** Payment details for the clinic (from ADR 0011/0012 and the payment-proof design notes): which booking types and modes need payment (BR S19, S23; seeded: Initial Assessment only); how long screenshots and reference numbers are kept (`WAITING §16.59`); whether an unpaid seat counts toward a class minimum (`WAITING §16.61`; built: no); automatic cancel of unpaid seats at the start time (`WAITING §16.58`; not built); the reject-reason list; whether a withdrawn proof counts toward the 3 per seat (design O3, `WAITING §16.68`, Q57; built: yes, it counts); undoing a mistaken approval (`WAITING §16.65`, Q54; built: no undo); amount due current or frozen at booking (`WAITING §16.66`, Q55; built: current fee); whether a seat's need for payment is fixed at booking (`WAITING §16.67`, Q56; built: fixed at booking); program details (`WAITING §16.46`).
+- **C19.** The fee amounts and agreement to send them by email (`WAITING §16.64`; built: no amount while the list is empty).
 
 ### Owner
 - **O7.** Zoom link in the email body (ADR 0005 Option A) or portal only (Option B, recommended)? The model supports both (`clinic_setting.email_includes_meeting_link`, `meeting_link_for_notification()`).
 
 ### Counsel (`NEEDS COUNSEL REVIEW`)
 - **O2.** Is "column changed, value redacted" in the change log (now an allow-list, M5) enough for DPA accountability?
-- **O3.** Age at which an adult AAC client manages their own account (`relationship = 'self'`).
+- **O3.** Age at which an adult client manages their own account (`relationship = 'self'`, role `parent`); which services adults may book is clinic / SLP (`WAITING §16.35`, `§16.45`).
 - **O4.** Legal minimum retention for a treated child's records vs. erasure requests (`retained_legal_hold`).
 - **O5.** After account deletion, may the clinic keep the guardian's phone number for the child's remaining record?
 - **O6.** AAC request fields (`communication_methods`, home languages): confirm they are acceptable as minimal, non-diagnostic data, handled as sensitive (they are never logged with values).
 - **O8.** For FR-40, is "who changed the Zoom link, when, host + fingerprint" enough evidence, without the full URL (S9)?
 
-### For the architect's re-check (new in draft 2, not in the review)
-- **R1.** Notices enqueued by DB triggers instead of API inserts (3.7). Still one transaction with the change, so ADR 0005 section 8 holds.
-- **R2.** Credential changes of a signed-in user (password, email, TOTP enrolment) run on the `lfh_auth` pool, so `lfh_app` never reads `password_hash`. ADR 0001 section 4.4 says `lfh_auth` is for work "before a user is known"; one sentence may need widening.
-- **R3.** Staff accounts are created `pending_verification` with no password; the person sets one with a reset code.
-- **R4.** `consume_invite()` returns `needs_staff` when the account already has a guardian row with links (a coordinator merges), instead of merging records automatically.
-- **R5.** `lfh_worker` reads `guardian.full_name` and `app_user.display_name` (greeting) but no client names. If templates need the child's first name, that is one more column grant and a designer/clinic decision.
+### Decided by the Chief AI (draft 2's R1–R5, settled 2026-12-05)
+- **R1** (§16.12): accepted. Internal triggers, `lfh_auth` and `lfh_worker` write outbox rows as listed in 3.7; the internal booking, seat, link and screening triggers enqueue `staff_new_request`.
+- **R2** (§16.11): accepted. `lfh_auth` runs the signed-in user's credential changes and finds the user only through the current session hash (1.1).
+- **R3** (§16.15): accepted with F8: `set_password` code purpose, `disabled` allowed without a password, no `lfh_app` access until TOTP is enrolled.
+- **R4** (§16.15): accepted with F7: `needs_staff` for any existing guardian row; staff merge path in 4.7.
+- **R5** (§16.15): accepted. Explicit email preview line; no worker grant on child names.
+
+### Draft 3 questions for the Chief AI: status after ADR 0014 Decision 7
+- **Q-F1. Decided** (ADR 0014 Decision 7, `SKILL.md` §5.24): one proof waiting for review per seat, within the 3 per seat. Built as the partial unique on `submitted` (1.6a, 3.11).
+- **Q-F2. Decided** (ADR 0014 Decision 7, `SKILL.md` §4.7): a send service in the worker module reads `lfh.fee` on the `lfh_worker` pool for the public request confirmation and sends directly, with no outbox row; fees read at send time, never stored (1.3a, 4.1).
+- **Q-F3. Not settled by the Chief AI: `WAITING §16.65`** (project owner with the clinic owner; clinic Q54). Built: no undo path; an approved proof is final for every login; staff cancel the seat instead (1.6a, 3.11).
+- **Q-F4. Not settled by the Chief AI: `WAITING §16.66`** (clinic owner; clinic Q55). Built: `seat_amount_due()` returns the current fee when the screen is shown (1.3a, 4.7). Freezing would add a column per seat and touches §16.46 program pricing.
+- **Q-F5. Open for the Chief AI** (follow-up in ADR 0014): `architecture/api-contracts.md` needs the error codes `LF030`–`LF034`, the `approve_payment()` refusal mapping and the change-of-email kinds; draft 3.1 adds the session `public_id` handle for "your sessions" and the friendly message for a second waiting proof (`23505` on the `submitted` partial unique).
+- **Q-F6. Decided** (ADR 0014 Decision 6, `SKILL.md` §3.19): `create_invite()` is named as the definer function that writes invite code hashes.
+
+### Draft 3.3 question for the Chief AI: decided
+- **Q-R4a. Decided** (ADR 0015 Decision 2, Chief AI clarification, 2026-12-05; `SKILL.md` §3.18): a wrong current password in a signed-in re-check (TOTP enrolment, password change, new recovery codes, email change) counts toward the per-account cool-down like a failed sign-in; a wrong first code while enrolling a new TOTP secret does not. Built in draft 3.3: logged as `recheck_failed` (own kind, decided by the Chief AI after the fifth re-run; first built as `signin_failed`), counted by `auth_cooldown_until()`, refused during a cool-down without checking the password (1.1, 4.5, 10).
+
+### Draft 3.1 question for the Chief AI: decided
+- **Q-G1. Decided** (ADR 0014 change history, 2026-12-05): `SKILL.md` §16.68 was opened for "does a proof withdrawn before review count toward the 3 per seat?" (clinic owner; clinic Q57). Every tag in this file now reads `WAITING §16.68` (draft 3.2, L1); the interim stays "it counts".
 
 ---
 
 ## 12. Review responses
 
-One line per finding in `db/data-model-review.md`.
+One line per finding in `db/data-model-review.md` (draft 1), then one line per finding of the Guardian re-check of draft 2, its re-run on draft 3 (G1–G10), its third re-run (H1, M1, M3, L1–L3), its fourth re-run (answered in draft 3.3, with ADR 0015) and its fifth re-run (also draft 3.3).
 
 ### Must fix
 | # | Response |
@@ -2265,8 +3351,8 @@ One line per finding in `db/data-model-review.md`.
 | M1 | **Applied.** Logins `lfh_worker` and `lfh_auth` with their own grants and `TO` policies (4.1, 4.5); the pseudo-role branch is gone and `actor_role()` returns NULL for any login but `lfh_app` (4.2); `lfh_auth` has no grant on child, family or appointment tables; the change log records `system` / `auth` from `session_user` (1.11, 3.8). |
 | M2 | **Applied.** Both `lfh` views are `WITH (security_invoker = true)`; CI query fails on any view (or materialized view) without it; parent test on `client_ready_for_dyad` (4.4, 10). No `reports` views in Launch 2 (N4). |
 | M3 | **Applied.** Function catalogue with actor check, deny result and grantee for every function (4.7); (a) `meeting_link_for_staff()` removed, RLS on `meeting_link` instead; (b) `bookable_types()` starts with `can_see_client`; (c) `class_seats()` only for open class appointments; (d) `appointment_has_participants()` removed (S4); (e) `anonymise_family()` admin + `in_progress` request with identity check, `run_retention()` `lfh_worker` only; (f) `ALTER DEFAULT PRIVILEGES ... REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC` in 0001, grants one by one, `check_override()` (was `require_override()`) and all trigger functions have no grant. |
-| M4 | **Applied.** Column grants and `app_user_guard`, `guardian_guard`, `therapist_guard` (4.6). One detail beyond the finding: a coordinator may switch **parent** accounts between `active` and `disabled` (the S12 test needs it); role changes and staff status stay admin-only and nobody changes their own role or status (C17 asks the clinic). |
-| M5 | **Applied.** Allow-list per table in `audit.column_policy()`, everything else `"[redacted]"`, unclassified columns redacted by default, CI check that every audited column is classified exactly once (1.11, 3.8). `display_name`, AAC form answers and `device_label` (not audited) are never logged with values. |
+| M4 | **Applied.** Column grants and `app_user_guard`, `guardian_guard`, `therapist_guard` (4.6). Role and status changes are admin only and nobody changes their own role or status. **Corrected in draft 3 (F2):** draft 2 also let a coordinator switch parent accounts between `active` and `disabled` and said the S12 test needed it; it doesn't (the S12 test runs with an admin), and that right is the clinic's decision (`WAITING §16.14`, C17). |
+| M5 | **Applied.** Allow-list per table in `audit.column_policy()`, everything else `"[redacted]"`, unclassified columns redacted by default, CI check that every audited column is classified exactly once (1.11, 3.8). `display_name`, AAC form answers and `device_label` (not audited) are never logged with values. Draft 3: `fee.label` / `amount_php` and `payment.reference_no` redacted; `payment_proof.image` never change-logged (F1, F11). |
 
 ### Should fix
 | # | Response |
@@ -2311,4 +3397,87 @@ One line per finding in `db/data-model-review.md`.
 | A6 | API calls `bookable_types()` / `free_slots()`; shared internal rule predicates (4.9). |
 | A7 | `override_rules` column instead of a setting (3.5). |
 
-**Disagreements with the architect:** none. Two small additions beyond the findings are flagged for the re-check: the coordinator's right to disable parent accounts (M4 line, C17) and the trigger-based enqueueing (R1).
+**Disagreements with the architect:** none. Draft 2 flagged two additions beyond the findings; both are now settled: the coordinator's right to disable parent accounts was removed (F2, `WAITING §16.14`), and trigger-based enqueueing was accepted (R1, §16.12).
+
+### Architecture Guardian re-check of draft 2 (`architecture/data-model-recheck-2026-12-05.md`)
+| # | Sev. | Response |
+|---|---|---|
+| F1 | High | **Applied.** `payment` / `payment_proof` (1.6a); `booking_type.requires_payment` copied to `appointment_participant.payment_required` (1.3, 1.6); confirm gate trigger for every login, also on `attended` / `no_show`, never overridable (3.11, 3.5); `approve_payment()` confirms the seat in the same transaction and rolls back on refusal, `reject_payment()`, `payment_proof_image()` (3.11, 4.7); parent reads only own uploads, no therapist / worker / auth grant, no DELETE, withdraw by status (4.5, 4.6); 5 MB and first-byte CHECKs, 3 per seat with the seat locked (1.6a, 3.11); `payment_proof` access resource and `access_log.payment_id` (1.11); change log redacts `reference_no`, never logs the image (1.11, 3.8); retention placeholder and erasure (6.1, 6.2); approval-list index (7); rows in 1.13, 3.9, 3.10, 8, 9, 10. |
+| F2 | High | **Applied.** Admin only (4.6 guard and tests, 4.5 matrix, 10 tests); M4 reply corrected. `WAITING §16.14`. |
+| F3 | High | **Applied.** 0001–0006 downs are recovery notes with no DROP of history tables; 0007's down unchanged (10). Waiting on §16.44 at the time; decided by ADR 0015 Decision 1 and the tag removed in draft 3.3 (only the operational-table part stays open, 10). |
+| F4 | Medium | **Applied.** `setup_complete_at` (1.6) and `participant_status_sync` (3.2a): set-up checks the Dyad minimum once; the first confirmed seat confirms a set-up non-class appointment; approving a proof therefore confirms a single-client appointment too; the 3.2 check counts confirmed seats; parents insert appointments `pending` (3.6). |
+| F5 | Medium | **Applied.** `booking_type.program_length` (default 24) and `appointment_participant.session_number` (1.3, 1.6, 3.6); the rest `WAITING §16.46`. |
+| F6 | Medium | **Applied.** `change_email_code` and `change_email_notice` carry `payload.to`; auth-code unique key includes `kind`; send-time address sources listed (1.9, 3.7, 4.5). |
+| F7 | Medium | **Applied.** `needs_staff` for any existing guardian row, before any code check, account row locked; staff merge path named (4.7). |
+| F8 | Medium | **Applied.** `disabled` without a hash; `set_password` purpose sets `email_verified_at`; no `lfh_app` access until TOTP is enrolled (1.1, 4.2, 4.6). |
+| F9 | Medium | **Applied.** `lfh_app` has no grant on `link_invite.code_hash` (4.6); invites are created by the definer `create_invite()` and compared only in `consume_invite()` (4.7), matching §3.19, which names `create_invite()` since ADR 0014 Decision 6 (Q-F6 decided). |
+| F10 | Medium | **Applied.** No `lfh_app` column SELECT on guardian contact columns; `guardian_contact()` for parents (own) and office; nothing for therapists (4.5–4.7). `WAITING §16.23`. |
+| F11 | Medium | **Applied.** Own table `lfh.fee` with the reason stated (1.3a); RLS and 4.5 row; redacted in `column_policy`; NULL = no amount (`WAITING §16.64`); payload key CHECK keeps it out of the outbox (1.9); amount due via `seat_amount_due()` (4.7). Q-F2 decided (worker reads the list for the public confirmation, direct send, ADR 0014 Decision 7); Q-F4 is `WAITING §16.66`. |
+| F12 | Low | **Applied.** Column kept; §9 row and C4 reworded (9, 11). |
+| F13 | Low | **Applied.** Header and "Draft 3 changes". |
+| F14 | Low | **Applied.** Enums `idempotency_state`, `privacy_request_status`, `privacy_outcome` (1.1, 1.10, 1.12). |
+| F15 | Low | **Applied.** Plain `(guardian_id)` and `(client_id)` indexes; also `mfa_recovery_code (user_id)` (7). |
+| F16 | Low | **Applied.** Therapist INSERT admin only in matrix, grants comment and guard (1.2, 4.5, 4.6). |
+| F17 | Low | **Applied.** Worker column grants on `appointment` and `appointment_participant` listed (4.6). |
+| F18 | Low | **Applied.** "Adult client (route per §16.45)"; signs in as `parent`, open with §16.35 (1.2, 1.8, 11). |
+| F19 | Low | **Applied.** Idempotency scope includes proof upload, approve and reject (1.1). |
+
+**Findings not fixed:** none. Parts that wait on a decider are built as the Chief AI's interim defaults and tagged `WAITING §16.n`.
+
+### Architecture Guardian re-run of draft 3 (2026-12-05): G1–G10
+| # | Sev. | Response |
+|---|---|---|
+| G1 | High | **Applied.** `admin_reset_mfa()` deletes TOTP, sessions (push cascades) and recovery codes, sets `app_user.mfa_reset_at` and logs `mfa_reset_by_admin`, in one transaction, locking the user row (4.7 catalogue and sketch). Enrolment: current password re-checked by the app, and a live session created after the last reset, checked in the statement (row-locked, so a parallel reset wins cleanly) and by `staff_mfa_auth_insert` / `recovery_code_auth_insert` (1.1, 4.5); `lfh_auth` can't overwrite a TOTP secret in place (4.6). Tests in 10. |
+| G2 | Medium | **Applied.** Step 2 of `participant_status_sync` uses `EXISTS` a confirmed seat, not `NEW.status` (3.2a); 1.6 and 3.9 reworded. Test "seat A confirmed before seat B is added" in 10. |
+| G3 | Medium | **Applied.** Chosen: **for everyone**, on `lfh_auth`, keyed by the current session hash (one path; staff without TOTP have no `lfh_app` access at all). `lfh_app` has no grant on `user_session` and no INSERT on `audit.auth_event`; `user_session.public_id` is the revoke handle; push registration checks `session_is_actors()` (1.1, 1.9, 1.11, 3.8, 4.3, 4.5, 4.6, 4.7, 7). Tests in 10. |
+| G4b | — | **Applied.** 4.1 `lfh_worker` "Used by" includes reading `lfh.fee` for the public request confirmation, direct send, no outbox row; 1.3a and section 0 match. |
+| G5 | — | **Applied.** `payment_required` tagged `WAITING §16.67` with the interim "fixed at booking; changing a type affects only new bookings" (1.6, 3.11); test wording in 10. |
+| G6 | — | **Applied.** Q-F1, Q-F2, Q-F6 decided; Q-F3 `WAITING §16.65`, Q-F4 `WAITING §16.66` (11); cross-references fixed (Draft 3 changes F9/F11, 1.1, 1.3a, 1.6a, 3.11, 4.7, 12); §16.32, §16.65, §16.66, §16.67 in the waiting list; `seat_amount_due()` and "no un-approve" tagged; withdrawn-proof rule tagged (then `WAITING clinic Q57`, now `WAITING §16.68`, draft 3.2 L1) (1.6a, 3.9, 3.11, C18; Q-G1). |
+| G7 | — | **Applied.** `lfh_worker` writes job notices only (class cut-off, failed deliveries), enforced by `notification_worker_insert`; `staff_new_request` only from the internal triggers (1.6, 1.9, 3.7, 3.9, 4.1, 4.5). |
+| G8 | — | **Applied.** `lfh_auth` INSERT on `lfh.notification` for the five code and change-of-email kinds shown in 4.1, 4.5 and as a column grant in 4.6. |
+| G10 | Low | **Applied.** Case 14 test for the `payment` change log (`reference_no` redacted, nothing of the image or a file name) in 10. |
+| Optional | — | **Applied.** `audit.access_log.guardian_id`; `guardian_contact()` logs one row per guardian ID asked for (1.11, 4.7, 7, 10). |
+
+**Not fixed:** none. New question: Q-G1 (11), decided since (§16.68).
+
+### Architecture Guardian third re-run (2026-12-05): H1, M1, M3, L1–L3
+| # | Sev. | Response |
+|---|---|---|
+| H1 | High | **Applied.** Every `lfh_auth` self-service statement has the live gate and, for `role <> 'parent'`, the second-factor gate `s.mfa_verified_at IS NOT NULL`, except first TOTP enrolment, the second-factor check itself and signing out the current device (ADR 0014 Decision 6, `SKILL.md` §3.13). One table in 1.1 lists each statement and its gates. New recovery codes also need an enrolled `staff_mfa` row, a session created after the last reset and the password re-check, in the statement and in the rewritten policy `recovery_code_auth_insert` (1.1, 4.5). Enrolment sets `mfa_verified_at` on the enrolling session (step 3, 1.1). New policy `session_auth_update`: `mfa_verified_at` only for a user with an enrolled TOTP (4.5). `session_is_actors()` also needs a verified staff session (4.3). CI and 3.9 rows. §10 tests: with an unverified staff session, new recovery codes, list, revoke, sign out everywhere, password change and both email-change steps affect 0 rows; this-device sign-out and first enrolment still work; positive controls with a verified session. |
+| M1 | Medium | **Applied.** `lfh_worker` INSERT on `appointment_id`, `appointment_revision` and the new `failed_notification_id` (4.6). `notification_worker_insert` requires the class's `appointment_id` at its current revision for `staff_class_below_minimum`, and `failed_notification_id` for `staff_delivery_failed` (4.5). Table CHECKs tie both kinds to their key for every writer (1.9). The loop guard ("referenced row is `failed` and not itself a `staff_delivery_failed`") is the internal trigger `notification_failed_ref_guard`, because a policy on `notification` can't query `notification` without PostgreSQL's policy-recursion error. New unique index `notification_failed_once`, and a table in 3.7 showing that every kind falls under a unique index. §10 test: each job run twice (and concurrently) gives one row per recipient and channel. |
+| M3 | Medium | **Applied.** New definer function `lfh.register_push()`: for the actor's live (staff: verified) session, it deletes any row with the endpoint and inserts the actor's, with `ON CONFLICT (endpoint) DO UPDATE` inside the function so a parallel call never gets `23505` (1.9, 4.7 catalogue and sketch). `lfh_app` has no INSERT or UPDATE on `push_subscription` (column grants and SELECT / DELETE policies, 4.5, 4.6). `push_own_insert` and the "upsert" wording are removed. `session_is_actors()` is now internal. Sign-in deletes the browser's previous session by its old cookie hash (1.1). §10 shared-device test (with and without the old cookie, plus concurrent calls). Index note in 7, migration list in 10. |
+| L1 | Low | **Applied.** Every `WAITING clinic Q57` is now `WAITING §16.68` (header, 1.6a, 3.9, 3.11, C18; history lines in "Draft 3.1 changes" and the G6 reply say what it was). Q-G1 closed as decided (11). |
+| L2 | Low | **Applied.** "Sign out everywhere" has the live gate on the current session, like list and revoke (1.1). §10 test with an expired session. |
+| L3 | Low | **Applied.** `lfh_auth` INSERT on `user_session` lists its columns: no `created_at` (also no `updated_at`, `public_id`, `mfa_verified_at`); no UPDATE on `created_at` either (4.6, 1.1 table row). CI check and §10 test. |
+
+### Architecture Guardian fourth re-run (2026-12-05), with ADR 0015
+| # | Sev. | Response |
+|---|---|---|
+| M1 | Medium | **Applied** as the owner decided (ADR 0015 Decision 2, `SKILL.md` §3.18). Wrong TOTP and wrong recovery codes are logged `mfa_failed` and count with `signin_failed`: 5 in 15 minutes give a 15-minute cool-down, defined once in `lfh.auth_cooldown_until()` (invoker, `lfh_auth` only, 4.7). During it the second-factor step, recovery-code use, first enrolment and sign-in refuse every attempt without checking it, even a right one, and write no failure row. Each attempt locks the account row and reads the cool-down in a later statement, so concurrent guesses can't pass together. Backstops: the condition in the `mfa_verified_at` statement, trigger `session_verify_cooldown_guard` (`LF040`), policy `session_auth_insert` (1.1, 1.11, 3.9, 3.10, 4.5, 4.7, 7, 10). §10 tests: 6th wrong code refused, right code during the cool-down refused, mixed failures counted together, window and end, concurrent guesses, a verified session keeps working. With Q-R4a decided (ADR 0015 Decision 2, Chief AI clarification): wrong re-check passwords are logged (`recheck_failed` since the fifth re-run) and count; each re-check is refused during a cool-down without checking the password (1.1, 4.5); §10 tests for re-checks, also on an unverified staff session doing the enrolment re-check. |
+| L2 | Low | **Not a data model change.** `SKILL.md` §8.22 (push endpoint move); fixed by the Chief AI. The data model already builds the move (`register_push()`, draft 3.2 M3). |
+| L3 | Low | **Applied.** `notification_failed_ref_guard` is SECURITY DEFINER, owned by `lfh_owner`, path pinned, no grant, following section 3's rule for integrity triggers that read other rows; it looks up the referenced row only when `session_user` is `lfh_worker` or `lfh_owner`, else `23514` without a lookup (1.9, 4.5 comment). The 4.7 internal row now says "as noted in sections 1 and 3" and names it as definer, so it is true. On the CI expected list of definer functions (10). §10 test. |
+| Optional | — | **Applied.** Enrolment steps 3 and 4 run only when step 2 reports 1 row inserted (1.1); §10 test with two enrolments at once. |
+| ADR 0015 Decision 1 | — | **Applied.** Recovery notes kept in the downs of 0001–0006; the §16.44 waiting tag removed where it was about down sections or pre-launch migrations (header, F3 and F12 history lines, section 3 intro, 9, 10, F3 reply); kept only for the still-open part (an undo that would drop an operational table such as the outbox; none does, 10). Tests and development rebuild a fresh test database instead of running undo steps (10). CI flags `DROP TABLE` / `DROP COLUMN` in up and down sections (10). |
+
+**Not fixed:** none. Q-R4a (11) raised and decided the same day (ADR 0015 Decision 2, Chief AI clarification).
+
+### Architecture Guardian fifth re-run (2026-12-05), on draft 3.3
+| # | Sev. | Response |
+|---|---|---|
+| M1 | Medium | **Applied.** Staff password reset TOTP step (§3.16) under the cool-down rule: `lock_timeout`, user and `reset_password` code rows locked through the code, `auth_cooldown_until()` read before any check (refused: `cooldown_refused`, nothing checked, attempts unchanged), a wrong TOTP or recovery code logged `mfa_failed` (plus `lockout_started` when it starts a cool-down) and counted as a failed try of the reset code (Chief AI's choice), a right code spent through `last_used_step` / `used_at`, the password `UPDATE` repeating the condition (1.1). Listed in the cool-down text and the 3.9 row. §10 test: 5 wrong codes, then the 6th refused even when correct. |
+| Decision | — | **Applied.** Wrong re-check password logged as `recheck_failed`, counted by `auth_cooldown_until()`; the re-check text, 1.11, the enum and the tests use it (ADR 0015 Decision 2, Chief AI). |
+| Decision | — | **Applied.** A refused attempt writes one `cooldown_refused` row (no IP, password or code), left out of `auth_cooldown_until()`; cool-down text, second-factor, re-check, enrolment and reset steps, 1.11, enum; §10 test that it doesn't extend the cool-down. |
+| Decision | — | **Applied.** `SET LOCAL lock_timeout = '2s'` on every cool-down path; a timeout is answered like a cool-down (`LF040` wording) with no failure row (1.1, 3.9); §10 test with a held row lock. |
+
+**Not fixed:** none. No new questions.
+
+### Architecture Guardian sixth re-run (2026-12-05), on draft 3.3
+| # | Sev. | Response |
+|---|---|---|
+| L1 (DM) | Low | **Applied.** One lock order: every `lfh_auth` writer of `auth_code` (send, verify, set-password, email change, reset) takes `SELECT ... FOR UPDATE OF u` on the user row first; the reset locks the user row, then the code row, in two statements. The 5-sends-per-hour count is race-proof as a result. `40P01` is answered like `55P03` (`LF040` wording, nothing written, no retry) (1.1, `auth_code` note). §10 test: a reset and a code send for the same account at the same moment. |
+| Wording | — | **Applied.** Reset step 5 now says it repeats every condition the database can see; the TOTP check itself is the app's (1.1). |
+| ADR Low | Low | **Not a data model change.** Fixed by the Chief AI. |
+
+**Not fixed:** none. No new questions.
+
+**Not fixed:** none. Effect to note: because `mfa_verified_at` is never set at insert, a staff member who changes their password (which ends every session, S12, and issues a new one, §3.10) passes the second factor again on the new session. **API contract note for the Chief AI** (`architecture/api-contracts.md`): the push-subscribe endpoint now calls `register_push()`, which answers false (map to the signed-out answer) when the session isn't live or isn't verified; and an unverified staff session gets the signed-out answer from every self-service endpoint except enrolment, the second-factor step and sign-out.
