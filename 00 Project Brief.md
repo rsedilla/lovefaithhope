@@ -34,15 +34,15 @@ Speech Therapy focus areas: vocabulary development, answering questions, story c
 - Nav idea: Home · Services · Meet the Team · How It Works · Fees & FAQs · Book an Assessment
 - Compliance: Data Privacy Act (health info = sensitive personal info), RA 11249 (SLP practice) — verify credentials before publishing profiles
 
-## Agent team (6)
-1. Chief AI (Website Build Lead). The main chat plays this role, see `CLAUDE.md`
-2. UI/UX & Content Designer
-3. Full-Stack Developer
-4. Database Engineer
+## Agent team (main chat + 6 agents, ADR 0008, 2026-12-03)
+Current team and flow: `01 Agent Team.md`. Rules: `SKILL.md`.
+1. Chief AI (Website Build Lead): the main chat (see `CLAUDE.md`). Also architecture, decision records and releases (`lfh-deploy` skill)
+2. UI/UX & Content Designer (incl. page copy and local SEO)
+3. Full-Stack Developer (incl. database)
+4. Architecture Guardian (reviews every PR)
 5. QA & Privacy Reviewer
-6. DevOps & Release Engineer
-
-10. System Architect: stack, hosting, auth, data protection, ADRs
+6. Parent Persona Tester
+7. Speech Therapist (SLP) Advisor
 
 ### Tech decisions (owner, 2026-12-02)
 - Database: **PostgreSQL** (self-hosted, not Supabase)
@@ -69,7 +69,7 @@ Parents and staff mostly use phones, so the site is a **Progressive Web App**: i
 - **iPhone:** push works only after the parent **adds the app to the home screen from Safari** (iOS 16.4+), and permission can only be asked after a tap. The site shows a simple "Add to Home Screen" guide for iPhone users.
 - **Privacy:** the offline cache holds **public pages only**. Never cache the parent portal, child records, appointment details or Zoom links on the phone. Notification text stays generic ("You have an appointment tomorrow at 3:00 PM"), never the child's name or therapy details, since it shows on lock screens.
 
-### Domain reviewer agents (proposed 2026-12-02)
+### Domain reviewer agents (proposed 2026-12-02; history; the Content & SEO Writer was merged into the Designer on 2026-12-03, ADR 0008)
 7. Speech Therapist (SLP) Advisor: clinical wording, service rules, intake questions, RA 11249 title use
 8. Parent Persona Tester: walks the preview as several parent types and reports confusion and blockers
 9. (optional) Content & Local SEO Writer: English/Filipino copy, Google Business Profile, "speech therapy Manila/Binondo"
