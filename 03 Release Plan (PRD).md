@@ -90,7 +90,7 @@ Parents in Manila, many in the Binondo / Chinese-Filipino community, who worry a
 - FR-02 The home page shall include the "Who is this for? / What's the concern?" picker that links to the matching service.
 - FR-03 Each service page shall show ages, modes (online / face-to-face), what a session involves, and a **Request this service** button.
 - FR-04 Team profiles shall show name, photo, title and PRC license number only after the clinic verifies them (RA 11249). No profile goes live without that.
-- FR-05 Fees shall be shown in ₱ exactly as the clinic approves; if not yet approved, the page says "Contact us for fees" instead of a guess.
+- FR-05 Public pages show no fee amounts (a signed-in parent's payment screen may show the amount due for their own seat, FR-30a). The Fees page says the clinic emails its fees after a request; the fee list is sent in the request confirmation email (FR-10) exactly as the clinic approves (`SKILL.md` §14.5, ADR 0013). Until approved, the email says the clinic will reply with its fees.
 - FR-06 Testimonials and reviews shall appear only when real and consented. None are shown at launch unless provided.
 - FR-07 All clinical wording shall pass the `slp-content-check` skill and the licensed SLP's approval.
 - FR-07a The site shall also have: **Vision and Mission**, **Our Story** (the clinic owner's Parent Coaching story), a **Learning Center** with Parent Coaching and AAC articles (starter articles at Launch 1), a **Testimonials** section (real and consented only, FR-06), and **Join our team** for RSLPs (apply by email, nothing stored). Rules: `SKILL.md` §14.15–14.17 (ADR 0010).
@@ -99,7 +99,7 @@ Parents in Manila, many in the Binondo / Chinese-Filipino community, who worry a
 **Contact and enquiry**
 - FR-08 The site shall offer three ways to reach the clinic on every page: Request form, Messenger link, tap-to-call. On phones, **Request** and **Call** stay visible in a bottom bar.
 - FR-09 The request form shall collect only: name, mobile **and** email, who the help is for (child / myself / an adult I care for) with age range, service, preferred mode, optional short message, and a required consent checkbox linking the privacy notice. It shall not ask for diagnoses, medical history, reports or files. A main-concern field waits for `SKILL.md` §16.56 (ADR 0010).
-- FR-10 Submitting the form shall send an email to the clinic and a confirmation email to the parent, and show a clear success or error message. Spam protection without a puzzle the parent must solve.
+- FR-10 Submitting the form shall send an email to the clinic and a confirmation email to the parent (including the clinic's fee list once approved, ADR 0013), and show a clear success or error message. Spam protection without a puzzle the parent must solve.
 - FR-11 Launch 1 form submissions shall be emailed to the clinic and **not stored** in the database (ADR 0005, proposed). The privacy notice says so.
 
 **PWA basics**
@@ -198,7 +198,7 @@ Parents in Manila, many in the Binondo / Chinese-Filipino community, who worry a
 ## 9. Risks
 | Risk | Likelihood | Impact | Mitigation |
 |---|---|---|---|
-| Clinic inputs (fees, team, policies) arrive late | High | High | Build with clear `NEEDS CLINIC APPROVAL` placeholders; Launch 1 can go live with "Contact us for fees" if the owner agrees |
+| Clinic inputs (fees, team, policies) arrive late | High | High | Build with clear `NEEDS CLINIC APPROVAL` placeholders; Launch 1 can go live with no amounts: fees are emailed once the clinic approves them (ADR 0013, `SKILL.md` §16.64) |
 | Publishing an unverified title or credential (RA 11249) | Medium | High | FR-04: no profile without verified PRC details; SLP check |
 | Leak of children's health info | Low | Very high | Minimum data, server-side role checks, no portal caching, generic notifications, audit log, QA privacy gate |
 | Wrong family joins a session via a reused Zoom link | Medium | High | Waiting room + passcode required; link only in portal; per-appointment override |
@@ -226,7 +226,7 @@ Measurement: form counts and bookings from the database; Google Search Console; 
 | Question | Owner | Due date | Status |
 |---|---|---|---|
 | Which home page concept (v1 / v2 / v3)? | Project owner | Before Phase 2 | Decided 2026-12-05: v3 (brand colours, Filipino style) |
-| Can Launch 1 go live without fees ("Contact us for fees")? | Project owner + clinic | Before Phase 5 | Open |
+| Can Launch 1 go live without fees ("Contact us for fees")? | Project owner + clinic | Before Phase 5 | Decided 2026-12-05 (ADR 0013): no amounts on public pages; fees by email; amounts wait on `SKILL.md` §16.64 |
 | Are bookings confirmed instantly or held as "pending" until the coordinator confirms? | Clinic | Before Phase 6 | Open |
 | Must every new child have an assessment before regular sessions? | Clinic SLP | Phase 1 (rules table) | Open |
 | Store Launch 1 form submissions, or email only? | Architect + clinic | ADR 0005 | Answered: email only (proposed) |
@@ -283,6 +283,8 @@ Measurement: form counts and bookings from the database; Google Search Console; 
 | 2026-12-02 | Owner removed SMS; Brevo email for all notifications, push optional | Chief AI |
 | 2026-12-02 | PostgreSQL 18; FR-35 aligned with ADR 0005 (Launch 1 enquiries are email-only, not on the dashboard) | Chief AI |
 | 2026-12-03 | Role names updated for the 7-member team (ADR 0008); no requirement changed | Chief AI |
+| 2026-12-05 | ADR 0013: fees sent in the request confirmation email, not shown on public pages; the portal payment screen may show the amount due (FR-05, FR-10) | Chief AI |
+| 2026-12-05 | Launch 1 design (`design/launch-1/`): owner picked Home option A (button first) and Services option A (cards); FR-01/FR-07a pages mocked | Chief AI |
 | 2026-12-05 | Home page concept decided: v3 (brand colours) | Chief AI |
 | 2026-12-05 | FR-30a upload screen design: owner picked option A, one form (method, screenshot, optional reference, Send; `design/payment-proof/`) | Chief AI |
 | 2026-12-05 | FR-34 month view design: owner picked option A (one dot per session, ring = not confirmed yet; `design/therapist-calendar/`) | Chief AI |

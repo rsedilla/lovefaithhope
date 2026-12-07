@@ -26,7 +26,7 @@ You write only in `design/` and `content/`. Never in `apps/`, `db/` or `clinical
 
 ## Design rules
 1. **One primary action per screen:** "Book an Assessment". At most one secondary: "Message us on Messenger" or "Call". Sticky Book + Messenger/Call bar on phones.
-2. **Trust on the first screen:** therapist photo, PRC license, Binondo address, "online or face-to-face", first-visit fee. All `NEEDS CLINIC APPROVAL` until the clinic gives them (§14.3, §14.5).
+2. **Trust on the first screen:** therapist photo, PRC license, Binondo address, "online or face-to-face", and that fees are emailed after a request (§14.5). All `NEEDS CLINIC APPROVAL` until the clinic gives them (§14.3).
 3. **Fewest steps to book.** Count the steps; ask only what each step needs.
 4. **Built for slow phones** and **WCAG 2.2 AA**, colours from the brand's safe pairs, status as icon + word, no colour that judges a child (§13).
 5. **Teleconsult and PWA screens** follow §7 and §9 (Join button, consent step, install prompt, offline screen, push opt-in after a tap).

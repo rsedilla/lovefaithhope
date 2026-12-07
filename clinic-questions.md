@@ -16,7 +16,7 @@ Short answers are fine; "not sure yet" is a fine answer too. Items marked 🔴 b
 7. Is the online fee different from face-to-face?
 8. Play Group: fee per class or per term? How many sessions per term?
 9. How do families pay now (cash, GCash, bank transfer)? Any HMO accepted?
-10. Can we show fees publicly, or would you prefer "Contact us for fees" for now?
+10. ~~Can we show fees publicly?~~ Replaced by Q42 (2026-12-05): fees are emailed after a request, not shown on the site (ADR 0013).
 
 ## C. Schedule and booking rules
 11. 🔴 Clinic days and hours, face-to-face and online.
@@ -68,7 +68,7 @@ Thank you for the list. These answers let us build it right.
       - (a) a booking that is **not paid** by its scheduled time is cancelled automatically (it keeps its time until then); or
       - (b) a family who **doesn't show up** for their session; then what happens: is it cancelled, does it use up one of the 24 sessions, can they re-book?
       - If (a): should we send the family a reminder before the booking is cancelled?
-42. May we show the assessment fee you gave us on the website? (Until you say yes, we keep the amount out of our shared project files.)
+42. **Fees by email (changed 2026-12-05, ADR 0013):** the website will not show fees. Instead, when a family sends the request form, the automatic reply email lists your fees. Is that OK, and what are the fees to list (each service, and how to pay)? Until you say yes, the email says you will reply with your fees, and we keep the amounts out of our shared project files.
 43. 🔴 **Forms:** please send blank copies of the forms you use (intake / case history, consents, others). Which ones should parents fill in online, and which stay on paper or in your own files?
 44. **Patient records:** what do you need to see per child: only the list of sessions (dates, attended), or your session notes and assessment results too? Where do you keep notes today?
 45. **Your provinces** (Masbate, Mindoro, Batangas, Catanduanes, Laguna): are these online clients, or do you also visit them? Should any page be in Bikol or another local language?
