@@ -19,12 +19,14 @@ Each record explains one hard-to-reverse choice: the options, what we picked, wh
 | 0013 | Fees sent in the request confirmation email, not shown on public pages; the portal payment screen shows the amount due; amounts in a server-side setting, never in the repo | **Accepted** (project owner, 2026-12-05); amounts and the clinic's agreement wait for the clinic owner (§16.64, Q42) | 2026-12-05 | [2026-12-05-0013-fees-by-email.md](2026-12-05-0013-fees-by-email.md) |
 | 0014 | Data model re-check: `lfh_auth` runs the signed-in user's credential changes (session hash only); triggers, `lfh_auth` and `lfh_worker` write outbox rows; two code HMAC keys; staff first password by code, TOTP before use; meeting links `https://` + 500 chars; admin MFA reset ends sessions; one waiting proof per seat; worker reads the fee list for the public confirmation; opened §16.65–16.68 | **Accepted** (Chief AI, 2026-12-05, per `SKILL.md` §16.11–16.16) | 2026-12-05 | [2026-12-05-0014-data-model-recheck-decisions.md](2026-12-05-0014-data-model-recheck-decisions.md) |
 | 0015 | Undo steps keep history, before and after launch; wrong second-factor codes count toward the sign-in cool-down | **Accepted** (project owner, 2026-12-05) | 2026-12-05 | [2026-12-05-0015-undo-keeps-history-and-code-limit.md](2026-12-05-0015-undo-keeps-history-and-code-limit.md) |
+| 0016 | VPS bought: KVM 2, Malaysia, 12-month term, staging on the same VPS, in the owner's account until handover; server hardened; passwordless sudo for the admin user | **Accepted** (project owner, 2026-12-07); price and handover date open | 2026-12-07 | [2026-12-07-0016-vps-bought-and-hardened.md](2026-12-07-0016-vps-bought-and-hardened.md) |
 
 ## Estimated monthly cost (from ADR 0003 and 0005, checked 2026-12-02)
 - **Launch 1:** about **₱1,250/month** (VPS ₱529 promo, domain about ₱85, uptime monitor about ₱630, Brevo Free and backups ₱0).
 - **Launch 2:** about **₱1,810/month** (adds Brevo Starter, from US$9, about ₱567; stays about ₱1,250 if the owner keeps Brevo Free). Notification channels: email always, Web Push for parents who opt in.
 - After the VPS promo ends: add about ₱290 (VPS renews at ₱819).
 - One-time: 24-month VPS prepayment ₱12,696. Prices and the ₱63/US$ rate must be rechecked on purchase day.
+- Bought 2026-12-07 on a **12-month** term instead (ADR 0016); the price paid is not recorded yet, so the figures above are still the 2026-12-02 estimate.
 
 ## How to use
 - **Status:** Proposed (waiting for owner), Accepted (approved), Superseded by #### (replaced).
