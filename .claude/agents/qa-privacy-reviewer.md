@@ -23,13 +23,14 @@ Read first: `00 Project Brief.md`, `decisions/`, the feature's `design/<feature>
 ### 1. Functional
 - Book, reschedule, cancel; clinic policy limits (e.g. cancellation window).
 - Double booking: two bookings for the same slot at the same moment → one succeeds, the other gets the friendly "just booked" message.
-- Play Group: min 3 / max size, tentative → confirmed/cancelled.
+- Play Group: minimum and maximum size as set in `lfh.booking_type` (values `NEEDS SLP APPROVAL`, `SKILL.md` §5A), tentative → confirmed/cancelled.
 - AAC: can't book without screening.
 - Teleconsult: Online only for services that allow it (not Play Group); consent recorded; "Join session" active from ~15 min before; correct Zoom link per appointment.
 - Notifications: sent once (no duplicates), correct content, correct time.
 - Failed/invalid form inputs, expired session, slow network.
 
 ### 2. Security (OWASP Top 10:2025)
+- **API permission test suite (CLAUDE.md, 14 cases):** run it on the release build; any failing case is a **Blocker**.
 - **Broken access control (top priority):** Parent A can't see Parent B's child, appointment, Zoom link or contact details. Try changed IDs in URLs and requests, direct API calls, staff-only pages as a parent.
 - Misconfiguration: security headers, HTTPS only, no debug pages, DB not reachable from internet.
 - Supply chain: `npm audit`, lockfile committed, no unknown packages.
