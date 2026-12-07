@@ -1,0 +1,17 @@
+-- psql macros to switch login and actor inside a test file (included with \ir _actors.psql).
+-- Each test connects as postgres; SET SESSION AUTHORIZATION makes session_user the named login, which is what
+-- actor_role(), log_change() and the guards look at. Usage, on its own line:  :as_parent_a
+\set as_super       'RESET SESSION AUTHORIZATION; SELECT test.no_actor();'
+\set as_owner       'RESET SESSION AUTHORIZATION; SELECT test.no_actor(); SET SESSION AUTHORIZATION lfh_owner;'
+\set as_worker      'RESET SESSION AUTHORIZATION; SELECT test.no_actor(); SET SESSION AUTHORIZATION lfh_worker;'
+\set as_auth        'RESET SESSION AUTHORIZATION; SELECT test.no_actor(); SET SESSION AUTHORIZATION lfh_auth;'
+\set as_app_none    'RESET SESSION AUTHORIZATION; SELECT test.no_actor(); SET SESSION AUTHORIZATION lfh_app;'
+\set as_parent_a    'RESET SESSION AUTHORIZATION; SET SESSION AUTHORIZATION lfh_app; SELECT test.actor(''parent.a@example.invalid'');'
+\set as_parent_a2   'RESET SESSION AUTHORIZATION; SET SESSION AUTHORIZATION lfh_app; SELECT test.actor(''parent.a2@example.invalid'');'
+\set as_parent_b    'RESET SESSION AUTHORIZATION; SET SESSION AUTHORIZATION lfh_app; SELECT test.actor(''parent.b@example.invalid'');'
+\set as_parent_c    'RESET SESSION AUTHORIZATION; SET SESSION AUTHORIZATION lfh_app; SELECT test.actor(''parent.c@example.invalid'');'
+\set as_therapist_1 'RESET SESSION AUTHORIZATION; SET SESSION AUTHORIZATION lfh_app; SELECT test.actor(''therapist.1@example.invalid'');'
+\set as_therapist_2 'RESET SESSION AUTHORIZATION; SET SESSION AUTHORIZATION lfh_app; SELECT test.actor(''therapist.2@example.invalid'');'
+\set as_coordinator 'RESET SESSION AUTHORIZATION; SET SESSION AUTHORIZATION lfh_app; SELECT test.actor(''coordinator@example.invalid'');'
+\set as_admin       'RESET SESSION AUTHORIZATION; SET SESSION AUTHORIZATION lfh_app; SELECT test.actor(''admin.1@example.invalid'');'
+\set as_admin_2     'RESET SESSION AUTHORIZATION; SET SESSION AUTHORIZATION lfh_app; SELECT test.actor(''admin.2@example.invalid'');'

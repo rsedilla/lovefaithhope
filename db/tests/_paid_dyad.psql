@@ -1,0 +1,17 @@
+-- Shared setup for the payment tests (09-11): the Dyad becomes a paid type, then a new online Dyad with
+-- Therapist 1 three weeks ahead gets seats for A1 and B1 (both pending, payment_required = true).
+-- Appointment id ...0a01. Synthetic data only.
+:as_owner
+UPDATE lfh.booking_type SET requires_payment = true WHERE code = 'social_dyad';
+INSERT INTO lfh.appointment (id, booking_type_id, therapist_id, mode, slot, created_by_user_id)
+VALUES ('00000000-0000-7000-8000-000000000a01', test.btid('social_dyad'), test.tid('therapist.1@example.invalid'), 'online',
+        test.slot(3, 10), test.uid('coordinator@example.invalid'));
+-- Two seats in one transaction: both client keys first, ascending (DM 3.1 lock order).
+BEGIN;
+SELECT lfh.lock_booking_clients(ARRAY[test.cid('A1'), test.cid('B1')]);
+INSERT INTO lfh.appointment_participant (appointment_id, client_id, guardian_id, booked_by_user_id, telepractice_consent_id)
+VALUES ('00000000-0000-7000-8000-000000000a01', test.cid('A1'), test.gid('parent.a@example.invalid'), test.uid('coordinator@example.invalid'), test.consent('A1', 'social_dyad')),
+       ('00000000-0000-7000-8000-000000000a01', test.cid('B1'), test.gid('parent.b@example.invalid'), test.uid('coordinator@example.invalid'), test.consent('B1', 'social_dyad'));
+COMMIT;
+SELECT set_config('test.seat_a', test.seat('00000000-0000-7000-8000-000000000a01', 'A1')::text, false);
+SELECT set_config('test.seat_b', test.seat('00000000-0000-7000-8000-000000000a01', 'B1')::text, false);

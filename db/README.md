@@ -1,0 +1,80 @@
+# Database
+
+PostgreSQL 18 schema for the Launch 2 booking system. The design source is `db/data-model.md` (draft 3.3). The rules behind it are in `SKILL.md` §4–§6, §10 and §12. This file explains only how to build and test the database.
+
+## Layout
+
+| Path | What it is |
+|---|---|
+| `infra/bootstrap.sql` | Runs once per environment as `postgres`. Creates the five logins (`lfh_owner`, `lfh_app`, `lfh_worker`, `lfh_auth`, `lfh_backup`) and the database, adds `btree_gist`, revokes `TEMP` and `CREATE`, and sets `log_statement = 'ddl'`. Passwords come only from psql variables (`-v owner_pw=...` and so on). |
+| `db/migrations/0001`–`0007` | dbmate migrations, run as `lfh_owner`. 0001–0006 create schemas, types, tables, constraints and triggers, with row-level security on and no table grants. 0007 adds the access layer: helper and callable functions, grants and policies. |
+| `db/seeds/` | Synthetic test cast for local, test and staging use only. Never use it in production. |
+| `db/tests/` | Database tests as plain SQL (`psql`) and shell scripts. No pgTAP. |
+
+## Down sections
+
+0001–0006 have no automatic undo. Their down section is a recovery note that raises an error, because those migrations create history tables that an undo must never drop (`SKILL.md` §12.13, ADR 0015). 0007 has a real down: it drops only policies, functions, one trigger and the app logins' grants, never a table or a row.
+
+Tests never run undo steps. Every run builds a fresh database.
+
+## Running the tests
+
+You need the PostgreSQL 18 binaries and dbmate. The defaults are the local test cluster on port 5433. The runner refuses port 5432.
+
+```bash
+bash db/tests/run.sh          # everything
+bash db/tests/run.sh 11       # only files whose name starts with 11
+REPEAT=30 bash db/tests/run.sh 21   # the chosen files 30 times on one base (race tests; logs kept per round)
+```
+
+Settings (environment): `PG_BIN` (PostgreSQL 18 `bin`), `PGPORT` (default 5433), `DBMATE`, `LOGDIR` (default `C:/Users/SOIT/lfh-tools/logs`).
+
+What a run does:
+
+1. Drops leftover `lfh_t_*` databases.
+2. Builds `lfh_t_base`: bootstrap with throwaway random passwords, then `dbmate up`, then seeds (as `lfh_owner`), then `_helpers.sql` (as `postgres`).
+3. For each test file, clones the base (`CREATE DATABASE ... TEMPLATE`), runs the file, counts the results and drops the clone. Tests never share state.
+4. Checks the migration files: no `DROP TABLE`, `DROP COLUMN` or `DROP SCHEMA` anywhere, up or down.
+5. Prints `files: N  ok: X  not ok: Y` and exits 1 on any failure.
+
+Each assertion prints `NOTICE:  ok - ...` or `NOTICE:  not ok - ...`. A failing assertion doesn't stop its file. An SQL error does, and counts as a failure. Each file has a log under `LOGDIR`.
+
+## Test files
+
+| File | Covers |
+|---|---|
+| `00_catalog.sql` | Logins, grants against the expected lists, row-level security and `require_actor` on every table, security-invoker views, pinned `search_path`, no `PUBLIC` execute, change-log column classification, foreign-key indexes, key types, email CHECKs |
+| `00b_grants.sql` | Every table and column grant of every login against an expected list, both ways (update the list in the same change as any grant) |
+| `01`–`05` | API permission suite cases 1, 2, 3, 4, 5, 8, 9, 10 and 11, database half, plus guard and status-sync checks |
+| `06_cooldown.sql` | Per-account cool-down (ADR 0015 Decision 2) |
+| `07_case12_outbox.sql` | Case 12, database half: one notice per recipient, who may write which kind, payload limits, failed-delivery key |
+| `08_case13_logins.sql` | Case 13: what `lfh_auth` and `lfh_worker` cannot read |
+| `09_case14_logs.sql` | Case 14, database half: no link, password, code, session ID, name, email, phone, image or reference number in any audit or outbox row |
+| `10_case15_payment_visibility.sql` | Case 15: payment proofs by ID, in the shared Dyad, and for therapists |
+| `11_case16_confirm_gate.sql` | Case 16 and the confirm gate: no override, no owner bypass, upload limits |
+| `12_fees_seeds.sql` | Fee visibility and redaction; the seeds are synthetic, with no fee amounts |
+| `13_retention_erasure.sql` | Append-only audit, `run_retention()`, `delete_own_account()`, `anonymise_family()` |
+| `14_guardian_findings.sql` | Fixes from the Guardian's review of 0001–0007: seat start statuses, slot copy, waitlist only for classes, column grants, account deletion, meeting-link scope, own `is_active`, link-in-email by seat, therapist seats only for the caseload (ADR 0014 Decision 8) |
+| `20`–`26` (`.sh`) | Concurrency: case 6 (therapist and room, also two reschedules at once), case 7 (same child, also two reschedules at once), last class seat, third payment proof, 10 parallel wrong codes, two admins removed at once, the booking key order with two seats (a Dyad set up in descending key order while another Dyad of the same pair is rescheduled) |
+| `30_undo_0007.sh` | 0007's down section once on its own clone: removes only policies, grants and functions, keeps every table and row; up restores exactly; 0006's down refuses. A test of the undo, not a reset |
+
+### Concurrency tests
+
+Each worker is its own `psql` process and transaction. A controller holds advisory lock 42 until every worker is waiting on it, then releases it. The workers write and keep their write uncommitted for one second, so the database rule decides, not the order the workers ran in. Each run also checks two things. First, the workers passed the barrier together. Second, every refused worker was blocked by another worker's uncommitted write. A test where the writes ran one after another would fail that check (CLAUDE.md, cases 6 and 7).
+
+The refused worker must get `23P01` (which the API maps by constraint name to `409 slot_taken` or `409 child_already_booked`, `SKILL.md` §6.11); a deadlock (`40P01`) counts as a failure. The booking write keys (`db/data-model.md` 3.1, "Concurrent booking writers") make writers that enter or move within an exclusion queue before their exclusion check, in one lock order the database enforces (a write of two or more seats calls `lfh.lock_booking_clients()` first, or gets `55000`), so these tests must never see a deadlock. The keys don't cover every write: a status change of a row that stays live (for example a seat confirmed while a clashing booking runs) can still deadlock in a narrow window, and the API retries any `40P01` once (data model 3.1, 3.2a). A race test is only trusted after a repeated run, for example `REPEAT=30`.
+
+## Seeds
+
+The synthetic cast from CLAUDE.md:
+
+- Parent A with child A1, Parent B with child B1, Therapist 1, Therapist 2, Coordinator and Admin.
+- Extras: Admin 2 (for the two-admin rule), Parent A2 (a second guardian of A1) and Parent C (only a pending link to C1, for case 4).
+- The shared online Dyad with Therapist 1, both seats pending.
+
+Data rules for the seeds:
+
+- Every email is `@example.invalid`, every phone number is in the fictional +1 555-0100 range, and meeting links are `https://example.invalid/...`.
+- Password hashes are placeholders that verify nothing.
+- Fee amounts are NULL.
+- Booking rule values are suggestions and none is marked approved (`NEEDS SLP APPROVAL`, `NEEDS CLINIC APPROVAL`).

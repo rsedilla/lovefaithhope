@@ -1,7 +1,7 @@
 # ADR 0014: Data model re-check: sign-in login scope, outbox triggers, code keys, staff first password, meeting-link check
 
 - **Status:** Accepted (Chief AI, 2026-12-05). `SKILL.md` §16.11, §16.12, §16.13, §16.15 and §16.16 named the Chief AI as the one to decide these. The project owner can overrule.
-- **Changes:** `SKILL.md` §3.16, §3.19, §4.7, §5.24, §8.2, §8.22 and §16.11–16.16 (§16.65–16.68 opened); ADR 0001 §4.4; ADR 0003 (Secrets, database logins); ADR 0005 §8.
+- **Changes:** `SKILL.md` §3.16, §3.19, §4.2, §4.7, §5.24, §8.2, §8.22 and §16.11–16.16 (§16.65–16.68 opened); ADR 0001 §4.4; ADR 0003 (Secrets, database logins); ADR 0005 §8.
 - **Date:** 2026-12-05
 - **Deciders:** Chief AI, on the Architecture Guardian's re-check of data model draft 2 (`architecture/data-model-recheck-2026-12-05.md`).
 
@@ -31,6 +31,7 @@
    - **Fee list for the public request confirmation (DM Q-F2).** From Launch 2, when the setting is the `lfh.fee` table, a send service in the worker module reads it on the `lfh_worker` pool, because the public form has no signed-in user. It is a direct send with no outbox row; the fees are read at send time and never stored. In Launch 1 the setting stays on the server outside the database (ADR 0013 Decision 3).
    - **Not settled here:** undoing a mistaken approval (§16.65), freezing the amount due at booking (§16.66) and freezing whether a seat needs payment (§16.67) and whether a withdrawn proof counts toward the 3 (§16.68) are product rules, so they went to the owner and the clinic.
    - `SKILL.md` §4.7 and §5.24 carry these.
+8. **Therapists adding seats (Chief AI, 2026-12-06, migrations review).** A therapist may add a seat to their own appointment only for a client already on their caseload: a live (not cancelled) seat with that therapist, or eligibility that therapist granted and hasn't revoked. For visibility, a cancelled seat alone no longer puts a client on a therapist's caseload (interim for §16.23, safer than before). Whether a revoked eligibility still lets the therapist *see* the client is part of §16.23 and stays as built until the clinic decides. Adding a seat can't put a new client on a caseload, so it can't be used to see another child (case 5). Parents and the office book everyone else. This keeps "the therapist sets the next date" open for programs (§16.46). `SKILL.md` §4.2 carries it.
 
 ## Options considered
 | Item | Chosen | Not chosen, and why |
@@ -67,3 +68,5 @@ No money cost. Two more secrets to keep in the server env file and the owner's p
 | 2026-12-05 | §16.68 opened (withdrawn proofs, clinic Q57); push follow-up | Chief AI |
 | 2026-12-05 | Guardian re-run 3: sign-out and sessions on `lfh_auth` for everyone; unverified staff sessions limited; push endpoint move designed now (follow-up removed) | Chief AI |
 | 2026-12-05 | Decision 6 wording: second-factor check allowed; TOTP again after a password change; API contract follow-up widened | Chief AI |
+| 2026-12-06 | Decision 8: therapists add seats only for clients already on their caseload (migrations review) | Chief AI |
+| 2026-12-06 | Decision 8: revoked eligibility doesn't count for adding seats; cancelled seats don't give visibility (§16.23 interim) | Chief AI |
