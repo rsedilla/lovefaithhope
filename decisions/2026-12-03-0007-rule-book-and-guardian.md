@@ -1,6 +1,6 @@
 # ADR 0007: Rule book (SKILL.md) and Architecture Guardian on every PR
 
-- **Status:** Accepted (owner, 2026-12-03) for the process: an Architecture Guardian review on every PR, a PR template, and one rule book. `SKILL.md` content itself is **Draft 1, waiting for owner approval**.
+- **Status:** Accepted (owner, 2026-12-03) for the process: an Architecture Guardian review on every PR, a PR template, and one rule book. `SKILL.md` content was Draft 1; the owner approved it as Version 1 on 2026-12-03 (ADR 0009).
 - **Date:** 2026-12-03
 - **Deciders:** Project owner.
 
@@ -32,7 +32,7 @@
 No money cost. Token cost of one or two guardian runs per PR.
 
 ## Follow-ups / open questions
-- Owner: approve `SKILL.md` Draft 1 (`SKILL.md` §16.40), confirm CLAUDE.md's place in the order (§16.41), and decide the "never drop history" migration rule (§16.42).
+- ~~Owner: approve `SKILL.md` Draft 1 (`SKILL.md` §16.40), confirm CLAUDE.md's place in the order (§16.41), and decide the "never drop history" migration rule (§16.42).~~ Done 2026-12-03: ADR 0009.
 - Chief AI: trim rule copies out of agent files so they cite `SKILL.md` sections (separate PR).
 - Revisit the blocking hook when code starts.
 
@@ -44,3 +44,4 @@ No money cost. Token cost of one or two guardian runs per PR.
 | Date | Change | By |
 |---|---|---|
 | 2026-12-03 | First version, Accepted for the process; `SKILL.md` content Draft 1 | Owner / Chief AI |
+| 2026-12-03 | `SKILL.md` approved; follow-ups §16.40–16.42 settled by ADR 0009 | Owner / Chief AI |

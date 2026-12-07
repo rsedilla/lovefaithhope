@@ -22,7 +22,7 @@ Run this in the **main chat**, step by step, so the owner can follow and step in
 ## 2. CI (GitHub Actions)
 - On every PR: lint, type check, unit, API and database tests (including the API permission test suite, §15.16), Playwright with axe, the DM §10 database checks, the precache check (§9.7, §12.11).
 - Build `web` and `api` images on GitHub Actions, tagged with the commit SHA. Nothing is built on the VPS (§2.14).
-- Whether these checks become **required status checks** on `main` is an open owner question (`SKILL.md` §16.43).
+- When CI is first added, make these checks **required status checks** on `main` in branch protection, in the same change (`SKILL.md` §15.17). The owner holds the admin rights to turn this on.
 
 ## 3. Release (staging on every merge; production only with QA GO + clinic approval, §2.16)
 1. Production only in quiet hours.
@@ -49,4 +49,4 @@ Run this in the **main chat**, step by step, so the owner can follow and step in
 - Monthly cost in ₱ in `decisions/README.md` (§2.23).
 
 ## Open owner decisions this runbook depends on
-Cloudflare in front (§16.5), Backblaze region (§16.7), disk encryption (§16.10), VPS term and staging on the same VPS (§16.4), required CI checks (§16.43).
+Cloudflare in front (§16.5), Backblaze region (§16.7), disk encryption (§16.10), VPS term and staging on the same VPS (§16.4).
