@@ -40,7 +40,7 @@ Brief = `00 Project Brief.md` · PRD = `03 Release Plan (PRD).md` · ADR 000N = 
 - **1.8** Never invent fees, credentials, clinical claims, outcomes or reviews. Final approval belongs to the project owner and the clinic owner / licensed SLP. [CLAUDE.md; agent:chief-ai Chain of command]
 - **1.9** Legal and clinical points are marked `NEEDS CLINIC APPROVAL`, `NEEDS SLP APPROVAL` or `NEEDS COUNSEL REVIEW`. Agents never decide them. [decisions/README How to use; agent@phase0:system-architect Rules]
 - **1.10** Use boring, proven tools a small team can run. A new service or library needs an ADR. [agent@phase0:system-architect Rules; agent@phase0:full-stack-developer Stack]
-- **1.11** No secrets in the repo. Configuration comes from environment variables on the server. [ADR 0003 Secrets]
+- **1.11** No secrets in the repo. Configuration comes from environment variables on the server. The server's address is never written in the repo either; it lives in the owner's password manager. [ADR 0003 Secrets; ADR 0016 Decision 5]
 - **1.12** Every hard-to-reverse choice has an ADR. A decision is never edited away; a change gets a new ADR that says "Supersedes ####". [PRD §6 Maintainability; decisions/README How to use]
 
 ## §2 Platform and stack
@@ -53,9 +53,9 @@ Brief = `00 Project Brief.md` · PRD = `03 Release Plan (PRD).md` · ADR 000N = 
 - **2.6** Web and API share one origin. Caddy sends `/api/*` to `api` and everything else to `web`. No `api.` subdomain and no CORS. [ADR 0001 §3b, §4.2; ADR 0003 Layout]
 - **2.7** One Git repo: `apps/web`, `apps/api`, `db/migrations`, `infra/`. Two images: `web` (static files in a small Caddy image) and `api`. [ADR 0001 §4.7]
 - **2.8** Styling: Tailwind CSS v4. Brand tokens are defined once in `@theme`; components contain no raw hex values. [ADR 0001 §2, §5]
-- **2.9** Hosting: one Hostinger KVM 2 VPS in the Malaysia (Kuala Lumpur) data center, running Docker Compose with `caddy`, `web`, `api`, `postgres` and `backup`. [ADR 0003 Decision; ADR 0004 Decision]
+- **2.9** Hosting: one Hostinger KVM 2 VPS in the Malaysia (Kuala Lumpur) data center, running Docker Compose with `caddy`, `web`, `api`, `postgres` and `backup`. The OS is Ubuntu 24.04 LTS; moving to a newer release needs an ADR. [ADR 0003 Decision; ADR 0004 Decision; ADR 0016 Decision 1]
 - **2.10** Only `caddy` has a `ports:` entry. PostgreSQL sits on `internal: true` networks and is never published. Admin access is by SSH tunnel and `docker exec`. [ADR 0003 Network rules]
-- **2.11** Firewall opens only 80, 443 and SSH. SSH uses keys only, no root login, no passwords, with fail2ban. [ADR 0003 Network rules]
+- **2.11** Firewall opens only 80, 443 and SSH. SSH uses keys only, no root login, no passwords, with fail2ban. The admin user may use sudo without a password, because signing in needs the key and its passphrase; the CI deploy user, when added, has its own key and no sudo. [ADR 0003 Network rules; ADR 0016 Decision 4]
 - **2.12** The PostgreSQL volume is mounted at `/var/lib/postgresql`, never `/var/lib/postgresql/data`. [ADR 0003 Context; agent@phase0:devops-release-engineer]
 - **2.13** Staging is a separate Compose project on the same VPS with its own database and secrets, synthetic data only, HTTP basic auth, `X-Robots-Tag: noindex`, and CPU/memory limits. [ADR 0003 Layout]
 - **2.14** CI on GitHub Actions runs lint and tests and builds `web` and `api` images tagged with the commit SHA. Nothing is built on the VPS. [ADR 0003 Updates and rollback]
@@ -350,7 +350,7 @@ Where the sources are silent or disagree. Do not build a guess. Build behind a s
 - **16.1** Zoom link in the email body: the Brief says it goes in the confirmation and reminder; ADR 0005 makes it an open owner question (recommends portal only). Build behind the setting, default off (§7.9). **Owner.**
 - **16.2** Brevo Free or Starter (about ₱567/month) for Launch 2, and who owns the Brevo account (clinic-owned recommended). [ADR 0005 Follow-ups; STATUS] **Owner / clinic.**
 - **16.3** Parent password rule (15 characters, no parent 2FA) and session lifetimes: ADR 0002 is Accepted but its follow-ups and STATUS still list both as open. Build as §3.3/§3.9 with lifetimes as settings. **Owner.**
-- **16.4** VPS plan and staging: ADR 0003 is Accepted with KVM 2 (24-month) and staging on the same VPS, but its follow-ups and STATUS still list both as open. **Owner.**
+- **16.4** Decided 2026-12-07 (ADR 0016): KVM 2 in Malaysia on a 12-month term (§2.9), staging on the same VPS (§2.13), in the project owner's Hostinger account until it is handed over to the clinic. Still open: when the handover happens (**owner, with the clinic**); and who holds the clinic's data, under what agreement, while the server sits in the owner's account, alongside the processor agreements in §16.36 (**clinic + counsel**).
 - **16.5** Cloudflare in front of the site: needs its own ADR. [ADR 0003 Follow-ups] **Owner.**
 - **16.6** Launch 2 `start_url`: `/` or `/portal`. [ADR 0006 Follow-ups] **Owner.**
 - **16.7** Backblaze B2 region (US or EU). [ADR 0004 Follow-ups] **Owner.**

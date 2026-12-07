@@ -49,4 +49,4 @@ Run this in the **main chat**, step by step, so the owner can follow and step in
 - Monthly cost in ₱ in `decisions/README.md` (§2.23).
 
 ## Open owner decisions this runbook depends on
-Cloudflare in front (§16.5), Backblaze region (§16.7), disk encryption (§16.10), VPS term and staging on the same VPS (§16.4).
+Cloudflare in front (§16.5), Backblaze region (§16.7), disk encryption (§16.10). VPS term and staging were decided by ADR 0016 (§16.4); the handover date to the clinic is still open.

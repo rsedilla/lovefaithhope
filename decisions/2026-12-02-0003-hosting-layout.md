@@ -127,8 +127,8 @@ Rough memory need: Caddy ~50 MB, two web containers ~40 MB, two API processes ~2
 Exchange rate: ₱63 per US$ is a planning figure from October 2026 forecasts (**unverified**; check BSP rate before budgeting). Not included: VAT where prices exclude it, a domain mailbox (owner choice), optional Hostinger daily-backup add-on (not needed).
 
 ## Follow-ups / open questions
-- **Owner:** approve KVM 2 on a 24-month term (₱12,696 upfront), or KVM 1 to save ₱120/month?
-- **Owner:** staging on the same VPS (recommended) or a second VPS?
+- ~~**Owner:** approve KVM 2 on a 24-month term (₱12,696 upfront), or KVM 1 to save ₱120/month?~~ Decided 2026-12-07 (ADR 0016): KVM 2 on a **12-month** term, in the owner's account until handover. The 24-month figures in the Cost table are the original estimate.
+- ~~**Owner:** staging on the same VPS (recommended) or a second VPS?~~ Decided 2026-12-07 (ADR 0016): same VPS.
 - **Owner:** optional Cloudflare in front for DNS/DDoS (it would see traffic to public pages; needs its own ADR).
 - DevOps: write `RELEASE.md` (deploy, rollback, restore, secret rotation, "site is down") and the monthly cost table.
 - Recheck all prices on the day of purchase.
@@ -149,3 +149,4 @@ Exchange rate: ₱63 per US$ is a planning figure from October 2026 forecasts (*
 | 2026-12-02 | First draft (Proposed) | System Architect |
 | 2026-12-02 | Owner removed SMS, chose Brevo: outbound services, secrets list and cost table updated | Owner / System Architect |
 | 2026-12-02 | Database roles: added `lfh_worker` and `lfh_auth` logins (instead of pseudo-roles via `app.role`), bootstrap script steps, `lfh_readonly` deferred. Accepted from data model review (`db/data-model-review.md`) | System Architect |
+| 2026-12-07 | VPS bought on a 12-month term, staging on the same VPS, owner's account until handover: follow-ups marked decided (ADR 0016) | Owner / Chief AI |

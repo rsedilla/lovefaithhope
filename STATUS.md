@@ -32,7 +32,7 @@ Owner: Chief AI · Last updated: 2026-12-07 · Phase: **1, Plan and decisions** 
 - [ ] **Resume here (updated 2026-12-07):**
   - Migrations 0001–0007 on branch `feat/db-migrations-0001-0007`: 2026-12-07: weekday-proof test dates, 28-day booking window test, and a fix for clashing bookings that could deadlock (Guardian F1–F4 fixed by the developer: `lfh.lock_booking_clients()`, new test file 26; developer's run 24 files, 694 ok, 0 not ok, REPEAT=30 clean on 20/21/26), committed (7e5d73b) and pushed; **PR #8** (base `docs/data-model-recheck`, which is **PR #7**, base `docs/launch-1-design`) opened 2026-12-07, waiting for Ranee. (4) Later: `architecture/api-contracts.md` entries for 55000 (API bug, 500, no retry) and 40P01 (retry once; a 23P01 then maps by constraint name to 409 slot_taken or child_already_booked, §6.11), and staff multi-seat endpoints call `lock_booking_clients()` first (built on `docs/data-model-recheck`, commit de00198, also not pushed).
   - PostgreSQL 18.7 + dbmate in `C:/Users/SOIT/lfh-tools` (outside the repo); test database on 127.0.0.1:5433. Start: `pg_ctl -D C:/Users/SOIT/lfh-tools/pgdata18 start`. The user's own PostgreSQL 16 on 5432 is not part of the project.
-  - VPS: owner is buying it on Hostinger. Advice given: Plain OS, Ubuntu LTS (same version as the DREAMS server), Malaysia, KVM 2 recommended (KVM 1 workable, upgrade later). Own server, database, secrets and backups, never shared with DREAMS. Owner is checking the 12-month price. Then send the IP (never the root password) and run `lfh-deploy` setup.
+  - **Server (VPS) set up 2026-12-07** (`lfh-deploy` §1, steps 1–2 plus Docker; ADR 0016): hardened per `SKILL.md` §2.11 and §10.9, rebooted on the current kernel, Docker + Compose installed. Owner chose passwordless sudo for the admin user (§2.11). The exact settings and the server address stay out of this public repo. Next on the server, once the app exists: Compose stack, `infra/bootstrap.sql`, env files, staging, DNS for `lfhspeechtherapy.com`, Brevo DNS, backups, uptime monitor.
   - PR #1 approved by Ranee; can be merged.
   - Payment proof screens mocked (`design/payment-proof/`): owner picked upload option A, one form (2026-12-05).
   - Laptop sidebar ("app shell") for parent, therapist and coordinator, in `design/app-shell/` + both mockups (committed 0f515ff). Guardian PASS on the 2nd run (2026-12-05). The payment pickers are now GCash / bank transfer only (§5.23). Owner decided O1–O4 (2026-12-05): no parent Payments link (count badge on Appointments); phone tabs Appointments/Book/Children/Account; therapist "Today" dropped; coordinator items come with the staff dashboard. Guardian PASS. The clinic still supplies the real phone number and Messenger link for the portal footer.
@@ -50,7 +50,7 @@ Owner: Chief AI · Last updated: 2026-12-07 · Phase: **1, Plan and decisions** 
 ## Owner decisions still open
 - Zoom link in the email body, or only an "Open in portal" button? (architect recommends portal only; ADR 0005)
 - Brevo Free or Starter (~₱567/month) for Launch 2; who owns the Brevo account
-- VPS: KVM 1 or KVM 2, 12- or 24-month term (owner checking prices on Hostinger, 2026-12-06); staging on the same VPS (ADR 0003)
+- VPS and domain (ADR 0016, 2026-12-07): KVM 2, Malaysia, 12-month term, staging on the same VPS, domain `lfhspeechtherapy.com`, all in the owner's Hostinger account, **handed over to the clinic later**. Still open: price paid (for the cost table, §2.23); when the handover happens (owner with the clinic); who holds the clinic's data until then (clinic + counsel, §16.4, §16.36). Owner to verify the domain by Hostinger's email.
 - Parent password rule (15+ chars, no second factor) and session lengths (ADR 0002)
 - "Migrations never drop history" for operational tables such as the outbox (`SKILL.md` §16.44; down sections and pre-launch migrations decided 2026-12-05, ADR 0015)
 - Sign-up open or invite-only; "see times → sign up → confirm" order (`SKILL.md` §16.48)
@@ -58,7 +58,7 @@ Owner: Chief AI · Last updated: 2026-12-07 · Phase: **1, Plan and decisions** 
 - Patient records: session history only, or clinical notes too (with clinic + counsel, §16.49)
 
 ## Blocked
-- **Phase 4 server setup**: Hostinger VPS (Malaysia) + domain not bought yet
+- **Phase 4 server setup**: server hardened and Docker installed (2026-12-07); the Compose stack waits for the first `web`/`api` images
 
 ## Waiting on clinic
 Full list with reasons: `clinic-questions.md`. Most urgent:
