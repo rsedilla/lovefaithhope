@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "WebWorker"],
+    "types": [],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "module": "preserve",
+    "moduleDetection": "legacy",
+    "skipLibCheck": true,
+    "removeComments": true,
+    "outDir": "../.sw-build",
+    "rootDir": "."
+  },
+  "files": ["sw.ts"]
+}

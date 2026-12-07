@@ -1,0 +1,173 @@
+# CI for every pull request and every push to main (SKILL.md §2.14, §15.17; skill lfh-deploy §2).
+# Every job below is a required status check on main (§15.17); the owner turns that on in branch protection.
+# Images are built here and pushed to GHCR only from main, tagged with the full commit SHA. Nothing is built on the VPS.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NODE_VERSION: "22.23.5"   # same as the images (infra/*.Dockerfile)
+
+jobs:
+  api:
+    name: api (lint, types, OpenAPI, tests, build)
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: apps/api/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run openapi:check
+      - run: npm test
+      - run: npm run build
+
+  web:
+    name: web (lint, types, unit, build, precache, Playwright + axe)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: |
+            apps/api/package-lock.json
+            apps/web/package-lock.json
+      # Playwright starts the real API next to the built site (apps/web/playwright.config.ts).
+      - run: npm ci
+        working-directory: apps/api
+      - run: npm ci
+        working-directory: apps/web
+      - run: npm run lint
+        working-directory: apps/web
+      - run: npm run typecheck
+        working-directory: apps/web
+      - run: npm run api:check
+        working-directory: apps/web
+      - run: npm test
+        working-directory: apps/web
+      # The build includes the precache check: it fails if a private path is cached (SKILL.md §9).
+      - run: npm run build
+        working-directory: apps/web
+      - run: npx playwright install --with-deps chromium
+        working-directory: apps/web
+      - run: npx playwright test
+        working-directory: apps/web
+      # Synthetic data only, so the report is safe to keep as an artifact.
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report
+          path: |
+            apps/web/playwright-report/
+            apps/web/test-results/
+          retention-days: 7
+
+  db:
+    name: database (migrations, permission suite, concurrency, DM §10 checks)
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:18.7   # exact 18.x tag (SKILL.md §2.2)
+        env:
+          # Throwaway CI container only; run.sh generates random passwords for the app logins per run.
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DBMATE_VERSION: "2.38.2"   # same as the local test tools
+      # sha256 of dbmate-linux-amd64 v2.38.2, from the GitHub release asset digest
+      DBMATE_SHA256: "4c6059e4e52558605d39e8c8075f3b15f96cac293043c0c71bb464d8950f235c"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install psql 18 and dbmate
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y --no-install-recommends postgresql-client-18
+          curl -fsSL -o "$RUNNER_TEMP/dbmate" \
+            "https://github.com/amacneil/dbmate/releases/download/v${DBMATE_VERSION}/dbmate-linux-amd64"
+          echo "${DBMATE_SHA256}  $RUNNER_TEMP/dbmate" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/dbmate"
+          "$RUNNER_TEMP/dbmate" --version
+      - name: Run database tests
+        env:
+          PG_BIN: /usr/lib/postgresql/18/bin
+          PGPORT: "5433"
+          LOGDIR: ${{ runner.temp }}/dblogs
+        run: DBMATE="$RUNNER_TEMP/dbmate" bash db/tests/run.sh
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: db-test-logs
+          path: ${{ runner.temp }}/dblogs/
+          retention-days: 7
+
+  images:
+    name: images (build)
+    needs: [api, web, db]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Image names
+        run: echo "REG=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_ENV"
+      - name: Build web
+        run: docker build -f infra/web.Dockerfile -t "$REG/lfh-web:$GITHUB_SHA" .
+      - name: Build api
+        run: docker build -f infra/api.Dockerfile -t "$REG/lfh-api:$GITHUB_SHA" .
+      # On main, hand the exact images that were built here to the publish job.
+      - name: Save images (main only)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: docker save "$REG/lfh-web:$GITHUB_SHA" "$REG/lfh-api:$GITHUB_SHA" | gzip > "$RUNNER_TEMP/images.tar.gz"
+      - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: images
+          path: ${{ runner.temp }}/images.tar.gz
+          retention-days: 1
+
+  # Only this job may write packages, and it runs only on main (never on a pull request).
+  publish:
+    name: publish images to GHCR (main only)
+    needs: [images]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: images
+          path: ${{ runner.temp }}
+      - name: Load and push
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          REG="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}"
+          gunzip -c "$RUNNER_TEMP/images.tar.gz" | docker load
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$REG/lfh-web:$GITHUB_SHA"
+          docker push "$REG/lfh-api:$GITHUB_SHA"

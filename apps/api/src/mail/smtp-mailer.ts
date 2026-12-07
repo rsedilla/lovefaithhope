@@ -1,0 +1,51 @@
+import nodemailer, { type Transporter } from 'nodemailer';
+import type { SmtpSettings } from '../config/config.js';
+import { MailSendError, type Mailer, type OutgoingMail } from './mailer.js';
+
+// Brevo SMTP relay through nodemailer (ADR 0005 §2, SKILL.md §2.22). Host, port and the
+// SMTP key come from the server env only (§1.11). TLS is required: port 465 uses TLS from
+// the start, other ports must upgrade with STARTTLS.
+export class SmtpMailer implements Mailer {
+  private readonly transporter: Transporter;
+
+  constructor(
+    settings: SmtpSettings,
+    private readonly from: string,
+  ) {
+    this.transporter = nodemailer.createTransport({
+      host: settings.host,
+      port: settings.port,
+      secure: settings.port === 465,
+      requireTLS: settings.port !== 465,
+      auth: { user: settings.user, pass: settings.pass },
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 20_000,
+      dnsTimeout: 10_000,
+      // Message content is built by us; still, never let content pull in files or URLs.
+      disableFileAccess: true,
+      disableUrlAccess: true,
+      logger: false,
+      debug: false,
+    });
+  }
+
+  async send(mail: OutgoingMail): Promise<void> {
+    try {
+      await this.transporter.sendMail({
+        from: this.from,
+        to: mail.to,
+        replyTo: mail.replyTo,
+        subject: mail.subject,
+        text: mail.text,
+        html: mail.html,
+      });
+    } catch (error) {
+      const e = error as { code?: unknown; responseCode?: unknown };
+      throw new MailSendError(
+        typeof e.code === 'string' && /^[A-Z_]{2,32}$/.test(e.code) ? e.code : 'UNKNOWN',
+        typeof e.responseCode === 'number' ? e.responseCode : undefined,
+      );
+    }
+  }
+}

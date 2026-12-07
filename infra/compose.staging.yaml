@@ -1,0 +1,11 @@
+# Staging limits (SKILL.md 2.13). Staging .env sets
+# COMPOSE_FILE=compose.yaml:compose.staging.yaml so plain "docker compose" uses both.
+services:
+  web:
+    deploy:
+      resources:
+        limits: { cpus: "0.25", memory: 128M }
+  api:
+    deploy:
+      resources:
+        limits: { cpus: "0.50", memory: 256M }

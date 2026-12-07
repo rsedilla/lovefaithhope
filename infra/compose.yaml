@@ -1,0 +1,40 @@
+# One environment of the site: web + api (SKILL.md 2.7, 2.9).
+# Server folders: /opt/lfh/prod and /opt/lfh/staging, each with this file and its own .env.
+# The .env sets COMPOSE_PROJECT_NAME, LFH_ENV, the image names and tag, and the API settings.
+x-logging: &logging
+  driver: json-file
+  options: { max-size: 10m, max-file: "5" }
+
+services:
+  web:
+    image: ${WEB_IMAGE:?}:${IMAGE_TAG:?}
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /data:mode=1777
+      - /config:mode=1777
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging: *logging
+    networks:
+      edge:
+        aliases: ["${LFH_ENV:?}-web"]
+
+  api:
+    image: ${API_IMAGE:?}:${IMAGE_TAG:?}
+    restart: unless-stopped
+    env_file: .env
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging: *logging
+    networks:
+      edge:
+        aliases: ["${LFH_ENV:?}-api"]
+
+networks:
+  edge:
+    external: true
+    name: lfh_${LFH_ENV:?}_edge

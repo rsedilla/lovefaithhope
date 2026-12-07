@@ -1,0 +1,83 @@
+# Edge Caddy: HTTPS for production and staging on one VPS.
+# /api/* goes to the api container, everything else to web (SKILL.md 2.6).
+# Keep the headers in step with apps/web/scripts/headers.mjs.
+#
+# Production serves the holding page until the production gate in infra/README.md
+# is passed (SKILL.md 2.16). PROD_SITE in .env switches it: unset or "holding" keeps
+# the holding page; "site" serves the real site.
+{
+	email {$ACME_EMAIL}
+}
+
+(base-headers) {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		X-Frame-Options "DENY"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+		Cross-Origin-Opener-Policy "same-origin"
+		-Server
+	}
+}
+
+(headers) {
+	import base-headers
+	header Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+}
+
+# Access logs hold IP addresses: kept 14 days, NEEDS CLINIC APPROVAL (SKILL.md 10.9, 16.27).
+# A new file every 24 hours (or at 10 MiB); rolled files older than 14 days are deleted.
+(site) {
+	import headers
+	encode zstd gzip
+	log {
+		output file /var/log/caddy/{args[0]}.log {
+			roll_interval 24h
+			roll_size 10MiB
+			roll_keep 30
+			roll_keep_for 336h
+		}
+	}
+	@private path /portal* /staff* /account*
+	header @private Cache-Control "no-store"
+	handle /api/* {
+		reverse_proxy {args[0]}-api:3000
+	}
+	handle {
+		reverse_proxy {args[0]}-web:8080
+	}
+}
+
+# The temporary "coming soon" page, copied from the old lfh-placeholder container.
+(holding) {
+	import base-headers
+	header X-Robots-Tag "noindex"
+	encode zstd gzip
+	root * /srv/holding
+	file_server
+}
+
+lfhspeechtherapy.com {
+	import {$PROD_SITE:holding} prod
+}
+
+www.lfhspeechtherapy.com {
+	import base-headers
+	redir https://lfhspeechtherapy.com{uri} permanent
+}
+
+staging.lfhspeechtherapy.com {
+	basic_auth {
+		{$STAGING_USER} {$STAGING_PASS_HASH}
+	}
+	header X-Robots-Tag "noindex, nofollow"
+	handle /robots.txt {
+		header Content-Type "text/plain; charset=utf-8"
+		respond <<TXT
+			User-agent: *
+			Disallow: /
+			TXT 200
+	}
+	import site staging
+}
