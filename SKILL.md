@@ -97,7 +97,7 @@ Brief = `00 Project Brief.md` · PRD = `03 Release Plan (PRD).md` · ADR 000N = 
 ## §4 Roles and access
 
 - **4.1** There are four roles on `app_user.role`: `parent`, `therapist`, `coordinator`, `admin`. Being on the calendar is a separate `therapist` row. [DM 1.1; ADR 0002 Roles]
-- **4.2** What each role may do follows the ADR 0002 roles table. In short: parent, confirmed-linked children only; therapist, own schedule and caseload; coordinator, all clients and link confirmation; admin, also staff accounts, roles and clinic settings. [ADR 0002 Roles]
+- **4.2** What each role may do follows the ADR 0002 roles table. In short: parent, confirmed-linked children only; therapist, own schedule and caseload; coordinator, all clients and link confirmation; admin, also staff accounts, roles and clinic settings. A therapist may add a seat to their own appointment only for a client already on their caseload (a live seat with them, or eligibility they granted and haven't revoked); adding a seat never puts a new client on a caseload. [ADR 0002 Roles; ADR 0014 Decision 8]
 - **4.3** A global NestJS guard loads the session and every route is deny-by-default. A route without `@Roles(...)` or `@Public()` fails a startup check and a test. [ADR 0002 Enforcement 1]
 - **4.4** The service layer checks ownership with scoped queries. For parents, "not allowed" and "not found" both return 404, including RLS `42501`, `LF001` and `LF021` on another family's row. [ADR 0002 Enforcement 1; DM 3.9; Review N1]
 - **4.5** Tests prove that changing an ID in a URL or request body never reveals another family's data. [ADR 0002 Enforcement 4; agent@phase0:full-stack-developer Rule 1]
@@ -375,7 +375,7 @@ Where the sources are silent or disagree. Do not build a guess. Build behind a s
 
 ### Clinic and SLP
 - **16.22** Every value in `clinical/booking-rules.md` and questions S1–S22 (§5A; S11–S20 also feed §16.45–16.47 and §16.55). **Licensed SLP.**
-- **16.23** Therapist visibility: PRD FR-20 says own appointments only; ADR 0002 says schedule/caseload; DM `can_see_client` adds eligibility granted, with no time limit (C6, N3); and whether therapists see guardian phone numbers. Also (ADR 0010): does a therapist see a client's sessions with other therapists? Until decided, a therapist's session history shows only appointments they delivered (API permission case 5). **Clinic.**
+- **16.23** Therapist visibility: PRD FR-20 says own appointments only; ADR 0002 says schedule/caseload; DM `can_see_client` adds eligibility granted, with no time limit (C6, N3); and whether therapists see guardian phone numbers. Also (ADR 0010): does a therapist see a client's sessions with other therapists? Until decided, a therapist's session history shows only appointments they delivered (API permission case 5), and a cancelled seat alone doesn't put a client on a therapist's caseload (ADR 0014 Decision 8). Still open here too: whether revoked eligibility still gives visibility, and whether a therapist who can still see a client may grant fresh eligibility. **Clinic.**
 - **16.24** Parent bookings instant or pending until a coordinator confirms (Q14, C1). Default pending (§5.16). **Clinic.**
 - **16.25** May a child hold two overlapping seats (C10)? DM forbids it (§6.3). **Clinic / SLP.**
 - **16.26** Telepractice consent: BR §6 says once per client (again for a new online service); DM stores it per client per booking type (C4). **SLP / clinic.**

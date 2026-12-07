@@ -1,6 +1,6 @@
-# Data model: Launch 2 (draft 3.3)
+# Data model: Launch 2 (draft 3.4)
 
-- **Status:** Draft 3, Guardian re-check applied, with the Guardian re-run fixes G1–G10 ("Draft 3.1 changes") and the third re-run fixes H1, M1, M3, L1–L3 ("Draft 3.2 changes"), and ADR 0015 with the fourth re-run's findings ("Draft 3.3 changes"). Not a migration. Nothing here has run against a database. Next step: first migrations 0001–0007 by the Full-Stack Developer, each checked with `review-migration` before it runs and given a full Guardian review (CLAUDE.md "Migrations").
+- **Status:** Draft 3, Guardian re-check applied, with the Guardian re-run fixes G1–G10 ("Draft 3.1 changes") and the third re-run fixes H1, M1, M3, L1–L3 ("Draft 3.2 changes"), and ADR 0015 with the fourth re-run's findings ("Draft 3.3 changes"), and the migrations as built plus the Guardian's full review of migrations 0001–0007 ("Draft 3.4 changes"). Migrations 0001–0007 implement this draft (`db/migrations/`, tests in `db/tests/`); where the SQL sketches below and the migrations differ, the "Draft 3.4 changes" list and the migrations are current.
 - **Date:** 2026-12-02 (drafts 1 and 2), 2026-12-05 (draft 3)
 - **Author:** Full-Stack Developer (AI-assisted), owner of `db/` since ADR 0008. Drafts 1 and 2 were written before ADR 0008 merged the agent team.
 - **Reviewers:** Architecture Guardian (`architecture/data-model-recheck-2026-12-05.md`: 19 findings on draft 2; re-run on draft 3 on 2026-12-05: findings G1–G10; third re-run on 2026-12-05: findings H1, M1, M3, L1–L3; fourth re-run on 2026-12-05: 3 findings, answered in draft 3.3; fifth re-run on 2026-12-05: 1 Medium and Chief AI decisions, also in draft 3.3; sixth re-run on 2026-12-05: 1 Low, fixed in draft 3.3; seventh re-run on 2026-12-05: verdict PASS on the design, only status text to fix), Chief AI (decides §16.11–16.16), then project owner. Clinic owner / licensed SLP for every value marked `NEEDS CLINIC APPROVAL` / `NEEDS SLP APPROVAL`; counsel for `NEEDS COUNSEL REVIEW`. Draft 1's review: `db/data-model-review.md`.
@@ -67,6 +67,47 @@ One line per item: ADR 0015 Decisions 1 and 2 (`SKILL.md` §3.18, §12.13 and §
 - **Enrolment step 3 (fourth re-run, optional).** The auth module runs step 3 (mark the enrolling session verified) and step 4 (first recovery codes) only when step 2 reports exactly 1 row inserted; otherwise it rolls back. This closes the case where another enrolment of the same user committed with the same `now()` value (1.1). §10 test.
 - **Guardian fifth re-run (2026-12-05) and the Chief AI's decisions under ADR 0015 Decision 2.** M1: the TOTP / recovery-code step of a **staff password reset** (§3.16) is now under the cool-down: the user and code rows are locked through the `reset_password` code, the cool-down is read before any check, a wrong code is logged `mfa_failed` (plus `lockout_started`) **and** uses one of the email code's 5 tries, and a right code is spent through `last_used_step` / `used_at`; the password statement repeats the condition (1.1 new "Staff password reset" part, 3.9). A wrong re-check password is now its own kind `recheck_failed`, counted by `auth_cooldown_until()` (1.1, 1.11, 1.12). A refused attempt writes one non-counting `cooldown_refused` row (no IP, password or code) (1.1, 1.11, 1.12). Every cool-down path starts with `SET LOCAL lock_timeout = '2s'`; a timeout (`55P03`) is answered like a cool-down and writes nothing (1.1, 3.9). §10 tests for each.
 - **Guardian sixth re-run (2026-12-05), L1.** Every `auth_code` writer (send, verify, set-password, email change, reset) locks the `app_user` row first, so a reset and a code send can't deadlock and the 5-sends-per-hour count is race-proof; the staff reset now locks the user row and then the code row in two statements; `40P01` is answered like `55P03` (`LF040` wording, nothing written, no retry) (1.1, 1.1 `auth_code`, 10). Wording: the reset's password statement repeats "every condition the database can see; the TOTP check itself is the app's". (The re-run's other Low was ADR-only, fixed by the Chief AI.)
+
+### Draft 3.4 changes (migrations 0001–0007 as built, and the Guardian's full review of them, 2026-12-06)
+Source: `architecture/migrations-0001-0007-review-2026-12-06.md` (13 findings, Chief AI decisions). The migrations
+were edited in place (nothing has run in production). Each line names the finding or the deviation.
+
+**Fixes from the review**
+- **Finding 1 (Blocker)** From `lfh_app` a seat is INSERTed only as `pending`, `confirmed` or `waitlisted` (LF018), for every role; `attended` / `no_show` are reached only by an UPDATE of a live seat (`pending`, `confirmed`, `attended`, `no_show`; LF018); a therapist can't move a seat out of `cancelled` (LF018). Interim for §16.23: `can_see_client()` ignores a therapist's cancelled seats (3.6, 4.7).
+- **Finding 2 (High)** `participant_set_copies` sets the seat's `slot` from the appointment on every INSERT and UPDATE, read under the appointment row lock (`FOR UPDATE`, the capacity check's lock), so no login writes its own slot copy and an insert during a reschedule copies the new slot; an unknown appointment is `23503` (3.1). `lfh_app` UPDATE on `appointment_participant` is column-limited to `status, telepractice_consent_id, override_rules, rule_override_reason, session_number, cancelled_at` (4.6).
+- **Finding 3 (High)** A waitlisted seat only in a class booking type, for every login (LF018, `participant_rules`). Found while fixing it: the parent's allowed start status (pending, waitlisted, or confirmed only for an unpaid self-book type while §16.24 allows it) was checked in the invoker `participant_guard`, where the parent's own new appointment is not yet visible, so the booking-type lookup was empty and the check failed open; it now runs in the definer `participant_rules` (3.4).
+- **Finding 4 (High)** `run_retention()` skips a past waitlisted seat that has a `booking_override`, `client_step_done` or `payment` row (FKs `RESTRICT`), so one dependent row no longer fails the nightly run (6.1).
+- **Finding 5 (Medium)** Column-level UPDATE: `client (given_name, family_name, preferred_name, date_of_birth, status)`, `guardian_client_link (status, confirmed_by_user_id, confirmed_at, revoked_by_user_id, revoked_at, revoke_reason)` (4.6). Guards repeat it: `client_guard` refuses changing `created_by_user_id` / `anonymised_at`, `link_guard` refuses changing `guardian_id`, `client_id`, `requested_by_user_id` (LF018).
+- **Finding 6 (Medium)** `infra/bootstrap.sql` turns off statement logging for its own session (`log_statement = 'none'`, `log_min_error_statement = 'panic'`, `log_min_duration_statement = -1`) and uses SCRAM, so a re-run never writes the `ALTER ROLE ... PASSWORD` lines to the server log (3.0).
+- **Finding 7 (Medium, Chief AI decision)** Account deletion follows 6.2: `guardian.user_id = NULL`, new column `guardian.account_deleted_at` (1.2) accepted by `guardian_reachable`, pending notices to the login and its guardian record cancelled, `last_signin_at` and `email_verified_at` cleared (6.2). `anonymise_family()` finds payment proofs through the family's seats as well (6.2).
+- **Finding 8 (Medium)** CI compares every table and column grant of every login with an expected list, both ways (`db/tests/00b_grants.sql`; 4.6, §10).
+- **Finding 9** New tests for each item listed (`db/tests/14_guardian_findings.sql`, `13_retention_erasure.sql`, `25_two_admins_concurrent.sh`, `30_undo_0007.sh`); every test now names one exact error code.
+- **Finding 10 (Low)** New invoker trigger `a_guard_meeting_link_scope` (`lfh.meeting_link_scope()`) runs the `meeting_link` policy's test first and answers `42501` like RLS, before the definer `b_meeting_link_check` (3.6).
+- **Finding 11 (Low)** `app_user_min_admins` takes a transaction-scoped advisory lock before counting, so two concurrent admin removals are judged one after the other (3.9).
+- **Finding 12 (Low)** `therapist_guard`: nobody changes `is_active` on their own therapist row (LF018; §4.19).
+- **Finding 13 (Low)** `meeting_link_for_notification()` judges the notice's own seat (`participant_id`, seat `confirmed`), includes `seat_confirmed`, and refuses a cancelled or completed appointment (4.7). The 0007 undo is tested once per run on its own clone. Stale file name in 0002 fixed.
+- **ADR 0014 Decision 8 (Chief AI, `SKILL.md` §4.2)** A therapist adds a seat to their own appointment only for a client already on their caseload: new definer helper `lfh.on_actors_caseload(client_id, exclude_seat_id)` (a live, not cancelled, seat in one of the therapist's appointments, or eligibility the therapist granted and hasn't revoked; narrower than `can_see_client()`, which still counts revoked eligibility for visibility, `WAITING §16.23`), with the seat being added excluded so it never counts toward itself. It is checked in three places, each refusing with the RLS `42501`: the `participant_therapist_insert` policy (4.5), the invoker `participant_guard` (first, so no definer trigger answers a probe), and first in the definer `participant_rules` (3.4), where the new row is visible AFTER INSERT. Granted to `lfh_app` (4.7). Tests in `14_guardian_findings.sql`, including the definer layer alone; a hand-run negative control showed that without the exclusion `LF022` leaks there.
+- **Sections 4.3–4.7 brought in line with the code (Guardian re-run, 2026-12-06):** 4.3 (helpers, numbered 4.4 in the review) now shows `can_see_client()` ignoring a therapist's cancelled seats and the office branch checking that the client exists, and defines `on_actors_caseload(uuid, uuid)`; 4.5 shows the narrowed `participant_therapist_insert`; 4.6 adds the `client`, `guardian_client_link` and `appointment_participant` UPDATE column grants and `account_deleted_at` in the `guardian` SELECT grant, and counts six tables; 4.7 has the EXECUTE row for `on_actors_caseload`. These sections now match the migrations and `db/tests/00b_grants.sql`.
+
+**Other fix found while testing (reported 2026-12-06)**
+- Information leak: `participant_guard` (INSERT) and the new invoker trigger `a_guard_payment_insert` (`lfh.payment_insert_scope()`) run the insert policy's own test first and answer `42501`, so the definer checks after them (capacity LF001, upload limits) never answer a probe of another family's appointment or seat (3.6, 3.11).
+- `audit.log_change()`: for an actor whose own login was erased in the same transaction (`delete_own_account()`), the stored role is used, because `actor_role()` returns NULL once the account is `erased` (3.8).
+- Deadlock in concurrent same-child bookings (case 7a, 2026-12-07): two clashing inserts into an exclusion constraint could deadlock (`40P01`) instead of giving `23P01`; the same could happen to case 6 (therapist, room). New booking write keys with one lock order (appointment row → therapist key → room key → client keys, ascending): invoker triggers `y_lock_appointment_keys` and `y_lock_participant_keys`, and `appointment_sync` takes its seats' client keys in order first (3.1, 3.2a). New tests 6d and 7c (two reschedules at once); `REPEAT=n bash db/tests/run.sh <prefix>` repeats race tests on one base.
+- Guardian review of the deadlock fix (2026-12-07), F1–F3: **F1** a write of two or more seats could take two children's client keys crosswise against a reschedule of another appointment of the same children (a deadlock even without a time overlap). New `lfh.lock_booking_clients(uuid[])` (invoker, `EXECUTE` for `lfh_app`, 4.7) takes client keys in ascending order and is the only place they are taken; the database refuses a client key below one already held and a therapist or room key after a client key (`55000`); the API calls it before any multi-seat write (3.1). **F2** wording: the keys don't cover status UPDATEs of rows that stay live, nor the AFTER rule checks; 3.2a's one retry covers every booking write (3.1, 3.2a). **F3** a seat whose client changes takes the key. New test `26_multi_seat_lock_order.sh`; the seed and the two-seat test set-ups call `lock_booking_clients()` first.
+
+**Accepted deviations (Guardian review, "Deviations from DM 3.3")**
+- Tables moved between migrations: `meeting_link` and `client_step_done` in 0005, `telepractice_consent_text` in 0004 (10). The 0005 guards call 0007 helpers, resolved at run time (no app grant exists before 0007).
+- `tsrange` over a fixed anchor date instead of the range type `lfh.timerange` for weekly hours (1.5, 3.1).
+- `audit.column_policy()` defined once, in 0002, classifying every audited column of 0002–0006; `log_change` ignores an UPDATE that changes only ignored columns and `updated_at`; `link_invite` logs `updated_at` (1.11).
+- Extra guards make `created_by_user_id`, `booked_by_user_id` and `updated_by_user_id` equal the actor (3.6).
+- A coordinator changing a role, a status or a fee matches 0 rows (no UPDATE policy) instead of raising the guard's LF018; the API treats 0 rows as a refusal (4.5). The two-admin rule raises LF018.
+- Office `can_see_client()` checks that the client exists instead of returning true (4.7).
+- The office reads the outbox through a column grant without `payload`; audit INSERT grants list their columns, so no login sets `id` or `occurred_at` (4.6).
+- `clinic_setting`: SELECT and UPDATE only for `lfh_app`; `updated_by_user_id` nullable (NULL = migration default) and the migration inserts the one row (1.3).
+- `kill_sessions_on_change` also fires on `pending` → `active`; `notification_screening_once` allows one screening update per request (3.7).
+- `run_retention()` periods are placeholders for build and test only (`WAITING §16.27`, `§16.59`); it must not be scheduled in production until they are approved. Pending clients without links are not purged yet (6.1).
+- `payment` and `payment_proof` are inserted as two statements in one transaction, never one CTE statement (a policy helper does not see a row inserted earlier in the same statement) (1.6a).
+- dbmate's `schema_migrations` table is in schema `public` (10).
 
 ### Draft 2 changes (review applied)
 - **Separate database logins** `lfh_worker` (outbox worker, Brevo webhook, nightly jobs) and `lfh_auth` (sign-in, sign-up, codes, sessions, credential changes) replace draft 1's pseudo-roles in `app.role`. `lfh.actor_role()` now knows human roles only and returns NULL for any login other than `lfh_app` (M1; 4.1, 4.2).
@@ -503,9 +544,10 @@ PK `(user_id, key)`.
 | mobile_phone | text | null | **for the clinic to call**; CHECK E.164 `^\+[1-9][0-9]{7,14}$` |
 | created_by_user_id | uuid | | FK `app_user` |
 | anonymised_at | timestamptz | null | set by erasure (section 6) |
+| account_deleted_at | timestamptz | null | set when the parent deletes their own login (6.2 item 1, draft 3.4); `user_id` is then NULL |
 
-CHECK `anonymised_at IS NOT NULL OR user_id IS NOT NULL OR contact_email IS NOT NULL OR mobile_phone IS NOT NULL`.
-Column rights (M4, 4.6): `user_id`, `created_by_user_id` and `anonymised_at` have **no UPDATE grant**; an account is attached only by `lfh.consume_invite()` and anonymisation only by `lfh.anonymise_family()`. The parent may change `full_name` and `mobile_phone` on their own row; office may also change `contact_email`. Guard trigger `guardian_guard` checks inserts (4.6).
+CHECK `anonymised_at IS NOT NULL OR account_deleted_at IS NOT NULL OR user_id IS NOT NULL OR contact_email IS NOT NULL OR mobile_phone IS NOT NULL` (draft 3.4: a guardian whose login was deleted and who has no phone is still a valid record).
+Column rights (M4, 4.6): `user_id`, `created_by_user_id`, `anonymised_at` and `account_deleted_at` have **no UPDATE grant**; an account is attached only by `lfh.consume_invite()` and anonymisation only by `lfh.anonymise_family()`. The parent may change `full_name` and `mobile_phone` on their own row; office may also change `contact_email`. Guard trigger `guardian_guard` checks inserts (4.6).
 **Contact columns (F10, `WAITING §16.23`):** `lfh_app` has **no column SELECT** on `mobile_phone` and `contact_email`. A parent (own row) and office read them only through `lfh.guardian_contact()` (4.7); a therapist gets nothing, until the clinic decides whether therapists see guardian phone numbers.
 Why: separates "a person the clinic serves" from "a login", so phone bookings and invites work. An adult client (route per §16.45) who manages their own account is their own guardian (`relationship = 'self'`) and signs in with role `parent` (the role name is kept; when an adult manages their own account is open, `WAITING §16.35`) (F18).
 
@@ -1295,6 +1337,19 @@ A reschedule that would make one of the children overlap another of their appoin
 
 - Second parent on the same therapist slot (or the last free room) → SQLSTATE `23P01`, constraint name tells which; the API maps it to `409 {"code":"slot_taken"}` (FR-24).
 - Exclusion constraints check the whole index, **not** the rows the user can see under RLS, so a parent is blocked by another family's booking without seeing it.
+- **Concurrent booking writers (one lock order).** An exclusion constraint is checked after the new index entry is added. Two transactions that write clashing rows at the same moment can each add their entry and then each wait for the other's uncommitted row ("while checking exclusion constraint"); PostgreSQL then fails one with `40P01` (deadlock) instead of `23P01`, so the API could not give its `409` answer (`slot_taken` or `child_already_booked`, `SKILL.md` §6.11). Seen once in five full runs of case 7 and reproduced on a bare two-column table. So every writer that can clash first takes a transaction-scoped advisory key for what it books, and clashing writers queue there; the loser runs its check after the winner committed and gets `23P01`:
+  - `y_lock_appointment_keys` (`lfh.appointment_lock_keys()`, BEFORE INSERT OR UPDATE on `appointment`): the therapist key, then the room key (face to face), when a row enters the two exclusions (insert, out of `cancelled`) or moves (slot, therapist, room).
+  - `lfh.lock_booking_clients(client_ids uuid[])` (SECURITY INVOKER, `EXECUTE` for `lfh_app`, 4.7): takes the client keys of the given children in ascending key order, skipping a key the transaction already holds. It is the one place client keys are taken.
+  - `y_lock_participant_keys` (`lfh.participant_lock_keys()`, BEFORE INSERT OR UPDATE on `appointment_participant`): calls `lock_booking_clients(ARRAY[client_id])` when a seat enters `participant_client_no_overlap` (new live seat, made live again, its slot copy moves, or, defence in depth, its client changes; Guardian F3). It runs after `participant_set_copies` and the capacity check, which hold the appointment row.
+  - `appointment_sync` calls `lock_booking_clients()` with all the appointment's live seats before it moves their slot copies.
+
+  **Lock order for booking writers (per transaction):** appointment row (an UPDATE of an existing appointment, or the seat triggers' `FOR UPDATE`) → therapist key → room key → client keys (ascending). The auth paths (account row first, ADR 0015) take none of these keys. The seat-row exception of 3.2a is unchanged.
+
+  **The database enforces the key order, not only the API (Guardian F1, 2026-12-07).** A client key is per child, not per slot, so two transactions that take the same two children's keys in opposite orders deadlock even when their appointments never overlap (seen every time in a test: a Dyad set up B1-then-A1 while another Dyad of the same pair is rescheduled). So, reading only this backend's own rows of `pg_locks`: `lock_booking_clients()` refuses a new client key that is lower than one the transaction already holds, and `appointment_lock_keys()` refuses a new therapist or room key while the transaction holds any client key, both with SQLSTATE `55000` ("booking keys out of order"; nothing is written, the statement rolls back). A key already held passes (advisory locks are re-entrant). A one-seat booking and a reschedule are always in order. **A write of two or more seats in one transaction** (a staff Dyad or class set-up, promoting several waitlisted seats) **calls `SELECT lfh.lock_booking_clients(<every client it will seat>)` first**, after the appointment INSERT or UPDATE and before the first seat write; writing the seats in ascending `hashtext(client_id::text)` order also works. A `55000` therefore means an API bug: the API logs it and answers a generic 500, never a retry. Not enforced: the order among several therapist or room keys; the API writes one appointment per transaction, and a future series booking (`WAITING §16.30`) must take its therapist keys in ascending order before its first insert.
+
+  The keys are `pg_advisory_xact_lock(hashtext('lfh.booking_key.<therapist|room|client>'), hashtext(id))`: no table read (the trigger functions are SECURITY INVOKER and internal; `lock_booking_clients()` is SECURITY INVOKER with `EXECUTE` for `lfh_app` only, and gives no read path: it takes locks, returns nothing, and reads only the caller's own `pg_locks` rows), released at commit or rollback; two ids with the same hash only queue briefly.
+
+  **What the keys guarantee, and what they don't (Guardian F2).** Two writers that each *enter or move* within an exclusion (a new booking, a seat or appointment made live again, a reschedule, a therapist or room change) queue on the keys, and the loser gets `23P01`. Not covered: a status UPDATE of a row that stays live takes no key (taking one there would reverse the order against `participant_status_sync`, which locks the appointment row after the seat), but the new row version still re-checks the exclusion: a seat moving `pending` → `confirmed` (`approve_payment()`, staff confirm) or an appointment moving `pending` → `confirmed`, at the same moment as a clashing booking of the same child or therapist, can still end in `40P01` in a narrow window. The AFTER rule checks (`participant_rules_guard`, `appointment_override_checks`) also run after the key is taken, so a write they refuse has queued first. So the rule of 3.2a covers **every** booking write: on `40P01` the API retries the transaction once with the same `Idempotency-Key`, and if that retry gets `23P01`, the API maps it by constraint name: `409 slot_taken` for a therapist or room clash, `409 child_already_booked` for a child clash (`SKILL.md` §6.11); otherwise a generic "try again". Booking transactions set no `lock_timeout` of their own (the 2 s of 1.1 is for the auth paths); if one is ever set, a `55P03` while waiting for a key is answered like that `40P01`. The triggers are named `y_` so they run after the BEFORE guards and rule checks: those refusals never queue. Tests: `db/tests/20_case6_concurrent.sh` (6a–6d, including two reschedules at once), `21_case7_concurrent.sh` (7a–7c) and `26_multi_seat_lock_order.sh` (26a–26d: a two-seat Dyad set up in descending key order while another Dyad of the same pair is rescheduled, with and without `lock_booking_clients()` first; the order rules one by one; F3), which count only `23P01` (or the expected `55000`) as the refusal and any `40P01` as a failure.
 - **Room choice:** for face-to-face parent bookings the API picks the first allowed free room in the same transaction (slot finder returns only times with at least one free allowed room); if two bookings race for the last room, one gets `23P01` on `appointment_room_no_overlap` → `slot_taken`.
 - **Buffers** are not in the constraint: a generated `tstzrange(lower(slot), upper(slot) + buffer)` is impossible because `timestamptz + interval` is STABLE, not IMMUTABLE. The slot finder respects `buffer_after_min`. If the clinic wants hard buffers, add a trigger-maintained `busy` column and move the therapist constraint onto it (C8).
 
@@ -1405,7 +1460,7 @@ What this gives:
 - `confirmed_by_user_id` is the actor whose statement confirmed the appointment (the approving coordinator, the parent for an instant self-booking, or the coordinator who added the second Dyad seat).
 - **Notice for the late set-up case (G2):** the confirmation notice is per seat and was already queued when seat A was confirmed; confirming the appointment at set-up queues nothing more (no duplicate), as above.
 
-Locks: functions that will touch both rows lock in the order **appointment → seat → payment** (`approve_payment()`, 3.11, takes the appointment row `FOR UPDATE` first). Plain statements can't always follow that order (a seat UPDATE holds the seat before its triggers lock the appointment, while a reschedule holds the appointment before the sync trigger updates its seats). PostgreSQL detects such a rare deadlock and fails one transaction with `40P01`; the API retries that transaction once with the same `Idempotency-Key` (one retry layer) and otherwise returns a generic "try again". Nothing is half-done, because each side is one transaction.
+Locks: functions that will touch both rows lock in the order **appointment → seat → payment** (`approve_payment()`, 3.11, takes the appointment row `FOR UPDATE` first). Plain statements can't always follow that order (a seat UPDATE holds the seat before its triggers lock the appointment, while a reschedule holds the appointment before the sync trigger updates its seats). PostgreSQL detects such a rare deadlock and fails one transaction with `40P01`; the API retries that transaction once with the same `Idempotency-Key` (one retry layer) and otherwise returns a generic "try again". Nothing is half-done, because each side is one transaction. Two bookings that clash on a therapist, room or child usually don't end here: writes that enter or move within an exclusion queue on the booking write keys first and the loser gets `23P01` (3.1 "Concurrent booking writers", which also gives the one lock order for those keys and the narrow cases the keys don't cover). This one retry rule covers every booking write: if the retry gets `23P01`, the API maps it by constraint name: `409 slot_taken` for a therapist or room clash, `409 child_already_booked` for a child clash (`SKILL.md` §6.11).
 
 ### 3.3 Appointment rules: mode, room, therapist, duration, parent window (DB-enforced, trigger)
 
@@ -1494,6 +1549,10 @@ DECLARE
   v_age_months integer;
   v_session_date date;
 BEGIN
+  -- Draft 3.4: this early return is safe only because a seat can't START in another status: from lfh_app an
+  -- INSERT is pending / confirmed / waitlisted only, and attended / no_show only follow a live seat
+  -- (participant_guard). The waitlist-only-for-classes check and the parent's allowed start status live in
+  -- this definer trigger, where the booking type is always visible.
   IF NEW.status NOT IN ('pending', 'confirmed', 'waitlisted') THEN RETURN NULL; END IF;
   SELECT * INTO v_appt FROM lfh.appointment  WHERE id = NEW.appointment_id;
   SELECT * INTO v_bt   FROM lfh.booking_type WHERE id = v_appt.booking_type_id;
@@ -2176,11 +2235,18 @@ All are `STABLE SECURITY DEFINER`, owned by `lfh_owner`, `SET search_path = pg_c
 ```
 lfh.actor_guardian_id()                     guardian.id of the actor (parent); NULL otherwise
 lfh.actor_therapist_id()                    therapist.id of the actor; NULL otherwise
-lfh.can_see_client(client_id)               office: true
+lfh.can_see_client(client_id)               office: the client exists
                                             parent: confirmed link from the actor's guardian
-                                            therapist: client has a participant row in one of the
-                                              therapist's appointments, or an eligibility the therapist
-                                              granted (caseload rule, C6 / N3)
+                                            therapist: client has a seat that is not cancelled in one of
+                                              the therapist's appointments, or an eligibility the
+                                              therapist granted (revoked or not) (caseload rule, C6 / N3;
+                                              cancelled seats: interim for WAITING §16.23, finding 1)
+lfh.on_actors_caseload(client_id,           therapist only: client has a seat that is not cancelled in one
+                       exclude_seat_id)       of the therapist's appointments (the seat exclude_seat_id
+                                              never counts), or an eligibility the therapist granted and
+                                              hasn't revoked. Used by participant_therapist_insert,
+                                              participant_guard and participant_rules (ADR 0014
+                                              Decision 8, SKILL.md §4.2)
 lfh.is_own_pending_submission(client_id)    parent created it AND (no link yet OR a pending link from
                                               this parent): "sees what they submitted" (ADR 0002)
 lfh.client_created_by_actor(client_id)      client.created_by_user_id = actor (S6)
@@ -2202,14 +2268,14 @@ lfh.session_is_actors(session_id_hash)      true when a live user_session with t
                                               another user's hash and an unknown hash both give false
 ```
 
-`can_see_client()` for therapists is unchanged (any past appointment with the therapist, or an eligibility they granted, no time limit); how long a therapist keeps seeing past clients, and whether they see guardian phone numbers, is `WAITING §16.23` (CLAUDE.md case 5).
+`can_see_client()` for therapists: any seat with the therapist that is not cancelled (interim for §16.23, migrations review finding 1), or an eligibility they granted, revoked or not, no time limit; how long a therapist keeps seeing past clients, and whether they see guardian phone numbers, is `WAITING §16.23` (CLAUDE.md case 5).
 
 ```sql
 CREATE FUNCTION lfh.can_see_client(p_client_id uuid) RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, lfh, pg_temp AS $$
   SELECT coalesce(CASE lfh.actor_role()
-    WHEN 'coordinator' THEN true
-    WHEN 'admin'       THEN true
+    WHEN 'coordinator' THEN EXISTS (SELECT 1 FROM lfh.client c WHERE c.id = p_client_id)
+    WHEN 'admin'       THEN EXISTS (SELECT 1 FROM lfh.client c WHERE c.id = p_client_id)
     WHEN 'parent' THEN EXISTS (
       SELECT 1 FROM lfh.guardian_client_link l
       JOIN lfh.guardian g ON g.id = l.guardian_id
@@ -2217,10 +2283,27 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, lfh, pg_temp 
     WHEN 'therapist' THEN EXISTS (
       SELECT 1 FROM lfh.appointment_participant p
       JOIN lfh.appointment a ON a.id = p.appointment_id
-      WHERE p.client_id = p_client_id AND a.therapist_id = lfh.actor_therapist_id())
+      WHERE p.client_id = p_client_id AND a.therapist_id = lfh.actor_therapist_id()
+        AND p.status <> 'cancelled')
       OR EXISTS (SELECT 1 FROM lfh.client_eligibility e
                  WHERE e.client_id = p_client_id AND e.granted_by_user_id = lfh.actor_id())
   END, false)
+$$;
+
+-- Caseload for adding seats (ADR 0014 Decision 8, SKILL.md §4.2). Narrower than can_see_client: revoked
+-- eligibility doesn't count, and the seat being added (p_exclude_seat_id) never counts toward itself, because
+-- the AFTER rules trigger already sees it.
+CREATE FUNCTION lfh.on_actors_caseload(p_client_id uuid, p_exclude_seat_id uuid) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, lfh, pg_temp AS $$
+  SELECT coalesce(lfh.actor_role() = 'therapist' AND (
+    EXISTS (SELECT 1 FROM lfh.appointment_participant p
+            JOIN lfh.appointment a ON a.id = p.appointment_id
+            WHERE p.client_id = p_client_id AND a.therapist_id = lfh.actor_therapist_id()
+              AND p.status <> 'cancelled'
+              AND p.id IS DISTINCT FROM p_exclude_seat_id)
+    OR EXISTS (SELECT 1 FROM lfh.client_eligibility e
+               WHERE e.client_id = p_client_id AND e.granted_by_user_id = lfh.actor_id()
+                 AND e.revoked_at IS NULL)), false)
 $$;
 
 CREATE FUNCTION lfh.parent_may_join_appointment(p_appointment_id uuid) RETURNS boolean
@@ -2293,7 +2376,7 @@ Parent / therapist / office columns are policies `TO lfh_app`; the last two colu
 | reference tables (4.4) | S | S | S; I/U/D office (admin only for `booking_type`, `clinic_setting`) | S `booking_type`, `clinic_setting`, `room` | none |
 | `fee` (F11) | none (own seat's amount only via `seat_amount_due()`) | none | S office; I/U admin; no D (`is_active = false` instead) | S `label, amount_php, sort_order, is_active, booking_type_id` (renders the list at send time; never copied into the outbox) | none |
 | `appointment` | S `can_see_appointment`; I `created_by_user_id` = actor, status `pending` (guard 3.6); U `can_see_appointment` (guard: single-client, slot / cancel only) | S/I/U own | S/I/U | S (columns in 4.6, F17) | none |
-| `appointment_participant` | S `can_see_client`; I see example below (S3); U `can_see_client` (guard: cancel only) | S/I/U own appointments (guard: `attended` / `no_show`, `session_number`; payment gate 3.11) | S/I/U (payment gate 3.11, no override) | S (columns in 4.6, F17); no U (`WAITING §16.58`) | none |
+| `appointment_participant` | S `can_see_client`; I see example below (S3); U `can_see_client` (guard: cancel only) | S/U own appointments; I own appointments and only a client on the caseload (`on_actors_caseload`, ADR 0014 Decision 8; repeated in `participant_guard` and first in `participant_rules`, all `42501`) (guard: `attended` / `no_show`, `session_number`, never out of `cancelled`; payment gate 3.11) | S/I/U (payment gate 3.11, no override) | S (columns in 4.6, F17); no U (`WAITING §16.58`) | none |
 | `payment` (F1) | S **own uploads only** (`uploaded_by_user_id` = actor; never via `can_see_client`); I `parent_may_pay_seat(participant_id)`, `uploaded_by_user_id` = actor, status `submitted`; U own `submitted` → `withdrawn` (guard) | **none** | S all; approve / reject **only** through `approve_payment()` / `reject_payment()` (no direct U) | **none** | **none** |
 | `payment_proof` (F1) | I once, `payment_uploaded_by_actor(payment_id)`; **no S** (image only via `payment_proof_image()`) | **none** | **no S** (image only via `payment_proof_image()`) | **none** (removed only by `run_retention()`) | **none** |
 | `booking_override` | none | S own appointments | S | none | none |
@@ -2330,11 +2413,19 @@ CREATE POLICY participant_parent_update ON lfh.appointment_participant FOR UPDAT
   -- Which values a parent may change: column guard (3.6), status -> 'cancelled' only.
   -- Works for a seat the coordinator booked and for the second guardian (S2).
 
-CREATE POLICY participant_therapist ON lfh.appointment_participant FOR SELECT TO lfh_app
+CREATE POLICY participant_therapist_select ON lfh.appointment_participant FOR SELECT TO lfh_app
   USING (EXISTS (SELECT 1 FROM lfh.appointment a
-                 WHERE a.id = appointment_id
+                 WHERE a.id = appointment_participant.appointment_id
                    AND a.therapist_id = (SELECT lfh.actor_therapist_id())));
--- (+ matching INSERT and UPDATE policies with the same predicate in WITH CHECK)
+-- (+ participant_therapist_update: role 'therapist' and the same predicate in USING and WITH CHECK)
+
+-- Own appointment, and only a client already on this therapist's caseload: adding a seat never puts a new
+-- client on a caseload (ADR 0014 Decision 8, SKILL.md §4.2). The new row's own id is excluded.
+CREATE POLICY participant_therapist_insert ON lfh.appointment_participant FOR INSERT TO lfh_app
+  WITH CHECK ((SELECT lfh.actor_role()) = 'therapist'
+              AND EXISTS (SELECT 1 FROM lfh.appointment a WHERE a.id = appointment_participant.appointment_id
+                          AND a.therapist_id = (SELECT lfh.actor_therapist_id()))
+              AND lfh.on_actors_caseload(client_id, id));
 
 CREATE POLICY participant_office_select ON lfh.appointment_participant FOR SELECT TO lfh_app
   USING ((SELECT lfh.is_office()));
@@ -2475,7 +2566,7 @@ Linking a child the clinic already holds goes only through an invite (`consume_i
 
 ### 4.6 Column grants and self-update guards (M4)
 
-Column privileges add to table privileges, so these three tables **never get a table-level UPDATE grant**; CI compares `information_schema.table_privileges` and `column_privileges` with this list.
+Column privileges add to table privileges, so these six tables (`app_user`, `guardian`, `therapist`, `client`, `guardian_client_link`, `appointment_participant`) **never get a table-level UPDATE grant** for `lfh_app`; neither does any other table whose grant below lists columns. CI compares every table- and column-level grant of every login with an expected list, both ways (`db/tests/00b_grants.sql`).
 
 ```sql
 -- app_user
@@ -2524,11 +2615,25 @@ GRANT SELECT, UPDATE (last_success_at, last_failure_at, failure_count), DELETE
 -- F10 (WAITING §16.23): no column SELECT on mobile_phone / contact_email for lfh_app, so a therapist
 -- can't read them by any query; parents (own row) and office use lfh.guardian_contact() (4.7).
 -- UPDATE ... WHERE id = $1 without RETURNING needs no SELECT on the updated columns.
-GRANT SELECT (id, user_id, full_name, created_by_user_id, anonymised_at, created_at, updated_at)
-                                                      ON lfh.guardian TO lfh_app;
+GRANT SELECT (id, user_id, full_name, created_by_user_id, anonymised_at, account_deleted_at, created_at, updated_at)
+                                                      ON lfh.guardian TO lfh_app;   -- account_deleted_at: 6.2
 GRANT INSERT (id, user_id, full_name, contact_email, mobile_phone, created_by_user_id) ON lfh.guardian TO lfh_app;
 GRANT UPDATE (full_name, contact_email, mobile_phone) ON lfh.guardian TO lfh_app;
 GRANT SELECT (id, user_id, full_name, contact_email) ON lfh.guardian TO lfh_worker;
+
+-- client and guardian_client_link (migrations review finding 5): no creator, anonymisation or re-pointing of a
+-- link through the API. Guards repeat it (client_guard, link_guard, LF018).
+GRANT SELECT, INSERT                                  ON lfh.client TO lfh_app;
+GRANT UPDATE (given_name, family_name, preferred_name, date_of_birth, status) ON lfh.client TO lfh_app;
+GRANT SELECT, INSERT                                  ON lfh.guardian_client_link TO lfh_app;
+GRANT UPDATE (status, confirmed_by_user_id, confirmed_at, revoked_by_user_id, revoked_at, revoke_reason)
+                                                      ON lfh.guardian_client_link TO lfh_app;
+
+-- appointment_participant (finding 2): no UPDATE of slot (copied from the appointment), payment_required, the
+-- booker, appointment, client or guardian. The guards (3.6) narrow it further per role.
+GRANT SELECT, INSERT                                  ON lfh.appointment_participant TO lfh_app;
+GRANT UPDATE (status, telepractice_consent_id, override_rules, rule_override_reason, session_number, cancelled_at)
+                                                      ON lfh.appointment_participant TO lfh_app;
 
 -- therapist: user_id has no UPDATE grant; INSERT is admin only (policy + therapist_guard, F16)
 GRANT SELECT ON lfh.therapist TO lfh_app;
@@ -2650,6 +2755,8 @@ Each function below is created, `REVOKE ALL ... FROM PUBLIC`'d (belt and braces)
 | `lfh.actor_role()` | definer | `lfh_app` | `session_user = 'lfh_app'`; active user; `LF902` on mismatch | NULL | STABLE |
 | `lfh.is_office()` | invoker | `lfh_app` | via `actor_role()` | false | STABLE |
 | `lfh.actor_guardian_id()`, `lfh.actor_therapist_id()` | definer | `lfh_app` | no parameter; actor's own row only | NULL | STABLE |
+| `lfh.on_actors_caseload(client_id, exclude_seat_id)` | definer | `lfh_app` | therapist only; the function **is** the check, for `actor_id()` (ADR 0014 Decision 8) | false | STABLE |
+| `lfh.lock_booking_clients(client_ids uuid[])` | invoker | `lfh_app` (granted in `0005` with the function, because `y_lock_participant_keys` calls it as the writer; kept through 0007's undo, like the 0002 actor helpers) | none: takes advisory keys only, reads no table (only the caller's own `pg_locks` rows), returns nothing (3.1) | `55000` when a key below one already held would be taken (3.1 lock order) | VOLATILE |
 | `lfh.can_see_client(id)`, `lfh.is_own_pending_submission(id)`, `lfh.client_created_by_actor(id)`, `lfh.can_see_appointment(id)`, `lfh.parent_may_join_appointment(id)`, `lfh.parent_may_pay_seat(id)`, `lfh.payment_uploaded_by_actor(id)` | definer | `lfh_app` | the function **is** the check, for `actor_id()` | false | STABLE |
 | `lfh.free_slots(therapist, type, mode, from, to)` | definer | `lfh_app` | actor not NULL; therapist active and delivers the type; type active (and approved, for parents); `to − from` ≤ 31 days, `from` not before today (N8) | empty set | STABLE |
 | `lfh.bookable_types(client_id)` | definer | `lfh_app` | `can_see_client(client_id)` first (M3b) | empty set | STABLE |
@@ -2669,7 +2776,7 @@ Each function below is created, `REVOKE ALL ... FROM PUBLIC`'d (belt and braces)
 | `lfh.auth_cooldown_until(user_id)` (draft 3.3, ADR 0015) | invoker | **`lfh_auth` only** (the auth module, and the policies `session_auth_insert`, `staff_mfa_auth_insert`, `recovery_code_auth_insert` and trigger `session_verify_cooldown_guard`, which run as `lfh_auth`) | none needed: it reads only `audit.auth_event` with the caller's own rights, and `lfh_auth` already reads that table; it returns a time, never event rows (1.1) | NULL = no cool-down | STABLE |
 | `lfh.run_retention()` | definer | **`lfh_worker` only** | `session_user = 'lfh_worker'` (answer A2) | returns without doing anything | VOLATILE |
 | `lfh.meeting_link_for_notification(notification_id)` | definer | **`lfh_worker` only** | `session_user = 'lfh_worker'`; row is `email`, kind `booking_confirmed` or `reminder`, status `sending`; appointment online, confirmed, at the row's revision; `clinic_setting.email_includes_meeting_link` on (S10) | NULL | STABLE |
-| **Internal, no grant to any login:** all trigger functions (`*_guard` incl. `notification_failed_ref_guard` (definer, 1.9) and `session_verify_cooldown_guard` (invoker, 1.1), `*_sync`, `enqueue_*`, `kill_sessions_on_change`, `appointment_needs_participant`, `participant_status_sync`, `participant_payment_gate`, `payment_insert_guard`, `payment_guard`, `payment_needs_image`, `audit.log_change`, `audit.block_mutation`), `lfh.check_override` (draft 1's `require_override`, M3f), `lfh.session_is_actors` (draft 3.2, M3: only `register_push()` calls it), `lfh.slot_within_availability`, the rule predicates `lfh.rule_*` (4.9), `audit.column_policy`, `audit.redact` | definer or invoker as noted in sections 1 and 3 | nobody | not callable from SQL by `lfh_app` (`permission denied`); trigger functions can't be called directly at all | n/a | |
+| **Internal, no grant to any login:** all trigger functions (`*_guard` incl. `notification_failed_ref_guard` (definer, 1.9) and `session_verify_cooldown_guard` (invoker, 1.1), `*_sync`, `enqueue_*`, `kill_sessions_on_change`, `appointment_needs_participant`, `participant_status_sync`, `participant_payment_gate`, `payment_insert_guard`, `payment_guard`, `payment_needs_image`, `appointment_lock_keys` and `participant_lock_keys` (invoker, 3.1), `audit.log_change`, `audit.block_mutation`), `lfh.check_override` (draft 1's `require_override`, M3f), `lfh.session_is_actors` (draft 3.2, M3: only `register_push()` calls it), `lfh.slot_within_availability`, the rule predicates `lfh.rule_*` (4.9), `audit.column_policy`, `audit.redact` | definer or invoker as noted in sections 1 and 3 | nobody | not callable from SQL by `lfh_app` (`permission denied`); trigger functions can't be called directly at all | n/a | |
 
 Draft 1's `lfh.meeting_link_for_staff(p_therapist_id)` is **removed** (M3a): a therapist reads their own `meeting_link` row through RLS, and office users read any row the same way. Draft 1's `lfh.appointment_has_participants()` is removed (S4, M3d).
 
@@ -2983,13 +3090,13 @@ Retention runs nightly as `lfh.run_retention()` (answer A2): SECURITY DEFINER, o
 
 ### 6.2 Three different requests
 
-1. **Account deletion (FR-22, parent):** `lfh.delete_own_account()` (definer; acts only on `actor_id()`, parent only). Removes the **login**, not the clinic's records (§10.14): `app_user` → `status = 'erased'`, email `erased+<id>@invalid`, `password_hash = NULL`, `password_changed_at = NULL`, `display_name = 'Erased user'`; sessions, codes, push subscriptions, preferences, idempotency keys deleted (cascade); `guardian.user_id = NULL`. Future seats: the parent is asked to cancel first, or a coordinator handles them. Payment records and images they uploaded stay under the clinic's retention (`uploaded_by_user_id` now points at the erased user); images go on their normal retention date or with family erasure (2). A `privacy_request` row (`account_deletion`, `completed`) records it.
+1. **Account deletion (FR-22, parent):** `lfh.delete_own_account()` (definer; acts only on `actor_id()`, parent only). Removes the **login**, not the clinic's records (§10.14): `app_user` → `status = 'erased'`, email `erased+<id>@invalid`, `password_hash = NULL`, `password_changed_at = NULL`, `display_name = 'Erased user'`, `last_signin_at = NULL`, `email_verified_at = NULL` (draft 3.4); sessions, codes, push subscriptions, preferences, idempotency keys deleted (cascade); pending notices to the login or to its guardian record cancelled (draft 3.4); `guardian.user_id = NULL` and `guardian.account_deleted_at = now()` (draft 3.4: the CHECK accepts it, so a guardian without a phone can be unlinked; the clinic can re-invite the parent or record a new contact email). Future seats: the parent is asked to cancel first, or a coordinator handles them. Payment records and images they uploaded stay under the clinic's retention (`uploaded_by_user_id` now points at the erased user); images go on their normal retention date or with family erasure (2). A `privacy_request` row (`account_deletion`, `completed`) records it.
 2. **Erasure of a family (privacy request, approved by the DPO):** `lfh.anonymise_family(p_guardian_id, p_privacy_request_id)`, one transaction. **Actor check first (M3e):** the actor is an admin, the request is `erasure`, `in_progress`, has `identity_checked_by_user_id`, and belongs to that guardian; otherwise it returns false and changes nothing.
    - If the family was never served (no participant rows, no consents), it **hard-deletes** the pending links, the clients only this guardian is linked to, the screening requests and the guardian (`outcome_code = 'deleted'`). FK `RESTRICT` makes this fail if any history exists, so history can't be removed by mistake.
    - Otherwise, for each client linked to this guardian **and to no other active guardian**: cancel future seats (single-client appointments → `cancellation_reason = 'client_erased'`; in a Dyad or class only this family's participant row is cancelled, the other family's booking stays), cancel pending notifications, then `given_name = 'Erased'`, `family_name = 'Client'`, `preferred_name = NULL`, `date_of_birth = NULL`, `anonymised_at = now()`; screening requests: `note`, `aac_tool_name` = NULL, `home_languages = '{und}'`, `communication_methods = '{other}'` (neutral values that satisfy the CHECKs).
    - Clients shared with another guardian: only this guardian's link is revoked (`guardian_request`); participant rows where this guardian was the seat's family are re-pointed to the remaining guardian (`NEEDS CLINIC APPROVAL`, custody cases).
    - The guardian: `full_name = 'Erased guardian'`, `contact_email = NULL`, `mobile_phone = NULL`, `anonymised_at = now()`; their account as in (1).
-   - **Payment proofs (§5.27, F1):** for every seat of this family's erased clients, and every payment this guardian's account uploaded, the `payment_proof` rows (images) are deleted, `payment.reference_no = NULL` and `payment.image_deleted_at = now()`. The payment records (method, status, reviewer, time) stay as history. Pending unpaid seats are cancelled with the other future seats above.
+   - **Payment proofs (§5.27, F1):** for every seat of this family (found through the seats, because after an account deletion `user_id` is already NULL; draft 3.4), every seat of this family's erased clients, and every payment this guardian's account uploaded, the `payment_proof` rows (images) are deleted, `payment.reference_no = NULL` and `payment.image_deleted_at = now()`. The payment records (method, status, reviewer, time) stay as history. Pending unpaid seats are cancelled with the other future seats above.
    - Past appointments, participants, eligibility, overrides, payment records and consents stay, pointing at anonymous rows.
    - `email_delivery_issue` rows for the family's addresses deleted.
    - Audit logs are not rewritten: they hold UUIDs and allow-listed non-personal values only (1.11, M5).
@@ -3139,7 +3246,7 @@ Expected size: ~300 families, ~400 appointments/month (ADR 0005). Every table st
 2. `0002_accounts_audit`: auth tables (incl. `app_user.mfa_reset_at`, `user_session.public_id`); actor helpers (`actor_id`, `actor_role` with the TOTP backstop, `is_office`) with their grants; audit tables (incl. `access_log.payment_id`, `access_log.guardian_id`); `audit.block_mutation`, `audit.column_policy`, `audit.redact`, `audit.log_change`; `app_user_guard`; `kill_sessions_on_change` (definer).
 3. `0003_people_links`: `guardian`, `client`, `guardian_client_link`, `link_invite`, `therapist`, `meeting_link`; guards and change-log triggers.
 4. `0004_booking_types_availability`: `booking_type` (incl. `requires_payment`, `program_length`), `therapist_booking_type`, `room`, `booking_type_room`, `clinic_setting`, `fee`, eligibility tables, hours, time off, closures.
-5. `0005_appointments_payments`: `appointment` (incl. `setup_complete_at`), `appointment_participant` (incl. `payment_required`, `session_number`), `booking_override`, `payment`, `payment_proof`, consent tables, screening requests; exclusion constraints; rule predicates `lfh.rule_*`, `check_override`, rule and column-guard triggers, `appointment_needs_participant` (deferred), sync triggers incl. `participant_status_sync` (3.2a); payment gate, upload checks, `payment_guard`, `payment_needs_image` (deferred) (3.11); views `WITH (security_invoker = true)`.
+5. `0005_appointments_payments`: `appointment` (incl. `setup_complete_at`), `appointment_participant` (incl. `payment_required`, `session_number`), `booking_override`, `payment`, `payment_proof`, consent tables, screening requests; exclusion constraints; rule predicates `lfh.rule_*`, `check_override`, rule and column-guard triggers, `appointment_needs_participant` (deferred), sync triggers incl. `participant_status_sync` (3.2a); payment gate, upload checks, `payment_guard`, `payment_needs_image` (deferred) (3.11); booking write keys `appointment_lock_keys`, `participant_lock_keys` and `lock_booking_clients` (granted to `lfh_app` here, 3.1, 4.7); views `WITH (security_invoker = true)`.
 6. `0006_notifications_privacy`: outbox (incl. the `payload` key CHECK, `failed_notification_id` and the job-notice key CHECKs, M1) and its unique indexes (incl. `notification_failed_once`), enqueue triggers (incl. `staff_new_request`), `notification_failed_ref_guard`, preferences, push, email issues, privacy requests.
 7. `0007_access`: table and column grants for `lfh_app`, `lfh_worker`, `lfh_auth`, `lfh_backup` (4.5, 4.6); all policies; the callable functions of 4.7 (`free_slots`, `bookable_types`, `class_seats`, `join_link`, `create_invite`, `consume_invite`, `delete_own_account`, `admin_reset_mfa`, `anonymise_family`, `run_retention`, `meeting_link_for_notification`, `approve_payment`, `reject_payment`, `payment_proof_image`, `seat_amount_due`, `guardian_contact`, `register_push`), each created, revoked from `PUBLIC` and granted in the same transaction; the internal helper `session_is_actors` is created there with no grant (M3); `auth_cooldown_until` (`EXECUTE` for `lfh_auth` only) and, after it, the trigger `session_verify_cooldown_guard` on `user_session` (draft 3.3, ADR 0015), both in 0007 so the function is created and granted in one transaction before anything uses it.
 8. Seeds (local/staging only, separate from migrations, §12.12): 7 booking types with the `booking-rules.md` suggestions (`rules_approved_at = NULL`; `requires_payment` true for `initial_assessment` only; `program_length` as in 1.3), 2 rooms, 2 synthetic therapists ("Therapist A", "Therapist B") with `https://example.invalid/...` meeting links, synthetic families ("Guardian Test 01", "Client Test 01"), the test cast of CLAUDE.md (Parent A / A1, Parent B / B1, Therapist 1 and 2, Coordinator, Admin), synthetic payment images (a generated 1×1 PNG, never a real receipt), and `fee` lines with labels only and `amount_php = NULL` (no real or invented fees, §1.8); never real people.

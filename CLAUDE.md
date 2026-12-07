@@ -80,7 +80,7 @@ Synthetic cast: **Parent A** (child A1), **Parent B** (child B1), **Therapist 1*
 2. In the shared Dyad, Parent A sees only their own seat, never Parent B's child.
 3. Parent A cannot get the Zoom link of an appointment they are not in, nor their own link outside the join window, nor while their seat waits for an approved payment proof (`SKILL.md` §7, §5.23).
 4. A parent with only a pending link to a child sees only what they submitted, nothing else about that child.
-5. Therapist 2 cannot read Therapist 1's appointments or Zoom links, nor a client who has no appointment with, and no eligibility granted by, Therapist 2. (How long a therapist keeps seeing past clients is open: `SKILL.md` §16.23.)
+5. Therapist 2 cannot read Therapist 1's appointments or Zoom links, nor a client who has no live appointment with, and no eligibility granted by, Therapist 2, nor make a client visible by adding a seat for a client not already on their caseload (`SKILL.md` §4.2). (How long a therapist keeps seeing past clients is open: `SKILL.md` §16.23.)
 6. Two bookings for the same therapist and time, sent at the same moment: exactly one succeeds and the other gets `409 slot_taken`. **Must run concurrently**; a one-after-the-other test passes on app code alone and misses a missing database rule.
 7. The same child cannot be booked into two overlapping appointments, also under concurrent requests (`SKILL.md` §6.3; still open for the clinic / SLP, §16.25).
 8. Nobody can change their own role or status, and only an admin changes roles (`SKILL.md` §4.19, ADR 0002). Whether a coordinator may disable parent accounts is open (§16.14); add that case once the clinic decides.
