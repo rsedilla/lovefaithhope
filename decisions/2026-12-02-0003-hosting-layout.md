@@ -65,7 +65,7 @@ Rough memory need: Caddy ~50 MB, two web containers ~40 MB, two API processes ~2
 
 ### Secrets
 - Each environment has an env file on the server, for example `/opt/lfh/prod/.env`, mode `600`, owned by the deploy user. Never in Git.
-- App secrets (DB passwords, Brevo SMTP key, Brevo webhook secret, VAPID private key, TOTP encryption key) live **only on the server**. GitHub Actions holds only the SSH deploy key and the registry token.
+- App secrets (DB passwords, Brevo SMTP key, Brevo webhook secret, VAPID private key, TOTP encryption key, two code HMAC keys (short-lived codes; MFA recovery codes), amended 2026-12-05 by ADR 0014) live **only on the server**. GitHub Actions holds only the SSH deploy key and the registry token.
 - A master copy of every secret, the restic password and the B2 keys is kept in the owner's password manager. If the restic password is lost, the backups can't be opened.
 
 ### Database roles (detail by database-engineer)
@@ -80,8 +80,8 @@ Rough memory need: Caddy ~50 MB, two web containers ~40 MB, two API processes ~2
 **Amended 2026-12-02 (data model review):**
 | Role | Used by | Can |
 |---|---|---|
-| `lfh_worker` | outbox worker and nightly jobs in the API process (own small pool) | only the tables and policies jobs need (`TO lfh_worker`); runs `lfh.run_retention()`; no DDL, no `BYPASSRLS` |
-| `lfh_auth` | sign-in, sign-up, codes, session lookup before a user is known (own small pool) | auth tables and `audit.auth_event` only; **no grant on child, appointment or family tables**; no DDL, no `BYPASSRLS` |
+| `lfh_worker` | outbox worker, nightly jobs, and reading the fee list for the public request confirmation (ADR 0014 Decision 7), in the API process (own small pool) | only the tables and policies jobs need (`TO lfh_worker`); runs `lfh.run_retention()`; no DDL, no `BYPASSRLS` |
+| `lfh_auth` | sign-in, sign-up, codes, session lookup, the signed-in user's own credential changes, and sign-out / sign out everywhere / "your sessions" for every user, all found through the session hash (ADR 0014) (own small pool) | auth tables, `audit.auth_event`, and INSERT on `lfh.notification` for code and change-of-email emails (ADR 0014); **no grant on child, family, appointment, consent, screening, meeting-link or payment tables**; no DDL, no `BYPASSRLS` |
 - These replace the draft idea of "pseudo-roles" set through `app.role`, which any API code could have claimed. Two more passwords go in the server env file and the owner's password manager. There is no extra cost.
 - **Bootstrap (once, as `postgres`):** a reviewed `infra/bootstrap.sql` creates the logins, makes `lfh_owner` the database owner (not superuser), gives `lfh_backup` `BYPASSRLS`, creates `btree_gist`, revokes `TEMP` and `CREATE` on schema `public` from `PUBLIC`, and sets `log_statement = 'ddl'`. After that the superuser is not used by any running service. `lfh_readonly` and the `reports` views are deferred until someone needs reports.
 
