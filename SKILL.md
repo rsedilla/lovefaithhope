@@ -134,7 +134,7 @@ Brief = `00 Project Brief.md` · PRD = `03 Release Plan (PRD).md` · ADR 000N = 
 - **5.7** Play Group classes, cut-off, under-minimum handling, waitlist. [BR §4]
 - **5.8** AAC screening request form, gate and safety wording. [BR §5]
 - **5.9** Online-session rules and telepractice consent outline. [BR §6]
-- **5.10** Open questions for the SLP, S1 to S10. [BR §7]
+- **5.10** Open questions for the SLP, S1 to S22 (S11–S22 from the clinic owner's input). [BR §7; ADR 0010]
 
 ### 5B. Binding mechanics (structure only, no values)
 
@@ -145,10 +145,18 @@ Brief = `00 Project Brief.md` · PRD = `03 Release Plan (PRD).md` · ADR 000N = 
 - **5.15** A parent may reschedule or cancel only a single-client appointment, and only before the cancel window or class cut-off (`LF006`). A parent never changes a whole Dyad or class. [DM 3.6; PRD FR-27]
 - **5.16** Parent bookings start `pending` while `clinic_setting.parent_bookings_start_pending` is true (default). See §16.24. [DM 1.3, 3.6; BR §1C]
 - **5.17** Only a coordinator or admin may override a rule. The override is stored in `override_rules` with a `rule_override_reason` and logged once in `booking_override`. [DM 3.5; PRD FR-30]
-- **5.18** Never overridable: the exclusion constraints, capacity, consent, the guardian-client link and distinct Dyad families. [DM 3.5]
+- **5.18** Never overridable: the exclusion constraints, capacity, consent, the guardian-client link, distinct Dyad families, and an approved payment proof on a seat that needs payment (§5.23). [DM 3.5; ADR 0012 Decision 2]
 - **5.19** A booking on a parent's behalf records `booked_by_user_id`, `consent_method = 'recorded_by_staff'` when online, and the change log. [DM 3.5; PRD FR-30]
 - **5.20** An online seat needs an in-force telepractice consent at the current wording version. If no approved version is current, online booking is closed. [DM 1.3, 1.8, 3.4; PRD FR-26]
 - **5.21** AAC screening stores no pass/fail outcome. The gate for AAC Intervention is "screening completed". [DM 1.7; Review §9 table]
+- **5.22** The website takes no payment; fees are paid to the clinic outside the site (GCash, bank transfer). The Join link follows §7.4 (confirmed appointments only). [ADR 0010 Decision A5, B; ADR 0011; PRD §7]
+- **5.23** Payment is tied to the client's seat (participant), not the appointment. Whether a seat needs payment is the setting `requires_payment` on `lfh.booking_type` (§5.11); default on for the Initial Assessment only until BR S19/S23 are answered. A seat that needs payment stays `pending` until a payment proof is approved, whatever §16.24 decides for other bookings, enforced by a database trigger (§15.1). Payment is online only (GCash or bank transfer, also for face-to-face visits); there is no cash path and no override (§5.18): no `override_rules` value, reason or role confirms an unpaid seat. A free service is a booking type with `requires_payment` off; there is no per-seat waiver. The approval list shows the soonest appointment first. Proposed, waiting for the clinic owner (§16.58): a seat still `pending` at the start time is cancelled automatically; until she confirms, nothing is cancelled automatically and staff cancel by hand. Because approving confirms the seat (§5.25), a seat still `pending` is never a paid one. [ADR 0011 Decisions 3-4; ADR 0012 Decisions 2-3]
+- **5.24** Payment proof: the client uploads a GCash or bank-transfer screenshot in the portal, with the method and an optional reference number (no amount field). It is sent as base64 inside JSON (§3.12, §11.1 unchanged) on one route with its own body limit, with `Idempotency-Key` and a per-account rate limit. The decoded file must be PNG, JPEG or WebP by its first bytes, at most 5 MB, at most 3 per seat. Blocks that carry personal data are removed before storing (JPEG APP1 and APP13; PNG `tEXt`, `zTXt`, `iTXt`, `eXIf`; WebP `EXIF`, `XMP`); colour blocks (JPEG APP2, APP14) are kept. It is stored in PostgreSQL with row-level security; no other file storage. [ADR 0011 Decision 1]
+- **5.25** Only a coordinator or admin approves or rejects a proof (reason from a list, with `Idempotency-Key`). Approving confirms that seat in the same transaction (confirmation sent, Join link as §7.4 allows), and a refused confirm rolls the approval back; rejecting leaves the seat `pending`. A parent can never approve, change or delete an approved proof, nor see another family's proof, also in a shared Dyad or class. [ADR 0011 Decisions 3, 5; ADR 0012 Decision 4]
+- **5.26** A proof image is served only through `/api/v1`, only to the uploading parent and coordinators/admins (never therapists), with the checked `Content-Type`, `X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'; sandbox` and `Cache-Control: no-store`. Never a public URL, never kept on the device (§1.6, §9.6, §9.9). Every view writes an `audit.access_log` row (§10.5). [ADR 0011 Decisions 2, 5]
+- **5.27** Image bytes, file names and payment reference numbers never appear in API logs, change-log values, the outbox payload, email or push. The image is deleted by `lfh.run_retention()` after a set period (§16.59); the payment record (method, reference, status, who approved, when) stays. `lfh.anonymise_family()` removes images and reference numbers (§10.14). [ADR 0011 Decisions 6-7; §10.8, §10.11]
+- **5.28** A client's program has a set number of sessions: a setting value (§5.11), default 24 (BR F3). The therapist records each session (number, date, attended or not), and the portal shows "session N of [program length]". Details: §16.46. [ADR 0011 Decision 8]
+- **5.29** `payment` and `payment_proof` are history tables: `lfh_app` has no DELETE (§4.20); a parent withdraws an unapproved proof by status. `lfh_auth` and `lfh_worker` have no grant on them (§4.10). [ADR 0011 Decision 2]
 
 ## §6 Double booking and capacity
 
@@ -159,7 +167,7 @@ Brief = `00 Project Brief.md` · PRD = `03 Release Plan (PRD).md` · ADR 000N = 
 - **6.5** Every instant is `timestamptz`. Every booked period is a finite `tstzrange` with `[)` bounds, at most 4 hours. `Asia/Manila` is used only to convert wall-clock hours and to work out age. [DM §0 Time, 1.6]
 - **6.6** A face-to-face appointment has a room and an online one has none (CHECK). The room must be allowed for the booking type. [DM 1.6, 3.3]
 - **6.7** A capacity trigger locks the appointment row and rejects a seat over capacity with `LF001`. A full class takes the seat as `waitlisted`. [DM 3.2]
-- **6.8** A Dyad is confirmed only with 2 clients from 2 different families. A class goes ahead only at its minimum, unless an office user sets the `class_min_to_run` override. [DM 3.2, 3.4]
+- **6.8** A Dyad is set up only with 2 clients from 2 different families. Each seat is confirmed on its own: if one family has not paid, the session goes ahead for the paid family and the unpaid seat gets no Join link (§5.23). A class goes ahead only at its minimum, unless an office user sets the `class_min_to_run` override. [DM 3.2, 3.4; ADR 0012 Decision 1]
 - **6.9** Class capacity cannot be set below the current seat count (`LF012`). [DM 3.2]
 - **6.10** An appointment a parent creates must have a participant at commit (`LF024`). The API generates the ID first and inserts without `RETURNING`. [DM 3.6]
 - **6.11** The API maps `23P01` by constraint name: `slot_taken` (therapist or room) or `child_already_booked` (client), as `409` with a friendly message. It never shows who holds the slot. [ADR 0001 §4.6; DM 3.1; Review N2]
@@ -204,7 +212,7 @@ Brief = `00 Project Brief.md` · PRD = `03 Release Plan (PRD).md` · ADR 000N = 
 - **8.13** Tracking is off: anonymous tracking on for transactional mail, and Brevo is asked in writing to disable open and click tracking. [ADR 0005 §5]
 - **8.14** Mail is sent from the clinic's own domain, never Gmail, with Brevo code, DKIM, SPF and DMARC records. `Reply-To` is the clinic inbox. [ADR 0005 §4]
 - **8.15** Brevo bounce/block webhooks arrive at a signed or secret-path endpoint and flag the address in `email_delivery_issue`. [ADR 0005 §2; DM 1.9]
-- **8.16** Launch 1 request form: emailed to the clinic, never stored; only the FR-09 fields; a warning not to type medical details. [ADR 0005 §7; PRD FR-09, FR-11]
+- **8.16** Launch 1 request form: emailed to the clinic, never stored; only the FR-09 fields; a warning not to type medical details. A main-concern field is added only if §16.56 allows it. [ADR 0005 §7; PRD FR-09, FR-11; ADR 0010]
 - **8.17** The parent's confirmation for the Launch 1 form is generic and does not repeat what they typed. On send failure the page shows the clinic phone and Messenger link. [ADR 0005 §7]
 - **8.18** The contact form allows 5 submissions per hour per IP and has a hidden honeypot field. No puzzle for the parent. [ADR 0002 Rate limiting; PRD FR-10]
 - **8.19** Reminder times come from `clinic_setting.reminder_offsets` (default 24 hours, `NEEDS CLINIC APPROVAL`). [DM 1.3; PRD FR-36]
@@ -241,7 +249,7 @@ Brief = `00 Project Brief.md` · PRD = `03 Release Plan (PRD).md` · ADR 000N = 
 - **10.7** Only coordinators and admins read audit logs. [ADR 0002 Roles; DM 4.5]
 - **10.8** API logs are structured JSON with a request ID. They hold user UUIDs only: never names, emails, phone numbers, Zoom links, cookies or request bodies. [ADR 0003 Logs; PRD §6 Privacy]
 - **10.9** Docker logs rotate at 10 MB x 5 files per container. Caddy access logs (IP addresses) are kept 14 days, `NEEDS CLINIC APPROVAL`. [ADR 0003 Logs]
-- **10.10** No diagnoses, clinical notes, school, gender or history are stored. Reasons are enums, not free text, where they touch custody or leave. [DM 1.2, 1.5; PRD §7]
+- **10.10** No diagnoses, clinical notes, school, gender or history are stored. Reasons are enums, not free text, where they touch custody or leave. The clinic owner asked for patient records (ADR 0010); until §16.49 is decided, this rule stands. [DM 1.2, 1.5; PRD §7; ADR 0010]
 - **10.11** All retention periods are placeholders (`NEEDS CLINIC APPROVAL`, `NEEDS COUNSEL REVIEW`). Approved periods become constants in `lfh.run_retention()`, changed only by a reviewed migration. [DM 6.1]
 - **10.12** `lfh.run_retention()` runs nightly on the worker pool. Only `lfh_worker` may execute it. [DM 6.1, 4.7; Review A2]
 - **10.13** People are anonymised in place, not soft-deleted. Operational rows (sessions, codes, subscriptions, outbox) are hard-deleted. [DM §0 Deletes]
@@ -307,9 +315,12 @@ Brief = `00 Project Brief.md` · PRD = `03 Release Plan (PRD).md` · ADR 000N = 
 - **14.9** Milestones are framed as "when to talk to a therapist", never a diagnosis. Each claim cites a source; foreign sources are labelled "international reference". [SLP-check §4; agent:speech-therapist-advisor]
 - **14.10** Never advise a family to drop the home language. [SLP-check §6]
 - **14.11** Wording is respectful and family-centred, with no blame aimed at parents. Jargon is explained the first time. [SLP-check §3]
-- **14.12** Booking and request forms ask no diagnoses or medical history. No child names, photos or stories without written consent. [SLP-check §8; PRD FR-09]
+- **14.12** Booking and request forms ask no diagnoses or medical history. No child names, photos or stories without written consent. [SLP-check §8; PRD FR-09; ADR 0010]
 - **14.13** Ages, modes, group sizes and screening rules on pages match `clinical/booking-rules.md` exactly. [SLP-check §7]
 - **14.14** An unapproved clinical claim or a wrong red-flag instruction is a release Blocker for production. [agent:qa-privacy-reviewer §3b]
+- **14.15** The inquiry form asks for both a phone number and an email, and who the help is for (my child / myself / an adult I care for) with an age range, so adults are not forced into a child's form. It asks no diagnoses, medical history, reports or file uploads. The clinic owner wants clients to share their concern too; that field waits for §16.56 (draft pick-list: `clinical/form-lists-draft.md`). [ADR 0010 Decision A1, A3, B; PRD FR-09]
+- **14.16** The "Join our team" page invites Registered SLPs (PRC-licensed, RA 11249) and others by their real role. It has a `mailto:` link to the clinic and a list of what to send, and no web form: the site stores nothing and takes no file uploads. [ADR 0010 Decision A2, B; SLP-check §2]
+- **14.17** Vision and Mission, Our Story, Testimonials and Learning Center articles are clinical content under §14.1. The text comes from the clinic owner or is drafted for her, and stays `NEEDS SLP APPROVAL` until the clinic's licensed SLP signs it off (§14.1). [ADR 0010 Decision A2, B]
 
 ## §15 Coding-agent rules
 
@@ -363,8 +374,8 @@ Where the sources are silent or disagree. Do not build a guess. Build behind a s
 - **16.21** Review A3 says bootstrap creates "6 logins"; DM 3.0 creates 5 (plus `postgres`). DM wins. **Chief AI (wording only).**
 
 ### Clinic and SLP
-- **16.22** Every value in `clinical/booking-rules.md` and questions S1–S10 (§5A). **Licensed SLP.**
-- **16.23** Therapist visibility: PRD FR-20 says own appointments only; ADR 0002 says schedule/caseload; DM `can_see_client` adds eligibility granted, with no time limit (C6, N3); and whether therapists see guardian phone numbers. **Clinic.**
+- **16.22** Every value in `clinical/booking-rules.md` and questions S1–S22 (§5A; S11–S20 also feed §16.45–16.47 and §16.55). **Licensed SLP.**
+- **16.23** Therapist visibility: PRD FR-20 says own appointments only; ADR 0002 says schedule/caseload; DM `can_see_client` adds eligibility granted, with no time limit (C6, N3); and whether therapists see guardian phone numbers. Also (ADR 0010): does a therapist see a client's sessions with other therapists? Until decided, a therapist's session history shows only appointments they delivered (API permission case 5). **Clinic.**
 - **16.24** Parent bookings instant or pending until a coordinator confirms (Q14, C1). Default pending (§5.16). **Clinic.**
 - **16.25** May a child hold two overlapping seats (C10)? DM forbids it (§6.3). **Clinic / SLP.**
 - **16.26** Telepractice consent: BR §6 says once per client (again for a new online service); DM stores it per client per booking type (C4). **SLP / clinic.**
@@ -372,7 +383,7 @@ Where the sources are silent or disagree. Do not build a guess. Build behind a s
 - **16.28** Guardianship proof before confirming a link, custody disputes, and who acts as coordinator. [ADR 0002 Linking] **Clinic.**
 - **16.29** Rooms and Play Group room (C2), prerequisites and whether AAC Screening replaces the Initial Assessment (C3, S5), seat notice recipients (C5). [DM 11] **Clinic / SLP.**
 - **16.30** Dyad first names and weekly series (C7), buffers (C8), waitlist and cut-off (C9), clock-aligned start times (C11). [DM 11] **Clinic / SLP.**
-- **16.31** Staff who are also parents (C13), reminder offsets (C14), Initial Assessment "main concern" field (C15), online session length (C16). [DM 11] **Clinic / SLP.**
+- **16.31** Staff who are also parents (C13), reminder offsets (C14), Initial Assessment "main concern" field on the booking form (C15; the Launch 1 inquiry form's concern field is §16.56), online session length (C16). [DM 11] **Clinic / SLP.**
 - **16.32** Wording approvals: emails, form warning, offline page, notification text, telepractice consent, AAC safety text. [ADR 0005, 0006 Follow-ups; BR] **Clinic / SLP.**
 - **16.33** Logo as SVG or high-resolution PNG; PWA icons are blocked until it arrives. [ADR 0006 Manifest; Brand] **Clinic.**
 
@@ -390,3 +401,24 @@ Where the sources are silent or disagree. Do not build a guess. Build behind a s
 - **16.42** Decided 2026-12-03 (ADR 0009): migrations never drop history (§12.13).
 - **16.43** Decided 2026-12-03 (ADR 0009): CI checks become required status checks on `main` once CI exists (§15.17).
 - **16.44** Scope of §12.13: does "never drop history" also cover `-- migrate:down` sections (§12.2; DM plans downs that drop the 0001–0007 tables), migrations that have not yet run in production (the pre-Launch-2 set, a possible C4 column drop), and operational tables such as the outbox (hard-deleted under §10.13)? Until decided, §12.13 applies as written: any migration, up or down, that would drop a history column or table is a Stop Condition for the owner, including the down sections DM plans for 0001–0007. [ADR 0009; Guardian review 2026-12-03] **Owner, with the Full-Stack Developer.**
+
+### Clinic owner's needs (ADR 0010, 2026-12-04)
+- **16.45** Adults: which services adults may book besides AAC, and whether an adult starts with the Initial Assessment or the AAC Screening. Until decided, adults book only the AAC path (BR §5). [ADR 0010 #1; BR S17–S18] **Clinic / SLP.**
+- **16.46** The program (§5.28; default length 24): which services it covers, whether 60 minutes applies to every type, who sets each next date (the therapist, or the family books), how it is paid (per session, monthly, all at once), what happens with missed sessions and after the last session, and any time limit. The data model has no program yet. [ADR 0010 #12; ADR 0011; BR S11–S16, S23–S24] **Clinic / SLP; then the Full-Stack Developer changes DM.**
+- **16.47** Decided 2026-12-04 (ADR 0011): the client uploads a payment screenshot and staff approve it (§5.24–5.27). Whether the assessment fee (Brief) is shown on the site still follows §14.5 and §16.9.
+- **16.48** Sign-up and booking order: keep open sign-up (§3.20–3.22) or invite-only from the clinic's email; and "see free times without signing in → sign up → confirm" instead of account first (PRD J4–J5). [ADR 0010 #9, #10] **Owner; Designer mocks both.**
+- **16.49** Patient records: today the site keeps session history only (dates, attended, sessions used) and no clinical notes (§10.10, PRD §7). Storing notes, assessment results or reports is a scope change: it needs an ADR, a counsel review, an updated PIA and a retention period, and may be a later launch. [ADR 0010 #13] **Owner + clinic + counsel.**
+- **16.50** Who publishes new Learning Center articles: the developer rebuilds the site from text the clinic sends (§2.5, no new tool), or the clinic edits them itself (a content tool, which needs an ADR, §1.10). [ADR 0010 #5] **Owner.**
+- **16.51** Testimonials: the written consent form (first name or initials only, no child's details), and a check that the PRC / professional code of ethics for SLPs allows them. [ADR 0010 #6; §14.6] **Clinic + counsel.**
+- **16.52** Provinces (Masbate, Mindoro, Batangas, Catanduanes, Laguna): does the clinic also see clients face-to-face there (home visits, outreach), and should any page use Bikol or another regional language? Until decided, provinces are served online only and pages are English with Taglish (§13.11). [ADR 0010 #8] **Clinic.**
+- **16.53** Forms to fill in: which forms (intake/case history, consents, others), online in the portal or kept outside the site, and where they are stored. An online form with health information needs an ADR and counsel review first. The clinic sends its blank forms. [ADR 0010 #14; `clinical/form-lists-draft.md`] **Clinic + owner + counsel.**
+- **16.54** Therapist calendar: the in-site calendar (FR-33, FR-34) is planned. Is syncing to Google Calendar wanted? If so, client names never leave the site (a feed shows "Appointment" only), and it needs an ADR. [ADR 0010 #15] **Owner + clinic.**
+- **16.55** Decided 2026-12-04 (ADR 0011): payment comes before confirmation, and confirmation opens the Join link (§5.23). Which booking types need payment (for example the AAC Screening) is a setting value for the clinic, with the other BR values (§16.22; BR S19).
+- **16.56** Main concern on the Launch 1 inquiry form: the concern is health information, and the form is emailed through Brevo to the clinic inbox (ADR 0005 §7), while §8.10 keeps health data out of emails and Launch 1 has no PIA or processor agreement yet. Decide the lawful basis and consent wording, Brevo as processor, the privacy notice, and whether the email may carry it or the client shares it later (call, Messenger, intake). Until decided, no concern field. [ADR 0010 #3; §1.2, §8.10, §16.36] **Counsel + clinic.**
+- **16.57** Confirmation by the clinic owner: ADR 0010 Part A comes from her list as passed on by the project owner, partly summarised. She confirms the summary, and whether she is the clinic's PRC-licensed SLP (§14.1–14.2). [ADR 0010 Status; BR section 0] **Clinic owner.**
+- **16.58** Unpaid seats: the clinic owner answered "kapag di sila dumating sa sched nila automatic cancelled". Proposed reading (ADR 0012 Decision 3): an unpaid seat holds its slot until the start time, then is cancelled automatically. She confirms whether she meant unpaid bookings or families who don't show up, and whether the family is reminded first (clinic Q41). Until then, nothing is cancelled automatically; staff cancel by hand. A paid no-show stays with §16.22 (Q16). [ADR 0011 Consequences; ADR 0012] **Clinic owner.**
+- **16.59** How long payment screenshots are kept after approval or rejection, and whether the reference number is kept longer than the image. A placeholder until decided (§10.11). [ADR 0011 Decision 5] **Clinic + counsel.**
+- **16.60** The clinic owner confirms ADR 0011 (screenshot upload, approval, 24 sessions) together with ADR 0010 (§16.57). [ADR 0011 Status] **Clinic owner.**
+- **16.61** Dyad: decided 2026-12-04 (ADR 0012): the session goes ahead for the paid family (§6.8). Still open for classes (Play Group): does an unpaid seat count toward the class minimum? Until decided, only confirmed seats count. [ADR 0011 Consequences; ADR 0012 Decision 1; §6.8] **Clinic / SLP.**
+- **16.62** Decided 2026-12-04 (ADR 0012): payment is online only, also face-to-face, and is never overridable (§5.18, §5.23).
+- **16.63** Decided 2026-12-04 (project owner, ADR 0012 Decision 4): approving a payment proof confirms the seat in one step, and a refused confirm rolls the approval back (§5.25).

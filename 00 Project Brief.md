@@ -13,6 +13,15 @@ Source: public Facebook page (checked 2026-12-02) — https://web.facebook.com/l
 - **Sessions:** by appointment ONLY
 - **Followers:** 216 · Reviews: none yet
 
+## Clinic owner's input (2026-12-04, ADR 0010)
+- **Target clients:** children **and adults**.
+- **Where clients come from:** Masbate, Mindoro, Batangas, Catanduanes, Laguna (mostly online); face-to-face at Binondo.
+- **Specialization:** Parent Coaching; she will share her own story of why.
+- **Initial Assessment fee:** received from the clinic owner (2026-12-04). The amount is kept out of this public repo, in the owner's private notes, until the clinic agrees to show it (`clinic-questions.md` Q42; `SKILL.md` §14.5). Paid before the appointment is confirmed (ADR 0011).
+- **Sessions:** 60 minutes; programs of **24 sessions** (corrected 2026-12-04); the therapist records each session and date (details open, `SKILL.md` §16.46).
+- **Payment:** clients pay by GCash or bank transfer, upload a screenshot in the portal, and the clinic approves it before confirming and giving the Zoom link (ADR 0011). Payment is strictly online, no cash; in a Dyad the session goes ahead for the family who paid (clinic owner, ADR 0012). Whether an unpaid booking is cancelled automatically at its time is being confirmed with her (`SKILL.md` §16.58).
+- **Wants on the site:** vision and mission, inquiry with the concern + phone + email, her story, Parent Coaching and AAC articles, testimonials, RSLP careers tab, patient records and session history, forms, therapist calendar.
+
 ## Brand
 Logo received 2026-12-02 → `design/brand/logo-original.png`, colors and rules in `design/brand/brand.md`.
 Sage teal `#647E7D` (buttons use deep sage `#4A6463`) · Peach `#E9BA84` · Blush `#F0DBD8` · Mist blue `#C7D8DA` · Navy text `#315166`. Logo idea: family inside a house + speech bubbles.
@@ -80,7 +89,7 @@ Human approver: lead therapist / clinic owner (services, credentials, fees, clin
 
 ## Open questions for the clinic
 - Therapist name(s), credentials (PRC license), photos
-- Assessment & session fees (₱), HMO / payment options
+- Session and program fees (₱), HMO / payment options (assessment fee received; amount kept private until Q42)
 - Clinic hours and availability rules; cancellation/reschedule policy
 - Logo / brand colors
 - Domain name

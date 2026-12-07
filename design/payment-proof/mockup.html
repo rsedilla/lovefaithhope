@@ -1,0 +1,1161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Payment proof flow: mockup (DRAFT, synthetic data)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* brand (design/brand/brand.md) */
+  --sage:#647E7D; --deep-sage:#4A6463; --deep-sage-700:#3B5150;
+  --peach:#E9BA84; --dark-peach:#9A5F22; --blush:#F0DBD8; --mist:#C7D8DA;
+  --navy:#315166; --cream:#FBF7F2; --white:#FFFFFF;
+  /* derived neutrals and status tokens (SKILL.md 13.6) */
+  --muted:#4F6675;           /* 6.0:1 on white */
+  --line:#E2DAD0; --line-strong:#C9BFB2;
+  --status-info-bg:#E4EEEF;      /* mist tint, navy text */
+  --status-attention-bg:#FBE9D5; /* peach tint, navy text, dark-peach icon */
+  --status-done-bg:#DDE7E6;      /* sage tint, navy text, deep-sage icon */
+  --error-bg:#FCF1E6;            /* dark-peach text 4.6:1 on it */
+  --r-sm:10px; --r-md:16px; --r-lg:22px; --r-pill:999px;
+  --font:"Lexend", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:var(--font);font-size:17px;line-height:1.55;color:var(--navy);background:var(--cream)}
+h1,h2,h3,p,ul,ol,figure{margin:0}
+ul,ol{padding:0}
+button,input,select{font:inherit;color:inherit}
+a{color:var(--deep-sage)}
+img{max-width:100%;display:block}
+:focus-visible{outline:3px solid var(--navy);outline-offset:3px;border-radius:6px}
+[hidden]{display:none!important}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+svg.i{width:22px;height:22px;flex:none;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+svg.i.sm{width:18px;height:18px}
+
+/* screens */
+.screen{display:none;min-height:100vh}
+.screen.on{display:block}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 22px;border-radius:var(--r-pill);font-weight:600;font-size:17px;text-decoration:none;border:2px solid transparent;cursor:pointer;line-height:1.2;text-align:center}
+.btn-primary{background:var(--deep-sage);color:#fff}
+.btn-primary:hover{background:var(--deep-sage-700)}
+.btn-outline{background:var(--white);color:var(--deep-sage);border-color:var(--deep-sage)}
+.btn-outline:hover{background:#F2F6F5}
+.btn-block{width:100%}
+.btn[aria-disabled="true"]{background:#E7E3DD;color:#5E6B73;cursor:not-allowed}
+.link{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-weight:600;color:var(--deep-sage);text-decoration:underline;text-underline-offset:3px;background:none;border:0;padding:0 2px;cursor:pointer;font-size:16px}
+.flag{display:inline-block;font-size:12.5px;font-weight:600;color:var(--dark-peach);background:var(--white);border:1px dashed var(--dark-peach);border-radius:6px;padding:0 6px;line-height:1.6;vertical-align:middle}
+
+/* ---------- parent portal shell ---------- */
+.p-wrap{max-width:460px;margin:0 auto;background:var(--cream);min-height:100vh;display:flex;flex-direction:column}
+.p-top{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 16px;background:rgba(255,255,255,.97);border-bottom:1px solid var(--line)}
+.logo{display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:var(--navy);min-height:44px}
+.logo img{width:46px;height:auto}
+.logo b{display:block;font-weight:600;font-size:17px;line-height:1.1}
+.logo span{display:block;font-size:13px;color:var(--muted);font-weight:500}
+.icon-btn{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;border-radius:var(--r-pill);background:var(--white);border:1.5px solid var(--line);color:var(--navy);text-decoration:none;cursor:pointer}
+.p-main{flex:1;padding:18px 16px 28px}
+.p-main > * + *{margin-top:16px}
+.back{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-weight:600;font-size:16px;color:var(--deep-sage);text-decoration:none;margin-left:-4px;padding:0 4px}
+.hello h1{font-size:26px;font-weight:600;letter-spacing:-.02em;line-height:1.2}
+.hello p{color:var(--muted);margin-top:4px}
+.p-nav{position:sticky;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);background:var(--white);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+.p-nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;font-size:13px;font-weight:500;color:var(--muted);text-decoration:none;border-radius:12px}
+.p-nav a[aria-current="page"]{color:var(--navy);font-weight:600}
+.p-nav a[aria-current="page"] svg{background:var(--status-done-bg);border-radius:999px;padding:3px 14px;width:52px;height:28px}
+.p-nav a{position:relative}
+.p-nav a .count{position:absolute;top:3px;left:calc(50% + 14px);min-width:20px;height:20px;padding:0 6px;font-size:12px;box-shadow:0 0 0 2px var(--white)}
+/* portal footer: clinic contact (the old Help tab moved here and to Account) */
+.p-foot{padding:4px 16px 22px;font-size:15px;color:var(--muted)}
+.p-foot .acts{display:flex;flex-wrap:wrap;gap:0 20px}
+.p-foot .link{font-size:15.5px}
+
+/* appointment card */
+.card{background:var(--white);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden}
+.card-pad{padding:18px}
+.appt-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.appt-head h2{font-size:20px;font-weight:600;line-height:1.25;letter-spacing:-.01em}
+.appt-head .for{font-size:15px;color:var(--muted);margin-top:2px}
+.mode{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:500;padding:3px 10px 3px 8px;border-radius:var(--r-pill);background:var(--status-info-bg);white-space:nowrap}
+.when{margin-top:14px;background:#F6F2EC;border-radius:var(--r-md);padding:12px 14px;display:grid;gap:6px;font-size:16px}
+.when div{display:flex;gap:10px;align-items:center}
+.when svg{color:var(--deep-sage)}
+
+/* status chip: icon + word */
+.status{display:inline-flex;align-items:center;gap:8px;font-size:15px;font-weight:600;padding:5px 12px 5px 9px;border-radius:var(--r-pill);color:var(--navy)}
+.status.attention{background:var(--status-attention-bg)} .status.attention svg{color:var(--dark-peach)}
+.status.info{background:var(--status-info-bg)} .status.info svg{color:var(--navy)}
+.status.done{background:var(--status-done-bg)} .status.done svg{color:var(--deep-sage)}
+
+/* the path: Booked > Proof sent > Confirmed (a real sequence) */
+.path{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);margin-top:18px;position:relative}
+.path li{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;font-size:13.5px;font-weight:500;color:var(--muted);position:relative;line-height:1.25;padding:0 2px}
+.path li::before{content:"";position:absolute;top:15px;left:-50%;width:100%;height:3px;background:var(--mist);z-index:0}
+.path li:first-child::before{display:none}
+.path li.done::before,.path li.now::before{background:var(--deep-sage)}
+.path .dot{position:relative;z-index:1;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:600;background:var(--white);border:2px solid var(--mist);color:var(--navy)}
+.path li.done .dot{background:var(--deep-sage);border-color:var(--deep-sage);color:#fff}
+.path li.now{color:var(--navy);font-weight:600}
+.path li.now .dot{background:var(--peach);border-color:var(--navy);box-shadow:0 0 0 4px var(--status-attention-bg)}
+.path li.done{color:var(--navy)}
+
+.card-body{margin-top:16px;font-size:16px}
+.card-body p + p{margin-top:8px}
+.card-actions{margin-top:16px;display:grid;gap:8px}
+.note{font-size:15px;color:var(--muted);text-align:center}
+.divider{border:0;border-top:1px solid var(--line);margin:16px 0 4px}
+
+/* how to pay */
+details.pay{background:var(--white);border:1px solid var(--line);border-radius:var(--r-lg)}
+details.pay summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:56px;padding:6px 18px;font-weight:600;font-size:17px;cursor:pointer}
+details.pay summary::-webkit-details-marker{display:none}
+details.pay summary .chev{transition:transform .15s}
+details.pay[open] summary .chev{transform:rotate(180deg)}
+.pay-in{padding:0 18px 18px;font-size:16px}
+.pay-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
+.pay-row:first-child{border-top:0;padding-top:4px}
+.pay-row .k{font-size:14px;color:var(--muted)}
+.pay-row .v{font-weight:600;font-size:17px;letter-spacing:.02em}
+.copy{display:inline-flex;align-items:center;gap:6px;min-height:44px;min-width:44px;padding:0 12px;border-radius:var(--r-pill);border:1.5px solid var(--line-strong);background:var(--white);font-size:14.5px;font-weight:600;color:var(--deep-sage);cursor:pointer}
+.tip{display:flex;gap:10px;align-items:flex-start;background:var(--blush);border-radius:var(--r-md);padding:12px 14px;font-size:15.5px;margin-top:12px}
+
+/* help row */
+.help{display:flex;gap:12px;align-items:center;background:var(--white);border:1px solid var(--line);border-radius:var(--r-lg);padding:14px 16px;font-size:15.5px}
+.help .txt{flex:1}
+.help b{display:block;font-size:16px}
+
+/* upload form */
+.form h1{font-size:24px;font-weight:600;letter-spacing:-.02em;line-height:1.2}
+.form .sub{color:var(--muted);font-size:16px;margin-top:4px}
+fieldset{border:0;padding:0;margin:0}
+.q{font-size:17px;font-weight:600;margin-bottom:8px;display:block;padding:0}
+.q small{font-weight:400;color:var(--muted);font-size:15px}
+.hint{font-size:15px;color:var(--muted);margin-top:-2px;margin-bottom:10px}
+.methods{display:grid;gap:8px}
+.method{position:relative}
+.method input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.method label{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 14px;border:1.5px solid var(--line-strong);border-radius:var(--r-md);background:var(--white);cursor:pointer;font-weight:500}
+.method label .r{width:22px;height:22px;border-radius:50%;border:2px solid var(--navy);flex:none;display:grid;place-items:center}
+.method input:checked + label{border-color:var(--deep-sage);border-width:2.5px;background:#F2F6F5}
+.method input:checked + label .r::after{content:"";width:11px;height:11px;border-radius:50%;background:var(--deep-sage)}
+.method input:focus-visible + label{outline:3px solid var(--navy);outline-offset:3px}
+.method label small{display:block;font-size:14px;color:var(--muted);font-weight:400}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips .method label{min-height:48px;border-radius:var(--r-pill);padding:6px 16px 6px 12px}
+
+.pick{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:150px;border:2px dashed var(--sage);border-radius:var(--r-lg);background:var(--white);text-align:center;padding:18px;cursor:pointer;position:relative}
+.pick input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.pick:focus-within{outline:3px solid var(--navy);outline-offset:3px}
+.pick .big{font-weight:600;font-size:18px;color:var(--deep-sage)}
+.pick .small{font-size:14.5px;color:var(--muted)}
+.pick .circle{width:52px;height:52px;border-radius:50%;background:var(--status-done-bg);display:grid;place-items:center;color:var(--deep-sage)}
+.pick.has-error{border-color:var(--dark-peach);border-style:solid}
+
+.preview{display:flex;gap:14px;align-items:center;background:var(--white);border:1.5px solid var(--deep-sage);border-radius:var(--r-lg);padding:12px}
+.preview .thumb{width:84px;flex:none;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+.preview .meta{flex:1;min-width:0;font-size:15px}
+.preview .meta b{display:flex;align-items:center;gap:6px;font-size:16px}
+.preview .meta b svg{color:var(--deep-sage)}
+
+label.fl{display:block;font-weight:600;font-size:17px;margin-bottom:6px}
+label.fl small{font-weight:400;color:var(--muted);font-size:15px}
+.input{width:100%;min-height:52px;padding:10px 14px;border:1.5px solid var(--line-strong);border-radius:var(--r-sm);background:var(--white);font-size:17px}
+.input:focus-visible{outline:3px solid var(--navy);outline-offset:2px;border-color:var(--navy)}
+.privacy{display:flex;gap:10px;align-items:flex-start;font-size:14.5px;color:var(--muted);background:var(--white);border:1px solid var(--line);border-radius:var(--r-md);padding:12px 14px}
+.privacy svg{color:var(--deep-sage);margin-top:1px}
+
+/* errors: dark peach + icon + plain words, not red (13.7) */
+.err-summary{background:var(--error-bg);border:2px solid var(--dark-peach);border-radius:var(--r-md);padding:14px 16px;font-size:16px}
+.err-summary h2{display:flex;gap:8px;align-items:center;font-size:17px;font-weight:600;color:var(--navy)}
+.err-summary h2 svg{color:var(--dark-peach)}
+.err-summary p{margin-top:6px}
+.err-summary a{font-weight:600}
+.field-err{display:flex;gap:8px;align-items:flex-start;color:var(--dark-peach);font-weight:600;font-size:15.5px;margin-top:8px}
+.field-err svg{margin-top:2px}
+
+/* sending */
+.sending{text-align:center;padding:36px 8px 8px}
+.bar{height:10px;background:var(--mist);border-radius:999px;overflow:hidden;margin:22px auto 10px;max-width:320px}
+.bar span{display:block;height:100%;width:62%;background:var(--deep-sage);border-radius:999px}
+.spinner{width:56px;height:56px;margin:0 auto;border-radius:50%;border:5px solid var(--mist);border-top-color:var(--deep-sage);animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* received bubble (logo speech-bubble shape) */
+.bubble{position:relative;background:var(--white);border:2px solid var(--deep-sage);border-radius:24px 24px 24px 6px;padding:18px 18px 16px;margin-bottom:10px}
+.bubble .ok{width:44px;height:44px;border-radius:50%;background:var(--deep-sage);color:#fff;display:grid;place-items:center;margin-bottom:10px}
+.bubble h1{font-size:22px;font-weight:600;line-height:1.25;letter-spacing:-.01em}
+.bubble p{margin-top:6px;font-size:16px;color:var(--muted)}
+.next{list-style:none;counter-reset:n;display:grid;gap:12px;margin-top:6px}
+.next li{counter-increment:n;display:flex;gap:12px;align-items:flex-start;font-size:16px}
+.next li::before{content:counter(n);flex:none;width:28px;height:28px;border-radius:50%;background:var(--status-info-bg);color:var(--navy);font-weight:600;font-size:14px;display:grid;place-items:center;margin-top:1px}
+.sent-proof{display:flex;gap:12px;align-items:center;margin-top:14px;padding-top:14px;border-top:1px solid var(--line);font-size:15px}
+.sent-proof .thumb{width:56px;border-radius:8px;overflow:hidden;border:1px solid var(--line);flex:none}
+
+.reason{background:var(--status-attention-bg);border-radius:var(--r-md);padding:14px 16px;font-size:16px;margin-top:14px}
+.reason b{display:block;font-size:14px;font-weight:600;color:var(--navy);margin-bottom:2px}
+.reason p + b{margin-top:10px}
+
+.join-time{font-size:15.5px;color:var(--muted);text-align:center}
+
+/* sheet (option B) */
+.scrim{position:fixed;inset:0;background:rgba(49,81,102,.45);z-index:30}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:31;max-width:460px;margin:0 auto;background:var(--white);border-radius:24px 24px 0 0;padding:10px 16px 18px;max-height:92vh;overflow:auto;box-shadow:0 -8px 30px rgba(49,81,102,.18)}
+.sheet .grab{width:44px;height:5px;border-radius:9px;background:var(--line-strong);margin:2px auto 10px}
+.sheet h2{font-size:21px;font-weight:600;letter-spacing:-.01em}
+.sheet .big-preview{margin:12px auto 0;width:170px;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.sheet > * + *{margin-top:14px}
+
+/* sample receipt (generic, not any app's look) */
+.rcpt{background:#F4F4F2;color:#2C3338;font-size:10px;line-height:1.35;aspect-ratio:9/16;display:flex;flex-direction:column;font-family:system-ui,Segoe UI,Roboto,sans-serif}
+.rcpt .bar1{height:6%;background:#D9DAD6}
+.rcpt .tag{background:#2C3338;color:#fff;text-align:center;font-weight:700;font-size:.85em;padding:2px 0;letter-spacing:.04em}
+.rcpt .bd{flex:1;padding:8% 9%;display:flex;flex-direction:column;gap:6%}
+.rcpt .tick{width:26%;aspect-ratio:1;border-radius:50%;border:3px solid #7C8388;margin:0 auto;display:grid;place-items:center}
+.rcpt .tick::after{content:"";width:35%;height:18%;border-left:3px solid #7C8388;border-bottom:3px solid #7C8388;transform:rotate(-45deg) translate(5%,-25%)}
+.rcpt .t{text-align:center;font-weight:700;font-size:1.2em}
+.rcpt .amt{text-align:center;font-weight:700;font-size:1.25em}
+.rcpt .amt i{font-style:normal;display:inline-block;background:#B9BCB8;color:transparent;border-radius:3px;width:52%}
+.rcpt dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 8px}
+.rcpt dt{color:#666C70} .rcpt dd{margin:0;text-align:right;font-weight:600}
+.rcpt.cut{position:relative}
+.rcpt.cut::after{content:"";position:absolute;left:0;right:0;bottom:0;height:46%;background:linear-gradient(transparent,#1d1f20 30%)}
+
+/* draft footer + mockup nav */
+.draft{font-size:13px;color:var(--muted);border-top:1px dashed var(--line-strong);padding:10px 16px;text-align:center;background:var(--white)}
+.draft strong{color:var(--dark-peach)}
+.draft nav{display:flex;justify-content:center;gap:14px;flex-wrap:wrap}
+.draft nav a{display:inline-flex;align-items:center;min-height:44px;font-weight:600}
+.demo{border:1.5px dashed var(--line-strong);border-radius:var(--r-md);padding:10px 12px;font-size:14px;color:var(--muted)}
+.demo b{color:var(--navy)}
+.demo .row{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.demo a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border-radius:999px;background:var(--white);border:1px solid var(--line-strong);text-decoration:none;font-weight:600;font-size:14px}
+
+/* ---------- staff shell ---------- */
+.s-wrap{min-height:100vh;display:grid;grid-template-columns:1fr;background:#F7F4EF}
+.s-side{display:none}
+.s-top{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 14px;background:var(--white);border-bottom:1px solid var(--line)}
+.s-main{padding:16px 14px 110px;min-width:0}
+.s-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px}
+.s-head h1{font-size:24px;font-weight:600;letter-spacing:-.02em;line-height:1.2}
+.s-head p{font-size:15px;color:var(--muted)}
+.tabs{display:flex;gap:6px;margin-top:14px;overflow-x:auto;padding:4px 2px}
+.tabs a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:var(--r-pill);border:1.5px solid var(--line-strong);background:var(--white);text-decoration:none;font-weight:600;font-size:15.5px;color:var(--navy);white-space:nowrap}
+.tabs a[aria-current="page"]{background:var(--navy);border-color:var(--navy);color:#fff}
+.count{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 7px;border-radius:999px;background:var(--peach);color:var(--navy);font-size:13px;font-weight:700}
+.day{font-size:15px;font-weight:600;color:var(--muted);margin:20px 2px 8px}
+.rows{list-style:none;display:grid;gap:10px}
+.row{background:var(--white);border:1px solid var(--line);border-radius:var(--r-md);padding:14px;display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center}
+.row .time{font-weight:600;font-size:17px}
+.row .who{font-size:16px}
+.row .who b{font-weight:600}
+.row .svc{font-size:15px;color:var(--muted)}
+.row .proof{font-size:14.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.row .btn{min-height:48px;padding:0 18px;font-size:16px;grid-row:1 / span 3;grid-column:2}
+.row .cell{grid-column:1}
+.soon{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:600;padding:2px 10px 2px 7px;border-radius:999px;background:var(--status-attention-bg);color:var(--navy)}
+.soon svg{color:var(--dark-peach)}
+.banner{display:flex;gap:12px;align-items:flex-start;border-radius:var(--r-md);padding:14px 16px;font-size:16px;margin-top:14px}
+.banner.done{background:var(--status-done-bg);border:1.5px solid var(--deep-sage)} .banner.done > svg{color:var(--deep-sage)}
+.banner.attn{background:var(--error-bg);border:2px solid var(--dark-peach)} .banner.attn > svg{color:var(--dark-peach)}
+.banner b{display:block;font-size:17px}
+.banner .acts{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:8px}
+
+/* viewer */
+.viewer{display:grid;gap:16px;margin-top:14px}
+.shot{background:var(--white);border:1px solid var(--line);border-radius:var(--r-lg);padding:14px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.shot .frame{width:min(260px,72vw);border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.shot .tools{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.shot.compact .frame{width:120px}
+.panel{background:var(--white);border:1px solid var(--line);border-radius:var(--r-lg);padding:16px}
+.panel h2{font-size:18px;font-weight:600}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;margin:12px 0 0;font-size:15.5px}
+.facts dt{color:var(--muted)} .facts dd{margin:0;font-weight:500}
+.check{margin-top:14px;background:var(--status-info-bg);border-radius:var(--r-md);padding:12px 14px;font-size:15px}
+.check ul{list-style:none;display:grid;gap:4px;margin-top:4px}
+.check li{display:flex;gap:8px;align-items:flex-start}
+.logged{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--muted);margin-top:12px}
+.acts-desk{display:none}
+.actbar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--white);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1.6fr;gap:10px;box-shadow:0 -6px 18px rgba(49,81,102,.08)}
+.actbar .btn{min-height:52px;padding:0 12px;font-size:16px}
+.actbar-note{font-size:13.5px;color:var(--muted);grid-column:1 / -1;text-align:center;margin-top:-2px}
+.reasons{display:grid;gap:8px;margin-top:10px}
+.preview-msg{margin-top:14px;background:#F6F2EC;border-radius:var(--r-md);padding:12px 14px;font-size:15px}
+.preview-msg b{display:block;font-size:14px;color:var(--muted);font-weight:600}
+.history{margin-top:14px;font-size:15px}
+.history li{list-style:none;display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.empty{text-align:center;padding:36px 16px;background:var(--white);border:1px solid var(--line);border-radius:var(--r-lg);margin-top:16px}
+.empty .circle{width:64px;height:64px;border-radius:50%;background:var(--status-done-bg);color:var(--deep-sage);display:grid;place-items:center;margin:0 auto 12px}
+.empty h2{font-size:19px;font-weight:600}
+.empty p{color:var(--muted);font-size:15.5px;margin-top:4px}
+.skel{height:86px;border-radius:var(--r-md);background:linear-gradient(90deg,#EFEAE3,#F7F3EE,#EFEAE3);background-size:200% 100%;animation:sh 1.4s infinite}
+@keyframes sh{to{background-position:-200% 0}}
+
+@media (min-width:960px){
+  .s-wrap{grid-template-columns:var(--side-w) 1fr}
+  .s-top{display:none}
+  .s-main{padding:28px 36px 40px;max-width:1080px}
+  .rows{gap:0;border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden;background:var(--white)}
+  .rows .row{border:0;border-radius:0;border-top:1px solid var(--line);grid-template-columns:150px 1.2fr 1.3fr 1.5fr auto;padding:12px 16px}
+  .rows .row:first-child{border-top:0}
+  .row .btn{grid-row:auto;grid-column:auto}
+  .row .cell{grid-column:auto}
+  .thead{display:grid!important;grid-template-columns:150px 1.2fr 1.3fr 1.5fr 118px;padding:0 16px 6px;font-size:14px;color:var(--muted);font-weight:600}
+  .viewer{grid-template-columns:minmax(300px,1fr) 440px;align-items:start}
+  .shot{position:sticky;top:20px;padding:22px}
+  .shot .frame{width:300px}
+  .shot.compact .frame{width:300px}
+  .actbar{display:none}
+  .acts-desk{display:grid;gap:10px;margin-top:16px}
+  .back-desk{display:inline-flex}
+}
+.thead{display:none}
+@media (max-width:959px){#c-view .draft{padding-bottom:140px}}
+/* full-page screenshots only (add ?capture to the URL): bottom bars sit at the end of the page instead of mid-page */
+body.capture .p-nav{position:static}
+body.capture .actbar{position:static;box-shadow:none}
+body.capture #c-view .draft{padding-bottom:10px}
+/* the sample receipt scales with its frame, like a real thumbnail */
+.thumb,.frame,.big-preview{container-type:inline-size}
+.rcpt{font-size:4.3cqw}
+.rcpt dd{overflow-wrap:anywhere}
+.preview-msg + .acts-desk{margin-top:16px}
+/* mockup chrome: keep its links at 44 px too */
+.draft nav a{min-width:44px;justify-content:center}
+#index li a{display:inline-flex;align-items:center;min-height:44px}
+@media (min-width:960px){
+  .rows .row{grid-template-columns:150px 1.2fr 1.3fr 1.5fr 118px}
+  .thead{margin-top:18px;padding:0 17px 0}
+  .thead + .day{margin-top:6px}
+}
+/* option B: keep Send visible on a short phone */
+.sheet .big-preview{width:118px}
+.sheet > .btn-primary{position:sticky;bottom:0;box-shadow:0 10px 0 10px #fff}
+
+/* ---------- shared app shell: laptop sidebar (design/app-shell/notes.md) ----------
+   The same block sits in design/therapist-calendar/mockup.html. Change both together. */
+:root{--side-w:248px}
+.skip{position:absolute;left:12px;top:-200px;z-index:100;display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:12px;background:var(--navy);color:#fff;font-weight:600;font-size:16px;text-decoration:none}
+.skip:focus{top:12px}
+main:focus,[role="main"]:focus,.sheet:focus{outline:none}
+.s-side{display:none}
+@media (min-width:960px){
+  .s-side{display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh;overflow-y:auto;padding:16px 12px;background:var(--white);border-right:1px solid var(--line)}
+  .s-side .logo{margin:0 0 14px 4px}
+  .s-side .nav{display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:6px 12px;border:0;border-radius:12px;background:none;color:var(--navy);text-decoration:none;text-align:left;font:inherit;font-weight:500;font-size:16px;line-height:1.3;cursor:pointer}
+  .s-side .nav svg.i{width:20px;height:20px}
+  .s-side .nav:hover{background:#F4F1EC}
+  .s-side .nav[aria-current="page"]{background:var(--status-done-bg);font-weight:600;box-shadow:inset 3px 0 0 var(--deep-sage)}
+  .s-side .nav .count{margin-left:auto}
+  .s-side .me{margin-top:auto;padding:12px 0 0;border-top:1px solid var(--line);font-size:14px;color:var(--muted);line-height:1.4}
+  .s-side .me p{padding:0 12px 8px}
+  .s-side .me b{color:var(--navy);font-weight:600}
+}
+
+/* ---------- parent portal on laptop: sidebar + content column ---------- */
+.only-desk{display:none}
+.p-aside > * + *{margin-top:16px}
+@media (min-width:960px){
+  .only-desk{display:revert} .only-phone{display:none!important}
+  .app{display:grid;grid-template-columns:var(--side-w) minmax(0,1fr);min-height:100vh;background:var(--cream)}
+  .app > .p-wrap{max-width:none;margin:0;min-width:0}
+  .app .p-top,.app .p-nav{display:none}
+  .app .p-main{width:100%;max-width:1040px;padding:32px 40px 44px}
+  .app .p-main.form,.app .p-main.narrow{max-width:680px} /* a 600 px column plus padding */
+  .app .p-foot{padding:0 40px 28px;max-width:1040px}
+  .app .hello h1{font-size:28px}
+  .app .p-main.two{display:grid;grid-template-columns:minmax(0,600px) minmax(280px,340px);gap:20px 32px;align-items:start;align-content:start}
+  .app .p-main.two > *{margin-top:0}
+  .app .p-main.two > .hello{grid-column:1 / -1}
+  .app .p-main.two > .p-aside{grid-column:2;grid-row:2}
+  .app .p-aside .help{flex-wrap:wrap;align-items:flex-start;row-gap:2px}
+  .app .p-aside .help .txt{flex:1 1 200px}
+  .app .p-aside .help .link{margin-left:34px}
+  .app .p-main.two.nohello > .p-aside{grid-row:1 / span 2}
+  .app .p-main.form .card-actions{display:flex;flex-wrap:wrap;gap:12px}
+  .app .p-main.form .card-actions .btn,.app .p-main.form > .btn{width:auto;min-width:200px}
+  .app .pick{min-height:170px}
+  /* option B on laptop: a dialog centred in the content area, preview beside the fields */
+  .app .sheet{left:calc(var(--side-w) + (100vw - var(--side-w)) / 2);right:auto;top:50%;bottom:auto;transform:translate(-50%,-50%);width:min(640px,calc(100vw - var(--side-w) - 64px));max-width:none;max-height:calc(100vh - 64px);margin:0;border-radius:var(--r-lg);padding:24px 28px 26px;display:grid;grid-template-columns:220px minmax(0,1fr);gap:16px 28px;align-items:start;box-shadow:0 24px 60px rgba(49,81,102,.28)}
+  .app .sheet > *{margin:0}
+  .app .sheet .grab{display:none}
+  .app .sheet .b-head,.app .sheet .b-expl{grid-column:1 / -1}
+  .app .sheet{grid-template-rows:auto auto auto auto auto 1fr auto}
+  .app .sheet .big-preview{grid-column:1;grid-row:3 / span 4;width:100%;margin:0}
+  .app .sheet .b-change{grid-column:1;grid-row:7}
+  .app .sheet .b-method{grid-column:2;grid-row:3}
+  .app .sheet .b-ref{grid-column:2;grid-row:4}
+  .app .sheet .b-send{grid-column:2;grid-row:5;position:static;box-shadow:none}
+  .app .sheet .b-note{grid-column:2;grid-row:6;text-align:left}
+}
+</style>
+</head>
+<body>
+
+<!-- icon sprite -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="6.5" width="12.5" height="11" rx="2.5"/><path d="M15.5 10.5 21 7.5v9l-5.5-3"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3"/><rect x="4" y="8" width="16.5" height="11" rx="2.5"/><circle cx="16" cy="13.5" r="1.2"/></symbol>
+  <symbol id="i-hour" viewBox="0 0 24 24"><path d="M7 3.5h10M7 20.5h10M8 3.5c0 4.5 8 4.5 8 8.5s-8 4-8 8.5M16 3.5c0 2-1.5 3.3-4 4.6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-checkc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m8.2 12.3 2.6 2.6 5-5.2"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.8 21.2 19.5H2.8z"/><path d="M12 10v4.2M12 17h.01"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.7"/><path d="m4 17.5 5-5 4 4 2.5-2.5 4.5 4.5"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15.5V4.5M7.5 9 12 4.5 16.5 9M4.5 15v2.5A2.5 2.5 0 0 0 7 20h10a2.5 2.5 0 0 0 2.5-2.5V15"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 11.5C4 7.4 7.6 4.5 12 4.5s8 2.9 8 7-3.6 7-8 7c-1 0-2-.1-2.9-.4L5 19.5l1.1-3.4C4.8 14.9 4 13.3 4 11.5z"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M6.5 3.8h3l1.5 4-2 1.3a10.5 10.5 0 0 0 5.9 5.9l1.3-2 4 1.5v3a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.5 6a2 2 0 0 1 2-2.2z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2.2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.8 12S6.2 5.8 12 5.8 21.2 12 21.2 12 17.8 18.2 12 18.2 2.8 12 2.8 12z"/><circle cx="12" cy="12" r="2.8"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 6 8.5 12l6 6"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6.5 9.5 5.5 5.5 5.5-5.5"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11 12 4.5 20 11M6.5 9.5V19.5h11V9.5"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17h.01"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.7"/><path d="M4.8 20a7.2 7.2 0 0 1 14.4 0"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M14.5 4.5h5v5M9.5 19.5h-5v-5M19.5 4.5l-6 6M4.5 19.5l6-6"/></symbol>
+  <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4.2h-4.2"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5a6 6 0 0 1 12 0M15.5 5.5a3.2 3.2 0 0 1 0 6.2M17.5 14a6 6 0 0 1 3.5 5.5"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M12 12.5v5M9.5 15h5"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M10 4.5H6.5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2H10M14.5 8l4 4-4 4M18.5 12H9.5"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M3 9.5a13 13 0 0 1 18 0M6 13a8.5 8.5 0 0 1 12 0M9 16.5a4 4 0 0 1 6 0M12 20h.01"/><path d="M4 4l16 16"/></symbol>
+</svg>
+
+<!-- reusable sample receipt: generic, labelled SAMPLE, amount hidden (no fee shown anywhere) -->
+<template id="tpl-rcpt">
+  <div class="rcpt" role="img" aria-label="Sample payment screenshot. Amount hidden in this mockup. Reference 0000 000 000000.">
+    <div class="bar1"></div><div class="tag">SAMPLE, NOT A REAL RECEIPT</div>
+    <div class="bd">
+      <div class="tick"></div>
+      <div class="t">Sent successfully</div>
+      <div class="amt">PHP <i>0000</i></div>
+      <dl>
+        <dt>To</dt><dd>LOVE FAITH HOPE (SAMPLE)</dd>
+        <dt>Account</dt><dd>0000 000 0000</dd>
+        <dt>From</dt><dd>PARENT A</dd>
+        <dt>Ref. no.</dt><dd>0000 000 000000</dd>
+        <dt>Date</dt><dd>Dec 4, 2026 1:52 PM</dd>
+      </dl>
+    </div>
+  </div>
+</template>
+
+<!-- ============ INDEX ============ -->
+<section class="screen" id="index" aria-labelledby="idx-h">
+  <div class="p-wrap" style="max-width:720px">
+    <div class="p-main">
+      <h1 id="idx-h" style="font-size:26px;font-weight:600">Payment proof flow: mockup screens</h1>
+      <p style="color:var(--muted)">DRAFT for the project owner and clinic owner. All names, numbers and screenshots are made up. No fee amounts are shown because the fee is not public yet.</p>
+      <p style="color:var(--muted);margin-top:8px">Laptop: make the window 960 px or wider to see the shared app shell, a left menu beside the page ("Parent menu" or "Staff menu", see <code>design/app-shell/notes.md</code>). Phones keep the top bar and bottom tabs.</p>
+      <h2 style="font-size:19px;font-weight:600;margin-top:20px">Parent (phone and laptop)</h2>
+      <ol style="padding-left:22px;margin-top:6px;line-height:2">
+        <li><a href="#p-pending">Booking waiting for payment</a></li>
+        <li><a href="#p-upload-a">Upload form, option A (one form)</a> (owner's choice, 2026-12-05)</li>
+        <li><a href="#p-upload-a-filled">Option A, filled in with preview</a></li>
+        <li><a href="#p-upload-b">Upload, Option B (not chosen): picture first</a></li>
+        <li><a href="#p-err-type">Error: wrong file type</a></li>
+        <li><a href="#p-err-size">Error: file too large</a></li>
+        <li><a href="#p-err-net">Error: connection dropped</a></li>
+        <li><a href="#p-sending">Sending (loading)</a></li>
+        <li><a href="#p-submitted">Received, waiting for the clinic</a></li>
+        <li><a href="#p-rejected">Not accepted: reason and upload again</a></li>
+        <li><a href="#p-limit">Three screenshots already sent</a></li>
+        <li><a href="#p-confirmed">Confirmed, Join button (online, inside the join window)</a></li>
+      </ol>
+      <h2 style="font-size:19px;font-weight:600;margin-top:20px">Coordinator / admin (phone and desktop)</h2>
+      <ol start="13" style="padding-left:22px;margin-top:6px;line-height:2">
+        <li><a href="#c-list">Approval list, soonest appointment first</a></li>
+        <li><a href="#c-view">Proof viewer with Approve and Reject</a></li>
+        <li><a href="#c-reject">Reject: choose a reason</a></li>
+        <li><a href="#c-approved">After approve: seat confirmed</a></li>
+        <li><a href="#c-refused">Approve refused: seat could not be confirmed</a></li>
+        <li><a href="#c-empty">Empty and loading list</a></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PARENT 01: pending ============ -->
+<section class="screen" id="p-pending" data-shell="parent" aria-label="Booking waiting for payment">
+  <div class="p-main two">
+    <div class="hello"><h1>Hi, Ana</h1><p>One step left to confirm Mika's booking.</p></div>
+
+    <article class="card card-pad" aria-labelledby="pp-h">
+      <div class="appt-head">
+        <div><h2 id="pp-h">Initial Assessment</h2><p class="for">for Mika</p></div>
+        <span class="mode"><svg class="i sm"><use href="#i-video"/></svg>Online</span>
+      </div>
+      <p style="margin-top:12px"><span class="status attention"><svg class="i sm"><use href="#i-wallet"/></svg>Waiting for payment</span></p>
+      <div class="when">
+        <div><svg class="i"><use href="#i-cal"/></svg>Monday, 7 December</div>
+        <div><svg class="i"><use href="#i-clock"/></svg>10:00 to 11:00 AM</div>
+      </div>
+      <ol class="path" aria-label="Booking progress">
+        <li class="done"><span class="dot"><svg class="i sm"><use href="#i-check"/></svg></span>Booked<span class="sr-only">, done</span></li>
+        <li class="now" aria-current="step"><span class="dot">2</span>Send proof<span class="sr-only">, to do now</span></li>
+        <li><span class="dot">3</span>Confirmed</li>
+      </ol>
+      <div class="card-body">
+        <p>To confirm this booking, pay the Initial Assessment fee by GCash or bank transfer, then upload a screenshot of your payment.</p>
+      </div>
+      <div class="card-actions">
+        <a class="btn btn-primary btn-block" href="#p-upload-a"><svg class="i"><use href="#i-upload"/></svg>Upload payment proof</a>
+        <p class="note">Please upload your proof before your session.</p>
+      </div>
+    </article>
+
+    <div class="p-aside">
+    <details class="pay" open>
+      <summary>How to pay <svg class="i chev"><use href="#i-chev"/></svg></summary>
+      <div class="pay-in">
+        <div class="pay-row"><div><div class="k">Amount</div><div class="v" style="letter-spacing:0">Initial Assessment fee</div><span class="flag">NEEDS CLINIC APPROVAL: amount shown here once set</span></div></div>
+        <div class="pay-row"><div><div class="k">GCash number</div><div class="v">0000 000 0000</div><div class="k">Love Faith Hope (sample name)</div></div><button class="copy" type="button" data-copy="GCash number"><svg class="i sm"><use href="#i-copy"/></svg>Copy</button></div>
+        <div class="pay-row"><div><div class="k">Bank transfer: Sample Bank</div><div class="v">0000-0000-00</div><div class="k">Love Faith Hope (sample name)</div></div><button class="copy" type="button" data-copy="account number"><svg class="i sm"><use href="#i-copy"/></svg>Copy</button></div>
+        <span class="flag">NEEDS CLINIC APPROVAL: real account details</span>
+        <div class="tip"><svg class="i"><use href="#i-image"/></svg><span>A screenshot of the success screen in GCash or your bank app is enough. Screenshot lang po, okay na.</span></div>
+      </div>
+    </details>
+
+    <div class="help"><svg class="i"><use href="#i-chat"/></svg><div class="txt"><b>Questions about paying?</b>We reply on Messenger during clinic hours.</div><a class="link" href="#p-pending">Message us</a></div>
+    <p class="copied sr-only" role="status" aria-live="polite"></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PARENT 02: upload option A (interactive) ============ -->
+<section class="screen" id="p-upload-a" data-shell="parent" data-nav="0" aria-label="Upload payment proof, option A">
+  <div class="p-main form">
+    <a class="back" href="#p-pending"><svg class="i"><use href="#i-back"/></svg>Back</a>
+    <div><h1>Upload payment proof</h1><p class="sub">For Mika's Initial Assessment, Mon 7 Dec, 10:00 AM</p></div>
+    <form id="formA" novalidate>
+      <div class="err-summary" id="a-summary" tabindex="-1" hidden><h2><svg class="i"><use href="#i-alert"/></svg>Please check one thing</h2><p id="a-summary-txt"></p></div>
+      <fieldset style="margin-top:16px" aria-describedby="a-method-err">
+        <legend class="q">How did you pay?</legend>
+        <div class="methods">
+          <div class="method"><input type="radio" name="mA" id="mA1" value="GCash"><label for="mA1"><span class="r"></span>GCash</label></div>
+          <div class="method"><input type="radio" name="mA" id="mA2" value="Bank transfer"><label for="mA2"><span class="r"></span>Bank transfer</label></div>        </div>
+        <p class="field-err" id="a-method-err" hidden><svg class="i sm"><use href="#i-alert"/></svg>Choose how you paid.</p>
+      </fieldset>
+
+      <div style="margin-top:20px">
+        <span class="q" id="a-pic-q">Your payment screenshot</span>
+        <p class="hint" id="a-pic-hint">PNG, JPG or WebP, up to 5 MB.</p>
+        <label class="pick" id="a-pick">
+          <span class="circle"><svg class="i"><use href="#i-image"/></svg></span>
+          <span class="big"><span class="only-phone">Choose from gallery</span><span class="only-desk">Choose a file</span></span>
+          <span class="small"><span class="only-phone">Tap to pick the screenshot on your phone</span><span class="only-desk">Click to pick the screenshot on this computer</span></span>
+          <input type="file" id="a-file" accept="image/png,image/jpeg,image/webp" aria-labelledby="a-pic-q" aria-describedby="a-pic-hint a-pic-err">
+        </label>
+        <div class="preview" id="a-preview" hidden>
+          <div class="thumb"><img id="a-img" alt="Your chosen screenshot"></div>
+          <div class="meta"><b><svg class="i sm"><use href="#i-checkc"/></svg>Screenshot ready</b><span id="a-size"></span><br><button class="link" type="button" id="a-change">Change picture</button></div>
+        </div>
+        <p class="field-err" id="a-pic-err" hidden><svg class="i sm"><use href="#i-alert"/></svg><span></span></p>
+      </div>
+
+      <div style="margin-top:20px">
+        <label class="fl" for="a-ref">Reference number <small>(optional)</small></label>
+        <p class="hint" id="a-ref-hint">On your receipt. It helps us find your payment faster.</p>
+        <input class="input" id="a-ref" name="ref" type="text" autocomplete="off" aria-describedby="a-ref-hint" placeholder="e.g. 0000 000 000000">
+      </div>
+
+      <div class="privacy" style="margin-top:20px"><svg class="i sm"><use href="#i-lock"/></svg><span>Only you and the clinic staff who check payments can see this screenshot. It is not saved on your phone by our site.</span></div>
+      <div class="card-actions" style="margin-top:18px">
+        <button class="btn btn-primary btn-block" type="submit">Send proof</button>
+        <a class="btn btn-outline btn-block" href="#p-pending">Cancel</a>
+      </div>
+    </form>
+    <div class="demo"><b>Mockup only:</b> pick a real picture above, or jump to a state.
+      <div class="row"><a href="#p-upload-a-filled">Filled in</a><a href="#p-err-type">Wrong type</a><a href="#p-err-size">Too large</a><a href="#p-err-net">No connection</a></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PARENT 03: option A filled ============ -->
+<section class="screen" id="p-upload-a-filled" data-shell="parent" data-nav="0" aria-label="Upload form filled in">
+  <div class="p-main form">
+    <a class="back" href="#p-pending"><svg class="i"><use href="#i-back"/></svg>Back</a>
+    <div><h1>Upload payment proof</h1><p class="sub">For Mika's Initial Assessment, Mon 7 Dec, 10:00 AM</p></div>
+    <form novalidate onsubmit="event.preventDefault();go('p-sending',true)">
+      <fieldset style="margin-top:16px">
+        <legend class="q">How did you pay?</legend>
+        <div class="methods">
+          <div class="method"><input type="radio" name="mF" id="mF1" checked><label for="mF1"><span class="r"></span>GCash</label></div>
+          <div class="method"><input type="radio" name="mF" id="mF2"><label for="mF2"><span class="r"></span>Bank transfer</label></div>        </div>
+      </fieldset>
+      <div style="margin-top:20px">
+        <span class="q">Your payment screenshot</span>
+        <div class="preview">
+          <div class="thumb" data-rcpt></div>
+          <div class="meta"><b><svg class="i sm"><use href="#i-checkc"/></svg>Screenshot ready</b>Screenshot_20261204.png, 640 KB<br><a class="link" href="#p-upload-a">Change picture</a></div>
+        </div>
+      </div>
+      <div style="margin-top:20px">
+        <label class="fl" for="f-ref">Reference number <small>(optional)</small></label>
+        <p class="hint">On your receipt. It helps us find your payment faster.</p>
+        <input class="input" id="f-ref" type="text" autocomplete="off" value="0000 000 000000">
+      </div>
+      <div class="privacy" style="margin-top:20px"><svg class="i sm"><use href="#i-lock"/></svg><span>Only you and the clinic staff who check payments can see this screenshot. It is not saved on your phone by our site.</span></div>
+      <div class="card-actions" style="margin-top:18px">
+        <button class="btn btn-primary btn-block" type="submit">Send proof</button>
+        <a class="btn btn-outline btn-block" href="#p-pending">Cancel</a>
+      </div>
+    </form>
+  </div>
+</section>
+
+<!-- ============ PARENT 04: option B, picture first ============ -->
+<section class="screen" id="p-upload-b" data-shell="parent" aria-label="Upload payment proof, Option B (not chosen)">
+  <div class="p-main two" aria-hidden="true" style="filter:saturate(.9)">
+    <div class="hello"><h1>Hi, Ana</h1><p>One step left to confirm Mika's booking.</p></div>
+    <div class="card card-pad"><div class="appt-head"><div><h2>Initial Assessment</h2><p class="for">for Mika</p></div><span class="mode">Online</span></div>
+      <div class="when"><div>Monday, 7 December</div><div>10:00 to 11:00 AM</div></div></div>
+  </div>
+  <div class="scrim"></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="b-h" tabindex="-1">
+    <div class="grab"></div>
+    <div class="b-head" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 id="b-h">Send this screenshot?</h2><a class="icon-btn" href="#p-pending" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></a></div>
+    <p class="b-expl" style="font-size:15px;color:var(--muted);margin-top:4px">Option B (not chosen): <span class="only-phone">tapping "Upload payment proof" opens your gallery first. After you pick, this sheet opens.</span><span class="only-desk">clicking "Upload payment proof" opens the file picker first. After you pick, this box opens.</span></p>
+    <div class="big-preview" data-rcpt></div>
+    <p class="b-change" style="text-align:center;margin-top:6px"><a class="link" href="#p-upload-b">Choose a different picture</a></p>
+    <fieldset class="b-method">
+      <legend class="q">How did you pay?</legend>
+      <div class="chips">
+        <div class="method"><input type="radio" name="mB" id="mB1" checked><label for="mB1"><span class="r"></span>GCash</label></div>
+        <div class="method"><input type="radio" name="mB" id="mB2"><label for="mB2"><span class="r"></span>Bank transfer</label></div>      </div>
+    </fieldset>
+    <div class="b-ref">
+      <label class="fl" for="b-ref">Reference number <small>(optional)</small></label>
+      <input class="input" id="b-ref" type="text" autocomplete="off" placeholder="e.g. 0000 000 000000">
+    </div>
+    <button class="btn btn-primary btn-block b-send" type="button" onclick="go('p-sending',true)">Send proof</button>
+    <p class="note b-note" style="font-size:14px">Only you and the clinic staff who check payments can see it.</p>
+  </div>
+</section>
+
+<!-- ============ PARENT 05: wrong type ============ -->
+<section class="screen" id="p-err-type" data-shell="parent" data-nav="0" aria-label="Error, wrong file type">
+  <div class="p-main form">
+    <a class="back" href="#p-pending"><svg class="i"><use href="#i-back"/></svg>Back</a>
+    <div><h1>Upload payment proof</h1><p class="sub">For Mika's Initial Assessment, Mon 7 Dec, 10:00 AM</p></div>
+    <div class="err-summary" tabindex="-1"><h2><svg class="i"><use href="#i-alert"/></svg>This file can't be used</h2><p>"Receipt.pdf" is not a picture. <a href="#t-pick">Choose a PNG, JPG or WebP screenshot</a>.</p></div>
+    <fieldset><legend class="q">How did you pay?</legend>
+      <div class="methods"><div class="method"><input type="radio" name="mT" id="mT1" checked><label for="mT1"><span class="r"></span>GCash</label></div>
+      <div class="method"><input type="radio" name="mT" id="mT2"><label for="mT2"><span class="r"></span>Bank transfer</label></div></div>
+    </fieldset>
+    <div>
+      <span class="q" id="t-q">Your payment screenshot</span>
+      <p class="hint">PNG, JPG or WebP, up to 5 MB.</p>
+      <label class="pick has-error" id="t-pick"><span class="circle"><svg class="i"><use href="#i-image"/></svg></span><span class="big"><span class="only-phone">Choose from gallery</span><span class="only-desk">Choose a file</span></span><span class="small"><span class="only-phone">Tap to pick the screenshot on your phone</span><span class="only-desk">Click to pick the screenshot on this computer</span></span><input type="file" accept="image/png,image/jpeg,image/webp" aria-labelledby="t-q" aria-describedby="t-err" aria-invalid="true"></label>
+      <p class="field-err" id="t-err"><svg class="i sm"><use href="#i-alert"/></svg><span>Please choose a picture (PNG, JPG or WebP). A PDF or other file won't work. Tip: take a screenshot of the success screen and pick that.</span></p>
+    </div>
+    <button class="btn btn-primary btn-block" type="button">Send proof</button>
+  </div>
+</section>
+
+<!-- ============ PARENT 06: too large ============ -->
+<section class="screen" id="p-err-size" data-shell="parent" data-nav="0" aria-label="Error, file too large">
+  <div class="p-main form">
+    <a class="back" href="#p-pending"><svg class="i"><use href="#i-back"/></svg>Back</a>
+    <div><h1>Upload payment proof</h1><p class="sub">For Mika's Initial Assessment, Mon 7 Dec, 10:00 AM</p></div>
+    <div class="err-summary" tabindex="-1"><h2><svg class="i"><use href="#i-alert"/></svg>This picture is too big</h2><p>It is 7.2 MB and the limit is 5 MB. <a href="#z-pick">Choose a smaller picture</a>.</p></div>
+    <fieldset><legend class="q">How did you pay?</legend>
+      <div class="methods"><div class="method"><input type="radio" name="mZ" id="mZ1"><label for="mZ1"><span class="r"></span>GCash</label></div>
+      <div class="method"><input type="radio" name="mZ" id="mZ2" checked><label for="mZ2"><span class="r"></span>Bank transfer</label></div></div>
+    </fieldset>
+    <div>
+      <span class="q" id="z-q">Your payment screenshot</span>
+      <p class="hint">PNG, JPG or WebP, up to 5 MB.</p>
+      <label class="pick has-error" id="z-pick"><span class="circle"><svg class="i"><use href="#i-image"/></svg></span><span class="big"><span class="only-phone">Choose from gallery</span><span class="only-desk">Choose a file</span></span><span class="small"><span class="only-phone">Tap to pick the screenshot on your phone</span><span class="only-desk">Click to pick the screenshot on this computer</span></span><input type="file" accept="image/png,image/jpeg,image/webp" aria-labelledby="z-q" aria-describedby="z-err" aria-invalid="true"></label>
+      <p class="field-err" id="z-err"><svg class="i sm"><use href="#i-alert"/></svg><span>Pick a picture up to 5 MB. A screenshot is usually much smaller than a camera photo. You can also crop the picture first.</span></p>
+    </div>
+    <button class="btn btn-primary btn-block" type="button">Send proof</button>
+  </div>
+</section>
+
+<!-- ============ PARENT 07: network error ============ -->
+<section class="screen" id="p-err-net" data-shell="parent" data-nav="0" aria-label="Error, connection dropped">
+  <div class="p-main form">
+    <a class="back" href="#p-pending"><svg class="i"><use href="#i-back"/></svg>Back</a>
+    <div><h1>Upload payment proof</h1><p class="sub">For Mika's Initial Assessment, Mon 7 Dec, 10:00 AM</p></div>
+    <div class="err-summary" tabindex="-1" role="alert"><h2><svg class="i"><use href="#i-wifi"/></svg>Your screenshot wasn't sent</h2><p>The connection dropped while sending. Your picture and answers are still here. Check your signal or Wi-Fi, then tap Try again.</p></div>
+    <div class="preview">
+      <div class="thumb" data-rcpt></div>
+      <div class="meta"><b><svg class="i sm"><use href="#i-image"/></svg>GCash, screenshot</b>Screenshot_20261204.png, 640 KB<br>Reference 0000 000 000000</div>
+    </div>
+    <button class="btn btn-primary btn-block" type="button" onclick="go('p-sending',true)">Try again</button>
+    <a class="btn btn-outline btn-block" href="#p-upload-a-filled">Edit details</a>
+    <p class="note">Still not working? Message us on Messenger or call the clinic.</p>
+  </div>
+</section>
+
+<!-- ============ PARENT 08: sending ============ -->
+<section class="screen" id="p-sending" data-shell="parent" data-nav="0" aria-label="Sending">
+  <div class="p-main narrow">
+    <div class="sending" role="status" aria-live="polite">
+      <div class="spinner" aria-hidden="true"></div>
+      <h1 style="font-size:22px;font-weight:600;margin-top:20px">Sending your screenshot</h1>
+      <div class="bar" aria-hidden="true"><span></span></div>
+      <p style="color:var(--muted);font-size:16px">On slow data this can take up to a minute. Please keep this page open (huwag po munang isara).</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PARENT 09: submitted ============ -->
+<section class="screen" id="p-submitted" data-shell="parent" aria-label="Proof received">
+  <div class="p-main two nohello">
+    <div class="bubble" role="status" tabindex="-1" id="sub-focus">
+      <div class="ok"><svg class="i"><use href="#i-check"/></svg></div>
+      <h1>We received your proof, we'll confirm soon.</h1>
+      <p>Salamat po, Ana! We'll email you once the clinic has checked it.</p>
+    </div>
+    <article class="card card-pad" aria-labelledby="ps-h">
+      <div class="appt-head">
+        <div><h2 id="ps-h">Initial Assessment</h2><p class="for">for Mika</p></div>
+        <span class="mode"><svg class="i sm"><use href="#i-video"/></svg>Online</span>
+      </div>
+      <p style="margin-top:12px"><span class="status info"><svg class="i sm"><use href="#i-hour"/></svg>Checking your proof</span></p>
+      <div class="when">
+        <div><svg class="i"><use href="#i-cal"/></svg>Monday, 7 December</div>
+        <div><svg class="i"><use href="#i-clock"/></svg>10:00 to 11:00 AM</div>
+      </div>
+      <ol class="path" aria-label="Booking progress">
+        <li class="done"><span class="dot"><svg class="i sm"><use href="#i-check"/></svg></span>Booked<span class="sr-only">, done</span></li>
+        <li class="done"><span class="dot"><svg class="i sm"><use href="#i-check"/></svg></span>Proof sent<span class="sr-only">, done</span></li>
+        <li class="now" aria-current="step"><span class="dot">3</span>Clinic confirms<span class="sr-only">, waiting</span></li>
+      </ol>
+      <hr class="divider">
+      <h3 style="font-size:17px;font-weight:600;margin-top:12px">What happens next</h3>
+      <ol class="next">
+        <li>The clinic checks your payment.</li>
+        <li>We email you when your booking is confirmed.</li>
+        <li>The Join button appears here 15 minutes before your session.</li>
+      </ol>
+      <div class="sent-proof">
+        <div class="thumb" data-rcpt></div>
+        <div style="flex:1">Your screenshot, GCash<br><span style="color:var(--muted)">Sent Fri 4 Dec, 1:54 PM</span><br><a class="link" href="#p-submitted" style="font-size:15px">Sent the wrong picture? Remove it</a></div>
+      </div>
+    </article>
+    <div class="p-aside"><div class="help"><svg class="i"><use href="#i-chat"/></svg><div class="txt"><b>Need to ask something?</b>Message us on Messenger.</div><a class="link" href="#p-submitted">Message us</a></div></div>
+  </div>
+</section>
+
+<!-- ============ PARENT 10: rejected ============ -->
+<section class="screen" id="p-rejected" data-shell="parent" aria-label="Proof not accepted">
+  <div class="p-main two">
+    <div class="hello"><h1>Hi, Ana</h1><p>Please send a new screenshot for Mika's booking.</p></div>
+    <article class="card card-pad" aria-labelledby="pr-h">
+      <div class="appt-head">
+        <div><h2 id="pr-h">Initial Assessment</h2><p class="for">for Mika</p></div>
+        <span class="mode"><svg class="i sm"><use href="#i-video"/></svg>Online</span>
+      </div>
+      <p style="margin-top:12px"><span class="status attention"><svg class="i sm"><use href="#i-alert"/></svg>New screenshot needed</span></p>
+      <div class="when">
+        <div><svg class="i"><use href="#i-cal"/></svg>Monday, 7 December</div>
+        <div><svg class="i"><use href="#i-clock"/></svg>10:00 to 11:00 AM</div>
+      </div>
+      <ol class="path" aria-label="Booking progress">
+        <li class="done"><span class="dot"><svg class="i sm"><use href="#i-check"/></svg></span>Booked<span class="sr-only">, done</span></li>
+        <li class="now" aria-current="step"><span class="dot">2</span>Send proof<span class="sr-only">, to do now</span></li>
+        <li><span class="dot">3</span>Confirmed</li>
+      </ol>
+      <div class="reason">
+        <b>Why the clinic couldn't accept it</b>
+        <p>The screenshot is blurry or cut off, so we can't read the amount or reference number.</p>
+        <b>What to do</b>
+        <p>Send a clear screenshot that shows the whole success screen.</p>
+      </div>
+      <div class="sent-proof" style="border-top:0;padding-top:0">
+        <div class="thumb"><div class="rcpt cut" data-rcpt-inline></div></div>
+        <div style="flex:1;color:var(--muted)">Screenshot sent Fri 4 Dec, 1:54 PM<br>Not accepted Fri 4 Dec, 3:10 PM</div>
+      </div>
+      <div class="card-actions">
+        <a class="btn btn-primary btn-block" href="#p-upload-a"><svg class="i"><use href="#i-upload"/></svg>Upload a new screenshot</a>
+        <p class="note">You can send 2 more screenshots for this booking.</p>
+      </div>
+    </article>
+    <div class="p-aside"><div class="help"><svg class="i"><use href="#i-chat"/></svg><div class="txt"><b>Not sure what to send?</b>Message us and we'll help.</div><a class="link" href="#p-rejected">Message us</a></div></div>
+  </div>
+</section>
+
+<!-- ============ PARENT 11: limit reached ============ -->
+<section class="screen" id="p-limit" data-shell="parent" aria-label="Three screenshots already sent">
+  <div class="p-main two">
+    <div class="hello"><h1>Hi, Ana</h1><p>Let's sort out Mika's payment together.</p></div>
+    <article class="card card-pad" aria-labelledby="pl-h">
+      <div class="appt-head">
+        <div><h2 id="pl-h">Initial Assessment</h2><p class="for">for Mika</p></div>
+        <span class="mode"><svg class="i sm"><use href="#i-video"/></svg>Online</span>
+      </div>
+      <p style="margin-top:12px"><span class="status attention"><svg class="i sm"><use href="#i-wallet"/></svg>Waiting for payment</span></p>
+      <div class="when">
+        <div><svg class="i"><use href="#i-cal"/></svg>Monday, 7 December</div>
+        <div><svg class="i"><use href="#i-clock"/></svg>10:00 to 11:00 AM</div>
+      </div>
+      <div class="err-summary" style="margin-top:16px"><h2><svg class="i"><use href="#i-info"/></svg>3 screenshots sent</h2>
+        <p>That's the most we can take for one booking, so the upload button is gone. Message us or call, and we'll help you finish this booking.</p></div>
+      <div class="reason">
+        <b>Latest reason from the clinic</b>
+        <p>We couldn't find this payment in the clinic's GCash or bank account yet.</p>
+      </div>
+      <div class="card-actions">
+        <a class="btn btn-primary btn-block" href="#p-limit"><svg class="i"><use href="#i-chat"/></svg>Message us on Messenger</a>
+        <a class="btn btn-outline btn-block" href="#p-limit"><svg class="i"><use href="#i-phone"/></svg>Call the clinic</a>
+        <p class="note">Clinic phone <span class="flag">NEEDS CLINIC APPROVAL</span></p>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- ============ PARENT 12: confirmed with Join ============ -->
+<section class="screen" id="p-confirmed" data-shell="parent" aria-label="Booking confirmed, Join session">
+  <div class="p-main two">
+    <div class="hello"><h1>Hi, Ana</h1><p>Mika's session starts soon.</p></div>
+    <article class="card card-pad" aria-labelledby="pc-h">
+      <div class="appt-head">
+        <div><h2 id="pc-h">Initial Assessment</h2><p class="for">for Mika</p></div>
+        <span class="mode"><svg class="i sm"><use href="#i-video"/></svg>Online</span>
+      </div>
+      <p style="margin-top:12px"><span class="status done"><svg class="i sm"><use href="#i-checkc"/></svg>Confirmed</span></p>
+      <div class="when">
+        <div><svg class="i"><use href="#i-cal"/></svg>Today, Monday 7 December</div>
+        <div><svg class="i"><use href="#i-clock"/></svg>10:00 to 11:00 AM</div>
+      </div>
+      <ol class="path" aria-label="Booking progress">
+        <li class="done"><span class="dot"><svg class="i sm"><use href="#i-check"/></svg></span>Booked<span class="sr-only">, done</span></li>
+        <li class="done"><span class="dot"><svg class="i sm"><use href="#i-check"/></svg></span>Proof sent<span class="sr-only">, done</span></li>
+        <li class="done"><span class="dot"><svg class="i sm"><use href="#i-check"/></svg></span>Confirmed<span class="sr-only">, done</span></li>
+      </ol>
+      <div class="card-actions" style="margin-top:18px">
+        <a class="btn btn-primary btn-block" href="#p-confirmed" style="min-height:56px;font-size:18px"><svg class="i"><use href="#i-video"/></svg>Join session</a>
+        <p class="join-time">Opens Zoom. Works until 11:00 AM.</p>
+      </div>
+      <hr class="divider">
+      <p style="font-size:15px;color:var(--muted);display:flex;gap:8px;align-items:center;margin-top:10px"><svg class="i sm" style="color:var(--deep-sage)"><use href="#i-checkc"/></svg>Payment approved Fri 4 Dec</p>
+    </article>
+    <div class="p-aside"><div class="help"><svg class="i"><use href="#i-help"/></svg><div class="txt"><b>How to prepare for an online session</b>A quiet spot, a charged phone and good signal.</div><a class="link" href="#p-confirmed">Read</a></div></div>
+  </div>
+</section>
+
+<!-- ============ COORDINATOR 13: list ============ -->
+<section class="screen" id="c-list" data-shell="staff" aria-label="Payment proofs list">
+  <div class="s-main">
+    <div class="s-head"><div><h1>Payment proofs</h1><p>Soonest appointment first. Today is Fri 4 Dec.</p></div></div>
+    <nav class="tabs" aria-label="Proof status"><a href="#c-list" aria-current="page">Waiting <span class="count">4</span></a><a href="#c-list">Approved</a><a href="#c-list">Rejected</a></nav>
+
+    <div class="thead" aria-hidden="true"><span>Appointment</span><span>Client</span><span>Service</span><span>Proof</span><span></span></div>
+    <h2 class="day">Tomorrow, Sat 5 Dec</h2>
+    <ul class="rows">
+      <li class="row">
+        <div class="cell time">9:00 AM <span class="soon"><svg class="i sm"><use href="#i-clock"/></svg>Tomorrow</span></div>
+        <div class="cell who"><b>Leo</b> (parent Ben)</div>
+        <div class="cell svc"><svg class="i sm" style="vertical-align:-3px"><use href="#i-pin"/></svg> Initial Assessment, face-to-face</div>
+        <div class="cell proof">GCash, sent 1 h ago</div>
+        <a class="btn btn-primary" href="#c-view" aria-label="Review Leo's proof">Review</a>
+      </li>
+    </ul>
+    <h2 class="day">Mon 7 Dec</h2>
+    <ul class="rows">
+      <li class="row">
+        <div class="cell time">10:00 AM</div>
+        <div class="cell who"><b>Mika</b> (parent Ana)</div>
+        <div class="cell svc"><svg class="i sm" style="vertical-align:-3px"><use href="#i-video"/></svg> Initial Assessment, online</div>
+        <div class="cell proof">GCash, ref given, sent 20 min ago</div>
+        <a class="btn btn-primary" href="#c-view" aria-label="Review Mika's proof">Review</a>
+      </li>
+      <li class="row">
+        <div class="cell time">2:00 PM</div>
+        <div class="cell who"><b>Sofia</b> (parent Carla)</div>
+        <div class="cell svc"><svg class="i sm" style="vertical-align:-3px"><use href="#i-video"/></svg> Dyad, online, this seat only <span class="flag">sample: assumes Dyad needs payment</span></div>
+        <div class="cell proof">Bank transfer, 2nd screenshot</div>
+        <a class="btn btn-primary" href="#c-view" aria-label="Review Sofia's proof">Review</a>
+      </li>
+    </ul>
+    <h2 class="day">Wed 9 Dec</h2>
+    <ul class="rows">
+      <li class="row">
+        <div class="cell time">3:00 PM</div>
+        <div class="cell who"><b>Paolo</b> (parent Dani)</div>
+        <div class="cell svc"><svg class="i sm" style="vertical-align:-3px"><use href="#i-video"/></svg> Initial Assessment, online</div>
+        <div class="cell proof">Bank transfer, no ref</div>
+        <a class="btn btn-primary" href="#c-view" aria-label="Review Paolo's proof">Review</a>
+      </li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ COORDINATOR 14: viewer ============ -->
+<section class="screen" id="c-view" data-shell="staff" aria-label="Review proof">
+  <div class="s-main">
+    <a class="back" href="#c-list"><svg class="i"><use href="#i-back"/></svg>All proofs</a>
+    <div class="s-head"><div><h1>Mika's payment proof</h1><p>Initial Assessment, Mon 7 Dec, 10:00 AM</p></div></div>
+    <div class="viewer">
+      <figure class="shot">
+        <div class="frame" data-rcpt></div>
+        <figcaption class="sr-only">Screenshot uploaded by Ana</figcaption>
+        <div class="tools"><button class="copy" type="button"><svg class="i sm"><use href="#i-expand"/></svg>Full size</button><button class="copy" type="button"><svg class="i sm"><use href="#i-rotate"/></svg>Rotate</button></div>
+        <p style="font-size:14px;color:var(--muted)">Screenshot 1 of 1 for this seat</p>
+      </figure>
+      <div class="panel">
+        <h2>Booking</h2>
+        <dl class="facts">
+          <dt>Client</dt><dd>Mika</dd>
+          <dt>Parent</dt><dd>Ana</dd>
+          <dt>Service</dt><dd>Initial Assessment</dd>
+          <dt>When</dt><dd>Mon 7 Dec, 10:00 to 11:00 AM</dd>
+          <dt>Mode</dt><dd>Online</dd>
+          <dt>Status</dt><dd><span class="status attention" style="font-size:14px"><svg class="i sm"><use href="#i-wallet"/></svg>Pending, waiting for approval</span></dd>
+        </dl>
+        <h2 style="margin-top:18px">What the parent sent</h2>
+        <dl class="facts">
+          <dt>Method</dt><dd>GCash</dd>
+          <dt>Reference</dt><dd>0000 000 000000</dd>
+          <dt>Sent</dt><dd>Fri 4 Dec, 1:54 PM</dd>
+        </dl>
+        <div class="check"><b>Check before you approve</b>
+          <ul><li><svg class="i sm"><use href="#i-check"/></svg>Amount matches the Initial Assessment fee</li><li><svg class="i sm"><use href="#i-check"/></svg>Sent to the clinic's account</li><li><svg class="i sm"><use href="#i-check"/></svg>Payment is in the clinic's GCash or bank history</li></ul></div>
+        <div class="acts-desk">
+          <a class="btn btn-primary btn-block" href="#c-approved"><svg class="i"><use href="#i-checkc"/></svg>Approve and confirm seat</a>
+          <a class="btn btn-outline btn-block" href="#c-reject">Reject</a>
+          <p class="note" style="font-size:14px">Approving confirms Mika's seat and emails Ana.</p>
+        </div>
+        <p class="logged"><svg class="i sm"><use href="#i-eye"/></svg>Opening this proof is recorded in the access log.</p>
+      </div>
+    </div>
+  </div>
+  <div class="actbar">
+    <a class="btn btn-outline" href="#c-reject">Reject</a>
+    <a class="btn btn-primary" href="#c-approved">Approve and confirm</a>
+    <p class="actbar-note">Approving confirms Mika's seat and emails Ana.</p>
+  </div>
+</section>
+
+<!-- ============ COORDINATOR 15: reject reasons ============ -->
+<section class="screen" id="c-reject" data-shell="staff" aria-label="Reject proof, choose a reason">
+  <div class="s-main">
+    <a class="back" href="#c-view"><svg class="i"><use href="#i-back"/></svg>Back to proof</a>
+    <div class="s-head"><div><h1>Reject Mika's proof</h1><p>Initial Assessment, Mon 7 Dec, 10:00 AM</p></div></div>
+    <div class="viewer">
+      <figure class="shot compact"><div class="frame" data-rcpt></div><figcaption class="sr-only">Screenshot uploaded by Ana</figcaption></figure>
+      <form class="panel" onsubmit="event.preventDefault();go('c-list')">
+        <fieldset>
+          <legend class="q" style="font-size:18px">Why can't you accept it?</legend>
+          <p class="hint">The family sees this reason and can upload again. <span class="flag">NEEDS CLINIC APPROVAL: reason list</span></p>
+          <div class="reasons" id="reasons">
+            <div class="method"><input type="radio" name="rr" id="rr1" value="0" checked><label for="rr1"><span class="r"></span>Screenshot is unclear or cut off</label></div>
+            <div class="method"><input type="radio" name="rr" id="rr2" value="1"><label for="rr2"><span class="r"></span>Amount doesn't match the fee</label></div>
+            <div class="method"><input type="radio" name="rr" id="rr3" value="2"><label for="rr3"><span class="r"></span>Payment not found in our account</label></div>
+            <div class="method"><input type="radio" name="rr" id="rr4" value="3"><label for="rr4"><span class="r"></span>Not a payment screenshot</label></div>
+            <div class="method"><input type="radio" name="rr" id="rr5" value="4"><label for="rr5"><span class="r"></span>Payment is for another booking</label></div>
+          </div>
+        </fieldset>
+        <div class="preview-msg" aria-live="polite"><b>Ana will see</b><span id="rr-msg">The screenshot is blurry or cut off, so we can't read the amount or reference number. Send a clear screenshot that shows the whole success screen.</span></div>
+        <div class="acts-desk" style="display:grid">
+          <button class="btn btn-primary btn-block" type="submit">Reject and tell the family</button>
+          <a class="btn btn-outline btn-block" href="#c-view">Back</a>
+          <p class="note" style="font-size:14px">Mika's seat stays pending. Ana can send 2 more screenshots.</p>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- ============ COORDINATOR 16: approved ============ -->
+<section class="screen" id="c-approved" data-shell="staff" aria-label="Approved">
+  <div class="s-main">
+    <div class="s-head"><div><h1>Payment proofs</h1><p>Soonest appointment first. Today is Fri 4 Dec.</p></div></div>
+    <div class="banner done" role="status" tabindex="-1">
+      <svg class="i"><use href="#i-checkc"/></svg>
+      <div><b>Approved. Mika's seat is confirmed.</b>We emailed Ana. The Join button shows in her portal 15 minutes before the session.
+        <div class="acts"><a class="link" href="#c-view">Next: Sofia, Mon 7 Dec, 2:00 PM</a></div></div>
+    </div>
+    <nav class="tabs" aria-label="Proof status"><a href="#c-approved" aria-current="page">Waiting <span class="count">3</span></a><a href="#c-approved">Approved</a><a href="#c-approved">Rejected</a></nav>
+    <div class="thead" aria-hidden="true"><span>Appointment</span><span>Client</span><span>Service</span><span>Proof</span><span></span></div>
+    <h2 class="day">Tomorrow, Sat 5 Dec</h2>
+    <ul class="rows">
+      <li class="row"><div class="cell time">9:00 AM <span class="soon"><svg class="i sm"><use href="#i-clock"/></svg>Tomorrow</span></div><div class="cell who"><b>Leo</b> (parent Ben)</div><div class="cell svc"><svg class="i sm" style="vertical-align:-3px"><use href="#i-pin"/></svg> Initial Assessment, face-to-face</div><div class="cell proof">GCash, sent 1 h ago</div><a class="btn btn-primary" href="#c-view" aria-label="Review Leo's proof">Review</a></li>
+    </ul>
+    <h2 class="day">Mon 7 Dec</h2>
+    <ul class="rows">
+      <li class="row"><div class="cell time">2:00 PM</div><div class="cell who"><b>Sofia</b> (parent Carla)</div><div class="cell svc"><svg class="i sm" style="vertical-align:-3px"><use href="#i-video"/></svg> Dyad, online, this seat only</div><div class="cell proof">Bank transfer, 2nd screenshot</div><a class="btn btn-primary" href="#c-view" aria-label="Review Sofia's proof">Review</a></li>
+    </ul>
+    <h2 class="day">Wed 9 Dec</h2>
+    <ul class="rows">
+      <li class="row"><div class="cell time">3:00 PM</div><div class="cell who"><b>Paolo</b> (parent Dani)</div><div class="cell svc"><svg class="i sm" style="vertical-align:-3px"><use href="#i-video"/></svg> Initial Assessment, online</div><div class="cell proof">Bank transfer, no ref</div><a class="btn btn-primary" href="#c-view" aria-label="Review Paolo's proof">Review</a></li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ COORDINATOR 17: refused confirm (rolled back) ============ -->
+<section class="screen" id="c-refused" data-shell="staff" aria-label="Approval not saved">
+  <div class="s-main">
+    <a class="back" href="#c-list"><svg class="i"><use href="#i-back"/></svg>All proofs</a>
+    <div class="s-head"><div><h1>Mika's payment proof</h1><p>Initial Assessment, Mon 7 Dec, 10:00 AM</p></div></div>
+    <div class="banner attn" role="alert" tabindex="-1">
+      <svg class="i"><use href="#i-alert"/></svg>
+      <div><b>Not approved: the seat couldn't be confirmed</b>Nothing was changed. The proof is still waiting and no email was sent.<br><span style="display:block;margin-top:6px">Why: Ana needs to agree to the updated online-session consent first (example reason).</span>
+        <div class="acts"><a class="link" href="#c-refused">Message Ana</a><a class="link" href="#c-view">Back to proof</a></div></div>
+    </div>
+    <div class="viewer">
+      <figure class="shot compact"><div class="frame" data-rcpt></div><figcaption class="sr-only">Screenshot uploaded by Ana</figcaption></figure>
+      <div class="panel">
+        <dl class="facts" style="margin-top:0">
+          <dt>Status</dt><dd><span class="status attention" style="font-size:14px"><svg class="i sm"><use href="#i-wallet"/></svg>Pending, waiting for approval</span></dd>
+          <dt>Method</dt><dd>GCash</dd>
+          <dt>Reference</dt><dd>0000 000 000000</dd>
+        </dl>
+        <p class="logged"><svg class="i sm"><use href="#i-eye"/></svg>Opening this proof is recorded in the access log.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ COORDINATOR 18: empty + loading ============ -->
+<section class="screen" id="c-empty" data-shell="staff" aria-label="No proofs waiting">
+  <div class="s-main">
+    <div class="s-head"><div><h1>Payment proofs</h1><p>Soonest appointment first. Today is Fri 4 Dec.</p></div></div>
+    <nav class="tabs" aria-label="Proof status"><a href="#c-empty" aria-current="page">Waiting <span class="count">0</span></a><a href="#c-empty">Approved</a><a href="#c-empty">Rejected</a></nav>
+    <div class="empty">
+      <div class="circle"><svg class="i"><use href="#i-checkc"/></svg></div>
+      <h2>No proofs waiting</h2>
+      <p>New screenshots from families show here, soonest appointment first.</p>
+    </div>
+    <h2 class="day" style="margin-top:28px">Loading state (while the list loads)</h2>
+    <div style="display:grid;gap:10px" aria-hidden="true"><div class="skel"></div><div class="skel"></div></div>
+    <p class="note" style="margin-top:8px;text-align:left">If loading fails: "We couldn't load the list. Check your connection and try again." with a Try again button.</p>
+  </div>
+</section>
+
+<script>
+// shells (repeated chrome injected once per screen to keep the file short)
+// Simplified logo mark (house + two speech bubbles, brand colours). The real logo file (brand.md asks for an SVG) replaces it.
+const MARK = '<svg width="46" height="38" viewBox="0 0 46 38" aria-hidden="true"><ellipse cx="13" cy="8" rx="9" ry="6.5" fill="#F0DBD8"/><ellipse cx="31" cy="7" rx="9" ry="6.5" fill="#E9BA84"/><path d="M6 22 23 9l17 13v14H6z" fill="#647E7D"/><circle cx="18" cy="24" r="2.6" fill="#fff"/><circle cx="28" cy="24" r="2.6" fill="#fff"/><path d="M14 35c0-4 1.8-6.5 4-6.5s4 2.5 4 6.5M24 35c0-4 1.8-6.5 4-6.5s4 2.5 4 6.5" fill="#fff"/><path d="M23 31.5c-1.6-1.2-2.6-2-2.6-3.1 0-.8.6-1.4 1.3-1.4.6 0 1 .3 1.3.8.3-.5.7-.8 1.3-.8.7 0 1.3.6 1.3 1.4 0 1.1-1 1.9-2.6 3.1z" fill="#E9BA84"/></svg>';
+const P_TOP = '<header class="p-top"><a class="logo" href="#index">' + MARK + '<span><b>Love Faith Hope</b><span>Parent portal</span></span></a><a class="icon-btn" href="#index" aria-label="Account"><svg class="i"><use href="#i-user"/></svg></a></header>';
+// Appointments badge (owner, 2026-12-05): bookings that still need a payment proof; hidden words for screen readers; no badge at 0
+function DUE(n){ return n ? '<span class="count"><span aria-hidden="true">' + n + '</span><span class="sr-only">, ' + n + (n === 1 ? ' booking needs' : ' bookings need') + ' a payment proof</span></span>' : ''; }
+// phone tabs match the laptop menu (owner, 2026-12-05): Appointments, Book, Children, Account
+function P_NAV(pay){ return '<nav class="p-nav" aria-label="Parent menu"><a href="#p-pending" aria-current="page"><svg class="i"><use href="#i-cal"/></svg>Appointments' + DUE(pay) + '</a><a href="#" data-noop><svg class="i"><use href="#i-plus"/></svg>Book</a><a href="#" data-noop><svg class="i"><use href="#i-users"/></svg>Children</a><a href="#" data-noop><svg class="i"><use href="#i-user"/></svg>Account</a></nav>'; }
+// portal footer: clinic contact (moved here from the old Help tab; also on the Account page)
+const P_FOOT = '<footer class="p-foot"><p>Need help with the portal or a booking?</p><div class="acts"><a class="link" href="#" data-noop><svg class="i sm"><use href="#i-chat"/></svg>Message us on Messenger</a><a class="link" href="#" data-noop><svg class="i sm"><use href="#i-phone"/></svg>Call the clinic</a></div><span class="flag">NEEDS CLINIC APPROVAL: clinic phone and Messenger link</span></footer>';
+// shared app shell (design/app-shell/notes.md): skip link, then the laptop sidebar (logo, menu, who is signed in, Sign out)
+const SKIP = '<a class="skip" href="#main" data-skip>Skip to main content</a>';
+function ME(who, line){ return '<div class="me"><p>Signed in as <b>' + who + '</b><br>' + line + '</p><button class="nav" type="button" data-noop><svg class="i"><use href="#i-out"/></svg>Sign out</button></div>'; }
+function P_SIDE(pay){ return '<nav class="s-side" aria-label="Parent menu"><a class="logo" href="#index">' + MARK + '<span><b>Love Faith Hope</b><span>Parent portal</span></span></a>'
+ + '<a class="nav" href="#p-pending" aria-current="page"><svg class="i"><use href="#i-cal"/></svg>Appointments' + DUE(pay) + '</a>'
+ + '<a class="nav" href="#" data-noop><svg class="i"><use href="#i-plus"/></svg>Book a session</a>'
+ + '<a class="nav" href="#" data-noop><svg class="i"><use href="#i-users"/></svg>My children</a>'
+ + '<a class="nav" href="#" data-noop><svg class="i"><use href="#i-user"/></svg>Account</a>'
+ + ME('Ana (sample)', 'Parent account') + '</nav>'; }
+// Payment proofs badge: proofs waiting for approval, with hidden words for screen readers; no badge at 0
+function S_SIDE(n){ return '<nav class="s-side" aria-label="Staff menu"><a class="logo" href="#index">' + MARK + '<span><b>Love Faith Hope</b><span>Staff</span></span></a>'
+ + '<a class="nav" href="#c-list"><svg class="i"><use href="#i-home"/></svg>Today</a><a class="nav" href="#c-list"><svg class="i"><use href="#i-cal"/></svg>Appointments</a><a class="nav" href="#c-list" aria-current="page"><svg class="i"><use href="#i-wallet"/></svg>Payment proofs' + (n ? ' <span class="count">' + n + '<span class="sr-only"> waiting for approval</span></span>' : '') + '</a><a class="nav" href="#c-list"><svg class="i"><use href="#i-users"/></svg>Clients</a>'
+ + ME('Coordinator (sample)', 'Coordinators and admins only') + '</nav>'; }
+const PROOFS_DUE = {'c-approved':3, 'c-empty':0};
+// bookings still waiting for a payment proof (none once the proof is sent or approved)
+const PAY_DUE = {'p-submitted':0, 'p-confirmed':0};
+const S_TOP = '<header class="s-top"><a class="logo" href="#index">' + MARK + '<span><b>Love Faith Hope</b><span>Staff, payment proofs</span></span></a><button class="icon-btn" type="button" aria-label="Menu"><svg class="i"><use href="#i-menu"/></svg></button></header>';
+function FOOT(id){ return '<div class="draft"><strong>DRAFT mockup.</strong> Made-up names and numbers. No fee shown (not public yet).<nav aria-label="Mockup screens"><a href="#" data-prev="' + id + '">Previous</a><a href="#index">All screens</a><a href="#" data-next="' + id + '">Next</a></nav></div>'; }
+
+const order = [...document.querySelectorAll('.screen')].map(s => s.id);
+document.querySelectorAll('.screen[data-shell="parent"]').forEach(s => {
+  const inner = s.innerHTML;
+  const pay = (s.id in PAY_DUE) ? PAY_DUE[s.id] : 1;
+  s.innerHTML = '<div class="app">' + SKIP + P_SIDE(pay) + '<div class="p-wrap">' + P_TOP + inner + P_FOOT + (s.dataset.nav === "0" ? "" : P_NAV(pay)) + FOOT(s.id) + '</div></div>';
+});
+document.querySelectorAll('.screen[data-shell="staff"]').forEach(s => {
+  const inner = s.innerHTML;
+  const due = (s.id in PROOFS_DUE) ? PROOFS_DUE[s.id] : 4;
+  s.innerHTML = '<div class="s-wrap">' + SKIP + S_SIDE(due) + '<div style="min-width:0">' + S_TOP + inner + FOOT(s.id) + '</div></div>';
+});
+// option B is a modal dialog: everything behind it is inert, so Tab and screen readers stay inside it (skip link, menu, page, footer)
+document.querySelectorAll('#p-upload-b .skip, #p-upload-b .s-side, #p-upload-b .p-top, #p-upload-b .p-main, #p-upload-b .p-nav, #p-upload-b .p-foot, #p-upload-b .draft').forEach(e => { e.inert = true; });
+// the page content is the main landmark and the skip link's target (the hash is used by the mockup's router, so focus is moved by script)
+document.querySelectorAll('.screen[data-shell] .p-main, .screen[data-shell] .s-main').forEach(m => { m.setAttribute('role','main'); m.tabIndex = -1; });
+document.addEventListener('click', e => {
+  const sk = e.target.closest('[data-skip]');
+  if (sk) { e.preventDefault(); const m = sk.closest('.screen').querySelector('[role="main"]:not([aria-hidden])') || sk.closest('.screen').querySelector('.sheet'); if (m) { if (!m.hasAttribute('tabindex')) m.tabIndex = -1; m.focus(); } return; }
+  if (e.target.closest('[data-noop]')) e.preventDefault(); // menu pages not drawn in this mockup
+});
+document.querySelectorAll('[data-prev],[data-next]').forEach(a => {
+  const id = a.dataset.prev || a.dataset.next; const i = order.indexOf(id);
+  const t = a.dataset.prev ? order[i-1] : order[i+1];
+  if (t) a.href = '#' + t; else a.remove();
+});
+// sample receipts
+const tpl = document.getElementById('tpl-rcpt');
+document.querySelectorAll('[data-rcpt]').forEach(el => el.appendChild(tpl.content.cloneNode(true)));
+document.querySelectorAll('[data-rcpt-inline]').forEach(el => { const c = tpl.content.cloneNode(true).firstElementChild; el.replaceWith(c); c.classList.add('cut'); });
+
+if (location.search.includes('capture')) document.body.classList.add('capture');
+// router
+let autoNext = false;
+function go(id, auto){ autoNext = !!auto; location.hash = id; }
+function show(){
+  const id = (location.hash || '#index').slice(1);
+  const target = document.getElementById(id) || document.getElementById('index');
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s === target));
+  window.scrollTo(0,0);
+  const f = target.querySelector('.err-summary[tabindex], .bubble[tabindex], .banner[tabindex], .sheet[tabindex]');
+  if (f) f.focus({preventScroll:true});
+  if (target.id === 'p-sending' && autoNext) { autoNext = false; setTimeout(() => go('p-submitted'), 1800); }
+}
+addEventListener('hashchange', show); show();
+
+// copy buttons (mockup: announces only)
+document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', () => {
+  const live = b.closest('.screen').querySelector('.copied'); if (live) live.textContent = 'Copied ' + b.dataset.copy + '.';
+  b.lastChild.textContent = 'Copied'; setTimeout(() => b.lastChild.textContent = 'Copy', 1500);
+}));
+
+// option A: real client-side checks (server re-checks by first bytes, SKILL.md 5.24)
+(function(){
+  const f = document.getElementById('formA'); if (!f) return;
+  const file = document.getElementById('a-file'), pick = document.getElementById('a-pick'), prev = document.getElementById('a-preview');
+  const err = document.getElementById('a-pic-err'), img = document.getElementById('a-img'), size = document.getElementById('a-size');
+  const sum = document.getElementById('a-summary'), sumTxt = document.getElementById('a-summary-txt'), mErr = document.getElementById('a-method-err');
+  const OK = ['image/png','image/jpeg','image/webp'], MAX = 5 * 1024 * 1024;
+  let chosen = null;
+  function picErr(msg){ err.hidden = !msg; err.querySelector('span').textContent = msg || ''; pick.classList.toggle('has-error', !!msg); file.setAttribute('aria-invalid', msg ? 'true' : 'false'); }
+  file.addEventListener('change', () => {
+    const x = file.files[0]; if (!x) return;
+    if (!OK.includes(x.type)) { chosen = null; picErr('Please choose a picture (PNG, JPG or WebP). A PDF or other file won\'t work.'); return; }
+    if (x.size > MAX) { chosen = null; picErr('This picture is ' + (x.size/1048576).toFixed(1) + ' MB. Pick one up to 5 MB, or crop it first.'); return; }
+    picErr(''); chosen = x; img.src = URL.createObjectURL(x);
+    size.textContent = x.name.length > 26 ? x.name.slice(0,24) + '…' : x.name; size.textContent += ', ' + Math.round(x.size/1024) + ' KB';
+    pick.hidden = true; prev.hidden = false;
+  });
+  document.getElementById('a-change').addEventListener('click', () => { file.value=''; pick.hidden = false; prev.hidden = true; chosen = null; file.click(); });
+  f.addEventListener('submit', e => {
+    e.preventDefault();
+    const m = f.querySelector('input[name="mA"]:checked'); const msgs = [];
+    mErr.hidden = !!m; if (!m) msgs.push('Choose how you paid.');
+    if (!chosen) { if (err.hidden) picErr('Choose your payment screenshot.'); msgs.push(err.querySelector('span').textContent); }
+    if (msgs.length) { sum.hidden = false; sumTxt.textContent = msgs.join(' '); sum.focus(); return; }
+    sum.hidden = true; go('p-sending', true);
+  });
+})();
+
+// reject reasons: show the parent-facing text
+const RR = [
+ "The screenshot is blurry or cut off, so we can't read the amount or reference number. Send a clear screenshot that shows the whole success screen.",
+ "The amount on the screenshot doesn't match the Initial Assessment fee. Please message us so we can sort it out.",
+ "We couldn't find this payment in the clinic's GCash or bank account yet. Check it went to the account under How to pay, or message us with the date and time you paid.",
+ "This picture doesn't show a payment. Send a screenshot of the success screen after you pay.",
+ "This payment seems to be for a different booking. Upload the screenshot for this booking, or message us."
+];
+document.querySelectorAll('input[name="rr"]').forEach(r => r.addEventListener('change', () => { document.getElementById('rr-msg').textContent = RR[+r.value]; }));
+</script>
+</body>
+</html>
