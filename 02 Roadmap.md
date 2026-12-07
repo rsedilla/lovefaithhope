@@ -19,7 +19,7 @@ Ship in **two launches** so the clinic shows up on Google early while the harder
 | Task | Agent |
 |---|---|
 | Release plan (PRD) for Launch 1 and Launch 2, with "done when" lists | Chief AI |
-| Decision records: stack, login method, hosting layout, VPS region (Malaysia), email/SMS providers, **PWA approach** (service worker, caching rules, push) | System Architect |
+| Decision records: stack, login method, hosting layout, VPS region (Malaysia), email provider (Brevo; no SMS), **PWA approach** (service worker, caching rules, push) | System Architect |
 | Booking rules table per service (draft) | Speech Therapist Advisor |
 | Data model draft | Database Engineer |
 | `STATUS.md` + list of questions for the clinic | Chief AI |
@@ -68,8 +68,8 @@ Ship in **two launches** so the clinic shows up on Google early while the harder
 | Booking, reschedule, cancel; Play Group; AAC screening | Full-Stack Developer |
 | Parent portal + Join-session (Zoom link) | Full-Stack Developer |
 | Staff dashboard: availability, time off, appointments, Zoom links | Full-Stack Developer |
-| Email + SMS notifications | Full-Stack Developer |
-| PWA push notifications (opt-in; SMS as backup) | Full-Stack Developer |
+| Email notifications (Brevo) | Full-Stack Developer |
+| PWA push notifications (opt-in; email always sent too) | Full-Stack Developer |
 | Architecture review against the decisions | System Architect |
 
 ## Phase 7: Test and privacy readiness

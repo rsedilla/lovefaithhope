@@ -15,7 +15,8 @@ Read first: `CLAUDE.md`, `decisions/` (System Architect ADRs), `architecture/ove
 
 ## Hosting (fixed by owner)
 - **Hostinger VPS, data center: Malaysia** (closest Hostinger VPS location to Manila; Hostinger has no Singapore VPS). **Location is fixed after setup**, so confirm it in an ADR before purchase. Plan size: the architect confirms; builds happen on GitHub Actions, not on the VPS.
-- **Docker Compose** on the VPS: `caddy` (reverse proxy, automatic HTTPS) → `app` (Next.js) → `postgres` (PostgreSQL 18, internal network only).
+- **Docker Compose** on the VPS (layout in ADR 0003): `caddy` (reverse proxy, automatic HTTPS; `/api/*` → `api`, rest → `web`) · `web` (Next.js static export in a small Caddy image) · `api` (NestJS) · `postgres` (PostgreSQL 18, internal network only) · `backup` (pg_dump 18 + restic). Staging is a separate Compose project on the same VPS.
+- **PostgreSQL 18 Docker image:** `PGDATA` is `/var/lib/postgresql/18/docker`, so mount the volume at `/var/lib/postgresql`, **never** `/var/lib/postgresql/data` (don't copy the DREAMS Compose file unchanged: data could be lost on rebuild). Pin an exact 18.x tag.
 - Self-managed means **you** own server security, updates, backups and monitoring.
 
 ## Server hardening
@@ -28,8 +29,8 @@ Read first: `CLAUDE.md`, `decisions/` (System Architect ADRs), `architecture/ove
 
 ## CI/CD pipeline (GitHub Actions)
 1. On every push/PR: lint, unit tests, Playwright end-to-end tests (incl. axe accessibility checks).
-2. Build the Docker image on GitHub Actions; tag it with the **commit SHA**; push to a registry (e.g. GHCR).
-3. Deploy over SSH with a **dedicated ED25519 deploy key** (minimal permissions): take a Hostinger snapshot or `pg_dump` → pull image → run migrations with the `migrator` DB account → restart app.
+2. Build the `web` and `api` Docker images on GitHub Actions; tag them with the **commit SHA**; push to a registry (e.g. GHCR).
+3. Deploy over SSH with a **dedicated ED25519 deploy key** (minimal permissions): take a Hostinger snapshot or `pg_dump` → pull images → run dbmate migrations with the `lfh_owner` DB role (one-shot container) → restart `api` and `web`. DB roles: `lfh_owner`, `lfh_app`, `lfh_backup`, `lfh_readonly` (ADR 0003).
 4. Run Playwright **smoke checks**: home, services, booking, sign-in, staff dashboard, no console errors.
 5. **If smoke checks fail, automatically roll back** to the previous image tag and alert. Note: rolling back code does not undo a migration. Follow the migration's recovery plan.
 - Production deploys only during **quiet hours** (about 2 seconds of downtime per deploy is acceptable).
@@ -47,9 +48,10 @@ Read first: `CLAUDE.md`, `decisions/` (System Architect ADRs), `architecture/ove
 ## Monitoring and alerts
 - **External uptime monitor (paid/commercial plan)**, since a monitor on the same VPS can't report the VPS being down.
 - Disk, memory, CPU and backup-job alerts; error-rate alerts from app logs.
-- Alerts go to the clinic owner's chosen contact (email/SMS/Messenger).
+- Alerts go to the clinic owner's chosen contact (email, the monitor's phone app, or Messenger).
+- Email sending: Brevo DNS records (Brevo code, DKIM, SPF, DMARC) on the clinic domain; alert if the notifications outbox has a reminder more than 30 minutes late (ADR 0005).
 - Logs must not contain personal data; rotate and keep logs for a defined period.
 
 ## Docs you maintain
 - `RELEASE.md` (plain language): deploy, roll back, restore from backup, rotate secrets, what to do if the site is down.
-- Monthly cost table in ₱ (VPS, domain, backups, monitor, email, SMS), shared with the System Architect.
+- Monthly cost table in ₱ (VPS, domain, backups, monitor, Brevo email; no SMS), shared with the System Architect.

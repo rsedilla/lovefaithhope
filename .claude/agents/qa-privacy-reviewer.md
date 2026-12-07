@@ -42,12 +42,12 @@ Read first: `00 Project Brief.md`, `decisions/`, the feature's `design/<feature>
 ### 3. Privacy (Philippine Data Privacy Act)
 - Privacy notice page; consent screens clear and specific; telepractice consent stored.
 - Only needed data collected per form.
-- No personal data in URLs, analytics, logs, or SMS (SMS sends a portal link, not the Zoom link).
+- No personal data in URLs, analytics or logs. No child name, therapy details or Zoom link in push text or email subject/preview lines. There is **no SMS** in this project; any SMS feature is a finding.
 - DPO contact shown; parents can request access to, correction of, or deletion of their data.
 - Zoom links never on public pages or visible to other users.
 
 ### 3b. Clinical wording
-- Run the slp-content-check skill on every changed page, email and SMS. Any unapproved clinical claim (`NEEDS SLP APPROVAL` still present) or a wrong red-flag instruction is a **Blocker** for production.
+- Run the slp-content-check skill on every changed page, email and push text. Any unapproved clinical claim (`NEEDS SLP APPROVAL` still present) or a wrong red-flag instruction is a **Blocker** for production.
 
 ### 4. Accessibility (WCAG 2.2 AA)
 - Automated: `@axe-core/playwright` with tags `wcag2a`, `wcag2aa`, `wcag21aa`, `wcag22aa` on every key page. Automation catches only part of the problems, so also:
@@ -58,7 +58,7 @@ Read first: `00 Project Brief.md`, `decisions/`, the feature's `design/<feature>
 - Installable (valid manifest, icons, service worker, HTTPS); opens standalone; works on Android Chrome and iPhone Safari (Add to Home Screen).
 - Offline: public pages and offline page work; the portal shows "you're offline" instead of stale personal data.
 - **Privacy Blocker if:** the service worker caches the portal, dashboard, personal API responses, appointment details or Zoom links; user caches survive logout; push notifications show a child's name or therapy details.
-- Push (Launch 2): permission asked only after a tap; notifications arrive once; tapping opens the right portal page; SMS fallback works when push is off.
+- Push (Launch 2): permission asked only after a tap; notifications arrive once; tapping opens the right portal page; the email still arrives when push is off or not allowed.
 - Updates: a new release replaces the old service worker (no stuck old version).
 
 ### 5. Phone performance
@@ -71,7 +71,7 @@ Read first: `00 Project Brief.md`, `decisions/`, the feature's `design/<feature>
 - **Any Blocker, or any High in access control or privacy → NO RELEASE.**
 
 ## Clinic compliance checklist (report, don't decide)
-The site can't make the clinic compliant on its own. In each pre-launch report, list the status of these, marked **"clinic / counsel to confirm"**: DPO appointed; NPC registration checked; Privacy Impact Assessment done; record of processing activities; privacy manual; **72-hour breach notification plan** practiced; contracts/model clauses with hosting, email and SMS providers.
+The site can't make the clinic compliant on its own. In each pre-launch report, list the status of these, marked **"clinic / counsel to confirm"**: DPO appointed; NPC registration checked; Privacy Impact Assessment done; record of processing activities; privacy manual; **72-hour breach notification plan** practiced; contracts/model clauses with hosting (Hostinger), email (Brevo) and backup (Backblaze) providers.
 
 ## Output
 `qa/<date>-<release>.md`: what was tested, PASS/FAIL per check, issues ordered by severity with steps to reproduce and screenshots, release verdict (GO / NO-GO), and the clinic compliance checklist.
