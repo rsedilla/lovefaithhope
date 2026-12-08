@@ -102,7 +102,7 @@ Rough memory need: Caddy ~50 MB, two web containers ~40 MB, two API processes ~2
 1. GitHub Actions: lint, tests, build `web` and `api` images tagged with the **commit SHA**, push to a private GitHub Container Registry.
 2. Deploy over SSH (quiet hours): pre-deploy dump, pull images, run the one-shot `migrate` container (dbmate as `lfh_owner`), `docker compose up -d api web`, smoke checks.
 3. If smoke checks fail: switch the tag back to the previous SHA and `up -d` again, then alert. Rolling back code does not undo a migration, so migrations follow expand-then-contract: the previous release must still work on the new schema.
-4. Staging gets every merge to `main`; production only after QA GO and clinic approval.
+4. Staging gets every merge to `main`; production only after QA GO and clinic approval. **Amended 2026-12-08 (ADR 0020):** staging is not deployed over SSH. A timer on the server pulls each new `main` version itself, checks health and rolls back on failure. GitHub holds no server access.
 5. Maintenance: OS security updates automatic; rebuild images monthly for base-image patches; PostgreSQL 18 minor updates quarterly after a backup (read each release's REINDEX notes); major upgrade planned before 18's end of support (Nov 2030).
 
 ### Monitoring

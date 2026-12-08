@@ -68,6 +68,14 @@ Brief = `00 Project Brief.md` · PRD = `03 Release Plan (PRD).md` · ADR 000N = 
 - **2.21** No outside error-tracking service at launch; adding one needs an ADR. [ADR 0003 Logs]
 - **2.22** Email goes through Brevo's SMTP relay with `nodemailer` behind a small `Mailer` interface. Brevo marketing features are never used for families. [ADR 0005 §1, §2]
 - **2.23** Every ADR has a Cost section in ₱. The current monthly estimate is kept in `decisions/README.md`. [decisions/README Estimated monthly cost, How to use]
+- **2.24** Staging updates itself:
+  - A timer on the server checks the latest commit on `main`. When both of its images exist, it moves staging to that SHA, checks health, and rolls back if a check fails.
+  - GitHub gets no key or access to the server.
+  - The update touches only the staging images, never production, the edge or the compose files.
+  - A SHA that failed is not retried.
+  - Production never deploys itself (§2.15, §2.16).
+  
+  [ADR 0020]
 
 ## §3 Accounts and sign-in
 
