@@ -100,7 +100,7 @@ Brief = `00 Project Brief.md` · PRD = `03 Release Plan (PRD).md` · ADR 000N = 
 - **3.19** Password hashes, code hashes and TOTP secrets are read and written only through the `lfh_auth` login. `lfh_app` has no grant on them; the only exceptions are three definer functions: `create_invite()` writes invite code hashes, `consume_invite()` reads them, and the admin MFA reset clears TOTP rows. `lfh_auth` also runs the signed-in user's own credential changes, and finds that user only through the current session hash, never a user ID from the request. Code hashes are HMAC-SHA-256 with two server-side keys, one for short-lived codes and one for MFA recovery codes. [ADR 0014; DM 1.1 Credential rule]
 - **3.20** A parent sees only what they submitted until a coordinator confirms the parent-child link, or until they redeem a coordinator's invite code. [ADR 0002 Linking; DM 1.2]
 - **3.21** Invite codes: 10 characters (50 bits), stored as HMAC, valid at most 72 hours, voided after 5 failures, 5 failures per account per 24 hours, and the account email must match when the clinic recorded one. [DM 1.2, 4.7]
-- **3.22** A parent may request a link only for a child they added. A child the clinic already holds is linked only by invite. [DM 4.5]
+- **3.22** A parent may request a link only for a child they added. A child the clinic already holds is linked only by invite. When a parent adds a child, a name-plus-birth-date check flags a likely match to the clinic owner only; the parent's answer is the same as for no match. A request she does not approve is stored as `refused`, distinct from `revoked` (a confirmed link later ended). [DM 4.5; ADR 0023]
 
 ## §4 Roles and access
 
@@ -168,6 +168,7 @@ Brief = `00 Project Brief.md` · PRD = `03 Release Plan (PRD).md` · ADR 000N = 
 - **5.29** `payment` and `payment_proof` are history tables: `lfh_app` has no DELETE (§4.20); a parent withdraws an unapproved proof by status. `lfh_auth` and `lfh_worker` have no grant on them (§4.10). [ADR 0011 Decision 2]
 - **5.30** Every session is **one patient: one client per appointment**. Launch 1 and Launch 2 offer no Dyad and no Play Group: no page, form choice, screen or booking flow creates a second seat. Session length follows `clinical/booking-rules.md` (§5.3; open in §16.46 and §16.31), not this rule. The database and API keep their multi-seat rules (§5.6, §5.7, §6.8, §7.14, §8.12) and every API permission test case unchanged, for a separate paid group feature later. Waits on the clinic owner's confirmation (§16.70). [ADR 0019]
 
+- **5.31** Closing an AAC request without booking needs one reason from a short list (`NEEDS SLP APPROVAL`). The parent sees only a neutral closing message, never the reason. [ADR 0023]
 ## §6 Double booking and capacity
 
 - **6.1** Therapist: `EXCLUDE USING gist (therapist_id WITH =, slot WITH &&) WHERE (status <> 'cancelled')`, with `btree_gist`. [ADR 0001 §8; DM 3.1; PRD FR-24]
@@ -221,7 +222,7 @@ Brief = `00 Project Brief.md` · PRD = `03 Release Plan (PRD).md` · ADR 000N = 
 - **8.12** In a Dyad or class, each family's notices mention only their own child. [DM 1.9; BR §3]
 - **8.13** Tracking is off: anonymous tracking on for transactional mail, and Brevo is asked in writing to disable open and click tracking. [ADR 0005 §5]
 - **8.14** Mail is sent from the clinic's own domain, never Gmail, with Brevo code, DKIM, SPF and DMARC records. `Reply-To` is the clinic inbox. [ADR 0005 §4]
-- **8.15** Brevo bounce/block webhooks arrive at a signed or secret-path endpoint and flag the address in `email_delivery_issue`. [ADR 0005 §2; DM 1.9]
+- **8.15** Brevo bounce/block webhooks arrive at a signed or secret-path endpoint and flag the address in `email_delivery_issue`. Staff see a list of undelivered emails (family, kind of email, time, reason), never the email's content or the child's details (§8.11). [ADR 0005 §2; DM 1.9; ADR 0023]
 - **8.16** Launch 1 request form: emailed to the clinic, never stored; only the FR-09 fields; a warning not to type medical details. A main-concern field is added only if §16.56 allows it. [ADR 0005 §7; PRD FR-09, FR-11; ADR 0010]
 - **8.17** The parent's confirmation for the Launch 1 form is generic and does not repeat what they typed. On send failure the page shows the clinic phone and Messenger link. [ADR 0005 §7]
 - **8.18** The contact form allows 5 submissions per hour per IP and has a hidden honeypot field. No puzzle for the parent. [ADR 0002 Rate limiting; PRD FR-10]
