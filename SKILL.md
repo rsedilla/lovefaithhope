@@ -308,7 +308,7 @@ Brief = `00 Project Brief.md` · PRD = `03 Release Plan (PRD).md` · ADR 000N = 
   - public material only: no sign-ups, trials, log-ins, form submissions or downloads;
   - patterns only (§13.13);
   - reference screenshots go in `design/<feature>/research/`, which Git ignores: they stay on the working machine and are never committed or published (the repository is public), and any person's details in them are cropped or blurred.
-  
+
   Small changes to an approved screen (wording, colour, spacing, a photo) are exempt. [ADR 0021]
 
 ## §14 Clinical content and credentials

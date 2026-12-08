@@ -28,8 +28,8 @@
    - patterns only, never other products' text, images, colours or logos (§13.13);
    - no sign-ups, trials, log-ins, form submissions or downloads for the research;
    - reference screenshots are git-ignored (`design/*/research/`): they stay on the working machine and are never committed, because the repository is public and they are other companies' material (as already done for `research/expressable/`); any person's details in them are cropped or blurred.
+5. **The Guardian checks it:** a PR that adds a new screen or flow, or makes a big change to one, without its research file is a finding.
 6. Decisions 1–5 are binding through `SKILL.md` §13.14.
-5. **The Guardian checks it:** a PR that adds a new screen or flow without its research file is a finding.
 
 ## Consequences
 **Good:**
