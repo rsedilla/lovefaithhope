@@ -24,12 +24,12 @@ export const ADULT_AGES = {
 export const AGES = { ...CHILD_AGES, ...ADULT_AGES } as const;
 export type AgeRange = keyof typeof AGES;
 
+// One patient per session, so no group services (SKILL.md §5.30, ADR 0019). A value that
+// isn't listed here is refused by validation.
 export const SERVICES = {
   unsure: 'Not sure yet, please help me choose',
   coaching: 'Parent Coaching Program',
-  playgroup: 'Play Group Classes',
   speech: 'Speech Therapy',
-  dyad: 'Socialization Skills & Dyad Speech Therapy',
   aac: 'AAC Intervention (screening first)',
 } as const;
 export type ServiceKey = keyof typeof SERVICES;
@@ -45,9 +45,6 @@ export type Mode = keyof typeof MODES;
 export function agesFor(who: Who): readonly AgeRange[] {
   return (who === 'child' ? Object.keys(CHILD_AGES) : Object.keys(ADULT_AGES)) as AgeRange[];
 }
-
-/** Services that can't be online (Brief: Play Group is in-person only). */
-export const FACE_TO_FACE_ONLY: readonly ServiceKey[] = ['playgroup'];
 
 export const MESSAGE_MAX = 300;
 export const NAME_MAX = 100;

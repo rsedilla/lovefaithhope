@@ -6,7 +6,7 @@ import { MAILER, MailSendError, type Mailer } from '../mail/mailer.js';
 import type { AssessmentRequestDto } from './assessment-request.dto.js';
 import { clinicEmail, familyConfirmationEmail } from './emails.js';
 import { IdempotencyStore } from './idempotency.js';
-import { agesFor, FACE_TO_FACE_ONLY } from './options.js';
+import { agesFor } from './options.js';
 import { SlidingWindowLimiter } from './rate-limiter.js';
 
 // Launch 1 request form (PRD FR-09–FR-11, SKILL.md §8.16–8.18): email the clinic and send the
@@ -22,9 +22,6 @@ export function crossFieldErrors(req: AssessmentRequestDto): FieldError[] {
   const errors: FieldError[] = [];
   if (!agesFor(req.who).includes(req.age)) {
     errors.push({ field: 'age', code: 'does_not_match_who' });
-  }
-  if (FACE_TO_FACE_ONLY.includes(req.service) && req.mode === 'online') {
-    errors.push({ field: 'mode', code: 'face_to_face_only' });
   }
   return errors;
 }

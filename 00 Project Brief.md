@@ -28,6 +28,8 @@ Sage teal `#647E7D` (buttons use deep sage `#4A6463`) · Peach `#E9BA84` · Blus
 Still needed: logo as SVG or high-res transparent PNG (for the app icon).
 
 ## Services offered
+The website offers no Play Group Classes and no Socialization Skills & Dyad Speech Therapy in Launch 1 or 2: every session is one patient (ADR 0019, `SKILL.md` §5.30). They can return as a separate, paid feature.
+
 | Service | Ages | Mode |
 |---|---|---|
 | Parent Coaching Program | 0–5 | Online & Face-to-Face |

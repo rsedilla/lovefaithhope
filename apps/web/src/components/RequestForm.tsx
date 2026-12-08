@@ -31,9 +31,7 @@ const AGE_OPTIONS = {
 const SERVICE_OPTIONS = [
   ['unsure', 'Not sure yet, please help me choose'],
   ['coaching', 'Parent Coaching Program (ages 0 to 5)'],
-  ['playgroup', 'Play Group Classes (ages 3 to 5)'],
   ['speech', 'Speech Therapy (ages 3 to 12)'],
-  ['dyad', 'Socialization Skills & Dyad (ages 7 to 15)'],
   ['aac', 'AAC Intervention, screening first (all ages)'],
 ] as const;
 
@@ -153,14 +151,12 @@ function Form({ initialService }: { initialService: string }) {
   }, [status]);
 
   const ageOptions = a.who === 'child' ? AGE_OPTIONS.child : a.who ? AGE_OPTIONS.adult : [];
-  const playgroup = a.service === 'playgroup';
   const has = (k: FieldKey) => errors.includes(k);
 
   function update<K extends keyof Answers>(key: K, value: Answers[K]) {
     setA((prev) => {
       const next = { ...prev, [key]: value };
       if (key === 'who') next.age = '';
-      if (key === 'service' && value === 'playgroup' && next.mode === 'online') next.mode = '';
       return next;
     });
   }
@@ -339,7 +335,7 @@ function Form({ initialService }: { initialService: string }) {
           </div>
 
           <div className="field">
-            <fieldset aria-describedby={[playgroup ? 'h-mode' : '', has('mode') ? 'e-mode' : ''].join(' ').trim() || undefined}>
+            <fieldset aria-describedby={has('mode') ? 'e-mode' : undefined}>
               <legend>Online or face-to-face?</legend>
               <div className="radios inline">
                 {(
@@ -356,7 +352,6 @@ function Form({ initialService }: { initialService: string }) {
                       id={`mode-${v}`}
                       value={v}
                       checked={a.mode === v}
-                      disabled={v === 'online' && playgroup}
                       onChange={() => update('mode', v)}
                     />
                     <label htmlFor={`mode-${v}`}>
@@ -366,9 +361,6 @@ function Form({ initialService }: { initialService: string }) {
                   </div>
                 ))}
               </div>
-              <p className="hint" id="h-mode" hidden={!playgroup}>
-                Play Group is face-to-face only.
-              </p>
               <FieldError id="e-mode" show={has('mode')} text={FIELDS[3]!.message} />
             </fieldset>
           </div>

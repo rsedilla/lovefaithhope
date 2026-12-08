@@ -2,6 +2,8 @@
 
 Date: 2026-12-05. Status: draft for the project owner. It answers the owner's question: "on laptop can it be like there a sidebar navigation link? for both parents and the therapist". Nothing here is approved. All names are made up (§1.3).
 
+> **Pointer (2026-12-08):** ADR 0018 (one staff account, `SKILL.md` §4.23) replaces the coordinator menu and the grouped admin-therapist menu with the one flat staff menu in `design/staff-dashboard/notes.md` §1 (phone drawer: capture 39). The drawings here (a draft, not approved) are not redrawn.
+
 Rules this follows: `SKILL.md` §4 (who sees what), §5.26 (therapists never see payment proofs), §9.9–9.10, §9.11 (Sign out), §13 (brand, contrast, §13.4 targets, WCAG 2.2 AA); PRD FR-19 to FR-41.
 
 ## Where it is drawn

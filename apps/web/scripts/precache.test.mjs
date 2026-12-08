@@ -20,6 +20,15 @@ describe('precache list', () => {
     assert.deepEqual(paths.filter(isPrivate), []);
   });
 
+  it('holds no removed service page (one patient per session, §5.30, ADR 0019)', () => {
+    const paths = precachePagePaths();
+    assert.deepEqual(paths.filter((p) => /play-?group|dyad/i.test(p)), []);
+    assert.deepEqual(
+      paths.filter((p) => p.startsWith('/services/')).sort(),
+      ['/services/aac', '/services/parent-coaching', '/services/speech-therapy'],
+    );
+  });
+
   it('fails when a private URL is in the list (§9.7)', () => {
     for (const bad of ['/api/v1/health', '/portal', '/portal/appointment', '/staff/today', '/account', '/sign-in', '/sign-up.html']) {
       assert.throws(() => assertNoPrivateUrls(['/', bad]), /Private URLs/, bad);

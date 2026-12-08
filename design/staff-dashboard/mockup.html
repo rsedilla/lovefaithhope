@@ -1,0 +1,1039 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clinic dashboard for the clinic owner (one therapist): mockup (DRAFT, synthetic data)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* brand (design/brand/brand.md), same tokens as design/payment-proof and design/therapist-calendar */
+  --sage:#647E7D; --deep-sage:#4A6463; --deep-sage-700:#3B5150;
+  --peach:#E9BA84; --dark-peach:#9A5F22; --blush:#F0DBD8; --mist:#C7D8DA;
+  --navy:#315166; --cream:#FBF7F2; --white:#FFFFFF;
+  --muted:#4F6675; --line:#E2DAD0; --line-strong:#C9BFB2;
+  --status-info-bg:#E4EEEF; --status-attention-bg:#FBE9D5; --status-done-bg:#DDE7E6; --error-bg:#FCF1E6;
+  --hatch:repeating-linear-gradient(135deg,#E3EAEB 0 6px,#F6F8F8 6px 12px);
+  --r-sm:10px; --r-md:16px; --r-lg:22px; --r-pill:999px;
+  --font:"Lexend", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --hh:64px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:var(--font);font-size:16px;line-height:1.5;color:var(--navy);background:#F7F4EF}
+h1,h2,h3,p,ul,ol,figure,dl,dd{margin:0} ul,ol{padding:0;list-style:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--deep-sage)}
+:focus-visible{outline:3px solid var(--navy);outline-offset:3px;border-radius:6px}
+[hidden]{display:none!important}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+svg.i{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+svg.i.sm{width:16px;height:16px}
+.only-desk{display:none}
+.screen{display:none;min-height:100vh}
+.screen.on{display:block}
+
+/* buttons and small parts */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 22px;border-radius:var(--r-pill);font-weight:600;font-size:17px;text-decoration:none;border:2px solid transparent;line-height:1.2;text-align:center;cursor:pointer}
+.btn-primary{background:var(--deep-sage);color:#fff} .btn-primary:hover{background:var(--deep-sage-700)}
+.btn-outline{background:#fff;color:var(--deep-sage);border-color:var(--deep-sage)} .btn-outline:hover{background:#F2F6F5}
+.btn-quiet{background:#fff;color:var(--navy);border:1.5px solid var(--line-strong)}
+.btn-sm{min-height:44px;padding:0 16px;font-size:15.5px}
+.btn-block{width:100%}
+.btn[aria-disabled="true"]{background:#E7E3DD;color:#5E6B73;border-color:#E7E3DD;cursor:not-allowed}
+.link{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-weight:600;color:var(--deep-sage);text-decoration:underline;text-underline-offset:3px;background:none;border:0;padding:0 2px;font-size:16px;cursor:pointer}
+.icon-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;min-height:44px;padding:0 10px;border-radius:var(--r-pill);background:#fff;border:1.5px solid var(--line);color:var(--navy);text-decoration:none;font-weight:600;font-size:15px}
+.flag{display:inline-block;font-size:12.5px;font-weight:600;color:var(--dark-peach);background:#fff;border:1px dashed var(--dark-peach);border-radius:6px;padding:0 6px;line-height:1.6;vertical-align:middle}
+.count{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 7px;border-radius:999px;background:var(--peach);color:var(--navy);font-size:13px;font-weight:700}
+.status{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;padding:3px 10px 3px 7px;border-radius:var(--r-pill);color:var(--navy);white-space:nowrap}
+.status.done{background:var(--status-done-bg)} .status.done svg{color:var(--deep-sage)}
+.status.attention{background:var(--status-attention-bg)} .status.attention svg{color:var(--dark-peach)}
+.status.info{background:var(--status-info-bg)} .status.info svg{color:var(--navy)}
+.status.muted{background:#F1EEEA;color:var(--muted)}
+.mode{display:inline-flex;align-items:center;gap:6px;font-size:14.5px;font-weight:500;padding:3px 11px 3px 8px;border-radius:var(--r-pill);background:var(--status-info-bg)}
+.note{font-size:14.5px;color:var(--muted)}
+.logged{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--muted);margin-top:12px}
+
+/* ---------- staff shell ---------- */
+.s-wrap{min-height:100vh;display:grid;grid-template-columns:1fr;align-content:start}
+.s-top{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 12px;background:#fff;border-bottom:1px solid var(--line)}
+.logo{display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:var(--navy);min-height:44px}
+.logo b{display:block;font-weight:600;font-size:17px;line-height:1.1}
+.logo span span{display:block;font-size:13px;color:var(--muted);font-weight:500}
+.s-main{padding:16px 14px 28px;min-width:0}
+.s-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
+.s-head h1{font-size:24px;font-weight:600;letter-spacing:-.02em;line-height:1.2}
+.s-head p{font-size:15.5px;color:var(--muted);margin-top:2px}
+.back{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-weight:600;font-size:16px;color:var(--deep-sage);text-decoration:none;margin-left:-4px;padding:0 4px}
+.tabs{display:flex;gap:6px;margin-top:14px;overflow-x:auto;padding:4px 2px;scrollbar-width:none}
+.tabs a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:var(--r-pill);border:1.5px solid var(--line-strong);background:#fff;text-decoration:none;font-weight:600;font-size:15.5px;color:var(--navy);white-space:nowrap}
+.tabs a[aria-current="page"]{background:var(--navy);border-color:var(--navy);color:#fff}
+.sec-h{font-size:17px;font-weight:600;margin:22px 2px 10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:44px}
+.sec-h small{font-weight:500;color:var(--muted);font-size:14.5px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:var(--r-lg);padding:16px}
+.panel h2{font-size:18px;font-weight:600}
+.panel + .panel{margin-top:14px}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;margin:12px 0 0;font-size:15.5px}
+.facts dt{color:var(--muted)} .facts dd{font-weight:500}
+@media (max-width:599px){ .facts{grid-template-columns:1fr;gap:2px} .facts dd{margin-bottom:8px} }
+.info-box{display:flex;gap:10px;align-items:flex-start;background:var(--status-info-bg);border-radius:var(--r-md);padding:12px 14px;font-size:15px;margin-top:12px}
+.info-box > svg{margin-top:2px}
+.info-box.attn{background:var(--status-attention-bg)} .info-box.attn > svg{color:var(--dark-peach)}
+.info-box.open{background:#fff;border:1.5px dashed var(--dark-peach)} .info-box.open > svg{color:var(--dark-peach)}
+.info-box b{display:block}
+.banner{display:flex;gap:12px;align-items:flex-start;border-radius:var(--r-md);padding:14px 16px;font-size:15.5px;margin-top:14px}
+.banner.done{background:var(--status-done-bg);border:1.5px solid var(--deep-sage)} .banner.done > svg{color:var(--deep-sage)}
+.banner.attn{background:var(--error-bg);border:2px solid var(--dark-peach)} .banner.attn > svg{color:var(--dark-peach)}
+.banner > svg{margin-top:2px}
+.banner b{display:block;font-size:17px}
+.banner .acts{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:6px}
+
+/* generic list that is cards on the phone and a table on laptop */
+.tbl{display:grid;gap:10px}
+.tbl > li{background:#fff;border:1px solid var(--line);border-radius:var(--r-md);padding:14px;display:grid;gap:4px 12px}
+.tbl .c-main{font-size:16.5px} .tbl .c-main b{font-weight:600}
+.tbl .c-sub{font-size:15px;color:var(--muted)}
+.tbl .c-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.th{display:none}
+.tbl .k{color:var(--muted);font-size:14px}
+
+/* time grid (look of design/therapist-calendar, the chosen option) */
+.toolbar{display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"prev title next" "today views views";align-items:center;gap:8px}
+.toolbar .prev{grid-area:prev} .toolbar .next{grid-area:next;justify-self:end}
+.toolbar h1{grid-area:title;font-size:20px;font-weight:600;text-align:center;letter-spacing:-.015em;line-height:1.2}
+.btn-today{grid-area:today;min-height:44px;padding:0 16px;border-radius:var(--r-pill);border:1.5px solid var(--line-strong);background:#fff;font-weight:600;font-size:15.5px;text-decoration:none;color:var(--navy);display:inline-flex;align-items:center}
+.views{grid-area:views;display:grid;grid-template-columns:repeat(3,1fr);background:#EDE7DF;border-radius:var(--r-pill);padding:4px;gap:4px}
+.views a{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:var(--r-pill);font-weight:600;font-size:15.5px;color:var(--navy);text-decoration:none}
+.views a[aria-current="page"]{background:var(--navy);color:#fff}
+.sum{font-size:15px;color:var(--muted);margin:10px 2px 8px;display:flex;flex-wrap:wrap;gap:4px 16px}
+.sum span{display:inline-flex;align-items:center;gap:6px}
+.sum .w svg{color:var(--dark-peach)}
+.filters{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px}
+.filters a{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:var(--r-pill);border:1.5px solid var(--line-strong);background:#fff;font-weight:600;font-size:15px;color:var(--navy);text-decoration:none;white-space:nowrap}
+.filters a[aria-pressed="true"]{background:var(--status-done-bg);border-color:var(--deep-sage);box-shadow:inset 0 0 0 1px var(--deep-sage)}
+.tg{background:#fff;border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden}
+.tg-head{display:grid;border-bottom:1px solid var(--line);background:#F6F2EC}
+.tg-head > div{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:56px;border-left:1px solid var(--line);font-weight:600;font-size:15px;line-height:1.25;padding:4px;text-align:center}
+.tg-head > div small{font-weight:500;color:var(--muted);font-size:13.5px}
+.tg-head > div:first-child{border-left:0}
+.tg-body{display:grid}
+.tg-hours div{height:var(--hh);font-size:13px;color:var(--muted);text-align:right;padding:2px 8px 0 0;font-weight:500}
+.tg-col{position:relative;border-left:1px solid var(--line);background-image:linear-gradient(var(--line) 1px,transparent 1px);background-size:100% var(--hh)}
+.tg-col .after{position:absolute;left:0;right:0;background:var(--hatch);opacity:.55}
+.now{position:absolute;left:0;right:0;height:0;border-top:2px solid var(--navy);z-index:0;pointer-events:none}
+.now::before{content:"";position:absolute;left:-6px;top:-6px;width:10px;height:10px;border-radius:50%;background:var(--navy)}
+.ev{position:absolute;left:3px;right:3px;z-index:1;display:flex;flex-direction:column;align-items:flex-start;gap:0;padding:3px 7px 3px 8px;border-radius:10px;text-align:left;font-size:13.5px;line-height:1.3;overflow:hidden;color:var(--navy);text-decoration:none}
+.ev:focus-visible{outline:3px solid var(--navy);outline-offset:1px;z-index:4}
+.ev.conf{background:var(--status-done-bg);border-left:5px solid var(--deep-sage)}
+.ev.wait{background:var(--status-attention-bg);border:1.5px dashed var(--dark-peach);border-left:5px solid var(--dark-peach)}
+.ev.wclin{background:var(--status-info-bg);border:1.5px dashed var(--navy);border-left:5px solid var(--navy)}
+.ev.cxl{background:#fff;border:1.5px dashed var(--line-strong);color:var(--muted)} .ev.cxl .nm{text-decoration:line-through}
+.ev.off{background:var(--hatch);border:1px solid #B9C7CA;z-index:0}
+.ev .l1{display:flex;align-items:center;gap:5px;width:100%;min-width:0;white-space:nowrap}
+.ev .l1 .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.ev .l1 svg{margin-left:auto}
+.ev.wait .l1 svg{color:var(--dark-peach)}
+.ev .l2{display:flex;align-items:center;gap:5px;font-size:13px;white-space:nowrap;overflow:hidden;max-width:100%;text-overflow:ellipsis}
+.ev .l2 span{overflow:hidden;text-overflow:ellipsis}
+.ev .l3{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+
+/* agenda list (phone schedule, Today list) */
+.ag{display:grid;gap:10px}
+.ag-group{background:#fff;border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden}
+.ag-group h3{display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 12px;background:#F6F2EC;font-weight:600;font-size:15.5px}
+.ag-group h3 small{margin-left:auto;font-weight:500;color:var(--muted);font-size:14px}
+.ag-row{display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 12px;border-top:1px solid var(--line);border-left:5px solid var(--deep-sage);color:var(--navy);text-decoration:none}
+.ag-row:first-of-type{border-top:0}
+.ag-row:focus-visible{outline-offset:-3px}
+.ag-row .t{width:68px;flex:none;font-weight:600;font-size:15px;line-height:1.2}
+.ag-row .t small{display:block;font-weight:500;color:var(--muted);font-size:13px}
+.ag-row .b{flex:1;min-width:0;display:flex;flex-direction:column}
+.ag-row .b b{font-weight:600}
+.ag-row .b span{font-size:14.5px;color:var(--muted);display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.ag-row .b .status{align-self:flex-start;margin-top:4px;font-size:13.5px}
+.ag-row.wait{background:#FFF8F0;border-left:5px dashed var(--dark-peach)}
+.ag-row.wclin{background:#F5F9F9;border-left:5px dashed var(--navy)}
+.ag-row.cxl{border-left:5px dashed var(--line-strong);color:var(--muted)} .ag-row.cxl .b b{text-decoration:line-through}
+.ag-row.off{background:var(--hatch);border-left:5px solid #B9C7CA}
+.ag-row .go{color:var(--deep-sage)}
+.nowline{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--navy);padding:4px 2px}
+.nowline::after{content:"";flex:1;border-top:2px solid var(--navy)}
+
+/* Today home */
+.todo{display:grid;gap:8px}
+.todo a{display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 14px;background:#fff;border:1px solid var(--line);border-radius:var(--r-md);color:var(--navy);text-decoration:none}
+.todo a:hover{background:#FDFBF8}
+.todo .ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--status-info-bg);flex:none}
+.todo .tx{flex:1;min-width:0}
+.todo .tx b{display:block;font-weight:600;font-size:16px}
+.todo .tx span{display:block;font-size:14.5px;color:var(--muted)}
+.todo .count{font-size:14px;min-width:30px;height:30px}
+.todo a.quiet .ic{background:#F1EEEA}
+.strip{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 10px}
+.strip a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 12px 0 14px;border-radius:var(--r-pill);background:#fff;border:1.5px solid var(--line-strong);font-weight:600;font-size:15px;color:var(--navy);text-decoration:none}
+
+/* forms */
+fieldset{border:0;padding:0;margin:0;min-width:0}
+.q{font-size:17px;font-weight:600;margin-bottom:8px;display:block;padding:0}
+.hint{font-size:15px;color:var(--muted);margin:-4px 0 10px}
+label.fl{display:block;font-weight:600;font-size:16.5px;margin-bottom:6px}
+label.fl small{font-weight:400;color:var(--muted);font-size:14.5px}
+.input,select.input{width:100%;min-height:52px;padding:10px 14px;border:1.5px solid var(--line-strong);border-radius:var(--r-sm);background:#fff;font-size:17px}
+.input:focus-visible{outline:3px solid var(--navy);outline-offset:2px;border-color:var(--navy)}
+.input.code{font-size:26px;letter-spacing:.3em;text-align:center;font-weight:600}
+.pwrap{position:relative} .pwrap .input{padding-right:84px}
+.pwrap .show{position:absolute;right:4px;top:4px;min-height:44px}
+.opts{display:grid;gap:8px}
+.opt{position:relative}
+.opt input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer;width:100%;height:100%}
+.opt label{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 14px;border:1.5px solid var(--line-strong);border-radius:var(--r-md);background:#fff;cursor:pointer;font-weight:500}
+.opt label .r{width:22px;height:22px;border-radius:50%;border:2px solid var(--navy);flex:none;display:grid;place-items:center}
+.opt input[type=checkbox] + label .r{border-radius:6px}
+.opt input:checked + label{border-color:var(--deep-sage);border-width:2.5px;background:#F2F6F5}
+.opt input:checked + label .r::after{content:"";width:11px;height:11px;border-radius:50%;background:var(--deep-sage)}
+.opt input[type=checkbox]:checked + label .r::after{border-radius:2px}
+.opt input:focus-visible + label{outline:3px solid var(--navy);outline-offset:3px}
+.opt input:disabled + label{background:#F6F3EF;color:var(--muted);cursor:not-allowed;border-style:dashed}
+.opt label .tx{flex:1;min-width:0}
+.opt label small{display:block;font-size:14px;color:var(--muted);font-weight:400}
+.opt label .side{margin-left:auto;font-size:14px;color:var(--muted);text-align:right}
+@media (max-width:599px){ .opt label:has(.side){flex-wrap:wrap} .opt label .tx{flex:1 1 calc(100% - 40px)} .opt label .side{flex-basis:100%;text-align:left;padding-left:34px;margin-left:0} }
+.chipset{display:flex;flex-wrap:wrap;gap:8px}
+.chipset .opt label{min-height:48px;border-radius:var(--r-pill);padding:6px 16px 6px 12px}
+.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.slots .opt label{justify-content:center;min-height:48px;border-radius:var(--r-sm);font-weight:600;white-space:nowrap;flex-wrap:wrap;gap:0 4px;padding:8px 6px;text-align:center}
+.slots .opt label small{flex-basis:100%;white-space:normal;font-size:13px;line-height:1.2}
+.step{border-top:1px solid var(--line);padding-top:18px;margin-top:18px}
+.step:first-child{border-top:0;padding-top:0;margin-top:0}
+.step-h{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:600;margin-bottom:10px}
+.step-h .n{width:30px;height:30px;border-radius:50%;background:var(--status-info-bg);display:grid;place-items:center;font-size:14.5px;font-weight:700;flex:none}
+.step-h .n.ok{background:var(--deep-sage);color:#fff}
+.picked{display:flex;align-items:center;gap:10px;justify-content:space-between;background:#F6F2EC;border-radius:var(--r-md);padding:10px 14px;font-size:16px;flex-wrap:wrap}
+.over{margin-top:10px;background:#fff;border:1.5px solid var(--dark-peach);border-radius:var(--r-md);padding:12px 14px}
+.over h4{margin:0 0 4px;font-size:16px;display:flex;gap:8px;align-items:center}
+.over h4 svg{color:var(--dark-peach)}
+.never{background:#F6F3EF;border-radius:var(--r-md);padding:12px 14px;font-size:14.5px;margin-top:14px}
+.never ul{list-style:disc;padding-left:20px;margin-top:4px}
+.field-err{display:flex;gap:8px;align-items:flex-start;color:var(--dark-peach);font-weight:600;font-size:15.5px;margin-top:8px}
+.actbar{position:sticky;bottom:0;z-index:5;background:#fff;border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));margin:18px -14px -28px;box-shadow:0 -6px 18px rgba(49,81,102,.08)}
+.actbar .note{text-align:center;margin-top:4px;font-size:13.5px}
+.actbar .link{margin-left:14px}
+.code-out{font-size:28px;font-weight:700;letter-spacing:.12em;text-align:center;background:#F6F2EC;border-radius:var(--r-md);padding:14px;margin-top:10px}
+
+/* sign-in */
+.auth{min-height:100vh;background:var(--cream);display:flex;flex-direction:column;align-items:center;padding:24px 16px}
+.auth .card{width:100%;max-width:440px;background:#fff;border:1px solid var(--line);border-radius:var(--r-lg);padding:22px 20px;margin-top:18px}
+.auth h1{font-size:25px;font-weight:600;letter-spacing:-.02em;line-height:1.2}
+.auth .sub{color:var(--muted);margin-top:4px;font-size:15.5px}
+.auth form > * + *{margin-top:16px}
+.auth .row2{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px}
+
+/* dialogs and the details panel */
+.scrim{position:fixed;inset:0;background:rgba(49,81,102,.45);z-index:30}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:31;max-width:560px;margin:0 auto;background:#fff;border-radius:24px 24px 0 0;padding:8px 18px 20px;max-height:90vh;overflow:auto;box-shadow:0 -8px 30px rgba(49,81,102,.18)}
+.sheet .grab{width:44px;height:5px;border-radius:9px;background:var(--line-strong);margin:2px auto 8px}
+.sh-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.sh-head h2{font-size:21px;font-weight:600;letter-spacing:-.01em;line-height:1.25;padding-top:6px}
+.sheet h3{font-size:15px;font-weight:600;color:var(--muted);margin:16px 0 6px}
+.sheet .acts{display:grid;gap:8px;margin-top:16px}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.seats{border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden}
+.seats li{display:flex;align-items:center;gap:10px 12px;padding:10px 12px;flex-wrap:wrap}
+.seats li + li{border-top:1px solid var(--line)}
+.av{width:36px;height:36px;border-radius:50%;background:var(--blush);display:grid;place-items:center;font-weight:700;flex:none}
+.seats .who{flex:1;min-width:120px}
+.seats .who b{display:block;font-size:16px}
+.seats .who small{display:block;font-size:14px;color:var(--muted)}
+.seats .sa{width:100%;display:flex;flex-wrap:wrap;gap:8px;padding-left:48px}
+
+/* phone menu drawer */
+.drawer{position:fixed;top:0;bottom:0;left:0;z-index:31;width:min(320px,86vw);background:#fff;padding:12px;overflow:auto;box-shadow:8px 0 30px rgba(49,81,102,.2);display:flex;flex-direction:column;gap:4px}
+.drawer .nav,.s-side .nav{display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:6px 12px;border:0;border-radius:12px;background:none;color:var(--navy);text-decoration:none;text-align:left;font:inherit;font-weight:500;font-size:16px;line-height:1.3;cursor:pointer}
+.drawer .nav[aria-current="page"]{background:var(--status-done-bg);font-weight:600;box-shadow:inset 3px 0 0 var(--deep-sage)}
+.drawer .nav .count,.s-side .nav .count{margin-left:auto}
+.grp{font-size:13.5px;font-weight:600;color:var(--muted);padding:12px 12px 2px}
+.drawer .me{margin-top:auto;padding:12px 0 0;border-top:1px solid var(--line);font-size:14px;color:var(--muted);line-height:1.4}
+.drawer .me p{padding:0 12px 8px} .drawer .me b{color:var(--navy)}
+
+/* empty, loading */
+.empty{text-align:center;padding:34px 16px;background:#fff;border:1px solid var(--line);border-radius:var(--r-lg);margin-top:14px}
+.empty .circle{width:64px;height:64px;border-radius:50%;background:var(--status-done-bg);color:var(--deep-sage);display:grid;place-items:center;margin:0 auto 12px}
+.empty h2{font-size:19px;font-weight:600}
+.empty p{color:var(--muted);font-size:15.5px;margin-top:4px}
+.loadline{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--muted);margin:12px 2px 10px}
+.spin{width:20px;height:20px;border-radius:50%;border:3px solid var(--mist);border-top-color:var(--deep-sage);animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.sk{background:linear-gradient(90deg,#EFEAE3,#F7F3EE,#EFEAE3);background-size:200% 100%;animation:sh 1.4s infinite;border-radius:12px}
+@keyframes sh{to{background-position:-200% 0}}
+
+/* mockup chrome */
+.draft{font-size:13px;color:var(--muted);border-top:1px dashed var(--line-strong);padding:10px 14px;text-align:center;background:#fff}
+.draft strong{color:var(--dark-peach)}
+.draft nav{display:flex;justify-content:center;gap:14px;flex-wrap:wrap}
+.draft nav a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;font-weight:600}
+.demo{border:1.5px dashed var(--line-strong);border-radius:var(--r-md);padding:12px 14px;font-size:14.5px;color:var(--muted);background:#fff;margin-top:14px}
+.demo b{color:var(--navy)}
+.demo ol{list-style:none;display:grid;gap:0;margin-top:6px}
+.demo li a{display:inline-flex;align-items:center;min-height:44px;font-weight:600}
+
+@media (min-width:960px){
+  .only-desk{display:revert} .only-phone{display:none!important}
+  .s-wrap{grid-template-columns:var(--side-w) minmax(0,1fr)}
+  .s-top{display:none}
+  .s-main{padding:26px 34px 36px;max-width:1110px}
+  .s-head h1{font-size:27px}
+  .two{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:22px;align-items:start}
+  .two.wide-right{grid-template-columns:minmax(0,1fr) 420px}
+  .tbl{gap:0;border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden;background:#fff}
+  .tbl > li{grid-template-columns:var(--cols);align-items:center;border:0;border-top:1px solid var(--line);border-radius:0;padding:12px 16px}
+  .tbl > li:first-child{border-top:0}
+  .tbl .c-acts{margin-top:0;justify-content:flex-end;flex-wrap:nowrap}
+  .tbl .k{display:none}
+  .th{display:grid;grid-template-columns:var(--cols);gap:12px;padding:0 17px 6px;margin-top:16px;font-size:14px;color:var(--muted);font-weight:600}
+  .toolbar{display:flex;gap:10px}
+  .toolbar h1{order:4;text-align:left;font-size:23px;margin-left:8px}
+  .btn-today{order:1} .toolbar .prev{order:2} .toolbar .next{order:3}
+  .views{order:5;margin-left:auto;width:300px}
+  .sheet{left:auto;right:0;top:0;bottom:0;width:440px;max-width:none;margin:0;border-radius:22px 0 0 22px;max-height:none;padding:18px 24px 24px}
+  .sheet .grab{display:none}
+  .sheet.dlg{top:50%;bottom:auto;left:calc(var(--side-w) + (100vw - var(--side-w)) / 2);right:auto;transform:translate(-50%,-50%);width:min(560px,calc(100vw - var(--side-w) - 64px));border-radius:var(--r-lg);max-height:calc(100vh - 64px)}
+  .sheet.dlg .acts{grid-template-columns:1fr 1fr}
+  .drawer{display:none}
+  .actbar{position:static;box-shadow:none;border:0;background:none;padding:0;margin:20px 0 0;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .actbar .note{text-align:left;margin:0}
+  .actbar .link{margin-left:0}
+  .auth{padding-top:56px}
+  .auth .card{padding:30px 32px}
+  .slots{grid-template-columns:repeat(5,1fr)}
+  .book-grid{display:grid;grid-template-columns:minmax(0,640px) minmax(260px,320px);gap:24px;align-items:start}
+}
+body.capture .actbar{position:static}
+@media (max-width:959px){ .two{display:flex;flex-direction:column;gap:14px} .two > .order-2{order:2} .panel .actbar{margin:18px -16px -16px;border-radius:0 0 22px 22px} }
+
+/* ---------- shared app shell: laptop sidebar (design/app-shell/notes.md) ----------
+   The same block sits in design/payment-proof/mockup.html and design/therapist-calendar/mockup.html. Change all together. */
+:root{--side-w:248px}
+.skip{position:absolute;left:12px;top:-200px;z-index:100;display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:12px;background:var(--navy);color:#fff;font-weight:600;font-size:16px;text-decoration:none}
+.skip:focus{top:12px}
+main:focus,[role="main"]:focus,.sheet:focus,.drawer:focus{outline:none}
+.s-side{display:none}
+@media (min-width:960px){
+  .s-side{display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh;overflow-y:auto;padding:16px 12px;background:var(--white);border-right:1px solid var(--line)}
+  .s-side .logo{margin:0 0 14px 4px}
+  .s-side .nav{display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:6px 12px;border:0;border-radius:12px;background:none;color:var(--navy);text-decoration:none;text-align:left;font:inherit;font-weight:500;font-size:16px;line-height:1.3;cursor:pointer}
+  .s-side .nav svg.i{width:20px;height:20px}
+  .s-side .nav:hover{background:#F4F1EC}
+  .s-side .nav[aria-current="page"]{background:var(--status-done-bg);font-weight:600;box-shadow:inset 3px 0 0 var(--deep-sage)}
+  .s-side .nav .count{margin-left:auto}
+  .s-side .me{margin-top:auto;padding:12px 0 0;border-top:1px solid var(--line);font-size:14px;color:var(--muted);line-height:1.4}
+  .s-side .me p{padding:0 12px 8px}
+  .s-side .me b{color:var(--navy);font-weight:600}
+}
+/* staff dashboard addition to the shell: 44 px menu rows (one menu, ADR 0018) */
+@media (min-width:960px){ .s-side .nav{min-height:44px} }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M12 12.5v5M9.5 15h5"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="6.5" width="12.5" height="11" rx="2.5"/><path d="M15.5 10.5 21 7.5v9l-5.5-3"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3"/><rect x="4" y="8" width="16.5" height="11" rx="2.5"/><circle cx="16" cy="13.5" r="1.2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-checkc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m8.2 12.3 2.6 2.6 5-5.2"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.8 21.2 19.5H2.8z"/><path d="M12 10v4.2M12 17h.01"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+  <symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5a6 6 0 0 1 12 0M15.5 5.5a3.2 3.2 0 0 1 0 6.2M17.5 14a6 6 0 0 1 3.5 5.5"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.7"/><path d="M4.8 20a7.2 7.2 0 0 1 14.4 0"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 11.5C4 7.4 7.6 4.5 12 4.5s8 2.9 8 7-3.6 7-8 7c-1 0-2-.1-2.9-.4L5 19.5l1.1-3.4C4.8 14.9 4 13.3 4 11.5z"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M6.5 3.8h3l1.5 4-2 1.3a10.5 10.5 0 0 0 5.9 5.9l1.3-2 4 1.5v3a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.5 6a2 2 0 0 1 2-2.2z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2.2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 8.5-8.5M16 7l2.5 2.5M14 9l2 2"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.5 19 6v5.5c0 4.3-3 7.7-7 9-4-1.3-7-4.7-7-9V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.8 12S6.2 5.8 12 5.8 21.2 12 21.2 12 17.8 18.2 12 18.2 2.8 12 2.8 12z"/><circle cx="12" cy="12" r="2.8"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 6 8.5 12l6 6"/></symbol>
+  <symbol id="i-r" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11 12 4.5 20 11M6.5 9.5V19.5h11V9.5"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M4 13.5 6.5 5h11l2.5 8.5V19H4z"/><path d="M4 13.5h4.5l1.5 2.5h4l1.5-2.5H20"/></symbol>
+  <symbol id="i-blocks" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><path d="M16.5 13v7M13 16.5h7"/></symbol>
+  <symbol id="i-chatq" viewBox="0 0 24 24"><path d="M4 11.5C4 7.4 7.6 4.5 12 4.5s8 2.9 8 7-3.6 7-8 7c-1 0-2-.1-2.9-.4L5 19.5l1.1-3.4C4.8 14.9 4 13.3 4 11.5z"/><path d="M8.5 10h7M8.5 13h4.5"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="m4.5 7 7.5 6 7.5-6"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4 18 18M6 18l1.6-1.6M16.4 7.6 18 6"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M10 4.5H6.5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2H10M14.5 8l4 4-4 4M18.5 12H9.5"/></symbol>
+  <symbol id="i-hist" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v3.7h3.7"/><path d="M12 8.5V12l2.5 1.5"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.8"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></symbol>
+  <symbol id="i-move" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M9 15h6M13 13l2 2-2 2"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5.5 20.5V4.5M5.5 5h11l-2 4 2 4h-11"/></symbol>
+</svg>
+
+<!-- ============ INDEX ============ -->
+<section class="screen" id="index" data-shell="none" aria-labelledby="idx-h">
+  <div class="s-main" style="max-width:820px;margin:0 auto">
+    <h1 id="idx-h" style="font-size:26px;font-weight:600;line-height:1.2">Clinic dashboard for the clinic owner: mockup screens</h1>
+    <p style="color:var(--muted);margin-top:6px">DRAFT for the project owner. Nothing here is approved. Launch 2 has one staff account: the clinic owner, who is the only therapist and the admin (ADR 0018, SKILL.md §4.23). One client per appointment; no Dyad or Play Group in Launch 1/2 (ADR 0019, SKILL.md §5.30). Session times and lengths are samples (§16.30, §16.31, §16.46). All names, children, phone numbers, emails, times and counts are made up (SKILL.md §1.3). No fees, PRC numbers or clinical notes. “Today” is Wed 13 Jan 2027, 10:40 AM. Make the window 960 px or wider to see the laptop menu.</p>
+    <div class="demo">
+      <b>Options for the owner</b> (notes.md has the reasons). Recommended options are marked.
+      <ol>
+        <li><a href="#home-a">Home option A: “Today”, your sessions and what needs you (recommended)</a></li>
+        <li><a href="#home-b">Home option B: your day first, with queue chips</a></li>
+        <li><a href="#home-c">Home option C: one to-do list</a></li>
+        <li><a href="#req-booking~mb">Menu option B: one “Requests” item with tabs (laptop menu changes)</a> <span class="note">Menu option A, one item per queue, is used everywhere else (recommended).</span></li>
+      </ol>
+      <p class="note" style="margin-top:8px">Your calendar (day, week, month) is the chosen option in <a class="link" href="../therapist-calendar/mockup.html#v=day&amp;opt=a&amp;d=2027-01-13&amp;st=normal">design/therapist-calendar</a>. It is reused, not redrawn. “My calendar” in the menu opens it.</p>
+    </div>
+    <div class="demo">
+      <b>All screens</b> (flow order)
+      <ol id="toc"></ol>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 01 SIGN IN ============ -->
+<section class="screen" id="signin" data-shell="none" data-name="Staff sign-in, step 1: email and password">
+  <div class="auth" role="main">
+    <a class="logo" href="#index" data-mark><span><b>Love Faith Hope</b><span>Speech Therapy e-Clinic</span></span></a>
+    <div class="card">
+      <h1>Sign in</h1>
+      <p class="sub">For families and clinic staff.</p>
+      <form onsubmit="event.preventDefault();go('signin-2')">
+        <div style="margin-top:18px"><label class="fl" for="em">Email</label><input class="input" id="em" type="email" autocomplete="username" value="liza.t@example.invalid"></div>
+        <div><label class="fl" for="pw">Password</label><div class="pwrap"><input class="input" id="pw" type="password" autocomplete="current-password" value="sample-sample-sample"><button class="link show" type="button" aria-pressed="false" aria-controls="pw">Show</button></div>
+          <p class="note" style="margin-top:6px">You can paste it or use your password manager.</p></div>
+        <button class="btn btn-primary btn-block" type="submit">Sign in</button>
+        <div class="row2"><a class="link" href="#signin">Forgot password?</a><a class="link" href="#signin">Create a parent account</a></div>
+      </form>
+    </div>
+    <p class="note" style="max-width:440px;margin-top:14px;text-align:center">Clinic staff confirm with a code from their authenticator app after this step.</p>
+  </div>
+</section>
+
+<!-- ============ 02 SECOND STEP ============ -->
+<section class="screen" id="signin-2" data-shell="none" data-name="Staff sign-in, step 2: authenticator code">
+  <div class="auth" role="main">
+    <a class="logo" href="#index" data-mark><span><b>Love Faith Hope</b><span>Speech Therapy e-Clinic</span></span></a>
+    <div class="card">
+      <span class="status info" style="margin-bottom:10px"><svg class="i sm"><use href="#i-shield"/></svg>Step 2 of 2</span>
+      <h1>Enter your 6-digit code</h1>
+      <p class="sub">Open your authenticator app and type the code for Love Faith Hope. Signed in as liza.t@example.invalid.</p>
+      <form onsubmit="event.preventDefault();go('home-a')">
+        <div style="margin-top:18px"><label class="fl" for="otp">Code</label><input class="input code" id="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" value="" placeholder="000000" aria-describedby="otp-h"><p class="note" id="otp-h" style="margin-top:6px">The code changes every 30 seconds. Type the newest one.</p></div>
+        <button class="btn btn-primary btn-block" type="submit">Continue</button>
+        <div><a class="link" href="#signin-2">Use a recovery code instead</a><br><a class="link" href="#signin">Sign in with a different account</a></div>
+      </form>
+    </div>
+    <p class="note" style="max-width:440px;margin-top:14px;text-align:center">Lost your phone? Use one of your recovery codes. <span class="flag">OPEN: how a lost phone is reset when there is only one admin (notes.md)</span></p>
+  </div>
+</section>
+
+<!-- ============ 03 SECOND STEP: COOL-DOWN ============ -->
+<section class="screen" id="signin-2-err" data-shell="none" data-name="Sign-in error: too many tries (cool-down)">
+  <div class="auth" role="main">
+    <a class="logo" href="#index" data-mark><span><b>Love Faith Hope</b><span>Speech Therapy e-Clinic</span></span></a>
+    <div class="card">
+      <span class="status info" style="margin-bottom:10px"><svg class="i sm"><use href="#i-shield"/></svg>Step 2 of 2</span>
+      <h1>Enter your 6-digit code</h1>
+      <div class="banner attn" role="alert" tabindex="-1"><svg class="i"><use href="#i-lock"/></svg><div><b>Sign-in is paused for 15 minutes</b>There were too many wrong tries on this account. This protects children’s records. Try again at 10:55 AM. Recovery codes also wait until then.</div></div>
+      <form onsubmit="event.preventDefault()">
+        <div style="margin-top:18px"><label class="fl" for="otp2">Code</label><input class="input code" id="otp2" inputmode="numeric" autocomplete="one-time-code" maxlength="6" disabled aria-describedby="otp2-h"><p class="note" id="otp2-h" style="margin-top:6px">You can type a code again after the pause.</p></div>
+        <button class="btn btn-block" type="button" aria-disabled="true">Continue</button>
+        <div><a class="link" href="#signin">Sign in with a different account</a></div>
+      </form>
+    </div>
+    <p class="note" style="max-width:440px;margin-top:14px;text-align:center">A wrong code shows: “That code didn’t work. Check that your phone sets its time automatically, then type the newest code.”</p>
+  </div>
+</section>
+
+<!-- ============ 04 HOME A: TODAY OVERVIEW (recommended) ============ -->
+<section class="screen" id="home-a" data-active="today" data-title="Today" data-name="Home, option A: Today, your sessions and what needs you (recommended)">
+  <div class="s-main">
+    <div class="s-head"><div><h1>Today, Wed 13 January</h1><p>7 sessions. 2 waiting for payment, 3 booking requests waiting for you.</p></div>
+      <a class="btn btn-primary btn-sm" href="#book"><svg class="i"><use href="#i-plus"/></svg>Book for a family</a></div>
+    <!-- DOM order = phone order (Needs you first), so keyboard and screen-reader order match what a phone shows; on a laptop the grid places the sessions in the wide left column -->
+    <div class="two" style="margin-top:6px">
+      <div style="grid-column:2;grid-row:1">
+        <h2 class="sec-h">Needs you</h2>
+        <div class="todo" data-todo></div>
+      </div>
+      <div style="grid-column:1;grid-row:1">
+        <h2 class="sec-h">Your sessions today <a class="link" href="../therapist-calendar/mockup.html#v=day&amp;opt=a&amp;d=2027-01-13&amp;st=normal" style="margin-left:auto;font-size:15px">Open my calendar</a></h2>
+        <div data-agenda="time" data-now="1"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 05 HOME B: SCHEDULE FIRST ============ -->
+<section class="screen" id="home-b" data-active="today" data-title="Today" data-name="Home, option B: your day first, with queue chips">
+  <div class="s-main">
+    <div class="s-head"><div><h1>Wed 13 January</h1><p>7 sessions today. <a class="link" href="../therapist-calendar/mockup.html#v=week&amp;opt=a&amp;d=2027-01-13&amp;st=normal">Week and month in my calendar</a></p></div><a class="btn btn-primary btn-sm" href="#book"><svg class="i"><use href="#i-plus"/></svg>Book for a family</a></div>
+    <nav class="strip" aria-label="Needs you">
+      <a href="#req-booking">Booking requests <span class="count">3</span></a>
+      <a href="#proofs">Payment proofs <span class="count">4</span></a>
+      <a href="#req-links">Child links <span class="count">2</span></a>
+      <a href="#req-aac">AAC screening <span class="count">2</span></a>
+    </nav>
+    <div class="only-desk" style="max-width:820px" data-grid="therapist" data-scr="home-b"></div>
+    <div class="only-phone" data-agenda="time" data-now="1"></div>
+  </div>
+</section>
+
+<!-- ============ 06 HOME C: ONE TO-DO LIST ============ -->
+<section class="screen" id="home-c" data-active="today" data-title="Today" data-name="Home, option C: one to-do list">
+  <div class="s-main">
+    <div class="s-head"><div><h1>To do</h1><p>Everything that needs you, soonest appointment first. Your sessions are in your calendar.</p></div><a class="btn btn-primary btn-sm" href="#book"><svg class="i"><use href="#i-plus"/></svg>Book for a family</a></div>
+    <div class="th" style="--cols:150px 1fr 1.1fr auto" aria-hidden="true"><span>When</span><span>What</span><span>Who</span><span></span></div>
+    <ul class="tbl" style="--cols:150px 1fr 1.1fr auto">
+      <li><div class="c-sub"><b style="color:var(--navy)">Today 1:00 PM</b></div><div class="c-main"><span class="status attention"><svg class="i sm"><use href="#i-wallet"/></svg>Payment proof to review</span></div><div class="c-sub">Rafa, Speech Therapy, parent Carla D.</div><div class="c-acts"><a class="btn btn-primary btn-sm" href="#proofs">Review</a></div></li>
+      <li><div class="c-sub"><b style="color:var(--navy)">Today 3:00 PM</b></div><div class="c-main"><span class="status info"><svg class="i sm"><use href="#i-clock"/></svg>Booking request</span></div><div class="c-sub">Yna, Speech Therapy, parent Mila S.</div><div class="c-acts"><a class="btn btn-primary btn-sm" href="#req-booking-done">Confirm</a><a class="btn btn-quiet btn-sm" href="#req-decline">Decline</a></div></li>
+      <li><div class="c-sub"><b style="color:var(--navy)">Thu 14 Jan 9:00 AM</b></div><div class="c-main"><span class="status attention"><svg class="i sm"><use href="#i-wallet"/></svg>Payment proof to review</span></div><div class="c-sub">Leo, Initial Assessment, parent Ben A.</div><div class="c-acts"><a class="btn btn-primary btn-sm" href="#proofs">Review</a></div></li>
+      <li><div class="c-sub"><b style="color:var(--navy)">Fri 15 Jan 2:00 PM</b></div><div class="c-main"><span class="status info"><svg class="i sm"><use href="#i-clock"/></svg>Booking request</span></div><div class="c-sub">Gab, Parent Coaching, parent Lou T.</div><div class="c-acts"><a class="btn btn-primary btn-sm" href="#req-booking-done">Confirm</a><a class="btn btn-quiet btn-sm" href="#req-decline">Decline</a></div></li>
+      <li><div class="c-sub"><b style="color:var(--navy)">No date yet</b></div><div class="c-main"><span class="status info"><svg class="i sm"><use href="#i-link"/></svg>Child link to check</span></div><div class="c-sub">Joel M. asks to link Bianca M.</div><div class="c-acts"><a class="btn btn-primary btn-sm" href="#req-link-view">Check</a></div></li>
+      <li><div class="c-sub"><b style="color:var(--navy)">No date yet</b></div><div class="c-main"><span class="status info"><svg class="i sm"><use href="#i-chatq"/></svg>AAC screening request</span></div><div class="c-sub">For Ramon (adult), contact Tess V.</div><div class="c-acts"><a class="btn btn-primary btn-sm" href="#req-aac-view">Open</a></div></li>
+    </ul>
+    <p class="note" style="margin-top:10px">Showing 6 of 12. The rest are further out.</p>
+  </div>
+</section>
+
+<!-- ============ 12 BOOKING REQUESTS ============ -->
+<section class="screen" id="req-booking" data-active="breq" data-title="Booking requests" data-name="Booking requests">
+  <div class="s-main">
+    <div class="s-head"><div><h1>Booking requests</h1><p>Bookings families made that wait for the clinic to confirm. Soonest first.</p></div></div>
+    <nav class="tabs mb-only" aria-label="Requests" hidden><a href="#req-booking~mb" aria-current="page">Booking <span class="count">3</span></a><a href="#req-aac~mb">AAC screening <span class="count">2</span></a><a href="#req-links~mb">Child links <span class="count">2</span></a></nav>
+    <div class="info-box open"><svg class="i"><use href="#i-info"/></svg><div><b>Why these wait</b>Parent bookings start as “waiting for clinic” while that setting is on. The clinic still decides whether they stay this way or are confirmed at once (SKILL.md §16.24). <span class="flag">OPEN §16.24</span></div></div>
+    <div class="th" style="--cols:170px 1.1fr 1.2fr 1fr auto" aria-hidden="true"><span>Session</span><span>Client</span><span>Service</span><span>Requested</span><span></span></div>
+    <ul class="tbl" style="--cols:170px 1.1fr 1.2fr 1fr auto" data-breq></ul>
+    <div class="info-box" style="margin-top:14px"><svg class="i"><use href="#i-wallet"/></svg><div><b>3 more bookings are waiting for payment</b>They can’t be confirmed here. Each one is confirmed when the clinic approves its payment proof. <a class="link" href="#proofs">Go to Payment proofs</a></div></div>
+  </div>
+</section>
+
+<!-- ============ 13 DECLINE (dialog) ============ -->
+<section class="screen" id="req-decline" data-active="breq" data-title="Booking requests" data-over="req-booking" data-name="Booking request: decline (dialog)">
+  <div class="scrim"></div>
+  <div class="sheet dlg" role="dialog" aria-modal="true" aria-labelledby="dec-h" tabindex="-1">
+    <div class="grab"></div>
+    <div class="sh-head"><h2 id="dec-h">Decline Yna’s booking?</h2><a class="icon-btn" href="#req-booking" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></a></div>
+    <p style="margin-top:6px">Speech Therapy, online, today 3:00 PM.</p>
+    <div class="info-box"><svg class="i"><use href="#i-mail"/></svg><div>We’ll email Mila that the clinic can’t confirm this time, and free the slot. The email doesn’t say why. <span class="flag">NEEDS CLINIC APPROVAL: email wording</span></div></div>
+    <p class="note" style="margin-top:12px">Would another time work? Moving it keeps the booking and emails Mila the new time.</p>
+    <div class="acts"><a class="btn btn-primary" href="#req-booking-declined">Decline booking</a><a class="btn btn-outline" href="#move">Move to another time</a></div>
+  </div>
+</section>
+
+<!-- ============ 14 REQUESTS: CONFIRMED (success) ============ -->
+<section class="screen" id="req-booking-done" data-active="breq" data-title="Booking requests" data-name="Booking requests: after confirming (success)">
+  <div class="s-main">
+    <div class="s-head"><div><h1>Booking requests</h1><p>Bookings families made that wait for the clinic to confirm. Soonest first.</p></div></div>
+    <div class="banner done" role="status" tabindex="-1"><svg class="i"><use href="#i-checkc"/></svg><div><b>Confirmed. Yna’s session today at 3:00 PM is booked.</b>We emailed Mila. Her Join button shows 15 minutes before the session. <div class="acts"><a class="link" href="#home-a~open=5">See it in today’s sessions</a></div></div></div>
+    <div class="th" style="--cols:170px 1.1fr 1.2fr 1fr auto" aria-hidden="true"><span>Session</span><span>Client</span><span>Service</span><span>Requested</span><span></span></div>
+    <ul class="tbl" style="--cols:170px 1.1fr 1.2fr 1fr auto" data-breq="2"></ul>
+  </div>
+</section>
+
+<!-- ============ 14b REQUESTS: DECLINED (success) ============ -->
+<section class="screen" id="req-booking-declined" data-active="breq" data-title="Booking requests" data-name="Booking requests: after declining (success)">
+  <div class="s-main">
+    <div class="s-head"><div><h1>Booking requests</h1><p>Bookings families made that wait for the clinic to confirm. Soonest first.</p></div></div>
+    <div class="banner done" role="status" tabindex="-1"><svg class="i"><use href="#i-checkc"/></svg><div><b>Declined. Yna’s 3:00 PM slot is free again.</b>We emailed Mila that the clinic can’t confirm this time. The booking stays in the history as cancelled (clinic declined). Your 3:00 PM is open again in your calendar.</div></div>
+    <div class="th" style="--cols:170px 1.1fr 1.2fr 1fr auto" aria-hidden="true"><span>Session</span><span>Client</span><span>Service</span><span>Requested</span><span></span></div>
+    <ul class="tbl" style="--cols:170px 1.1fr 1.2fr 1fr auto" data-breq="2"></ul>
+  </div>
+</section>
+
+<!-- ============ 15 AAC REQUESTS ============ -->
+<section class="screen" id="req-aac" data-active="aac" data-title="AAC screening" data-name="AAC screening requests">
+  <div class="s-main">
+    <div class="s-head"><div><h1>AAC screening requests</h1><p>Families asking for an AAC screening. Turn each into a screening appointment.</p></div></div>
+    <nav class="tabs" aria-label="Request status"><a href="#req-aac" aria-current="page">New and in review <span class="count">2</span></a><a href="#req-aac">Scheduled</a><a href="#req-aac">Closed</a></nav>
+    <div class="th" style="--cols:1.2fr 1fr 1fr 140px auto" aria-hidden="true"><span>Screening for</span><span>Contact</span><span>Prefers</span><span>Status</span><span></span></div>
+    <ul class="tbl" style="--cols:1.2fr 1fr 1fr 140px auto">
+      <li><div class="c-main"><b>Ramon</b>, adult <span class="c-sub">(a family member)</span></div><div class="c-sub">Tess V., sent Tue 12 Jan</div><div class="c-sub"><svg class="i sm" style="vertical-align:-3px"><use href="#i-video"/></svg> Online</div><div><span class="status info"><svg class="i sm"><use href="#i-inbox"/></svg>New</span></div><div class="c-acts"><a class="btn btn-primary btn-sm" href="#req-aac-view" aria-label="Open Ramon’s request">Open</a></div></li>
+      <li><div class="c-main"><b>Kiko</b>, child <span class="c-sub">(their child)</span></div><div class="c-sub">Ben A., sent Fri 8 Jan</div><div class="c-sub">Online or face-to-face</div><div><span class="status muted"><svg class="i sm"><use href="#i-eye"/></svg>In review</span></div><div class="c-acts"><a class="btn btn-primary btn-sm" href="#req-aac-view" aria-label="Open Kiko’s request">Open</a></div></li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ 16 AAC REQUEST DETAIL ============ -->
+<section class="screen" id="req-aac-view" data-active="aac" data-title="AAC screening" data-name="AAC screening request: details">
+  <div class="s-main">
+    <a class="back" href="#req-aac"><svg class="i"><use href="#i-back"/></svg>All AAC requests</a>
+    <div class="s-head"><div><h1>AAC screening for Ramon</h1><p>Sent Tue 12 Jan, 7:42 PM by Tess V. <span class="status info" style="margin-left:4px"><svg class="i sm"><use href="#i-inbox"/></svg>New</span></p></div></div>
+    <div class="two" style="margin-top:14px">
+      <div>
+        <div class="panel"><h2>What the family told us</h2>
+          <dl class="facts">
+            <dt>Who it’s for</dt><dd>A family member they care for</dd>
+            <dt>Age group</dt><dd>Adult</dd>
+            <dt>Communicates by</dt><dd>Gestures, pointing, writing</dd>
+            <dt>Uses a board, app or device</dt><dd>Yes: picture board</dd>
+            <dt>Prefers</dt><dd>Online</dd>
+            <dt>Languages at home</dt><dd>Filipino, English</dd>
+            <dt>Anything else</dt><dd>“Mornings are better for him.”</dd>
+          </dl>
+          <p class="logged"><svg class="i sm"><use href="#i-eye"/></svg>Opening this request is recorded in the access log.</p>
+        </div>
+        <div class="info-box open"><svg class="i"><use href="#i-alert"/></svg><div><b>If the note describes a sudden change</b>If anything here suggests an adult suddenly can’t speak, has slurred speech, a drooping face or arm weakness, call the family now and tell them to call 911 or go to the nearest emergency room. <span class="flag">NEEDS SLP APPROVAL: staff safety prompt</span></div></div>
+      </div>
+      <div>
+        <div class="panel"><h2>Contact</h2>
+          <dl class="facts"><dt>Name</dt><dd>Tess V.</dd><dt>Email</dt><dd>tess.v@example.invalid</dd><dt>Phone</dt><dd><button class="link" type="button" style="min-height:44px">Show phone number</button></dd></dl>
+          <p class="note" style="margin-top:6px">Showing the number is recorded in the access log.</p>
+        </div>
+        <div class="panel">
+          <a class="btn btn-primary btn-block" href="#book~aac"><svg class="i"><use href="#i-plus"/></svg>Book the screening</a>
+          <div style="display:grid;gap:4px;margin-top:8px"><a class="link" href="#req-aac">Mark as in review</a><a class="link" href="#req-aac">Close request</a></div>
+          <div class="info-box open"><svg class="i"><use href="#i-info"/></svg><div>Ramon is an adult. Which services adults can book, and when an adult manages their own account, are still open (SKILL.md §16.45, §16.35). This request uses the AAC path only. <span class="flag">OPEN §16.45, §16.35</span></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 21 LINK REQUESTS ============ -->
+<section class="screen" id="req-links" data-active="links" data-title="Child links" data-name="Parent–child link requests">
+  <div class="s-main">
+    <div class="s-head"><div><h1>Child link requests</h1><p>A parent added a child. They see nothing about the child until you confirm the link.</p></div></div>
+    <div class="th" style="--cols:1.2fr 1.2fr 1fr auto" aria-hidden="true"><span>Parent</span><span>Child</span><span>Sent</span><span></span></div>
+    <ul class="tbl" style="--cols:1.2fr 1.2fr 1fr auto">
+      <li><div class="c-main"><b>Joel M.</b> <span class="c-sub">father</span></div><div class="c-main">Bianca M. <span class="c-sub">born 14 Aug 2021</span></div><div class="c-sub">Tue 12 Jan</div><div class="c-acts"><a class="btn btn-primary btn-sm" href="#req-link-view" aria-label="Check Joel’s request">Check</a></div></li>
+      <li><div class="c-main"><b>Nena C.</b> <span class="c-sub">grandparent</span></div><div class="c-main">Iko C. <span class="c-sub">born 3 May 2023</span> <span class="status attention" style="margin-left:2px"><svg class="i sm"><use href="#i-alert"/></svg>Possible match</span></div><div class="c-sub">Mon 11 Jan</div><div class="c-acts"><a class="btn btn-primary btn-sm" href="#req-link-match" aria-label="Check Nena’s request">Check</a></div></li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ 22 LINK REQUEST DETAIL ============ -->
+<section class="screen" id="req-link-view" data-active="links" data-title="Child links" data-name="Link request: confirm or refuse">
+  <div class="s-main">
+    <a class="back" href="#req-links"><svg class="i"><use href="#i-back"/></svg>All link requests</a>
+    <div class="s-head"><div><h1>Joel M. asks to link Bianca M.</h1><p>Sent Tue 12 Jan. <span class="status info"><svg class="i sm"><use href="#i-clock"/></svg>Waiting for you</span></p></div></div>
+    <div class="two" style="margin-top:14px">
+      <div>
+        <div class="panel"><h2>What Joel entered</h2>
+          <dl class="facts"><dt>Child</dt><dd>Bianca M.</dd><dt>Date of birth</dt><dd>14 Aug 2021 (5 y 5 m)</dd><dt>Relationship</dt><dd>Father</dd><dt>Parent account</dt><dd>joel.m@example.invalid, email checked</dd></dl>
+          <p class="note" style="margin-top:10px">No child in the clinic’s records matches this name and birth date.</p>
+          <p class="logged"><svg class="i sm"><use href="#i-eye"/></svg>Opening this request is recorded in the access log.</p>
+        </div>
+        <div class="info-box open"><svg class="i"><use href="#i-info"/></svg><div><b>How to check Joel is Bianca’s parent or guardian</b>Whether you need proof first, and what to do in a custody dispute, is still with the clinic (SKILL.md §16.28). <span class="flag">OPEN §16.28</span></div></div>
+      </div>
+      <div>
+        <div class="panel"><h2>Your decision</h2>
+          <a class="btn btn-primary btn-block" style="margin-top:12px" href="#req-links">Confirm link</a>
+          <p class="note" style="margin-top:6px">Joel will see Bianca’s bookings and can book for her. We email him.</p>
+          <fieldset style="margin-top:16px"><legend class="q" style="font-size:16px">Or refuse, with a reason</legend>
+            <div class="opts">
+              <div class="opt"><input type="radio" name="rf" id="rf1"><label for="rf1"><span class="r"></span><span class="tx">Entered by mistake</span></label></div>
+              <div class="opt"><input type="radio" name="rf" id="rf2"><label for="rf2"><span class="r"></span><span class="tx">The family asked us to</span></label></div>
+              <div class="opt"><input type="radio" name="rf" id="rf3"><label for="rf3"><span class="r"></span><span class="tx">Other</span></label></div>
+            </div></fieldset>
+          <a class="btn btn-outline btn-block" style="margin-top:10px" href="#req-links">Refuse link</a>
+          <p class="note" style="margin-top:6px">No free text: custody details stay out of the system. <span class="flag">NEEDS CLINIC APPROVAL: reason list</span></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 23 LINK REQUEST: POSSIBLE MATCH ============ -->
+<section class="screen" id="req-link-match" data-active="links" data-title="Child links" data-name="Link request: child may already be in the records">
+  <div class="s-main">
+    <a class="back" href="#req-links"><svg class="i"><use href="#i-back"/></svg>All link requests</a>
+    <div class="s-head"><div><h1>Nena C. asks to link Iko C.</h1><p>Sent Mon 11 Jan. Grandparent.</p></div></div>
+    <div class="banner attn" role="status"><svg class="i"><use href="#i-alert"/></svg><div><b>Iko may already be in the clinic’s records</b>A child named Iko C., born 3 May 2023, already has a record with another parent. Don’t confirm this request: it would make a second record for the same child. If Nena should see Iko, give her an invite code for the existing record instead. <span class="flag">design proposal: match check not in the data model yet</span>
+      <div class="acts"><a class="link" href="#book-done">Create an invite code for Nena</a><a class="link" href="#req-links">Refuse: entered by mistake</a></div></div></div>
+  </div>
+</section>
+
+<!-- ============ 24 BOOK FOR A FAMILY ============ -->
+<section class="screen" id="book" data-active="today" data-title="Book for a family" data-name="Book for a family (phone call), with a rule exception">
+  <div class="s-main">
+    <a class="back" href="#home-a"><svg class="i"><use href="#i-back"/></svg>Back</a>
+    <div class="s-head"><div><h1>Book for a family</h1><p>For a parent who called or messaged. Each step opens when the one before is done.</p></div></div>
+    <div class="banner done aac-only" hidden><svg class="i"><use href="#i-chatq"/></svg><div><b>From Ramon’s AAC screening request</b>Contact and service are filled in. When you book, the request moves to “Scheduled”.</div></div>
+    <div class="book-grid" style="margin-top:14px">
+      <form class="panel" onsubmit="event.preventDefault();go('book-done')">
+        <div class="step"><div class="step-h"><span class="n ok"><svg class="i sm"><use href="#i-check"/></svg></span>Family</div>
+          <div class="picked"><span class="std-only"><b>Ana R.</b>, ana.r@example.invalid, has a portal account</span><span class="aac-only" hidden><b>Tess V.</b>, tess.v@example.invalid, has a portal account</span><a class="link" href="#book">Change</a></div></div>
+        <div class="step"><div class="step-h"><span class="n ok"><svg class="i sm"><use href="#i-check"/></svg></span>Client</div>
+          <div class="picked"><span class="std-only"><b>Pia R.</b>, 4 y 1 m</span><span class="aac-only" hidden><b>Ramon V.</b>, adult</span><a class="link" href="#book">Change</a></div></div>
+        <div class="step"><div class="step-h"><span class="n">3</span>Service</div>
+          <fieldset><legend class="sr-only">Service</legend><div class="opts">
+            <div class="opt std-only"><input type="radio" name="sv" id="sv1" checked><label for="sv1"><span class="r"></span><span class="tx">Speech Therapy<small>Pia hasn’t had her Initial Assessment yet. It comes first.</small></span><span class="side">Needs an exception</span></label></div>
+            <div class="opt std-only"><input type="radio" name="sv" id="sv2"><label for="sv2"><span class="r"></span><span class="tx">Initial Assessment<small>Needs payment before it’s confirmed</small></span></label></div>
+            <div class="opt std-only"><input type="radio" name="sv" id="sv3"><label for="sv3"><span class="r"></span><span class="tx">Parent Coaching</span></label></div>
+            <div class="opt aac-only" hidden><input type="radio" name="sv-aac" id="sv4" checked><label for="sv4"><span class="r"></span><span class="tx">AAC Screening</span></label></div>
+          </div></fieldset>
+          <div class="over std-only" role="group" aria-labelledby="ov-h">
+            <h4 id="ov-h"><svg class="i sm"><use href="#i-alert"/></svg>Book anyway as an exception?</h4>
+            <p class="note">Rule not met: the Initial Assessment comes first. Use an exception only if the clinic agreed it, for example for a child who was already a client before the website.</p>
+            <fieldset style="margin-top:10px"><legend class="q" style="font-size:15.5px;margin-bottom:6px">Reason for the exception</legend>
+              <div class="opts">
+                <div class="opt"><input type="radio" name="or" id="or1"><label for="or1"><span class="r"></span><span class="tx">Existing arrangement<small>Agreed before this booking, e.g. a client from before the website</small></span></label></div>
+                <div class="opt"><input type="radio" name="or" id="or2"><label for="or2"><span class="r"></span><span class="tx">Clinical exception<small>Your decision as the therapist</small></span></label></div>
+                <div class="opt"><input type="radio" name="or" id="or3"><label for="or3"><span class="r"></span><span class="tx">Clinic decision</span></label></div>
+              </div></fieldset>
+            <p class="note" style="margin-top:8px">Saved with your name and the reason. <span class="flag">NEEDS CLINIC APPROVAL: reason labels</span></p>
+          </div>
+        </div>
+        <div class="step"><div class="step-h"><span class="n">4</span>Online or face-to-face</div>
+          <fieldset><legend class="sr-only">Mode</legend><div class="chipset">
+            <div class="opt"><input type="radio" name="md" id="md1" checked><label for="md1"><span class="r"></span><svg class="i sm"><use href="#i-video"/></svg>Online</label></div>
+            <div class="opt"><input type="radio" name="md" id="md2"><label for="md2"><span class="r"></span><svg class="i sm"><use href="#i-pin"/></svg>Face-to-face</label></div>
+          </div></fieldset>
+          <div class="opt" style="margin-top:10px"><input type="checkbox" id="cs1"><label for="cs1"><span class="r"></span><span class="tx">I read the online-session consent to <span class="std-only">Ana</span><span class="aac-only" hidden>Tess</span> and she agreed<small>Saved as “recorded by staff”, version 2027-01-v1 (sample). Needed for every online booking.</small></span></label></div>
+          <p class="note" style="margin-top:6px"><a class="link" href="#book">Read the consent text</a> <span class="flag">NEEDS SLP APPROVAL: consent wording</span></p>
+        </div>
+        <div class="step"><div class="step-h"><span class="n">5</span>Day and time</div>
+          <p class="note">Free times in your calendar. <span class="flag">sample times: length, buffers and start times NEEDS SLP APPROVAL (§16.30, §16.31, §16.46)</span></p>
+          <p class="q" style="margin-top:10px;font-size:16px">Mon 18 Jan <a class="link" href="#book" style="font-size:15px;margin-left:6px">Other day</a></p>
+          <fieldset><legend class="sr-only">Free times on Mon 18 Jan</legend><div class="slots">
+            <div class="opt"><input type="radio" name="sl" id="sl1"><label for="sl1">9:00 AM</label></div>
+            <div class="opt"><input type="radio" name="sl" id="sl2" checked><label for="sl2">10:00 AM</label></div>
+            <div class="opt"><input type="radio" name="sl" id="sl3"><label for="sl3">2:00 PM</label></div>
+            <div class="opt"><input type="radio" name="sl" id="sl4"><label for="sl4">3:00 PM</label></div>
+            <div class="opt"><input type="radio" name="sl" id="sl5"><label for="sl5">5:00 PM<small style="font-weight:400">outside hours</small></label></div>
+          </div></fieldset>
+          <p class="note" style="margin-top:6px">You can book outside your working hours. Families can’t.</p>
+        </div>
+        <div class="actbar"><button class="btn btn-primary" type="submit">Book and confirm</button><p class="note">We email <span class="std-only">Ana</span><span class="aac-only" hidden>Tess</span> the time. The change log records that you booked it.</p></div>
+      </form>
+      <aside>
+        <div class="never"><b style="color:var(--navy)">These can’t be skipped, even with an exception</b>
+          <ul><li>A time that is already taken in your calendar, a room or the child’s</li><li>Consent for online sessions</li><li>The parent–child link</li><li>Payment, for services that need it</li></ul></div>
+        <div class="info-box"><svg class="i"><use href="#i-wallet"/></svg><div><b>Payment</b>If the service needs payment, the session waits until the family uploads a proof in the portal and you approve it. There is no way to confirm it without that.</div></div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 25 BOOK: TAKEN + PAYMENT (error) ============ -->
+<section class="screen" id="book-err" data-active="today" data-title="Book for a family" data-name="Booking error: time just taken">
+  <div class="s-main">
+    <a class="back" href="#book"><svg class="i"><use href="#i-back"/></svg>Back</a>
+    <div class="s-head"><div><h1>Book for a family</h1><p>Ana R., Pia R., Initial Assessment, online.</p></div></div>
+    <div class="banner attn" role="alert" tabindex="-1"><svg class="i"><use href="#i-alert"/></svg><div><b>Just taken, please choose another time</b>Someone booked Mon 18 Jan, 10:00 AM a moment ago. Nothing was saved. Pick another time below. <span class="flag">wording: designer proposes, clinic approves (§16.19)</span></div></div>
+    <div class="panel" style="margin-top:14px;max-width:660px">
+      <div class="step-h"><span class="n">5</span>Day and time</div>
+      <p class="q" style="font-size:16px">Mon 18 Jan <span class="flag">sample times (§16.30, §16.31, §16.46)</span></p>
+      <fieldset><legend class="sr-only">Free times on Mon 18 Jan</legend><div class="slots">
+        <div class="opt"><input type="radio" name="sle" id="sle1"><label for="sle1">9:00 AM</label></div>
+        <div class="opt"><input type="radio" name="sle" id="sle3"><label for="sle3">2:00 PM</label></div>
+        <div class="opt"><input type="radio" name="sle" id="sle4"><label for="sle4">3:00 PM</label></div>
+      </div></fieldset>
+      <div class="info-box attn"><svg class="i"><use href="#i-wallet"/></svg><div><b>This session will wait for payment</b>Initial Assessment needs payment. After you book, Pia’s session shows “Waiting for payment” until Ana uploads a proof and the clinic approves it. It can’t be confirmed any other way.</div></div>
+      <div class="actbar"><a class="btn btn-primary" href="#book-done">Book, waiting for payment</a></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 26 BOOKED (success, invite) ============ -->
+<section class="screen" id="book-done" data-active="today" data-title="Book for a family" data-name="Booked for a family (success), invite code for a family with no account">
+  <div class="s-main" style="max-width:760px">
+    <div class="s-head"><div><h1>Book for a family</h1></div></div>
+    <div class="banner done" role="status" tabindex="-1"><svg class="i"><use href="#i-checkc"/></svg><div><b>Booked. Pia’s Initial Assessment, Mon 18 Jan, 2:00 PM.</b>Status: waiting for payment. We emailed Ana how to upload her proof in the portal. <div class="acts"><a class="link" href="../therapist-calendar/mockup.html#v=day&amp;opt=a&amp;d=2027-01-18&amp;st=normal">See it in my calendar</a><a class="link" href="#book">Book another</a></div></div></div>
+    <div class="panel" style="margin-top:14px"><h2>Family without a portal account?</h2>
+      <p style="margin-top:6px">A family booked by phone who has no account can’t upload a payment proof. Give them an invite code so they can sign up and see this booking.</p>
+      <div class="code-out" aria-label="Invite code K 7 P 2 9 X Q M 4 D">K7P2 9XQM 4D</div>
+      <p class="note" style="margin-top:8px">Sample code. It’s shown only once, works for 72 hours, and stops after 5 wrong tries. Read it out on the phone or send it on Messenger.</p>
+      <div class="info-box open"><svg class="i"><use href="#i-info"/></svg><div>Rule gap for the Chief AI: a session that needs payment can only be confirmed through a portal upload, so a phone family must first sign up. <span class="flag">question in notes.md</span></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 27 MOVE ============ -->
+<section class="screen" id="move" data-active="mycal" data-title="My calendar" data-name="Move an appointment">
+  <div class="s-main" style="max-width:760px">
+    <a class="back" href="#home-a~open=3"><svg class="i"><use href="#i-back"/></svg>Back to the session</a>
+    <div class="s-head"><div><h1>Move Rafa’s session</h1><p>Now: today, 1:00–2:00 PM, online.</p></div></div>
+    <form class="panel" style="margin-top:14px" onsubmit="event.preventDefault();go('home-a')">
+      <div><label class="fl" for="mvd">New day</label><input class="input" id="mvd" type="date" value="2027-01-20"></div>
+      <p class="q" style="margin-top:16px;font-size:16px">Your free times on Wed 20 Jan</p>
+      <p class="note" style="margin:2px 0 10px"><span class="flag">sample times: length, buffers and start times NEEDS SLP APPROVAL (§16.30, §16.31, §16.46)</span></p>
+      <fieldset><legend class="sr-only">Free times</legend><div class="slots">
+        <div class="opt"><input type="radio" name="mv" id="mv1"><label for="mv1">9:00 AM</label></div>
+        <div class="opt"><input type="radio" name="mv" id="mv2" checked><label for="mv2">1:00 PM</label></div>
+        <div class="opt"><input type="radio" name="mv" id="mv3"><label for="mv3">4:00 PM</label></div>
+      </div></fieldset>
+      <a class="link" href="#move">Change to face-to-face</a>
+      <div class="info-box"><svg class="i"><use href="#i-mail"/></svg><div>We email Carla the new time. Old reminders are cancelled. The status stays as it is: Rafa’s session still waits for payment.</div></div>
+      <div class="actbar"><button class="btn btn-primary" type="submit">Move and email Carla</button><a class="link" href="#home-a~open=3">Cancel</a></div>
+    </form>
+  </div>
+</section>
+
+<!-- ============ 28 CANCEL ============ -->
+<section class="screen" id="cancel" data-active="mycal" data-title="My calendar" data-name="Cancel a session">
+  <div class="s-main" style="max-width:760px">
+    <a class="back" href="#home-a~open=3"><svg class="i"><use href="#i-back"/></svg>Back to the session</a>
+    <div class="s-head"><div><h1>Cancel Rafa’s session</h1><p>Today, 1:00–2:00 PM, Speech Therapy, online.</p></div></div>
+    <form class="panel" style="margin-top:14px" onsubmit="event.preventDefault();go('home-a')">
+      <fieldset><legend class="q">Reason</legend><div class="opts">
+        <div class="opt"><input type="radio" name="cr" id="cr1" checked><label for="cr1"><span class="r"></span>The family asked</label></div>
+        <div class="opt"><input type="radio" name="cr" id="cr2"><label for="cr2"><span class="r"></span>I’m not available</label></div>
+        <div class="opt"><input type="radio" name="cr" id="cr3"><label for="cr3"><span class="r"></span>Other</label></div>
+      </div></fieldset>
+      <div class="info-box"><svg class="i"><use href="#i-mail"/></svg><div>We email Carla. The email doesn’t give the reason. <span class="flag">NEEDS CLINIC APPROVAL: email wording</span></div></div>
+      <div class="info-box open"><svg class="i"><use href="#i-wallet"/></svg><div><b>Paid already?</b>Refunds happen outside the website. An approved payment can’t be undone here; cancelling the session is the fix for a mistaken approval (SKILL.md §16.65). <span class="flag">refund policy: NEEDS CLINIC APPROVAL</span></div></div>
+      <div class="actbar"><button class="btn btn-primary" type="submit">Cancel and email</button><a class="link" href="#home-a~open=3">Keep it</a></div>
+    </form>
+  </div>
+</section>
+
+<!-- ============ 29 PAYMENT PROOFS (reused list from design/payment-proof, in this menu) ============ -->
+<section class="screen" id="proofs" data-active="proofs" data-title="Payment proofs" data-name="Payment proofs (reused from design/payment-proof)">
+  <div class="s-main">
+    <div class="s-head"><div><h1>Payment proofs</h1><p>Soonest appointment first. Today is Wed 13 Jan.</p></div></div>
+    <nav class="tabs" aria-label="Proof status"><a href="#proofs" aria-current="page">Waiting <span class="count">4</span></a><a href="#proofs">Approved</a><a href="#proofs">Rejected</a></nav>
+    <div class="th" style="--cols:150px 1.2fr 1.3fr 1.5fr 118px" aria-hidden="true"><span>Appointment</span><span>Client</span><span>Service</span><span>Proof</span><span></span></div>
+    <ul class="tbl" style="--cols:150px 1.2fr 1.3fr 1.5fr 118px">
+      <li><div class="c-main"><b>Today 1:00 PM</b></div><div class="c-main"><b>Rafa</b> (parent Carla)</div><div class="c-sub"><svg class="i sm" style="vertical-align:-3px"><use href="#i-video"/></svg> Speech Therapy, online <span class="flag">sample: assumes Speech Therapy needs payment</span></div><div class="c-sub">Bank transfer, sent 1 h ago</div><div class="c-acts"><a class="btn btn-primary btn-sm" href="../payment-proof/mockup.html#c-view" aria-label="Review Rafa’s proof">Review</a></div></li>
+      <li><div class="c-main"><b>Thu 14 Jan 9:00 AM</b></div><div class="c-main"><b>Leo</b> (parent Ben)</div><div class="c-sub"><svg class="i sm" style="vertical-align:-3px"><use href="#i-pin"/></svg> Initial Assessment, face-to-face</div><div class="c-sub">GCash, ref given, sent yesterday</div><div class="c-acts"><a class="btn btn-primary btn-sm" href="../payment-proof/mockup.html#c-view" aria-label="Review Leo’s proof">Review</a></div></li>
+      <li><div class="c-main"><b>Fri 15 Jan 10:00 AM</b></div><div class="c-main"><b>Kai</b> (parent Jo)</div><div class="c-sub"><svg class="i sm" style="vertical-align:-3px"><use href="#i-pin"/></svg> Initial Assessment, face-to-face</div><div class="c-sub">GCash, sent today</div><div class="c-acts"><a class="btn btn-primary btn-sm" href="../payment-proof/mockup.html#c-view" aria-label="Review Kai’s proof">Review</a></div></li>
+      <li><div class="c-main"><b>Mon 18 Jan 3:00 PM</b></div><div class="c-main"><b>Paolo</b> (parent Dani)</div><div class="c-sub"><svg class="i sm" style="vertical-align:-3px"><use href="#i-video"/></svg> Initial Assessment, online</div><div class="c-sub">Bank transfer, no ref</div><div class="c-acts"><a class="btn btn-primary btn-sm" href="../payment-proof/mockup.html#c-view" aria-label="Review Paolo’s proof">Review</a></div></li>
+    </ul>
+    <p class="note" style="margin-top:10px">The proof viewer, reject reasons and results are the chosen screens in design/payment-proof (c-view, c-reject, c-approved, c-refused). Review opens them.</p>
+  </div>
+</section>
+
+<!-- ============ LOADING ============ -->
+<section class="screen" id="st-loading" data-active="today" data-title="Today" data-name="Loading: Today">
+  <div class="s-main" aria-busy="true">
+    <div class="s-head"><div><h1>Today, Wed 13 January</h1></div></div>
+    <p class="loadline" role="status"><span class="spin" aria-hidden="true"></span>Loading your day…</p>
+    <div class="two" style="margin-top:6px"><div class="order-2" style="display:grid;gap:10px"><div class="sk" style="height:110px"></div><div class="sk" style="height:110px"></div><div class="sk" style="height:110px"></div></div><div style="display:grid;gap:10px"><div class="sk" style="height:66px"></div><div class="sk" style="height:66px"></div><div class="sk" style="height:66px"></div></div></div>
+  </div>
+</section>
+
+<!-- ============ 36 EMPTY ============ -->
+<section class="screen" id="st-empty" data-active="breq" data-title="Booking requests" data-name="Empty: no booking requests">
+  <div class="s-main">
+    <div class="s-head"><div><h1>Booking requests</h1><p>Bookings families made that wait for the clinic to confirm. Soonest first.</p></div></div>
+    <div class="empty"><div class="circle"><svg class="i"><use href="#i-checkc"/></svg></div><h2>No booking requests waiting</h2><p>New bookings from families show up here. Bookings that need payment are in Payment proofs.</p><a class="btn btn-outline" style="margin-top:14px" href="#home-a">Back to Today</a></div>
+  </div>
+</section>
+
+<!-- ============ 37 ERROR ============ -->
+<section class="screen" id="st-error" data-active="links" data-title="Child links" data-name="Error: list didn’t load">
+  <div class="s-main">
+    <div class="s-head"><div><h1>Child link requests</h1><p>A parent added a child. They see nothing about the child until you confirm the link.</p></div></div>
+    <div class="banner attn" role="alert" tabindex="-1"><svg class="i"><use href="#i-alert"/></svg><div><b>The list didn’t load</b>Check the connection, then try again. Nothing was changed. <div class="acts"><button class="btn btn-primary btn-sm" type="button">Try again</button></div></div></div>
+  </div>
+</section>
+
+<script>
+// Simplified logo mark (house + two speech bubbles, brand colours), the same as the other mockups. The real logo file replaces it.
+var MARK = '<svg width="46" height="38" viewBox="0 0 46 38" aria-hidden="true"><ellipse cx="13" cy="8" rx="9" ry="6.5" fill="#F0DBD8"/><ellipse cx="31" cy="7" rx="9" ry="6.5" fill="#E9BA84"/><path d="M6 22 23 9l17 13v14H6z" fill="#647E7D"/><circle cx="18" cy="24" r="2.6" fill="#fff"/><circle cx="28" cy="24" r="2.6" fill="#fff"/><path d="M14 35c0-4 1.8-6.5 4-6.5s4 2.5 4 6.5M24 35c0-4 1.8-6.5 4-6.5s4 2.5 4 6.5" fill="#fff"/><path d="M23 31.5c-1.6-1.2-2.6-2-2.6-3.1 0-.8.6-1.4 1.3-1.4.6 0 1 .3 1.3.8.3-.5.7-.8 1.3-.8.7 0 1.3.6 1.3 1.4 0 1.1-1 1.9-2.6 3.1z" fill="#E9BA84"/></svg>';
+function I(id, cls){ return '<svg class="i' + (cls ? ' ' + cls : '') + '"><use href="#' + id + '"/></svg>'; }
+document.querySelectorAll('[data-mark]').forEach(function(a){ a.insertAdjacentHTML('afterbegin', MARK); });
+
+// ---------- sample data (made up) ----------
+// One therapist in Launch 2 (ADR 0018): every session below is hers.
+var TH = [{id:"L", n:"Your day"}];
+var RN = {R1:"Room 1", R2:"Room 2"};
+// One client per appointment; no Dyad or Play Group in Launch 1/2 (ADR 0019, SKILL.md §5.30).
+// The 1-hour, on-the-hour times are samples: length per booking rules, buffers and start times are open (NEEDS SLP APPROVAL, §16.30, §16.31, §16.46).
+// h start (24 h), d hours, n name, s service, m mode (o online / f face-to-face), r room, st c confirmed / p waiting for payment / k waiting for clinic / x cancelled
+var S = [
+ {h:9, d:1, t:"L", n:"Mia", s:"Speech Therapy", m:"f", r:"R1", st:"c", seats:[["Mia","c","Rhea P."]]},
+ {h:10, d:1, t:"L", n:"Tala", s:"Initial Assessment", m:"f", r:"R1", st:"p", seats:[["Tala","p","Iris O."]]},
+ {h:11, d:1, t:"L", n:"Nico", s:"AAC Screening", m:"o", st:"c", seats:[["Nico","c","Ben A."]]},
+ {h:13, d:1, t:"L", n:"Rafa", s:"Speech Therapy", m:"o", st:"p", seats:[["Rafa","p","Carla D."]]},
+ {h:14, d:1, t:"L", n:"Paolo", s:"Speech Therapy", m:"o", st:"c", seats:[["Paolo","c","Dani F."]]},
+ {h:15, d:1, t:"L", n:"Yna", s:"Speech Therapy", m:"o", st:"k", seats:[["Yna","k","Mila S."]]},
+ {h:16, d:1, t:"L", n:"Bea", s:"Speech Therapy", m:"f", r:"R1", st:"x", seats:[["Bea","x","Tin A."]]},
+ {h:17, d:1, t:"L", n:"Ella", s:"Parent Coaching", m:"o", st:"c", seats:[["Ella","c","Nora B."]]}
+];
+var ST = {c:["conf","Confirmed","i-checkc","done"], p:["wait","Waiting for payment","i-wallet","attention"], k:["wclin","Waiting for clinic","i-clock","info"], x:["cxl","Cancelled","i-x","muted"], o:["off","Time off","i-ban","muted"]};
+var START = 8, END = 18, NOW = 10 + 40/60, HH = 64;
+function hm(h){ var H = Math.floor(h), m = Math.round((h - H) * 60), hh = H > 12 ? H - 12 : H; return hh + ":" + (m < 10 ? "0" : "") + m; }
+function ap(h){ return h < 12 ? "AM" : "PM"; }
+function where(e){ return e.m === "o" ? I("i-video","sm") + "<span>Online</span>" : (e.m === "f" ? I("i-pin","sm") + "<span>" + RN[e.r] + "</span>" : ""); }
+function label(e){ return hm(e.h) + " " + ap(e.h) + " to " + hm(e.h + e.d) + " " + ap(e.h + e.d) + ", " + e.n + ", " + e.s + (e.m === "o" ? ", online" : (e.m === "f" ? ", " + RN[e.r] : "")) + ", " + (e.sw || ST[e.st][1]) + ". Open details."; }
+
+// one block in a time grid
+function block(e, i, scr, extraStyle, alt){
+  var s = ST[e.st], top = (e.h - START) * HH, ht = e.d * HH - 4;
+  if (e.st === "o") return '<div class="ev off" style="top:' + top + 'px;height:' + ht + 'px"><span class="l1"><span class="nm">Time off</span></span><span class="l2">' + I("i-ban","sm") + '<span>' + hm(e.h) + "–" + hm(e.h + e.d) + " PM, " + e.s + '</span></span></div>';
+  return '<a class="ev ' + s[0] + '" href="#' + scr + '~open=' + i + '" style="top:' + (top + 2) + 'px;height:' + ht + 'px;' + (extraStyle || "") + '" aria-label="' + label(e) + '">'
+   + '<span class="l1"><span>' + hm(e.h) + '</span> <span class="nm">' + e.n + '</span>' + (e.st !== "c" ? I(s[2], "sm") : "") + '</span>'
+   + '<span class="l2"><span>' + e.s + ", " + (alt || (e.m === "o" ? "online" : RN[e.r])) + '</span></span>'
+   + (e.st !== "c" ? '<span class="l3">' + (e.sw || s[1]) + '</span>' : "") + '</a>';
+}
+function hours(){ var h = '<div class="tg-hours">'; for (var x = START; x < END; x++) h += '<div>' + (x > 12 ? x - 12 : x) + ' ' + ap(x) + '</div>'; return h + '</div>'; }
+function ses(n){ return n + (n === 1 ? ' session' : ' sessions'); }
+function nowLine(){ return '<div class="now" style="top:' + ((NOW - START) * HH) + 'px" aria-hidden="true"></div>'; }
+
+function gridTherapist(scr){
+  var cols = "64px repeat(" + TH.length + ",minmax(0,1fr))";
+  var head = '<div class="tg-head" style="grid-template-columns:' + cols + '"><div></div>';
+  TH.forEach(function(t){ var n = S.filter(function(e){ return e.t === t.id && e.st !== "x" && e.st !== "o"; }).length; head += '<div>' + t.n + '<small>' + ses(n) + '</small></div>'; });
+  var body = '<div class="tg-body" style="grid-template-columns:' + cols + '">' + hours();
+  TH.forEach(function(t){
+    body += '<div class="tg-col" style="height:' + ((END - START) * HH) + 'px">' + nowLine();
+    S.forEach(function(e, i){ if (e.t === t.id) body += block(e, i, scr); });
+    body += '</div>';
+  });
+  // one column only (ADR 0018): the page heading already says whose day it is, so no column header
+  return '<div class="tg">' + (TH.length > 1 ? head + '</div>' : '') + body + '</div></div>';
+}
+function agRow(e, i, scr){
+  var s = ST[e.st];
+  return '<a class="ag-row ' + s[0] + '" href="#' + scr + '~open=' + i + '" aria-label="' + label(e) + '"><span class="t">' + hm(e.h) + '<small>' + ap(e.h) + '</small></span><span class="b"><b>' + e.n + '</b><span>' + e.s + ', ' + (e.m === "o" ? "online" : "face-to-face, " + RN[e.r]) + '</span>' + (e.st !== "c" ? '<span class="status ' + s[3] + '">' + I(s[2], "sm") + (e.sw || s[1]) + '</span>' : "") + '</span>' + I("i-r", "go") + '</a>';
+}
+// her day as one list: morning and afternoon, with a "Now" line
+function agenda(by, scr, withNow){
+  var out = '<div class="ag">';
+  var groups = [{k:0, n:"Morning", f:function(e){ return e.h < 12; }}, {k:12, n:"Afternoon", f:function(e){ return e.h >= 12; }}];
+  groups.forEach(function(g){
+    var list = []; S.forEach(function(e, i){ if (g.f(e)) list.push([e, i]); });
+    var n = list.filter(function(x){ return x[0].st !== "x"; }).length;
+    out += '<section class="ag-group"><h3>' + g.n + '<small>' + ses(n) + '</small></h3>';
+    var nowDone = !withNow || g.k > 0;
+    list.forEach(function(x){
+      if (!nowDone && x[0].h > NOW) { out += '<div class="nowline" style="margin:4px 12px">Now, 10:40 AM</div>'; nowDone = true; }
+      out += agRow(x[0], x[1], scr);
+    });
+    out += '</section>';
+  });
+  return out + '</div>';
+}
+// details panel for one session (sheet on phone, side panel on laptop)
+function details(i, scr){
+  var e = S[i]; if (!e || e.st === "o") return "";
+  var s = ST[e.st], seats = "";
+  (e.seats || []).forEach(function(x){ var ss = ST[x[1]]; seats += '<li><span class="av" aria-hidden="true">' + x[0][0] + '</span><span class="who"><b>' + x[0] + '</b><small>Parent ' + x[2] + '</small></span><span class="status ' + ss[3] + '">' + I(ss[2], "sm") + ss[1] + '</span>'
+    + (x[1] === "p" ? '<span class="sa note">' + (x[0] === "Rafa" ? 'Proof sent, waiting for review. <a class="link" href="#proofs" style="min-height:0">Review in Payment proofs</a>' : 'No proof sent yet. It can only be confirmed by approving a proof. Nothing is cancelled automatically (§16.58).') + '</span>' : "")
+    + (x[1] === "k" ? '<span class="sa"><a class="btn btn-primary btn-sm" href="#req-booking-done">Confirm booking</a><a class="btn btn-quiet btn-sm" href="#req-decline">Decline</a></span>' : "") + '</li>'; });
+  var zoom = (e.m === "o" && e.st !== "x") ? '<h3>Zoom</h3><p style="font-size:15px">Your usual link (zoom.us). Change it in Availability and time off.</p><div class="acts" style="margin-top:8px;grid-template-columns:1fr"><a class="btn btn-outline" href="#' + scr + '~open=' + i + '">' + I("i-video") + 'Open Zoom</a></div><p class="logged">' + I("i-eye","sm") + 'Opening the link is recorded in the access log.</p>' : "";
+  var acts = e.st === "x" ? '<p class="note" style="margin-top:14px">Cancelled. This time is no longer booked.</p>' : '<div class="acts" style="grid-template-columns:1fr 1fr"><a class="btn btn-quiet btn-sm" href="#move">' + I("i-move") + 'Move</a><a class="btn btn-quiet btn-sm" href="#cancel">' + I("i-x") + 'Cancel</a></div>';
+  return '<div class="scrim" data-close="' + scr + '"></div><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="dt-h" tabindex="-1"><div class="grab"></div>'
+   + '<div class="sh-head"><h2 id="dt-h">' + e.n + ", " + e.s + '</h2><a class="icon-btn" href="#' + scr + '" aria-label="Close details">' + I("i-x") + '</a></div>'
+   + '<p style="margin-top:4px;display:flex;gap:8px;align-items:center">' + I("i-cal","sm") + 'Wed 13 Jan, ' + hm(e.h) + '–' + hm(e.h + e.d) + ' ' + ap(e.h + e.d) + '</p>'
+   + '<div class="tags"><span class="mode">' + where(e) + '</span>' + (e.st !== "c" ? '<span class="status ' + s[3] + '">' + I(s[2],"sm") + (e.sw || s[1]) + '</span>' : "") + '</div>'
+   + '<h3>Client</h3><ul class="seats">' + seats + '</ul>'
+   + (e.st === "p" && e.m === "o" ? '<p class="note" style="margin-top:8px">The family gets no Join button until the payment is approved.</p>' : "")
+   + '<h3>Family contact</h3><button class="link" type="button">' + I("i-phone","sm") + 'Show phone number</button><p class="note">Recorded in the access log.</p>'
+   + zoom + acts + '</div>';
+}
+// booking requests rows
+var BREQ = [
+ ["Today 3:00 PM", "Yna", "5 y 2 m, parent Mila S.", "Speech Therapy, online", "Mon 11 Jan"],
+ ["Fri 15 Jan 2:00 PM", "Gab", "3 y 8 m, parent Lou T.", "Parent Coaching, online", "Today 8:12 AM"],
+ ["Thu 21 Jan 11:00 AM", "Rina", "4 y 0 m, parent Jo P.", "Speech Therapy, face-to-face", "Yesterday"]
+];
+function breqRows(from){
+  return BREQ.slice(from ? from - 1 : 0).map(function(r){ return '<li><div class="c-main"><b>' + r[0] + '</b></div><div class="c-main"><b>' + r[1] + '</b> <span class="c-sub">' + r[2] + '</span></div><div class="c-sub">' + r[3] + '</div><div class="c-sub"><span class="k">Requested </span>' + r[4] + '</div><div class="c-acts"><a class="btn btn-primary btn-sm" href="#req-booking-done" aria-label="Confirm ' + r[1] + '’s booking">Confirm</a><a class="btn btn-quiet btn-sm" href="#req-decline" aria-label="Decline ' + r[1] + '’s booking">Decline</a></div></li>'; }).join("");
+}
+// Today: needs you
+var TODO = [
+ ["#req-booking","i-clock","Booking requests","Waiting for the clinic to confirm",3],
+ ["#proofs","i-wallet","Payment proofs","Approving one confirms that session",4],
+ ["#req-links","i-link","Child link requests","Parents waiting to see their child",2],
+ ["#req-aac","i-chatq","AAC screening requests","Turn each into a screening",2],
+ ["#home-a","i-mail","Emails that didn’t send","1 reminder bounced. Call the family. (screen not drawn)",1,"quiet"],
+ ["#home-a~open=1","i-wallet","Your sessions today still waiting for payment","Tala 10:00, Rafa 1:00. Nothing is cancelled automatically (§16.58).",2,"quiet"]
+];
+function todo(){ return TODO.map(function(t){ return '<a class="' + (t[5] || "") + '" href="' + t[0] + '"><span class="ic">' + I(t[1]) + '</span><span class="tx"><b>' + t[2] + '</b><span>' + t[3] + '</span></span><span class="count">' + t[4] + '<span class="sr-only"> waiting</span></span></a>'; }).join(""); }
+
+// ---------- menu ----------
+function navItem(id, href, icon, text, active, cnt, cntWord){ return '<a class="nav" href="' + href + '"' + (active === id ? ' aria-current="page"' : "") + '>' + I(icon) + text + (cnt ? ' <span class="count">' + cnt + '<span class="sr-only"> ' + cntWord + '</span></span>' : "") + '</a>'; }
+// her calendar is the chosen option in design/therapist-calendar (reused, not redrawn)
+var CAL = "../therapist-calendar/mockup.html#v=day&opt=a&d=2027-01-13&st=normal";
+// one menu for the one staff account (ADR 0018). Session history, Availability and Clients are later work.
+function menuItems(role, active, menuB){
+  var h = navItem("today","#home-a","i-home","Today",active) + navItem("mycal",CAL,"i-cal","My calendar",active);
+  if (menuB) h += navItem("breq","#req-booking~mb","i-inbox","Requests",(active === "aac" || active === "links") ? "breq" : active,7,"waiting");
+  else h += navItem("breq","#req-booking","i-clock","Booking requests",active,3,"waiting") + navItem("aac","#req-aac","i-chatq","AAC screening",active,2,"new");
+  h += navItem("proofs","#proofs","i-wallet","Payment proofs",active,4,"waiting for approval");
+  if (!menuB) h += navItem("links","#req-links","i-link","Child links",active,2,"waiting");
+  h += navItem("clients","#index","i-users","Clients",active) + navItem("hist",CAL,"i-hist","Session history",active) + navItem("avail",CAL,"i-sun","Availability and time off",active);
+  return h;
+}
+function ME(role){ return '<div class="me"><p>Signed in as <b>Liza T. (sample)</b><br>Clinic owner and therapist</p><button class="nav" type="button">' + I("i-out") + 'Sign out</button></div>'; }
+function SIDE(role, active, menuB){ return '<nav class="s-side" aria-label="Staff menu"><a class="logo" href="#index">' + MARK + '<span><b>Love Faith Hope</b><span>Staff</span></span></a>' + menuItems(role, active, menuB) + ME(role) + '</nav>'; }
+function TOP(title, scr){ return '<header class="s-top"><a class="logo" href="#index">' + MARK + '<span><b>Love Faith Hope</b><span>Staff, ' + title + '</span></span></a><a class="icon-btn" href="#' + scr + '~drawer" aria-label="Open menu">' + I("i-menu") + 'Menu</a></header>'; }
+function DRAWER(role, active, menuB, scr){ return '<div class="scrim only-phone" data-close="' + scr + '"></div><nav class="drawer" aria-label="Staff menu" tabindex="-1"><div style="display:flex;justify-content:space-between;align-items:center"><a class="logo" href="#index">' + MARK + '<span><b>Love Faith Hope</b><span>Staff</span></span></a><a class="icon-btn" href="#' + scr + '" aria-label="Close menu">' + I("i-x") + '</a></div>' + menuItems(role, active, menuB) + ME(role) + '</nav>'; }
+function FOOT(id){ return '<div class="draft"><strong>DRAFT mockup.</strong> Made-up names, times and counts. No fees, PRC numbers or clinical notes.<nav aria-label="Mockup screens"><a href="#" data-prev="' + id + '">Previous</a><a href="#index">All screens</a><a href="#" data-next="' + id + '">Next</a></nav></div>'; }
+
+// ---------- build ----------
+var screens = Array.prototype.slice.call(document.querySelectorAll(".screen"));
+var order = screens.map(function(s){ return s.id; });
+screens.forEach(function(s){
+  s.querySelectorAll("[data-grid]").forEach(function(el){ el.innerHTML = gridTherapist(el.dataset.scr); });
+  s.querySelectorAll("[data-agenda]").forEach(function(el){ el.innerHTML = agenda(el.dataset.agenda, s.id, el.dataset.now); });
+  s.querySelectorAll("[data-breq]").forEach(function(el){ el.innerHTML = breqRows(+el.dataset.breq || 0); });
+  s.querySelectorAll("[data-todo]").forEach(function(el){ el.innerHTML = todo(); });
+});
+// dialogs sit over a copy of the page they belong to
+screens.forEach(function(s){
+  if (!s.dataset.over) return;
+  var base = document.getElementById(s.dataset.over).querySelector(".s-main").cloneNode(true);
+  base.querySelectorAll("[id]").forEach(function(n){ n.removeAttribute("id"); });
+  base.inert = true; base.setAttribute("aria-hidden", "true");
+  s.insertBefore(base, s.firstChild);
+});
+var toc = document.getElementById("toc");
+screens.forEach(function(s, i){ if (s.dataset.name) toc.insertAdjacentHTML("beforeend", '<li><a href="#' + s.id + '">' + s.dataset.name + '</a></li>'); });
+screens.forEach(function(s){
+  if (s.dataset.shell === "none") { if (s.id !== "index") s.insertAdjacentHTML("beforeend", FOOT(s.id)); return; }
+  var inner = s.innerHTML;
+  s.innerHTML = '<a class="skip" href="#main" data-skip>Skip to main content</a><div class="s-wrap"><div class="side-slot"></div><div style="min-width:0"><div class="top-slot"></div>' + inner + FOOT(s.id) + '</div></div><div class="layer"></div>';
+  var m = s.querySelector(".s-main:not([aria-hidden])"); if (m) { m.setAttribute("role", "main"); m.tabIndex = -1; }
+});
+document.querySelectorAll("[data-prev],[data-next]").forEach(function(a){
+  var id = a.dataset.prev || a.dataset.next, i = order.indexOf(id), t = a.dataset.prev ? order[i - 1] : order[i + 1];
+  if (t && t !== "index") a.href = "#" + t; else a.remove();
+});
+document.addEventListener("click", function(e){
+  var sk = e.target.closest("[data-skip]");
+  if (sk) { e.preventDefault(); var m = sk.closest(".screen").querySelector('[role="main"]'); if (m) m.focus(); return; }
+  var c = e.target.closest("[data-close]"); if (c) location.hash = c.dataset.close;
+  var sh = e.target.closest(".show"); if (sh) { var p = document.getElementById(sh.getAttribute("aria-controls")); var on = p.type === "password"; p.type = on ? "text" : "password"; sh.textContent = on ? "Hide" : "Show"; sh.setAttribute("aria-pressed", on); }
+});
+document.addEventListener("keydown", function(e){ if (e.key === "Escape") { var on = document.querySelector(".screen.on [data-close]"); if (on) location.hash = on.dataset.close; } });
+if (location.search.indexOf("capture") >= 0) document.body.classList.add("capture");
+
+// ---------- router: #screen~flag~flag (flags: open=N, drawer, mb = menu option B, aac) ----------
+function go(id){ location.hash = id; }
+function show(){
+  var parts = (location.hash || "#index").slice(1).split("~"), id = parts[0], flags = {};
+  parts.slice(1).forEach(function(f){ var kv = f.split("="); flags[kv[0]] = kv.length > 1 ? kv[1] : true; });
+  var t = document.getElementById(id) || document.getElementById("index");
+  screens.forEach(function(s){ s.classList.toggle("on", s === t); });
+  if (t.dataset.shell !== "none") {
+    var role = "owner", active = t.dataset.active || "";
+    t.querySelector(".side-slot").innerHTML = SIDE(role, active, !!flags.mb);
+    t.querySelector(".top-slot").innerHTML = TOP(t.dataset.title || "", t.id);
+    var layer = t.querySelector(".layer"); layer.innerHTML = "";
+    if (flags.open) layer.innerHTML = details(+flags.open, t.id);
+    if (flags.drawer) layer.innerHTML = DRAWER(role, active, !!flags.mb, t.id);
+    var behind = t.querySelectorAll(".skip, .s-wrap");
+    var modal = !!(flags.open || flags.drawer);
+    behind.forEach(function(n){ n.inert = modal; });
+    t.querySelectorAll(".aac-only").forEach(function(n){ n.hidden = !flags.aac; });
+    t.querySelectorAll(".std-only").forEach(function(n){ n.hidden = !!flags.aac; });
+    t.querySelectorAll(".mb-only").forEach(function(n){ n.hidden = !flags.mb; });
+    var cr = t.querySelector("#cr1"); if (cr) cr.checked = true;
+    if (flags.aac) { var a = t.querySelector("#sv4"); if (a) a.checked = true; }
+    // dialog screens: everything behind the dialog is inert
+    if (t.dataset.over) t.querySelectorAll(".skip, .side-slot, .top-slot, .draft").forEach(function(n){ n.inert = true; });
+  }
+  window.scrollTo(0, 0);
+  var f = t.querySelector(".layer .sheet, .layer .drawer, .sheet.dlg, .banner[tabindex]");
+  if (f) f.focus({preventScroll:true});
+}
+addEventListener("hashchange", show); show();
+</script>
+</body>
+</html>

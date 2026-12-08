@@ -55,7 +55,7 @@ describe('assessment request: happy path and emails', () => {
   });
 
   it('sends the family a generic confirmation that repeats nothing they typed (§8.17)', async () => {
-    await postRequest(server, validBody({ service: 'dyad', age: '6-12' }));
+    await postRequest(server, validBody({ service: 'aac', age: '6-12' }));
     const toFamily = server.mailer.sent.find((m) => m.to === SYNTHETIC.email);
     assert.ok(toFamily, 'family confirmation was sent');
     assert.equal(toFamily.replyTo, server.config.clinicInbox);
@@ -64,7 +64,7 @@ describe('assessment request: happy path and emails', () => {
     for (const value of [SYNTHETIC.name, SYNTHETIC.phone, SYNTHETIC.phoneNormalised, SYNTHETIC.message]) {
       assert.ok(!everything.includes(value), 'no typed value in the confirmation');
     }
-    for (const typedChoice of ['Socialization', 'Dyad', '6 to 12', 'Online (Zoom)', 'My child']) {
+    for (const typedChoice of ['AAC Intervention', '6 to 12', 'Online (Zoom)', 'My child']) {
       assert.ok(!everything.includes(typedChoice), `confirmation does not repeat "${typedChoice}"`);
     }
   });
@@ -107,7 +107,7 @@ describe('assessment request: fee list from the server setting (ADR 0013)', () =
     const bodies: string[] = [];
     for (const [service, mode] of [
       ['speech', 'online'],
-      ['playgroup', 'f2f'],
+      ['coaching', 'f2f'],
       ['aac', 'either'],
     ] as const) {
       server.mailer.clear();
@@ -174,11 +174,25 @@ describe('assessment request: validation (FR-09, §11.6, §14.12)', () => {
     assert.ok((await problem(res)).errors?.some((e) => e.field === 'age'));
   });
 
-  it('refuses Play Group online (face-to-face only)', async () => {
-    const res = await postRequest(server, validBody({ service: 'playgroup', mode: 'online' }));
-    assert.equal(res.status, 400);
-    const body = await problem(res);
-    assert.deepEqual(body.errors, [{ field: 'mode', code: 'face_to_face_only' }]);
+  // Removed group services (SKILL.md §5.30, ADR 0019): a request naming one is refused like
+  // any unknown service, and nothing is sent.
+  for (const removed of ['dyad', 'playgroup']) {
+    it(`refuses the removed service "${removed}" (§5.30)`, async () => {
+      const res = await postRequest(server, validBody({ service: removed, age: '6-12', mode: 'f2f' }));
+      assert.equal(res.status, 400);
+      const body = await problem(res);
+      assert.equal(body.code, 'validation_failed');
+      assert.deepEqual(body.errors?.map((e) => e.field), ['service']);
+      assert.equal(server.mailer.sent.length, 0, 'nothing sent');
+    });
+  }
+
+  it('accepts every remaining service online, with no face-to-face-only rule left', async () => {
+    for (const service of ['unsure', 'coaching', 'speech', 'aac']) {
+      server.mailer.clear();
+      const res = await postRequest(server, validBody({ service, mode: 'online' }));
+      assert.equal(res.status, 202, service);
+    }
   });
 
   it('refuses fields the form does not have, such as a diagnosis (§14.12)', async () => {

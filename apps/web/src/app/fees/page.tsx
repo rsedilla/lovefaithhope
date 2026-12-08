@@ -54,7 +54,7 @@ const FAQ: readonly { q: string; a: ReactNode; open?: boolean }[] = [
     a: (
       <>
         <p>
-          Yes. Most services are also online by Zoom. Play Group classes are face-to-face only, in Binondo.{' '}
+          Yes. Our services can also be done online by Zoom. <Flag kind="slp" />{' '}
           <Link href="/prepare-online">How to prepare for an online session</Link>.
         </p>
         <p>

@@ -246,9 +246,7 @@
             "enum": [
               "unsure",
               "coaching",
-              "playgroup",
               "speech",
-              "dyad",
               "aac"
             ]
           },

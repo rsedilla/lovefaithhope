@@ -70,7 +70,7 @@ Parents in Manila, many in the Binondo / Chinese-Filipino community, who worry a
 **J7. Parent reschedules or cancels**
 1. Opens the appointment → Reschedule (picks a new slot) or Cancel → system applies the cancellation policy (`NEEDS CLINIC APPROVAL`) → therapist and parent are notified.
 
-**J8. Parent joins a Play Group class**
+**J8. Parent joins a Play Group class** (out of scope, ADR 0019)
 1. Picks Play Group → sees upcoming classes with seats left → requests a seat → class runs only if ≥ 3 children; parents are told if it's moved.
 
 **J9. AAC screening request**
@@ -85,6 +85,8 @@ Parents in Manila, many in the Binondo / Chinese-Filipino community, who worry a
 ## 5. Functional Requirements
 
 ### Launch 1: Public website
+**One patient per session (ADR 0019, `SKILL.md` §5.30).** Every session is one patient: one client per appointment. The session length stays a booking-rules value for the SLP (§16.46). Dyad and Play Group are not offered in Launch 1 or Launch 2: no service page, card, link or form choice for them. That makes "5 service pages" in FR-01 three: Parent Coaching, Speech Therapy and AAC. FR-28, journey J8 and the Play Group part of FR-35 and the Launch 2 "Done when" list are out of scope. Groups are a separate, paid feature later (section 7).
+
 **Pages and content**
 - FR-01 The site shall have: Home, Services (overview + 5 service pages), Meet the Team, How It Works, Fees & FAQ, Visit us / Contact, Privacy notice, "How to prepare for an online session", and a 404 page.
 - FR-02 The home page shall include the "Who is this for? / What's the concern?" picker that links to the matching service.
@@ -116,6 +118,13 @@ Parents in Manila, many in the Binondo / Chinese-Filipino community, who worry a
 - FR-18 If any non-essential cookies or analytics are used, the banner shall offer Accept and Reject equally. Default: no tracking until accepted.
 
 ### Launch 2: Booking, portal, dashboard, teleconsult, push
+**One therapist (ADR 0018, `SKILL.md` §4.23).** Launch 2 has one staff account: the clinic owner, who is the only therapist and the admin. Where the requirements below say "coordinator", "coordinators/admins" or "staff", in Launch 2 that means her, signed in with her one account. The screens are built for her alone:
+- no therapist picker (FR-23);
+- no clinic-wide schedule across therapists (FR-35 is her own calendar plus the clinic queues);
+- no screens for coordinator or staff accounts and roles.
+
+The database and API keep all four roles and their checks unchanged. More therapists and staff accounts are a separate, paid feature later (section 7).
+
 **Accounts and roles**
 - FR-19 Parents, therapists and coordinators/admins shall sign in per `decisions/0002`. Staff accounts shall use a second factor.
 - FR-20 Every API request shall check the user's role and ownership on the server. A parent sees only children linked to them; a therapist sees only their own appointments' details; coordinators see all.
@@ -128,7 +137,7 @@ Parents in Manila, many in the Binondo / Chinese-Filipino community, who worry a
 - FR-25 Booking rules per service (length, ages, online allowed, who may book, lead time, assessment-first) come from the Speech Therapist Advisor's rules table, approved by the clinic.
 - FR-26 Online booking shall require agreeing to the telepractice consent; the version and time of consent are recorded.
 - FR-27 Parents can reschedule or cancel within the clinic's policy window (`NEEDS CLINIC APPROVAL`); outside it, they're asked to contact the clinic.
-- FR-28 Play Group: coordinators create classes (date, time, capacity, min. 3); parents request seats; the system shows seats left and flags classes under minimum before a cut-off.
+- FR-28 (Out of scope, ADR 0019; kept for the paid group feature.) Play Group: coordinators create classes (date, time, capacity, min. 3); parents request seats; the system shows seats left and flags classes under minimum before a cut-off.
 - FR-29 AAC: families submit a screening request; a coordinator turns it into a screening appointment.
 - FR-30 Coordinators can book, move or cancel on a parent's behalf (e.g. after a phone call), and every change is logged.
 - FR-30a The first appointment of a new client is a paid **Initial Assessment**, except where `SKILL.md` §16.45 / §16.29 route the client to the AAC path (whether that is paid: §16.55). The website takes no payment (`SKILL.md` §5.22); the Join link needs a confirmed appointment (§7.4). For each seat that needs payment, the client uploads a GCash or bank-transfer screenshot in the portal; a coordinator or admin approves it, which confirms the seat in the same step and sends the confirmation and opens the Join link (`SKILL.md` §5.23–5.27, ADR 0011). Payment is online only, with no cash path or override, and in a Dyad the session goes ahead for the paid family (ADR 0012). Automatic cancelling of seats still unpaid at the start time waits for the clinic owner (`SKILL.md` §16.58).
@@ -142,7 +151,7 @@ Parents in Manila, many in the Binondo / Chinese-Filipino community, who worry a
 **Staff dashboard**
 - FR-33 Therapists set weekly availability, time off and a default Zoom link; they can override the link per appointment.
 - FR-34 Therapists see a day, week and month view of their own appointments (their calendar), with their time off shown as blocked and unconfirmed seats shown apart from confirmed ones; tapping a day in the month view opens that day, and a session history of the appointments they delivered (dates, attended, sessions used); more only if `SKILL.md` §16.23 allows. Clinical notes stay out until `SKILL.md` §16.49 is decided.
-- FR-35 Coordinators see the whole clinic schedule, pending Launch 2 booking requests and AAC screening requests (Launch 1 form enquiries arrive by email only and are not stored, ADR 0005), Play Group rosters and parent–child link requests.
+- FR-35 Coordinators see the whole clinic schedule, pending Launch 2 booking requests and AAC screening requests (Launch 1 form enquiries arrive by email only and are not stored, ADR 0005), Play Group rosters (out of scope, ADR 0019) and parent–child link requests. In Launch 2 this is the clinic owner's own calendar plus the queues (ADR 0018).
 
 **Notifications**
 - FR-36 The system shall send booking confirmation, reminder(s) (timing `NEEDS CLINIC APPROVAL`, default 24 h before) and change/cancel notices by **email (Brevo) to every parent**, plus Web Push if the parent opted in. **No SMS** (owner, 2026-12-02).
@@ -178,6 +187,8 @@ Parents in Manila, many in the Binondo / Chinese-Filipino community, who worry a
 - Full Filipino or Chinese translations.
 - Learning Center articles beyond the starter pieces of FR-07a (more come after launch; who publishes them: `SKILL.md` §16.50).
 - Multiple clinic branches.
+- More than one therapist, and coordinator or other staff accounts. Not in Launch 1 or Launch 2. This is a separate, paid feature for when the clinic owner hires therapists, quoted separately, with its own ADR (ADR 0018).
+- Group sessions: Dyad (two families together) and Play Group classes. Every session is one patient (ADR 0019). This is a separate, paid feature later, with its own ADR and quote.
 
 ## 8. Dependencies
 | Dependency | Type | Team / System | Status |
@@ -256,13 +267,13 @@ Measurement: form counts and bookings from the database; Google Search Console; 
 ## Done when: Launch 2 (booking, portal, dashboard, teleconsult, push)
 - [ ] Parent sign-up, verification, sign-in and recovery work; staff use a second factor.
 - [ ] A parent can only see children linked to them (tested by QA trying another family's IDs).
-- [ ] Booking works for all 5 services with the clinic-approved rules; online only where allowed.
+- [ ] Booking works for the 3 services (Parent Coaching, Speech Therapy, AAC; ADR 0019) and the Initial Assessment, with the clinic-approved rules; online only where allowed.
 - [ ] Double booking is impossible at the database level (tested with two simultaneous bookings).
 - [ ] Reschedule and cancel follow the approved policy; staff can act on a parent's behalf; all changes logged.
-- [ ] Play Group classes with capacity and minimum 3; AAC screening request flow works.
+- [ ] AAC screening request flow works. (Play Group classes are out of scope, ADR 0019.)
 - [ ] Join session shows only to the linked parent, only from ~15 min before start; Zoom link never in push, email subjects, public pages or device cache.
 - [ ] Telepractice consent (SLP-approved) is required for online bookings and recorded with version and time.
-- [ ] Therapists manage availability, time off and Zoom links; coordinators see the full schedule and pending requests.
+- [ ] Therapists manage availability, time off and Zoom links; the clinic owner (the only staff user, ADR 0018) sees her full schedule and pending requests.
 - [ ] Confirmation, reminder and change notices arrive by email (always) + push (opt-in), with generic text, and no duplicates on retry.
 - [ ] Push works on Android and on iPhone after Home Screen install.
 - [ ] Sign-out clears personal data from the device.
@@ -293,3 +304,5 @@ Measurement: form counts and bookings from the database; Google Search Console; 
 | 2026-12-04 | ADR 0012: FR-30a online only, no override, approving confirms the seat (proposed), Dyad goes ahead (auto-cancel waits for §16.58); FR-30c soonest first | Chief AI |
 | 2026-12-04 | ADR 0011: FR-30a payment screenshot upload and approval; FR-30b 24 sessions; FR-30c approval list | Chief AI |
 | 2026-12-04 | Clinic owner's needs (ADR 0010): adults and provincial families as personas; FR-07a/b new pages; FR-09 phone and email, who it is for (concern field waits for `SKILL.md` §16.56); FR-30a paid Initial Assessment; FR-30b 4-session programs; FR-34 session history | Chief AI |
+| 2026-12-08 | ADR 0018: Launch 2 serves one therapist, the clinic owner (admin), with no coordinator accounts; screens for her alone; database and API keep every role; more therapists or staff are a separate, paid feature (Launch 2 note, FR-35, Done when, section 7) | Chief AI |
+| 2026-12-08 | ADR 0019: one patient per appointment; Dyad and Play Group removed from Launch 1 and 2 (Launch 1 note, FR-28, J8, FR-35, Done when, section 7); session length stays with the SLP (§16.46); clinic owner confirms (§16.70) | Chief AI |

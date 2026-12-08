@@ -84,7 +84,7 @@ Brief = `00 Project Brief.md` · PRD = `03 Release Plan (PRD).md` · ADR 000N = 
 - **3.11** A database trigger (SECURITY DEFINER) deletes all of a user's sessions, and so their push subscriptions, when role, status or password changes. [ADR 0002 Sessions (amended); DM 1.1 trigger (a)]
 - **3.12** The API rejects a state-changing request whose `Origin` is not our domain or whose body is not `application/json`. [ADR 0002 Sessions]
 - **3.13** Therapists, coordinators and admins must use TOTP. Secrets are encrypted with a server env key; 10 recovery codes are stored hashed. A staff session is unusable until its second factor is done. [ADR 0002 Staff second factor; DM 1.1]
-- **3.14** There are always at least two active admin accounts, enforced by a database trigger. [ADR 0002 Staff second factor; DM 1.1 trigger (b)]
+- **3.14** There are always at least two active admin accounts, enforced by a database trigger. **Suspended for Launch 2 by §4.23 (one admin) until §16.69 is decided.** The trigger stays: it stops the last active admin from being removed. [ADR 0002 Staff second factor; DM 1.1 trigger (b); ADR 0018]
 - **3.15** "Forgot password" always answers "If an account exists, we sent a code". [ADR 0002 Account recovery]
 - **3.16** Staff password reset also needs the TOTP code. A lost staff phone is reset by another admin after an identity check, and this is logged. The reset ends all that person's sessions and voids their recovery codes in the same step, so a session on the lost phone can't enrol a new TOTP. [ADR 0002 Account recovery; ADR 0014 Decision 6]
 - **3.17** Changing the account email needs the current password and sends a notice to the old address. [ADR 0002 Account recovery]
@@ -118,6 +118,7 @@ Brief = `00 Project Brief.md` · PRD = `03 Release Plan (PRD).md` · ADR 000N = 
 - **4.20** `lfh_app` has no DELETE on history tables (appointments, participants, consents, eligibility, steps, links, overrides, clients, guardians, users). Rows change by status; removal happens only in `run_retention()` or `anonymise_family()`. [DM 4.5]
 - **4.21** Table policies follow the matrix in DM 4.5. A new table gets RLS enabled in the migration that creates it and a row in that matrix. [DM 4.5, §10]
 - **4.22** Parents receive the therapist's `display_name` only, never staff user IDs. [DM 3.9; Review N12]
+- **4.23** Launch 2 has **one staff account**: the clinic owner, with role `admin` and a `therapist` row (§4.1). No coordinator or second therapist account is created. No screen for them, and no therapist picker, is built until the multi-therapist feature, a separate paid change with its own ADR. The database and API keep all four roles, their checks (§4.2–4.21) and every API permission test case unchanged. A coordinator-only rule still applies to the API, and the owner uses it through her admin role. [ADR 0018]
 
 ## §5 Booking rules
 
@@ -157,6 +158,7 @@ Brief = `00 Project Brief.md` · PRD = `03 Release Plan (PRD).md` · ADR 000N = 
 - **5.27** Image bytes, file names and payment reference numbers never appear in API logs, change-log values, the outbox payload, email or push. The image is deleted by `lfh.run_retention()` after a set period (§16.59); the payment record (method, reference, status, who approved, when) stays. `lfh.anonymise_family()` removes images and reference numbers (§10.14). [ADR 0011 Decisions 6-7; §10.8, §10.11]
 - **5.28** A client's program has a set number of sessions: a setting value (§5.11), default 24 (BR F3). The therapist records each session (number, date, attended or not), and the portal shows "session N of [program length]". Details: §16.46. [ADR 0011 Decision 8]
 - **5.29** `payment` and `payment_proof` are history tables: `lfh_app` has no DELETE (§4.20); a parent withdraws an unapproved proof by status. `lfh_auth` and `lfh_worker` have no grant on them (§4.10). [ADR 0011 Decision 2]
+- **5.30** Every session is **one patient: one client per appointment**. Launch 1 and Launch 2 offer no Dyad and no Play Group: no page, form choice, screen or booking flow creates a second seat. Session length follows `clinical/booking-rules.md` (§5.3; open in §16.46 and §16.31), not this rule. The database and API keep their multi-seat rules (§5.6, §5.7, §6.8, §7.14, §8.12) and every API permission test case unchanged, for a separate paid group feature later. Waits on the clinic owner's confirmation (§16.70). [ADR 0019]
 
 ## §6 Double booking and capacity
 
@@ -380,7 +382,7 @@ Where the sources are silent or disagree. Do not build a guess. Build behind a s
 - **16.25** May a child hold two overlapping seats (C10)? DM forbids it (§6.3). **Clinic / SLP.**
 - **16.26** Telepractice consent: BR §6 says once per client (again for a new online service); DM stores it per client per booking type (C4). **SLP / clinic.**
 - **16.27** All retention periods (DM 6.1, C12), Caddy log retention (14 days), and erased data living in backups up to 12 months. **Clinic + counsel.**
-- **16.28** Guardianship proof before confirming a link, custody disputes, and who acts as coordinator. [ADR 0002 Linking] **Clinic.**
+- **16.28** Guardianship proof before confirming a link, custody disputes, and who acts as coordinator. For Launch 2, ADR 0018 proposes that the clinic owner acts as coordinator; she confirms it in §16.70. [ADR 0002 Linking] **Clinic.**
 - **16.29** Rooms and Play Group room (C2), prerequisites and whether AAC Screening replaces the Initial Assessment (C3, S5), seat notice recipients (C5). [DM 11] **Clinic / SLP.**
 - **16.30** Dyad first names and weekly series (C7), buffers (C8), waitlist and cut-off (C9), clock-aligned start times (C11). [DM 11] **Clinic / SLP.**
 - **16.31** Staff who are also parents (C13), reminder offsets (C14), Initial Assessment "main concern" field on the booking form (C15; the Launch 1 inquiry form's concern field is §16.56), online session length (C16). [DM 11] **Clinic / SLP.**
@@ -427,3 +429,16 @@ Where the sources are silent or disagree. Do not build a guess. Build behind a s
 - **16.66** Amount due on the portal payment screen: the current fee when the screen is shown, or the fee frozen when the seat was booked? Until decided, the current fee (DM `seat_amount_due()`). [ADR 0013 Decision 5; DM draft 3 Q-F4] **Clinic owner.**
 - **16.67** Whether a seat needs payment: fixed when it is booked, or the booking type's current setting (§5.23)? Until decided, it is fixed at booking (DM `payment_required` on the seat): switching a type's setting changes only new bookings. [Guardian re-run of DM draft 3, 2026-12-05] **Clinic owner.**
 - **16.68** Does a payment proof the family withdrew before review count toward the 3 per seat (§5.24)? Until decided, it counts. [DM C18; payment-proof design O3; clinic Q57] **Clinic owner.**
+
+### Launch scope (ADR 0018, ADR 0019, 2026-12-08)
+- **16.69** One admin (§4.23) against §3.14 ("always at least two active admins") and §3.16 ("a lost staff phone is reset by another admin"). The trigger behind §3.14 only stops the last active admin from being removed, so it does not block one admin. But there is no second admin for a lost-phone reset. Decide how she gets back in if she loses her phone and her recovery codes:
+  - a written, logged reset run at the server by the project owner after an identity check;
+  - recovery codes only;
+  - the project owner as a second admin, which needs clinic and counsel agreement because admins see family data (§16.36).
+  
+  Then reword §3.14 and §3.16 in the same change. [ADR 0018; staff-dashboard design O4] **Project owner, with the clinic owner.**
+- **16.70** The clinic owner confirms two things:
+  - **ADR 0019:** Dyad and Play Group are dropped for now, and every session is one patient (§5.30). Production keeps showing the holding page until she confirms.
+  - **ADR 0018:** she is the only staff user in Launch 2 and does the coordinator's work herself (§4.23). This is the "who acts as coordinator" part of §16.28.
+  
+  [ADR 0018, ADR 0019 Status] **Clinic owner.**

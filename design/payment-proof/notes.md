@@ -2,6 +2,8 @@
 
 Date: 2026-12-04. Status: options for the project owner and clinic owner to judge. Nothing here is approved. All names, numbers and screenshots are made up (§1.3).
 
+> **Pointer (2026-12-08):** ADR 0019 (`SKILL.md` §5.30): one client per appointment; no Dyad or Play Group in Launch 1/2. This mockup holds the chosen options (not approved); its Dyad and Play Group samples stay as drawn (ADR 0019 Decision 3); the build follows ADR 0019 and shows one seat per appointment. See `design/staff-dashboard/notes.md` §6.2.
+
 Rules this follows: `SKILL.md` §5.18, §5.22–5.29, §6.8, §7.4, §13, §14, §16.58, §16.63; ADR 0011, ADR 0012; PRD FR-30a, FR-30c.
 
 ## Files
