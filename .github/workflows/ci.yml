@@ -1,5 +1,6 @@
 # CI for every pull request and every push to main (SKILL.md §2.14, §15.17; skill lfh-deploy §2).
-# Every job below is a required status check on main (§15.17); the owner turns that on in branch protection.
+# Every job below except `publish` (which runs only on pushes to main) is a required status check on main (§15.17):
+# api, web, db, infra, images. The owner turns that on in branch protection.
 # Images are built here and pushed to GHCR only from main, tagged with the full commit SHA. Nothing is built on the VPS.
 name: CI
 
@@ -27,6 +28,8 @@ jobs:
         working-directory: apps/api
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
@@ -44,6 +47,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
@@ -103,6 +108,8 @@ jobs:
       DBMATE_SHA256: "4c6059e4e52558605d39e8c8075f3b15f96cac293043c0c71bb464d8950f235c"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Install psql 18 and dbmate
         run: |
           sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
@@ -125,12 +132,48 @@ jobs:
           path: ${{ runner.temp }}/dblogs/
           retention-days: 7
 
+  infra:
+    name: infra (Caddyfiles and Compose files load)
+    runs-on: ubuntu-24.04
+    env:
+      CADDY_IMAGE: caddy:2.11.9-alpine   # same as infra/caddy/compose.yaml and infra/web.Dockerfile
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Dummy values only. The real ones live in the server's .env files (SKILL.md §2.17).
+      - name: Edge Caddyfile, production on the holding page and on the real site
+        run: |
+          HASH="$(docker run --rm "$CADDY_IMAGE" caddy hash-password --plaintext ci-only)"
+          for site in holding site; do
+            echo "PROD_SITE=$site"
+            docker run --rm \
+              -e ACME_EMAIL=ci@example.invalid -e STAGING_USER=ci -e STAGING_PASS_HASH="$HASH" -e PROD_SITE="$site" \
+              -v "$PWD/infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro" \
+              "$CADDY_IMAGE" caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+          done
+      - name: Web image Caddyfile
+        run: |
+          docker run --rm -v "$PWD/infra/web/Caddyfile:/etc/caddy/Caddyfile:ro" \
+            "$CADDY_IMAGE" caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+      # Each compose file with its .env example (copied into the CI workspace only, never committed).
+      - name: Compose files
+        run: |
+          cp infra/env/edge.env.example infra/caddy/.env
+          docker compose -f infra/caddy/compose.yaml config -q
+          cp infra/env/prod.env.example infra/.env
+          docker compose -f infra/compose.yaml config -q
+          cp infra/env/staging.env.example infra/.env
+          docker compose -f infra/compose.yaml -f infra/compose.staging.yaml config -q
+
   images:
     name: images (build)
-    needs: [api, web, db]
+    needs: [api, web, db, infra]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Image names
         run: echo "REG=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_ENV"
       - name: Build web
