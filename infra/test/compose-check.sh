@@ -9,11 +9,17 @@
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
+# The check writes infra/.env from the examples and deletes it at the end, so never over a real one.
+if [[ -e .env ]]; then
+  echo "infra/.env exists; move it away first (this check writes and deletes infra/.env)" >&2
+  exit 2
+fi
 trap 'rm -f .env' EXIT
 fail=0
 check() { if eval "$2"; then printf '  ok   %s\n' "$1"; else printf '  FAIL %s\n' "$1"; fail=1; fi; }
 
-# Exactly the names apps/api/src/config/config.ts reads (loadConfig). A new API setting goes here and in
+# Exactly the names apps/api/src/config/config.ts reads (loadConfig), except PORT, fixed at its default
+# (3000, as api.Dockerfile exposes). A new API setting goes here and in
 # compose.yaml's api environment together; nothing else may reach the API (SKILL.md 4.7-4.9).
 API_ENV=(APP_ENV PUBLIC_ORIGIN TRUST_PROXY_HOPS MAIL_TRANSPORT MAIL_FROM CLINIC_INBOX
   SMTP_HOST SMTP_PORT SMTP_USER SMTP_PASS FEE_LIST_JSON
