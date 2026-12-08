@@ -402,6 +402,69 @@ main:focus,[role="main"]:focus,.sheet:focus,.drawer:focus{outline:none}
 }
 /* staff dashboard addition to the shell: 44 px menu rows (one menu, ADR 0018) */
 @media (min-width:960px){ .s-side .nav{min-height:44px} }
+
+/* ---------- next four screens (2026-12-08, notes.md screens 41-52): Clients, Session history, Availability and time off, Emails that didn't send.
+   Scoped to .ns. Same tokens and shell as above. Body text (sentences and secondary lines) is 16 px (SKILL.md §13.4, ADR 0024);
+   short labels (status tags, flags, table heads, times in tags) may be smaller. ---------- */
+.ns .c-sub,.ns .note,.ns .hint,.ns .s-head p,.ns .info-box,.ns .banner,.ns .seats .who small,.ns .logged,.ns .empty p{font-size:16px}
+.ns .tbl .c-main{font-size:16.5px}
+.ns .opt label small,.ns .field-err,.ns .loadline,.ns .demo{font-size:16px}
+.optmark{display:inline-block;margin-bottom:10px;font-size:13.5px}
+.search{position:relative;margin-top:14px;max-width:560px}
+.search > svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+.search .input{padding-left:46px}
+.count-line{font-size:16px;color:var(--muted);margin:10px 2px 0}
+/* a list where the whole row is one link (one tap target, chevron as the affordance) */
+.rows{background:#fff;border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden;margin-top:10px}
+.rows > li{border-top:1px solid var(--line)} .rows > li:first-child{border-top:0}
+.rowlink{display:grid;grid-template-columns:minmax(0,1fr) 24px;align-items:center;gap:2px 12px;min-height:64px;padding:10px 14px;color:var(--navy);text-decoration:none}
+.rowlink > span:not(.go){grid-column:1}
+.rowlink > svg.go{grid-column:2;grid-row:1 / span 3;color:var(--deep-sage)}
+.rowlink:hover{background:#FDFBF8}
+.rowlink:focus-visible{outline-offset:-3px}
+.rowlink b{font-weight:600}
+.rowlink .sub{font-size:16px;color:var(--muted)}
+.rowlink .off-day{color:var(--muted)}
+.chip-on{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 8px 0 14px;border-radius:var(--r-pill);background:var(--status-done-bg);border:1.5px solid var(--deep-sage);font-weight:600;font-size:15.5px;color:var(--navy);text-decoration:none;margin-top:12px}
+.cl-top{display:grid;gap:14px;margin-top:14px}
+.mini{display:grid}
+.mini li{display:flex;align-items:center;gap:10px 12px;flex-wrap:wrap;min-height:56px;padding:8px 0;border-top:1px solid var(--line)}
+.mini li:first-child{border-top:0}
+.mini .t{font-weight:600;min-width:150px}
+.mini .w{flex:1;min-width:160px;font-size:16px;color:var(--muted)}
+.hintrow{margin-top:4px}
+.ph{display:inline-flex;align-items:center;gap:6px;font-size:16px}
+.ph b{font-size:18px;letter-spacing:.01em}
+.zl{display:flex;align-items:center;gap:12px;margin-top:10px}
+.zl .host{font-size:20px;font-weight:600}
+.zl .ic{width:44px;height:44px;border-radius:12px;background:var(--status-info-bg);display:grid;place-items:center;flex:none}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.range{border:1px solid var(--line);border-radius:var(--r-md);padding:12px;margin-top:10px}
+.range .times{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.range .times .input{min-width:0;padding-left:10px;padding-right:8px}
+.range .chipset{margin-top:10px}
+.offlist li{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;min-height:60px;padding:8px 0;border-top:1px solid var(--line)}
+.offlist li:first-child{border-top:0}
+.offlist .tx{flex:1;min-width:180px}
+.offlist .tx b{display:block;font-weight:600}
+.offlist .tx span{font-size:16px;color:var(--muted)}
+.clash{margin-top:6px;display:grid;gap:2px}
+.clash li{display:flex;align-items:center;flex-wrap:wrap;gap:0 14px}
+.clash li>span{flex:1 1 100%}
+.clash li .link{display:inline-flex;align-items:center;min-height:44px}
+/* fix 3 (2026-12-08): a time never splits from its AM/PM */
+.nw{white-space:nowrap}
+/* fix 2: email addresses break only where <wbr> allows (after "@" or "."), never mid-word */
+.addr{display:block;overflow-wrap:normal;word-break:normal}
+/* fix 4: the sidebar column's background fills the whole page height on full-page captures */
+@media (min-width:960px){ .side-slot{background:var(--white);border-right:1px solid var(--line)} .s-side{border-right:0} }
+@media (min-width:960px){
+  .rowlink{grid-template-columns:var(--cols) 24px}
+  .rowlink > span:not(.go),.rowlink > svg.go{grid-column:auto;grid-row:auto}
+  .ns .k{display:none}
+  .cl-top{grid-template-columns:minmax(0,1fr) 380px;align-items:start}
+  .tbl > li > .hintrow{grid-column:1 / -1;margin-top:0}
+}
 </style>
 </head>
 <body>
@@ -444,6 +507,9 @@ main:focus,[role="main"]:focus,.sheet:focus,.drawer:focus{outline:none}
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></symbol>
   <symbol id="i-move" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M9 15h6M13 13l2 2-2 2"/></symbol>
   <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5.5 20.5V4.5M5.5 5h11l-2 4 2 4h-11"/></symbol>
+  <symbol id="i-minusc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8 12h8"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4.5 19.5l1-4L15.8 5.2a2 2 0 0 1 2.9 0l.1.1a2 2 0 0 1 0 2.9L8.5 18.5z"/><path d="M13.5 7.5l3 3"/></symbol>
+  <symbol id="i-ext" viewBox="0 0 24 24"><path d="M13.5 4.5h6v6M19.5 4.5l-8 8M17 13.5v5a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 4 18.5v-10A1.5 1.5 0 0 1 5.5 7h5"/></symbol>
 </svg>
 
 <!-- ============ INDEX ============ -->
@@ -464,6 +530,25 @@ main:focus,[role="main"]:focus,.sheet:focus,.drawer:focus{outline:none}
         <li><a href="#req-booking~mb">Menu B, not chosen: one “Requests” item with tabs</a> <span class="note">Kept only as a record of the option. Menu A is used on every other screen.</span></li>
       </ol>
       <p class="note" style="margin-top:8px">Your calendar (day, week, month) is the chosen option in <a class="link" href="../therapist-calendar/mockup.html#v=day&amp;opt=a&amp;d=2027-01-13&amp;st=normal">design/therapist-calendar</a>. It is reused, not redrawn. “My calendar” in the menu opens it.</p>
+    </div>
+    <div class="demo">
+      <b>Next four screens, drawn 2026-12-08; owner decided O10–O19 the same day</b> (notes.md screens 41–54 and §3; research in research-next.md). Chosen is not approved: the flags still need the clinic and the SLP. Each has loading, empty, error and success states, opened with <code>~st=</code>.
+      <ol>
+        <li><a href="#clients">41 Clients: list with search</a> <span class="note">States:</span> <a href="#clients~st=loading">loading</a>, <a href="#clients~st=empty">no match</a>, <a href="#clients~st=error">error</a></li>
+        <li><a href="#client">42 One client: profile, parents, upcoming sessions, recent sessions</a> <span class="note">States:</span> <a href="#client~st=loading">loading</a>, <a href="#client~st=empty">no sessions yet</a>, <a href="#client~st=error">error</a></li>
+        <li><a href="#client-email">53 Edit the email of a parent with no portal account (dialog, O17)</a> <span class="note">State:</span> <a href="#client-email~st=error">invalid address</a></li>
+        <li><a href="#history">43 Session history, chosen (O10): one page, “To record” first</a> <span class="note">States:</span> <a href="#history~st=loading">loading</a>, <a href="#history~st=empty">empty</a>, <a href="#history~st=error">error</a>, <a href="#history~st=done">saved</a></li>
+        <li><a href="#history-record">44 Record a session (dialog)</a> <span class="note">State:</span> <a href="#history-record~st=error">didn’t save</a></li>
+        <li><a href="#history-client">45 One client’s sessions</a></li>
+        <li><a href="#history-b">46 Session history, option B, not chosen (record only)</a></li>
+        <li><a href="#avail">47 Availability and time off, with your Zoom link</a> <span class="note">States:</span> <a href="#avail~st=loading">loading</a>, <a href="#avail~st=empty">nothing set yet</a>, <a href="#avail~st=error">error</a>, <a href="#avail~st=done">link saved</a></li>
+        <li><a href="#avail-day">48 Edit one day’s hours (dialog)</a></li>
+        <li><a href="#avail-off">49 Add time off, over booked sessions (dialog)</a></li>
+        <li><a href="#avail-zoom">50 Change your Zoom link (dialog)</a> <span class="note">States:</span> <a href="#avail-zoom~st=error">not https</a>, <a href="#avail-zoom~st=warn">not zoom.us</a></li>
+        <li><a href="#session-zoom">54 A different Zoom link for one session (dialog from the session details, O18)</a> <span class="note">States:</span> <a href="#session-zoom~st=own">has its own link</a>, <a href="#session-zoom~st=error">not https</a></li>
+        <li><a href="#emails">51 Emails that didn’t send, chosen (O11, ADR 0025): with the session time, soonest first</a> <span class="note">States:</span> <a href="#emails~st=loading">loading</a>, <a href="#emails~st=empty">empty</a>, <a href="#emails~st=error">error</a>, <a href="#emails~st=shown">phone shown</a></li>
+        <li><a href="#emails-a">52 Emails that didn’t send, option A, not chosen (record only)</a></li>
+      </ol>
     </div>
     <div class="demo">
       <b>All screens</b> (flow order)
@@ -915,6 +1000,316 @@ main:focus,[role="main"]:focus,.sheet:focus,.drawer:focus{outline:none}
   </div>
 </section>
 
+<!-- =====================================================================================
+     NEXT FOUR SCREENS (2026-12-08, notes.md screens 41-52). Not chosen yet.
+     States use the flag ~st=loading|empty|error|done|shown|warn. An element with data-st="a b" shows only in those states;
+     "normal" is the state with no flag. No clinical notes field anywhere (SKILL.md §10.10, §16.49).
+     ===================================================================================== -->
+
+<!-- ============ 41 CLIENTS ============ -->
+<section class="screen" id="clients" data-active="clients" data-title="Clients" data-name="41 Clients: list with search">
+  <div class="s-main ns">
+    <div class="s-head"><div><h1>Clients</h1><p>Search by the client’s or a parent’s name.</p></div></div>
+    <form class="search" role="search" onsubmit="event.preventDefault()">
+      <label class="sr-only" for="cl-q">Find a client</label>
+      <svg class="i"><use href="#i-search"/></svg>
+      <input class="input" id="cl-q" type="search" autocomplete="off" placeholder="Find a client" aria-describedby="cl-count" data-st-value="empty:Paulo">
+    </form>
+    <nav class="tabs" aria-label="Client status"><a href="#clients" aria-current="page">Active</a><a href="#clients">Inactive</a></nav>
+    <p class="count-line" id="cl-count" role="status"><span data-st="normal">13 active clients, A to Z</span><span data-st="loading">Loading clients…</span><span data-st="empty">No client matches “Paulo”.</span></p>
+
+    <div data-st="normal">
+      <div class="th" style="--cols:1.2fr 1.2fr 1.1fr 24px" aria-hidden="true"><span>Client</span><span>Parents</span><span>Next session</span><span></span></div>
+      <ul class="rows" style="--cols:1.2fr 1.2fr 1.1fr" data-clients></ul>
+      <p class="note" style="margin-top:10px">A child whose parent asked to link them shows here once you confirm the link in Child links.</p>
+    </div>
+
+    <div data-st="loading" aria-busy="true"><div class="rows" style="padding:10px;display:grid;gap:10px"><div class="sk" style="height:48px"></div><div class="sk" style="height:48px"></div><div class="sk" style="height:48px"></div><div class="sk" style="height:48px"></div></div></div>
+
+    <div class="empty" data-st="empty"><div class="circle"><svg class="i"><use href="#i-search"/></svg></div><h2>No client matches “Paulo”</h2><p>Check the spelling, or search a parent’s name.</p><a class="btn btn-outline" style="margin-top:14px" href="#clients">Clear search</a></div>
+
+    <div class="banner attn" role="alert" tabindex="-1" data-st="error"><svg class="i"><use href="#i-alert"/></svg><div><b>The client list didn’t load</b>Check the connection, then try again. Nothing was changed. <div class="acts"><a class="btn btn-primary btn-sm" href="#clients">Try again</a></div></div></div>
+  </div>
+</section>
+
+<!-- ============ 42 ONE CLIENT ============ -->
+<section class="screen" id="client" data-active="clients" data-title="Clients" data-name="42 One client: profile, parents, upcoming sessions, recent sessions">
+  <div class="s-main ns" data-client="a"></div>
+</section>
+
+<!-- ============ 43 SESSION HISTORY, OPTION A (recommended) ============ -->
+<section class="screen" id="history" data-active="hist" data-title="Session history" data-name="43 Session history (chosen, O10): one page, “To record” first">
+  <div class="s-main ns">
+    <div class="s-head"><div><h1>Session history</h1><p>Sessions that already happened, newest first. Record each one after it ends.</p></div></div>
+    <div class="banner done" role="status" tabindex="-1" data-st="done"><svg class="i"><use href="#i-checkc"/></svg><div><b>Saved. Mia P.’s session 8 is recorded as attended.</b>Rhea sees “session 8” in her portal. <div class="acts"><a class="link" href="#history-record">Change it</a></div></div></div>
+    <form class="search" role="search" onsubmit="event.preventDefault()" data-st="normal done">
+      <label class="sr-only" for="hs-q">Find a client’s sessions</label>
+      <svg class="i"><use href="#i-search"/></svg>
+      <input class="input" id="hs-q" type="search" autocomplete="off" placeholder="Find a client’s sessions">
+    </form>
+
+    <div data-st="normal done">
+      <h2 class="sec-h"><svg class="i"><use href="#i-pen"/></svg>To record <small data-st="normal">3 sessions</small><small data-st="done">2 sessions</small></h2>
+      <div class="th" style="--cols:170px 1fr 1.3fr 96px 1.4fr" aria-hidden="true"><span>Date</span><span>Client</span><span>Service</span><span>Session</span><span>Attendance</span></div>
+      <ul class="tbl" style="--cols:170px 1fr 1.3fr 96px 1.4fr" data-hist="torecord" data-st="normal"></ul>
+      <ul class="tbl" style="--cols:170px 1fr 1.3fr 96px 1.4fr" data-hist="torecord-done" data-st="done"></ul>
+
+      <h2 class="sec-h">January 2027</h2>
+      <div class="th" style="--cols:170px 1fr 1.3fr 96px 1.4fr" aria-hidden="true"><span>Date</span><span>Client</span><span>Service</span><span>Session</span><span>Attendance</span></div>
+      <ul class="tbl" style="--cols:170px 1fr 1.3fr 96px 1.4fr" data-hist="jan" data-st="normal"></ul>
+      <ul class="tbl" style="--cols:170px 1fr 1.3fr 96px 1.4fr" data-hist="jan-done" data-st="done"></ul>
+
+      <h2 class="sec-h">December 2026</h2>
+      <div class="th" style="--cols:170px 1fr 1.3fr 96px 1.4fr" aria-hidden="true"><span>Date</span><span>Client</span><span>Service</span><span>Session</span><span>Attendance</span></div>
+      <ul class="tbl" style="--cols:170px 1fr 1.3fr 96px 1.4fr" data-hist="dec"></ul>
+      <button class="btn btn-quiet btn-sm" type="button" style="margin-top:12px">Show older sessions</button>
+      <p class="note" style="margin-top:12px">Cancelled sessions are not listed: they didn’t happen. Session numbers are recorded by you, not counted by the website. <span class="flag">NEEDS SLP APPROVAL: numbering (§5.28, §16.46)</span></p>
+    </div>
+
+    <div data-st="loading" aria-busy="true"><p class="loadline" role="status"><span class="spin" aria-hidden="true"></span>Loading your sessions…</p><div style="display:grid;gap:10px"><div class="sk" style="height:64px"></div><div class="sk" style="height:64px"></div><div class="sk" style="height:64px"></div></div></div>
+
+    <div class="empty" data-st="empty"><div class="circle"><svg class="i"><use href="#i-hist"/></svg></div><h2>No sessions yet</h2><p>After your first session ends, it shows here so you can record it.</p><a class="btn btn-outline" style="margin-top:14px" href="#home-a">Back to Today</a></div>
+
+    <div class="banner attn" role="alert" tabindex="-1" data-st="error"><svg class="i"><use href="#i-alert"/></svg><div><b>Your sessions didn’t load</b>Check the connection, then try again. Nothing was changed. <div class="acts"><a class="btn btn-primary btn-sm" href="#history">Try again</a></div></div></div>
+  </div>
+</section>
+
+<!-- ============ 44 RECORD A SESSION (dialog over 43) ============ -->
+<section class="screen" id="history-record" data-active="hist" data-title="Session history" data-over="history" data-name="44 Record a session (dialog)">
+  <div class="scrim"></div>
+  <div class="sheet dlg ns" role="dialog" aria-modal="true" aria-labelledby="rec-h" tabindex="-1">
+    <div class="grab"></div>
+    <div class="sh-head"><h2 id="rec-h">Record Mia P.’s session</h2><a class="icon-btn" href="#history" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></a></div>
+    <p style="margin-top:6px">Today, 9:00–10:00 AM. Speech Therapy, face-to-face, Room 1.</p>
+    <div class="banner attn" role="alert" tabindex="-1" data-st="error"><svg class="i"><use href="#i-alert"/></svg><div><b>Not saved</b>Check the connection, then press Save again. Nothing was changed.</div></div>
+    <form onsubmit="event.preventDefault();go('history~st=done')">
+      <fieldset style="margin-top:14px"><legend class="q">Did Mia attend?</legend>
+        <div class="opts">
+          <div class="opt"><input type="radio" name="att" id="att1" checked><label for="att1"><span class="r"></span><svg class="i sm"><use href="#i-checkc"/></svg><span class="tx">Attended</span></label></div>
+          <div class="opt"><input type="radio" name="att" id="att2"><label for="att2"><span class="r"></span><svg class="i sm"><use href="#i-minusc"/></svg><span class="tx">Didn’t attend</span></label></div>
+        </div></fieldset>
+      <div style="margin-top:16px"><label class="fl" for="sesn">Session number</label>
+        <input class="input" id="sesn" inputmode="numeric" pattern="[0-9]*" value="8" style="max-width:140px" aria-describedby="sesn-h">
+        <p class="hint" id="sesn-h" style="margin-top:6px">Suggested: Mia’s last recorded session is 7. Her program has 24 sessions. <span class="flag">sample: program length and numbering NEEDS SLP APPROVAL (§5.28, §16.46)</span></p></div>
+      <p class="note">You can change this later. The change log keeps who recorded it and when.</p>
+      <div class="acts"><button class="btn btn-primary" type="submit">Save</button><a class="btn btn-quiet" href="#history">Cancel</a></div>
+    </form>
+  </div>
+</section>
+
+<!-- ============ 45 ONE CLIENT'S SESSIONS ============ -->
+<section class="screen" id="history-client" data-active="hist" data-title="Session history" data-name="45 One client’s sessions (from the client page or a search)">
+  <div class="s-main ns">
+    <a class="back" href="#client"><svg class="i"><use href="#i-back"/></svg>Paolo F.</a>
+    <div class="s-head"><div><h1>Paolo F.’s sessions</h1><p>Newest first. Speech Therapy: session 5 recorded, of a 24-session program. <span class="flag">sample: program length (§5.28, §16.46)</span></p></div></div>
+    <a class="chip-on" href="#history">Paolo F. <span class="icon-btn" style="min-height:32px;min-width:32px;border:0;background:none" aria-hidden="true"><svg class="i sm"><use href="#i-x"/></svg></span><span class="sr-only">. Show every client’s sessions</span></a>
+    <div class="th" style="--cols:200px 1.4fr 96px 1.3fr" aria-hidden="true"><span>Date</span><span>Service</span><span>Session</span><span>Attendance</span></div>
+    <ul class="tbl" style="--cols:200px 1.4fr 96px 1.3fr" data-hist="paolo-all"></ul>
+    <p class="note" style="margin-top:12px">Paolo’s upcoming sessions are on <a class="link" href="#client">his page</a>.</p>
+  </div>
+</section>
+
+<!-- ============ 46 SESSION HISTORY, OPTION B (not recommended) ============ -->
+<section class="screen" id="history-b" data-active="clients" data-title="Clients" data-name="46 Session history, option B, not chosen (record only): only inside each client’s page">
+  <div class="s-main ns" data-client="b"></div>
+</section>
+
+<!-- ============ 47 AVAILABILITY AND TIME OFF ============ -->
+<section class="screen" id="avail" data-active="avail" data-title="Availability and time off" data-name="47 Availability and time off, with your Zoom link">
+  <div class="s-main ns">
+    <div class="s-head"><div><h1>Availability and time off</h1><p>Families can book only inside your hours. You can still book outside them.</p></div></div>
+    <div class="banner done" role="status" tabindex="-1" data-st="done"><svg class="i"><use href="#i-checkc"/></svg><div><b>Zoom link saved.</b>Your online sessions use the new link from now on. Test it once before your next online session. <div class="acts"><a class="link" href="#avail" target="_blank" rel="noopener"><svg class="i sm"><use href="#i-ext"/></svg>Test link</a></div></div></div>
+
+    <div data-st="loading" aria-busy="true"><p class="loadline" role="status"><span class="spin" aria-hidden="true"></span>Loading your hours…</p><div style="display:grid;gap:10px"><div class="sk" style="height:300px"></div><div class="sk" style="height:120px"></div></div></div>
+    <div class="banner attn" role="alert" tabindex="-1" data-st="error"><svg class="i"><use href="#i-alert"/></svg><div><b>Your hours didn’t load</b>Check the connection, then try again. Nothing was changed. Families can still book your usual hours. <div class="acts"><a class="btn btn-primary btn-sm" href="#avail">Try again</a></div></div></div>
+
+    <div class="two" style="margin-top:6px" data-st="normal done empty">
+      <div>
+        <h2 class="sec-h">Weekly hours</h2>
+        <div data-st="normal done">
+          <div class="th" style="--cols:130px 1.5fr 1fr 24px" aria-hidden="true"><span>Day</span><span>Hours</span><span>Sessions</span><span></span></div>
+          <ul class="rows" style="--cols:130px 1.5fr 1fr" data-days></ul>
+          <p class="note" style="margin-top:8px">Sample hours. Changing a day never moves sessions already booked.</p>
+        </div>
+        <div class="empty" data-st="empty" style="margin-top:0"><div class="circle"><svg class="i"><use href="#i-sun"/></svg></div><h2>Set your weekly hours</h2><p>Families can book only inside them. Start with one day; you can copy it to others later.</p><a class="btn btn-primary" style="margin-top:14px" href="#avail-day">Set Monday’s hours</a></div>
+
+        <h2 class="sec-h">Time off <a class="btn btn-tonal btn-sm" href="#avail-off" style="margin-left:auto"><svg class="i"><use href="#i-plus"/></svg>Add time off</a></h2>
+        <div class="panel" data-st="normal done">
+          <ul class="offlist">
+            <li><div class="tx"><b>Mon 25 Jan, all day</b><span>Leave</span></div><button class="btn btn-quiet btn-sm" type="button" aria-label="Remove time off on Mon 25 Jan">Remove</button></li>
+            <li><div class="tx"><b>Fri 5 Feb, 1:00–6:00 PM</b><span>Training</span></div><button class="btn btn-quiet btn-sm" type="button" aria-label="Remove time off on Fri 5 Feb">Remove</button></li>
+          </ul>
+          <p class="note" style="margin-top:6px">Families can’t book these times. Past time off is not listed. Public holidays: add them as time off of the kind “Holiday”.</p>
+        </div>
+        <p class="calm" data-st="empty"><svg class="i"><use href="#i-cal"/></svg><span>No time off coming up.<small>Add leave, training or a holiday when you know it.</small></span></p>
+      </div>
+
+      <div>
+        <h2 class="sec-h">Your Zoom link</h2>
+        <div class="panel" data-st="normal done">
+          <div class="zl"><span class="ic"><svg class="i"><use href="#i-video"/></svg></span><div><span class="host">zoom.us</span><p class="note" style="margin-top:0"><span data-st="normal">Saved on Mon 4 Jan.</span><span data-st="done">Saved today, 10:42 AM.</span> Only the site name is shown.</p></div></div>
+          <div class="btnrow"><a class="btn btn-outline btn-sm" href="#avail" target="_blank" rel="noopener"><svg class="i"><use href="#i-ext"/></svg>Test link</a><a class="btn btn-quiet btn-sm" href="#avail-zoom"><svg class="i"><use href="#i-pen"/></svg>Change link</a></div>
+          <p class="logged"><svg class="i sm"><use href="#i-eye"/></svg>Opening the link is recorded in the access log.</p>
+          <div class="info-box"><svg class="i"><use href="#i-lock"/></svg><div>Families get it only from the Join button in their portal, from 15 minutes before an online session until it ends. In Zoom, keep the waiting room and passcode on. <span class="flag">OPEN §16.1: link in emails, off</span></div></div>
+        </div>
+        <div class="panel" data-st="empty">
+          <div class="zl"><span class="ic"><svg class="i"><use href="#i-video"/></svg></span><div><b>No Zoom link yet</b><p class="note" style="margin-top:0">Families can’t book online sessions until you add one.</p></div></div>
+          <div class="btnrow"><a class="btn btn-primary btn-sm" href="#avail-zoom"><svg class="i"><use href="#i-plus"/></svg>Add your Zoom link</a></div>
+        </div>
+        <p class="note" style="margin-top:10px">A different link for one session is set in that session’s details (screen 54).</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 48 EDIT ONE DAY (dialog over 47) ============ -->
+<section class="screen" id="avail-day" data-active="avail" data-title="Availability and time off" data-over="avail" data-name="48 Edit one day’s hours (dialog)">
+  <div class="scrim"></div>
+  <div class="sheet dlg ns" role="dialog" aria-modal="true" aria-labelledby="day-h" tabindex="-1">
+    <div class="grab"></div>
+    <div class="sh-head"><h2 id="day-h">Wednesday hours</h2><a class="icon-btn" href="#avail" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></a></div>
+    <form onsubmit="event.preventDefault();go('avail')">
+      <div class="range" role="group" aria-labelledby="r1-h"><p id="r1-h" class="q" style="font-size:16px;margin-bottom:6px">First block</p>
+        <div class="times">
+          <div><label class="fl" for="r1a">From</label><select class="input" id="r1a"><option>8:00 AM</option><option selected>9:00 AM</option><option>10:00 AM</option></select></div>
+          <div><label class="fl" for="r1b">To</label><select class="input" id="r1b"><option selected>12:00 PM</option><option>1:00 PM</option></select></div>
+        </div>
+        <fieldset><legend class="sr-only">First block: sessions</legend><div class="chipset">
+          <div class="opt"><input type="checkbox" id="r1o" checked><label for="r1o"><span class="r"></span><svg class="i sm"><use href="#i-video"/></svg>Online</label></div>
+          <div class="opt"><input type="checkbox" id="r1f" checked><label for="r1f"><span class="r"></span><svg class="i sm"><use href="#i-pin"/></svg>Face-to-face</label></div>
+        </div></fieldset>
+      </div>
+      <div class="range" role="group" aria-labelledby="r2-h"><p id="r2-h" class="q" style="font-size:16px;margin-bottom:6px">Second block</p>
+        <div class="times">
+          <div><label class="fl" for="r2a">From</label><select class="input" id="r2a"><option selected>1:00 PM</option><option>2:00 PM</option></select></div>
+          <div><label class="fl" for="r2b">To</label><select class="input" id="r2b"><option>5:00 PM</option><option selected>6:00 PM</option></select></div>
+        </div>
+        <fieldset><legend class="sr-only">Second block: sessions</legend><div class="chipset">
+          <div class="opt"><input type="checkbox" id="r2o" checked><label for="r2o"><span class="r"></span><svg class="i sm"><use href="#i-video"/></svg>Online</label></div>
+          <div class="opt"><input type="checkbox" id="r2f" checked><label for="r2f"><span class="r"></span><svg class="i sm"><use href="#i-pin"/></svg>Face-to-face</label></div>
+        </div></fieldset>
+        <button class="link" type="button">Remove this block</button>
+      </div>
+      <button class="link" type="button" style="margin-top:6px"><svg class="i sm"><use href="#i-plus"/></svg>Add another block</button>
+      <div class="opt" style="margin-top:8px"><input type="checkbox" id="dayoff"><label for="dayoff"><span class="r"></span><span class="tx">I don’t work on Wednesdays</span></label></div>
+      <fieldset style="margin-top:14px"><legend class="q" style="font-size:16px">Starting</legend>
+        <div class="opts">
+          <div class="opt"><input type="radio" name="vf" id="vf1" checked><label for="vf1"><span class="r"></span><span class="tx">Next Wednesday, 20 Jan</span></label></div>
+          <div class="opt"><input type="radio" name="vf" id="vf2"><label for="vf2"><span class="r"></span><span class="tx">Another date</span></label></div>
+        </div></fieldset>
+      <div class="info-box"><svg class="i"><use href="#i-info"/></svg><div>Sessions already booked stay as they are, even if they fall outside the new hours.</div></div>
+      <div class="acts"><button class="btn btn-primary" type="submit">Save Wednesday</button><a class="btn btn-quiet" href="#avail">Cancel</a></div>
+    </form>
+  </div>
+</section>
+
+<!-- ============ 49 ADD TIME OFF (dialog over 47) ============ -->
+<section class="screen" id="avail-off" data-active="avail" data-title="Availability and time off" data-over="avail" data-name="49 Add time off, over booked sessions (dialog)">
+  <div class="scrim"></div>
+  <div class="sheet dlg ns" role="dialog" aria-modal="true" aria-labelledby="off-h" tabindex="-1">
+    <div class="grab"></div>
+    <div class="sh-head"><h2 id="off-h">Add time off</h2><a class="icon-btn" href="#avail" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></a></div>
+    <form onsubmit="event.preventDefault();go('avail')">
+      <div class="range" style="border:0;padding:0">
+        <div class="times">
+          <div><label class="fl" for="of1">From</label><input class="input" id="of1" type="date" value="2027-01-25"></div>
+          <div><label class="fl" for="of2">Until</label><input class="input" id="of2" type="date" value="2027-01-25"></div>
+        </div>
+      </div>
+      <div class="opt" style="margin-top:10px"><input type="checkbox" id="allday" checked><label for="allday"><span class="r"></span><span class="tx">All day<small>Untick to pick start and end times.</small></span></label></div>
+      <fieldset style="margin-top:14px"><legend class="q" style="font-size:16px">What kind of time off?</legend>
+        <div class="chipset">
+          <div class="opt"><input type="radio" name="ok" id="ok1" checked><label for="ok1"><span class="r"></span>Leave</label></div>
+          <div class="opt"><input type="radio" name="ok" id="ok2"><label for="ok2"><span class="r"></span>Training</label></div>
+          <div class="opt"><input type="radio" name="ok" id="ok3"><label for="ok3"><span class="r"></span>Holiday</label></div>
+          <div class="opt"><input type="radio" name="ok" id="ok4"><label for="ok4"><span class="r"></span>Other</label></div>
+        </div></fieldset>
+      <p class="hint" style="margin-top:6px">No reason is needed. Families see only that the time isn’t free.</p>
+      <div class="info-box attn" role="status"><svg class="i"><use href="#i-alert"/></svg><div><b>2 sessions are already booked that day</b>
+        You can still save. Time off doesn’t move or cancel them: move or cancel each one, and the family gets an email.
+        <ul class="clash">
+          <li><span><span class="nw">9:00 AM</span>, Mia P., Speech Therapy</span><a class="link" href="#move" aria-label="Move Mia P.’s 9:00 AM session">Move</a><a class="link" href="#cancel" aria-label="Cancel Mia P.’s 9:00 AM session">Cancel</a></li>
+          <li><span><span class="nw">4:00 PM</span>, Kai L., Speech Therapy</span><a class="link" href="#move" aria-label="Move Kai L.’s 4:00 PM session">Move</a><a class="link" href="#cancel" aria-label="Cancel Kai L.’s 4:00 PM session">Cancel</a></li>
+        </ul>
+        <span class="flag">NEEDS CLINIC APPROVAL: move and cancel email wording</span></div></div>
+      <div class="acts"><button class="btn btn-primary" type="submit">Add time off</button><a class="btn btn-quiet" href="#avail">Cancel</a></div>
+    </form>
+  </div>
+</section>
+
+<!-- ============ 50 CHANGE YOUR ZOOM LINK (dialog over 47) ============ -->
+<section class="screen" id="avail-zoom" data-active="avail" data-title="Availability and time off" data-over="avail" data-name="50 Change your Zoom link (dialog)">
+  <div class="scrim"></div>
+  <div class="sheet dlg ns" role="dialog" aria-modal="true" aria-labelledby="zm-h" tabindex="-1">
+    <div class="grab"></div>
+    <div class="sh-head"><h2 id="zm-h">Change your Zoom link</h2><a class="icon-btn" href="#avail" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></a></div>
+    <form onsubmit="event.preventDefault();go('avail~st=done')">
+      <div style="margin-top:12px"><label class="fl" for="zurl">New Zoom link</label>
+        <input class="input" id="zurl" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="500" placeholder="https://" aria-describedby="zurl-h" data-desc-all="zurl-h zurl-e zurl-w" data-st-value="error:zoom.us/j/0000000000|warn:https://meet.example.invalid/room">
+        <p class="hint" id="zurl-h" style="margin-top:6px">Paste the whole link from Zoom. It starts with https://. Your current link is not shown here.</p>
+        <p class="field-err" id="zurl-e" data-st="error"><svg class="i sm"><use href="#i-alert"/></svg>This link doesn’t start with https://. Copy the whole link from Zoom and paste it again.</p>
+        <div class="info-box open" id="zurl-w" data-st="warn"><svg class="i"><use href="#i-info"/></svg><div>This isn’t a zoom.us link. Check that it’s the right one. You can still save it.</div></div>
+      </div>
+      <div class="info-box"><svg class="i"><use href="#i-lock"/></svg><div>In Zoom, keep the waiting room and passcode on for this link.</div></div>
+      <p class="note" style="margin-top:12px">Saving changes the link for all your online sessions, except a session that has its own link. The change log keeps only the site name and a fingerprint, never the whole link.</p>
+      <div class="acts"><button class="btn btn-primary" type="submit">Save link</button><a class="btn btn-quiet" href="#avail">Cancel</a></div>
+    </form>
+  </div>
+</section>
+
+<!-- ============ 51 EMAILS THAT DIDN'T SEND (chosen: option B, O11, ADR 0025) ============ -->
+<section class="screen" id="emails" data-active="emails" data-title="Emails not sent" data-name="51 Emails that didn’t send (chosen, O11): with the session time, soonest first">
+  <div class="s-main ns" data-emails="b"></div>
+</section>
+
+<!-- ============ 52 EMAILS THAT DIDN'T SEND, OPTION A (not chosen, record only) ============ -->
+<section class="screen" id="emails-a" data-active="emails" data-title="Emails not sent" data-name="52 Emails that didn’t send, option A, not chosen (record only): the four fields">
+  <div class="s-main ns" data-emails="a"></div>
+</section>
+
+<!-- ============ 53 EDIT A FAMILY'S EMAIL (dialog over 42; O17). Only for a parent with no portal account: an account holder changes their own email (SKILL.md §3.17). ============ -->
+<section class="screen" id="client-email" data-active="clients" data-title="Clients" data-over="client" data-name="53 Edit the email of a parent with no portal account (dialog)">
+  <div class="scrim"></div>
+  <div class="sheet dlg ns" role="dialog" aria-modal="true" aria-labelledby="ce-h" tabindex="-1">
+    <div class="grab"></div>
+    <div class="sh-head"><h2 id="ce-h">Rey F.’s email</h2><a class="icon-btn" href="#client" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></a></div>
+    <p style="margin-top:6px">Now on file: <span class="addr" style="display:inline">rey.f@<wbr>example.<wbr>invalid</span>. Rey has no portal account, so you can change it here.</p>
+    <p class="logged"><svg class="i sm"><use href="#i-eye"/></svg>Opening this is recorded in the access log, like Show phone and email.</p>
+    <form onsubmit="event.preventDefault();go('client')">
+      <div style="margin-top:14px"><label class="fl" for="ce-in">New email address</label>
+        <input class="input" id="ce-in" type="email" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="ce-hint" data-desc-all="ce-hint ce-err" data-st-value="error:rey.f@example">
+        <p class="hint" id="ce-hint" style="margin-top:6px">Check it with Rey on the phone. The family’s next emails go here.</p>
+        <p class="field-err" id="ce-err" data-st="error"><svg class="i sm"><use href="#i-alert"/></svg>This doesn’t look like a full email address. Check the part after the @, for example “gmail.com”.</p>
+      </div>
+      <p class="logged"><svg class="i sm"><use href="#i-hist"/></svg>The change is saved in the change log with your name and the time.</p>
+      <div class="acts"><button class="btn btn-primary" type="submit">Save email</button><a class="btn btn-quiet" href="#client">Cancel</a></div>
+    </form>
+  </div>
+</section>
+
+<!-- ============ 54 A DIFFERENT ZOOM LINK FOR ONE SESSION (dialog, from screen 11; O18, FR-33 override, DM meeting_link.appointment_id) ============ -->
+<section class="screen" id="session-zoom" data-active="today" data-title="Today" data-over="home-a" data-name="54 A different Zoom link for one session (dialog, from the session details)">
+  <div class="scrim"></div>
+  <div class="sheet dlg ns" role="dialog" aria-modal="true" aria-labelledby="sz-h" tabindex="-1">
+    <div class="grab"></div>
+    <div class="sh-head"><h2 id="sz-h">Zoom link for Rafa’s session</h2><a class="icon-btn" href="#home-a~open=3" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></a></div>
+    <p style="margin-top:6px">Today, <span class="nw">1:00–2:00 PM</span>. Speech Therapy, online.</p>
+    <div class="zl"><span class="ic"><svg class="i"><use href="#i-video"/></svg></span><div><span class="host">zoom.us</span>
+      <p class="note" style="margin-top:0"><span data-st="normal error">Uses your usual link. Only the site name is shown.</span><span data-st="own">This session has its own link. Only the site name is shown.</span></p></div></div>
+    <div data-st="own" style="margin-top:10px"><a class="btn btn-outline btn-sm" href="#home-a~open=3">Use your usual link again</a><p class="hint" style="margin-top:6px">Removes this session’s own link. Your usual link is used again.</p></div>
+    <form onsubmit="event.preventDefault();go('home-a~open=3')">
+      <div style="margin-top:14px"><label class="fl" for="sz-in"><span data-st="normal error">Use a different link for this session</span><span data-st="own">Change this session’s link</span></label>
+        <input class="input" id="sz-in" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="500" placeholder="https://" aria-describedby="sz-hint" data-desc-all="sz-hint sz-err" data-st-value="error:zoom.us/j/0000000000">
+        <p class="hint" id="sz-hint" style="margin-top:6px">Paste the whole link from Zoom. It starts with https://. The current link is not shown here.</p>
+        <p class="field-err" id="sz-err" data-st="error"><svg class="i sm"><use href="#i-alert"/></svg>This link doesn’t start with https://. Copy the whole link from Zoom and paste it again.</p>
+      </div>
+      <div class="info-box"><svg class="i"><use href="#i-lock"/></svg><div>Carla’s Join button opens this link instead of your usual one. If the session changes to face-to-face, this link is removed. In Zoom, keep the waiting room and passcode on.</div></div>
+      <p class="note" style="margin-top:12px">The change log keeps only the site name and a fingerprint, never the whole link.</p>
+      <div class="acts"><button class="btn btn-primary" type="submit">Save link for this session</button><a class="btn btn-quiet" href="#home-a~open=3">Cancel</a></div>
+    </form>
+  </div>
+</section>
+
 <script>
 // Simplified logo mark (house + two speech bubbles, brand colours), the same as the other mockups. The real logo file replaces it.
 var MARK = '<svg width="46" height="38" viewBox="0 0 46 38" aria-hidden="true"><ellipse cx="13" cy="8" rx="9" ry="6.5" fill="#F0DBD8"/><ellipse cx="31" cy="7" rx="9" ry="6.5" fill="#E9BA84"/><path d="M6 22 23 9l17 13v14H6z" fill="#647E7D"/><circle cx="18" cy="24" r="2.6" fill="#fff"/><circle cx="28" cy="24" r="2.6" fill="#fff"/><path d="M14 35c0-4 1.8-6.5 4-6.5s4 2.5 4 6.5M24 35c0-4 1.8-6.5 4-6.5s4 2.5 4 6.5" fill="#fff"/><path d="M23 31.5c-1.6-1.2-2.6-2-2.6-3.1 0-.8.6-1.4 1.3-1.4.6 0 1 .3 1.3.8.3-.5.7-.8 1.3-.8.7 0 1.3.6 1.3 1.4 0 1.1-1 1.9-2.6 3.1z" fill="#E9BA84"/></svg>';
@@ -1003,7 +1398,7 @@ function details(i, scr){
   (e.seats || []).forEach(function(x){ var ss = ST[x[1]]; seats += '<li><span class="av" aria-hidden="true">' + x[0][0] + '</span><span class="who"><b>' + x[0] + '</b><small>Parent ' + x[2] + '</small></span><span class="status ' + ss[3] + '">' + I(ss[2], "sm") + ss[1] + '</span>'
     + (x[1] === "p" ? '<span class="sa note">' + (x[0] === "Rafa" ? 'Proof sent, waiting for review. <a class="link" href="#proofs" style="min-height:0">Review in Payment proofs</a>' : 'No proof sent yet. It can only be confirmed by approving a proof. Nothing is cancelled automatically (§16.58).') + '</span>' : "")
     + (x[1] === "k" ? '<span class="sa"><a class="btn btn-primary btn-sm" href="#req-booking-done">Confirm booking</a><a class="btn btn-quiet btn-sm" href="#req-decline">Decline</a></span>' : "") + '</li>'; });
-  var zoom = (e.m === "o" && e.st !== "x") ? '<h3>Zoom</h3><p style="font-size:15px">Your usual link (zoom.us). Change it in Availability and time off.</p><div class="acts" style="margin-top:8px;grid-template-columns:1fr"><a class="btn btn-outline" href="#' + scr + '~open=' + i + '">' + I("i-video") + 'Open Zoom</a></div><p class="logged">' + I("i-eye","sm") + 'Opening the link is recorded in the access log.</p>' : "";
+  var zoom = (e.m === "o" && e.st !== "x") ? '<h3>Zoom</h3><p style="font-size:16px">Your usual link (zoom.us). Change it in Availability.</p><a class="link" href="#session-zoom">' + I("i-pen","sm") + 'Use a different link for this session</a><div class="acts" style="margin-top:8px;grid-template-columns:1fr"><a class="btn btn-outline" href="#' + scr + '~open=' + i + '">' + I("i-video") + 'Open Zoom</a></div><p class="logged">' + I("i-eye","sm") + 'Opening the link is recorded in the access log.</p>' : "";
   var acts = e.st === "x" ? '<p class="note" style="margin-top:14px">Cancelled. This time is no longer booked.</p>' : '<div class="acts" style="grid-template-columns:1fr 1fr"><a class="btn btn-quiet btn-sm" href="#move">' + I("i-move") + 'Move</a><a class="btn btn-quiet btn-sm" href="#cancel">' + I("i-x") + 'Cancel</a></div>';
   return '<div class="scrim" data-close="' + scr + '"></div><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="dt-h" tabindex="-1"><div class="grab"></div>'
    + '<div class="sh-head"><h2 id="dt-h">' + e.n + ", " + e.s + '</h2><a class="icon-btn" href="#' + scr + '" aria-label="Close details">' + I("i-x") + '</a></div>'
@@ -1030,7 +1425,7 @@ var TODO = [
  ["#proofs","i-wallet","Payment proofs","Approving one confirms that session",4],
  ["#req-links","i-link","Child link requests","Parents waiting to see their child",2],
  ["#req-aac","i-chatq","AAC screening requests","Turn each into a screening",2],
- ["#home-a","i-mail","Emails that didn’t send","1 reminder bounced. Call the family. (Screen decided in ADR 0023, designed next.)",1,"quiet"]
+ ["#emails","i-mail","Emails not sent","3 emails didn’t reach families. Call them.",3,"quiet"]
 ];
 // compact = the phone version: one line per queue (name, count, arrow), no help sentence
 function needsYou(compact, zero){
@@ -1106,6 +1501,139 @@ function homeAMin(kind, scr){
    + '<div class="only-desk">' + needsYou(true, empty) + '</div></div>';
 }
 
+// ---------- next four screens (2026-12-08, notes.md screens 41-52). Sample data only (SKILL.md §1.3). ----------
+// Clients: name, age, parents, next session, status of that session when not confirmed (p waiting for payment, k waiting for clinic)
+var CL = [
+ ["Bea A.","6 y 1 m","Tin A.","Thu 14 Jan, 4:00 PM"],
+ ["Ella B.","3 y 4 m","Nora B.","Today, 5:00 PM"],
+ ["Gab T.","3 y 8 m","Lou T.","Fri 15 Jan, 2:00 PM","k"],
+ ["Kai L.","4 y 6 m","Jo L.","Tue 19 Jan, 4:00 PM"],
+ ["Leo A.","5 y 0 m","Ben A.","Thu 14 Jan, 9:00 AM","p"],
+ ["Lia G.","3 y 2 m","Rosa G.","No session booked"],
+ ["Mia P.","4 y 9 m","Rhea P.","Mon 18 Jan, 9:00 AM"],
+ ["Nico A.","7 y 2 m","Ben A.","Today, 11:00 AM"],
+ ["Paolo F.","6 y 3 m","Dani F., Rey F.","Today, 2:00 PM"],
+ ["Pia R.","4 y 1 m","Ana R.","Mon 18 Jan, 2:00 PM","p"],
+ ["Rafa D.","5 y 7 m","Carla D.","Today, 1:00 PM","p"],
+ ["Tala O.","2 y 11 m","Iris O.","Today, 10:00 AM","p"],
+ ["Yna S.","5 y 2 m","Mila S.","Today, 3:00 PM","k"]
+];
+// fix 3: keep "2:00 PM" (and "12:00 PM") together. fix 2: let an address break only after "@" or ".".
+function nwT(s){ return String(s).replace(/(\d{1,2}:\d{2}(?:\s?[AP]M)?)/g, '<span class="nw">$1</span>'); }
+function addr(e){ return e.replace(/([@.])/g, '$1<wbr>'); }
+function clientRows(){
+  return CL.map(function(c){ var s = c[4] ? ST[c[4]] : null;
+    return '<li><a class="rowlink" href="#client"><span><b>' + c[0] + '</b> <span class="sub">' + c[1] + '</span></span>'
+      + '<span class="sub"><span class="k">Parents: </span>' + c[2] + '</span>'
+      + '<span class="sub"><span class="k">Next: </span>' + nwT(c[3]) + (s ? ' <span class="status ' + s[3] + '" style="margin-left:4px">' + I(s[2], "sm") + s[1] + '</span>' : '') + '</span>'
+      + I("i-r", "go") + '</a></li>'; }).join("");
+}
+// Session history rows: date, client, service, mode ("online" or the room), session number (null = none), attendance.
+// Attendance uses ONE neutral token for both values, told apart by icon and word (SKILL.md §1.7, §13.5, §13.6).
+// "To record" and "Waiting for payment" are about her task, not the child, so they use the attention token.
+var ATT = {a:["Attended","i-checkc","info"], d:["Didn’t attend","i-minusc","info"], r:["To record","i-pen","attention"], p:["Waiting for payment","i-wallet","attention"]};
+var HIST = {
+ torecord: [["Today, 9:00 AM","Mia P.","Speech Therapy","Room 1",null,"r"],["Tue 12 Jan, 4:00 PM","Kai L.","Speech Therapy","online",null,"r"],["Mon 11 Jan, 1:00 PM","Lia G.","Initial Assessment","online",null,"p"]],
+ jan: [["Tue 12 Jan, 2:00 PM","Ella B.","Parent Coaching","online",4,"a"],["Mon 11 Jan, 9:00 AM","Mia P.","Speech Therapy","Room 1",7,"a"],["Fri 8 Jan, 3:00 PM","Yna S.","Speech Therapy","online",2,"d"],["Wed 6 Jan, 2:00 PM","Paolo F.","Speech Therapy","online",5,"a"],["Wed 6 Jan, 10:00 AM","Bea A.","Speech Therapy","Room 1",9,"a"],["Tue 5 Jan, 4:00 PM","Kai L.","Speech Therapy","online",2,"a"]],
+ dec: [["Wed 30 Dec, 2:00 PM","Paolo F.","Speech Therapy","online",4,"d"],["Tue 29 Dec, 4:00 PM","Kai L.","Speech Therapy","online",1,"a"],["Wed 23 Dec, 2:00 PM","Paolo F.","Speech Therapy","online",3,"a"]],
+ paolo: [["Wed 6 Jan 2027, 2:00 PM","Paolo F.","Speech Therapy","online",5,"a"],["Wed 30 Dec 2026, 2:00 PM","Paolo F.","Speech Therapy","online",4,"d"],["Wed 23 Dec 2026, 2:00 PM","Paolo F.","Speech Therapy","online",3,"a"],["Wed 16 Dec 2026, 2:00 PM","Paolo F.","Speech Therapy","Room 1",2,"a"],["Wed 9 Dec 2026, 2:00 PM","Paolo F.","Speech Therapy","online",1,"a"],["Wed 2 Dec 2026, 2:00 PM","Paolo F.","Initial Assessment","Room 1",null,"a"]]
+};
+HIST["torecord-done"] = HIST.torecord.slice(1);
+HIST["jan-done"] = [["Today, 9:00 AM","Mia P.","Speech Therapy","Room 1",8,"a"]].concat(HIST.jan);
+HIST["paolo-all"] = HIST.paolo;
+HIST["paolo-3"] = HIST.paolo.slice(0, 3);
+function hrow(r, withClient){
+  var a = ATT[r[5]], att = '<span class="status ' + a[2] + '">' + I(a[1], "sm") + a[0] + '</span>';
+  if (r[5] === "r") att = '<a class="btn btn-primary btn-sm" href="#history-record" aria-label="Record ' + r[1] + '’s session, ' + r[0] + '">' + I("i-pen") + 'Record</a>';
+  if (r[5] === "p") att += '<span class="c-sub" style="display:block;margin-top:4px">Can’t be recorded until its payment proof is approved, or you cancel it. Nothing is cancelled automatically. <span class="flag">OPEN §16.58</span> <a class="link" href="#proofs">Payment proofs</a></span>';
+  var num = r[4] ? '<span class="k">Session </span>' + r[4] : '<span class="k">Session </span><span aria-hidden="true">–</span><span class="sr-only">no number</span>';
+  return '<li><div class="c-main"><b>' + nwT(r[0]) + '</b></div>' + (withClient ? '<div class="c-main">' + r[1] + '</div>' : '')
+    + '<div class="c-sub">' + r[2] + ', ' + (r[3] === "online" ? "online" : "face-to-face, " + r[3]) + '</div>'
+    + '<div class="c-sub">' + num + '</div><div>' + att + '</div></li>';
+}
+// One client's page. v = "a" (Session history has its own page, recommended) or "b" (history only in a tab here).
+// No notes field anywhere: SKILL.md §10.10, §16.49.
+function clientPage(v){
+  var b = v === "b";
+  var th = '<div class="th" style="--cols:200px 1.4fr 96px 1.3fr" aria-hidden="true"><span>Date</span><span>Service</span><span>Session</span><span>Attendance</span></div>';
+  var tbl = function(k){ return '<ul class="tbl" style="--cols:200px 1.4fr 96px 1.3fr">' + HIST[k].map(function(r){ return hrow(r, false); }).join("") + '</ul>'; };
+  var flagProg = '<span class="flag">sample: program length (§5.28, §16.46)</span>';
+  var nonotes = '<div class="info-box open"><svg class="i"><use href="#i-info"/></svg><div><b>No notes are kept here</b>The website keeps session dates and attendance only. Whether it will keep clinical notes or reports is still open. <span class="flag">OPEN §16.49</span></div></div>';
+  var h = '<a class="back" href="#clients">' + I("i-back") + 'All clients</a>'
+    + (b ? '<p class="flag optmark" style="margin-left:8px">Option B, not chosen (O10, owner 2026-12-08). Kept only as a record</p>' : '')
+    + '<div class="s-head" data-st="normal"><div><h1>Paolo F.</h1><p>Pao, 6 years 3 months (born 2 Oct 2020). Active client.</p></div><a class="btn btn-tonal btn-sm" href="#book">' + I("i-plus") + 'Book a session</a></div>'
+    + '<div class="s-head" data-st="empty"><div><h1>Lia G.</h1><p>3 years 2 months (born 9 Nov 2023). Active client.</p></div><a class="btn btn-tonal btn-sm" href="#book">' + I("i-plus") + 'Book a session</a></div>'
+    + '<p class="logged" data-st="normal empty">' + I("i-eye", "sm") + 'Opening this record is recorded in the access log.</p>'
+    + '<div data-st="loading" aria-busy="true"><p class="loadline" role="status"><span class="spin" aria-hidden="true"></span>Loading the client…</p><div style="display:grid;gap:10px"><div class="sk" style="height:56px"></div><div class="sk" style="height:160px"></div><div class="sk" style="height:160px"></div></div></div>'
+    + '<div class="banner attn" role="alert" tabindex="-1" data-st="error">' + I("i-alert") + '<div><b>This client didn’t load</b>Check the connection, then try again. Nothing was changed. <div class="acts"><a class="btn btn-primary btn-sm" href="#client">Try again</a></div></div></div>';
+  if (b) {
+    return h + '<div data-st="normal"><nav class="tabs" aria-label="Paolo’s page"><a href="#client">Overview</a><a href="#history-b" aria-current="page">Session history</a></nav>'
+      + '<div class="demo"><b>Option B:</b> there is no Session history page and no menu item for it. Each client’s sessions are in a tab on their page, so recording a session means finding the client first. Sessions still to record would need a “Sessions to record” row in “Needs you” on Today, which changes Home A.</div>'
+      + '<p class="daysum" style="margin-top:16px">Speech Therapy: session 5 recorded, of a 24-session program. ' + flagProg + '</p>' + th + tbl("paolo-all") + nonotes + '</div>';
+  }
+  var up = '<section class="panel" aria-labelledby="up-h"><h2 id="up-h">Upcoming sessions</h2>'
+    + '<ul class="mini" data-st="normal" style="margin-top:6px"><li><span class="t">Today, <span class="nw">2:00 PM</span></span><span class="w">Speech Therapy, online</span><a class="link" href="#home-a~open=4" aria-label="Details of today’s 2:00 PM session">Details</a></li>'
+    + '<li><span class="t">Wed 20 Jan, <span class="nw">2:00 PM</span></span><span class="w">Speech Therapy, online</span></li><li><span class="t">Wed 27 Jan, <span class="nw">2:00 PM</span></span><span class="w">Speech Therapy, online</span></li></ul>'
+    + '<p class="note" data-st="empty" style="margin-top:6px">No sessions booked yet.</p>'
+    + '<a class="link" href="' + CAL + '">Open my calendar</a></section>';
+  var par = '<section class="panel" aria-labelledby="par-h"><h2 id="par-h">Parents</h2><ul class="seats" style="margin-top:10px">'
+    + '<li data-st="normal"><span class="av" aria-hidden="true">D</span><span class="who"><b>Dani F.</b><small>Mother. Portal account: dani.f@example.invalid</small></span><span class="sa" style="padding-left:48px"><button class="link" type="button">' + I("i-phone", "sm") + 'Show phone number</button></span></li>'
+    + '<li data-st="normal"><span class="av" aria-hidden="true">R</span><span class="who"><b>Rey F.</b><small>Father. No portal account yet.</small></span><span class="sa" style="padding-left:48px"><button class="link" type="button">' + I("i-phone", "sm") + 'Show phone and email</button><a class="link" href="#client-email">' + I("i-pen", "sm") + 'Edit email</a><a class="link" href="#book-done">Create an invite code</a></span></li>'
+    + '<li data-st="empty"><span class="av" aria-hidden="true">R</span><span class="who"><b>Rosa G.</b><small>Mother. Portal account: rosa.g@example.invalid</small></span><span class="sa" style="padding-left:48px"><button class="link" type="button">' + I("i-phone", "sm") + 'Show phone number</button></span></li>'
+    + '</ul><p class="note" style="margin-top:8px">Showing a number or email is recorded in the access log.</p></section>';
+  var hist = '<div data-st="normal"><h2 class="sec-h">Recent sessions <a class="link" href="#history-client" style="margin-left:auto;font-size:15px">See all 6 sessions</a></h2>'
+    + '<p class="daysum">Speech Therapy: session 5 recorded, of a 24-session program. ' + flagProg + '</p>' + th + tbl("paolo-3") + '</div>'
+    + '<div data-st="empty"><h2 class="sec-h">Recent sessions</h2><p class="calm">' + I("i-hist") + '<span>No sessions recorded yet.<small>After Lia’s first session, it shows here.</small></span></p></div>';
+  return h + '<div data-st="normal empty"><div class="cl-top">' + up + par + '</div>' + hist + nonotes + '</div>';
+}
+// Emails that didn't send (SKILL.md §8.15, ADR 0023 Decision 5): family, kind of email, time, reason. Never the content, payload or the child's details.
+// Option B adds the session's date and time and sorts soonest first (O11, needs the owner).
+var EM = [
+ {f:"Ben A.", e:"ben.a@example.invalid", k:"Reminder", w:"Today, 9:02 AM", r:"hb", s:"Thu 14 Jan, 9:00 AM", so:1, acct:1, ph:"+63 900 000 0142"},
+ {f:"Lou T.", e:"lou.t@example.invalid", k:"Booking received", w:"Yesterday, 8:15 AM", r:"bl", s:"Fri 15 Jan, 2:00 PM", so:3, acct:1, ph:"+63 900 000 0175"},
+ {f:"Tin A.", e:"tin.a@example.invalid", k:"Time changed", w:"Mon 11 Jan, 4:30 PM", r:"sb", s:"Thu 14 Jan, 4:00 PM", so:2, acct:0, ph:"+63 900 000 0188"}
+];
+// Brevo reasons (DM email_issue) in plain words. The developer confirms the mapping, especially "blocked" (research-next.md §4).
+var RS = {
+ hb:["Bounced","i-alert","This address doesn’t exist."],
+ inv:["Bounced","i-alert","This isn’t a valid email address."],
+ sb:["Bounced","i-alert","The mailbox didn’t take it, for example because it’s full. We tried for 24 hours."],
+ bl:["Blocked","i-ban","Our email service won’t send to this address any more, for example after an earlier bounce or a spam report."]
+};
+// Chosen 2026-12-08 (O11): B, with the session time, soonest first (ADR 0025, SKILL.md §8.15). "emails" draws B; "emails-a" keeps A as a not-chosen record.
+function emailsPage(v){
+  var b = v === "b", scr = b ? "emails" : "emails-a";
+  // fix 2: the family column gets more room so an address fits on one line at 1366 px
+  var cols = b ? "1.7fr 1fr 0.9fr 0.9fr 1.5fr 210px" : "1.7fr 0.9fr 0.9fr 1.6fr 210px";
+  var list = EM.slice(); if (b) list.sort(function(x, y){ return x.so - y.so; });
+  var rows = list.map(function(m, i){ var r = RS[m.r];
+    var btn = '<button class="btn btn-quiet btn-sm" type="button" onclick="go(\'' + scr + '~st=shown\')" aria-label="Show ' + m.f + '’s phone number">' + I("i-phone") + 'Show phone</button>';
+    var shown = '<span class="ph">' + I("i-phone", "sm") + '<b>' + m.ph + '</b></span><a class="btn btn-primary btn-sm" href="tel:' + m.ph.replace(/ /g, "") + '" aria-label="Call ' + m.f + '">Call</a>';
+    var act = i === 0 ? '<span data-st="normal">' + btn + '</span><span data-st="shown" style="display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap">' + shown + '</span>' : btn;
+    return '<li><div class="c-main"><b>' + m.f + '</b><span class="c-sub addr">' + addr(m.e) + '</span></div>'
+      + (b ? '<div class="c-sub"><span class="k">Session: </span><b style="color:var(--navy)">' + nwT(m.s) + '</b></div>' : '')
+      + '<div class="c-sub"><span class="k">Email: </span>' + m.k + '</div>'
+      + '<div class="c-sub"><span class="k">Failed: </span>' + nwT(m.w) + '</div>'
+      + '<div><span class="status attention">' + I(r[1], "sm") + r[0] + '</span><span class="c-sub" style="display:block;margin-top:2px">' + r[2] + '</span></div>'
+      + '<div class="c-acts">' + act + '</div>'
+      + '<p class="c-sub hintrow">' + (m.acct ? 'Ask ' + m.f + ' to check the email address on their portal account.' : 'This family has no portal account. Check the address with them when you call.') + '</p></li>'; }).join("");
+  var th = '<div class="th" style="--cols:' + cols + '" aria-hidden="true"><span>Family</span>' + (b ? '<span>Session</span>' : '') + '<span>Email</span><span>Failed</span><span>Reason</span><span></span></div>';
+  return (b ? '' : '<p class="flag optmark">Option A, not chosen (O11, owner 2026-12-08). Kept only as a record</p>')
+    + '<div class="s-head"><div><h1>Emails that didn’t send</h1><p>' + (b ? 'Soonest session first.' : 'Newest first.') + ' These families may not know about a booking or a change. Call them before the session.</p></div></div>'
+    + '<p class="logged">' + I("i-lock", "sm") + 'What an email said is never shown here.</p>'
+    + '<div data-st="loading" aria-busy="true"><p class="loadline" role="status"><span class="spin" aria-hidden="true"></span>Loading…</p><div style="display:grid;gap:10px"><div class="sk" style="height:90px"></div><div class="sk" style="height:90px"></div></div></div>'
+    + '<div class="empty" data-st="empty"><div class="circle">' + I("i-checkc") + '</div><h2>Every email reached its family</h2><p>If an email bounces or is blocked, it shows here and on Today.</p><a class="btn btn-outline" style="margin-top:14px" href="#home-a">Back to Today</a></div>'
+    + '<div class="banner attn" role="alert" tabindex="-1" data-st="error">' + I("i-alert") + '<div><b>The list didn’t load</b>Check the connection, then try again. Nothing was changed. <div class="acts"><a class="btn btn-primary btn-sm" href="#' + scr + '">Try again</a></div></div></div>'
+    + '<div data-st="normal shown">' + th + '<ul class="tbl" style="--cols:' + cols + '">' + rows + '</ul>'
+    + '<p class="note" style="margin-top:12px">Showing a phone number is recorded in the access log. A family leaves this list by itself once their address changes or a later email to it gets through. <span class="flag">sample: at most 1 year (DM 6.1), NEEDS CLINIC APPROVAL and COUNSEL REVIEW (O13, §16.27)</span>'
+    + (b ? ' <span class="flag">session time: ADR 0025, §8.15</span>' : '') + '</p></div>';
+}
+// Weekly hours (sample). Each row opens that day's form (screen 48).
+var DAYS = [["Monday","9:00 AM–12:00 PM and 1:00–6:00 PM","Online and face-to-face"],["Tuesday","9:00 AM–12:00 PM and 1:00–6:00 PM","Online and face-to-face"],["Wednesday","9:00 AM–12:00 PM and 1:00–6:00 PM","Online and face-to-face"],["Thursday","9:00 AM–12:00 PM and 1:00–6:00 PM","Online and face-to-face"],["Friday","9:00 AM–12:00 PM and 1:00–6:00 PM","Online and face-to-face"],["Saturday","9:00 AM–12:00 PM","Online only"],["Sunday","Not working",""]];
+function dayRows(){
+  return DAYS.map(function(d){ return '<li><a class="rowlink" href="#avail-day"><span><b>' + d[0] + '</b></span><span class="sub' + (d[2] ? '' : ' off-day') + '">' + d[1] + '</span><span class="sub">' + d[2] + '</span><span class="sr-only">. Edit</span>' + I("i-r", "go") + '</a></li>'; }).join("");
+}
+
 // ---------- menu ----------
 function navItem(id, href, icon, text, active, cnt, cntWord){ return '<a class="nav" href="' + href + '"' + (active === id ? ' aria-current="page"' : "") + '>' + I(icon) + text + (cnt ? ' <span class="count">' + cnt + '<span class="sr-only"> ' + cntWord + '</span></span>' : "") + '</a>'; }
 // her calendar is the chosen option in design/therapist-calendar (reused, not redrawn)
@@ -1120,7 +1648,10 @@ function menuItems(role, active, menuB, zero){
   else h += navItem("breq","#req-booking","i-clock","Booking requests",active,3 * z,"waiting") + navItem("aac","#req-aac","i-chatq","AAC screening",active,2 * z,"new");
   h += navItem("proofs","#proofs","i-wallet","Payment proofs",active,4 * z,"waiting for approval");
   if (!menuB) h += navItem("links","#req-links","i-link","Child links",active,2 * z,"waiting");
-  h += navItem("clients","#index","i-users","Clients",active) + navItem("hist",CAL,"i-hist","Session history",active) + navItem("avail",CAL,"i-sun","Availability and time off",active);
+  // 2026-12-08: the four next screens are linked here (notes.md screens 41-52). "Emails that didn't send" joins the queues, with its count.
+  // fix 1 (2026-12-08): short labels so no menu row wraps in the 248 px sidebar at 16 px; the page headings keep their full names.
+  if (!menuB) h += navItem("emails","#emails","i-mail","Emails not sent",active,3 * z,"not delivered");
+  h += navItem("clients","#clients","i-users","Clients",active) + navItem("hist","#history","i-hist","Session history",active) + navItem("avail","#avail","i-sun","Availability",active);
   return h;
 }
 function ME(role){ return '<div class="me"><p>Signed in as <b>Liza T. (sample)</b><br>Clinic owner and therapist</p><button class="nav" type="button">' + I("i-out") + 'Sign out</button></div>'; }
@@ -1138,6 +1669,11 @@ screens.forEach(function(s){
   s.querySelectorAll("[data-breq]").forEach(function(el){ el.innerHTML = breqRows(+el.dataset.breq || 0); });
   s.querySelectorAll("[data-home]").forEach(function(el){ el.innerHTML = homeA(el.dataset.home, s.id); });
   s.querySelectorAll("[data-home-min]").forEach(function(el){ el.innerHTML = homeAMin(el.dataset.homeMin, s.id); });
+  s.querySelectorAll("[data-clients]").forEach(function(el){ el.innerHTML = clientRows(); });
+  s.querySelectorAll("[data-client]").forEach(function(el){ el.innerHTML = clientPage(el.dataset.client); });
+  s.querySelectorAll("[data-hist]").forEach(function(el){ var k = el.dataset.hist; el.innerHTML = HIST[k].map(function(r){ return hrow(r, k.indexOf("paolo") < 0); }).join(""); });
+  s.querySelectorAll("[data-emails]").forEach(function(el){ el.innerHTML = emailsPage(el.dataset.emails); });
+  s.querySelectorAll("[data-days]").forEach(function(el){ el.innerHTML = dayRows(); });
 });
 // dialogs sit over a copy of the page they belong to
 screens.forEach(function(s){
@@ -1198,8 +1734,17 @@ function show(){
     // dialog screens: everything behind the dialog is inert
     if (t.dataset.over) t.querySelectorAll(".skip, .side-slot, .top-slot, .draft").forEach(function(n){ n.inert = true; });
   }
+  // states of the next four screens: ~st=loading|empty|error|done|shown|warn ("normal" = no flag).
+  // The inert copy of the page behind a dialog always shows its normal state.
+  var st = flags.st || "normal";
+  t.querySelectorAll("[data-st]").forEach(function(n){ var s2 = n.closest('[aria-hidden="true"]') ? "normal" : st; n.hidden = n.dataset.st.split(" ").indexOf(s2) < 0; });
+  t.querySelectorAll("[data-st-value]").forEach(function(n){ var v = ""; n.dataset.stValue.split("|").forEach(function(p){ var i = p.indexOf(":"); if (p.slice(0, i) === st) v = p.slice(i + 1); }); n.value = v; if (v && st === "error") n.setAttribute("aria-invalid", "true"); else n.removeAttribute("aria-invalid"); });
+  // a field is described only by the hint, error or warning that is visible now
+  t.querySelectorAll("[data-desc-all]").forEach(function(n){ n.setAttribute("aria-describedby", n.dataset.descAll.split(" ").filter(function(id){ var e = document.getElementById(id); return e && !e.hidden; }).join(" ")); });
   window.scrollTo(0, 0);
-  var f = t.querySelector(".layer .sheet, .layer .drawer, .sheet.dlg, .banner[tabindex]");
+  // focus: an open sheet, drawer or dialog first, else the first visible banner that takes focus
+  var f = t.querySelector(".layer .sheet, .layer .drawer, .sheet.dlg");
+  if (!f) f = Array.prototype.filter.call(t.querySelectorAll(".banner[tabindex]"), function(n){ return n.offsetParent !== null; })[0];
   if (f) f.focus({preventScroll:true});
 }
 addEventListener("hashchange", show); show();
