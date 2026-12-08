@@ -1,6 +1,6 @@
 # ADR 0026: Database on staging: a third image for migrations, and the staging deploy order
 
-- **Status:** Proposed (waiting for the project owner: it changes ADR 0001 §4.7 and how ADR 0003 keeps one secret)
+- **Status:** Accepted (project owner, 2026-12-09)
 - **Changes:** `SKILL.md` §2.7, §2.14, §2.15, §2.24. Supersedes in part ADR 0001 §4.7 (two images), ADR 0020 (what the staging update touches) and ADR 0003 (where the superuser password is kept after bootstrap).
 - **Date:** 2026-12-09
 - **Deciders:** Project owner (it changes owner decisions in ADR 0001 and ADR 0003). Proposed by the Chief AI.
@@ -56,4 +56,5 @@ No new service or fee. One more image in GHCR (private, ADR 0003).
 ## Change history
 | Date | Change |
 |---|---|
-| 2026-12-09 | Proposed |
+| 2026-12-09 | Proposed by the Chief AI |
+| 2026-12-09 | Accepted by the project owner in chat |
