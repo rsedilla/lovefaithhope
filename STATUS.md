@@ -30,7 +30,7 @@ Owner: Chief AI · Last updated: 2026-12-08 · Phase: **1, Plan and decisions** 
 
 ## Next (pick up here)
 - [ ] **Resume here (updated 2026-12-08, evening):**
-  - **PR #11 merged** (5d4e203). **PR #12** (launch scope, ADR 0018/0019, Guardian PASS) is open with base `main`, waiting for Ranee and CI.
+  - **PR #11 merged** (5d4e203). **PR #12 merged** 2026-12-08 after Ranee approved (merge commit 69038c1, CI all green). **Staging runs 69038c1** (owner ran the one-line update at the console, both containers healthy).
   - **Staging one-line update** (hPanel console, as the admin user), **fallback only** once the auto-deploy timer is installed: pause the timer first (`infra/README.md` §6.4). It pulls first and saves the tag only if the pull worked:
     `cd /opt/lfh/staging && T=$(git ls-remote "https://$(printf '%s.%s' github com)/rsedilla/lovefaithhope" refs/heads/main | cut -c1-40) && IMAGE_TAG=$T docker compose pull && sed -i "s#^IMAGE_TAG=.*#IMAGE_TAG=$T#" .env && docker compose up -d && docker compose ps`
     - The first try at 7:2x pm said "not found", because CI for 5d4e203 was still running. Staging is unchanged (still 2681d60). Run it again after CI is green, and again after #12 merges.
