@@ -153,7 +153,7 @@ svg.i.sm{width:16px;height:16px}
 .ag-row .t small{display:block;font-weight:500;color:var(--muted);font-size:13px}
 .ag-row .b{flex:1;min-width:0;display:flex;flex-direction:column}
 .ag-row .b b{font-weight:600}
-.ag-row .b span{font-size:14.5px;color:var(--muted);display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.ag-row .b span{font-size:16px;color:var(--muted);display:flex;align-items:center;gap:5px;flex-wrap:wrap}
 .ag-row .b .status{align-self:flex-start;margin-top:4px;font-size:13.5px}
 .ag-row.wait{background:#FFF8F0;border-left:5px dashed var(--dark-peach)}
 .ag-row.wclin{background:#F5F9F9;border-left:5px dashed var(--navy)}
@@ -173,8 +173,75 @@ svg.i.sm{width:16px;height:16px}
 .todo .tx span{display:block;font-size:14.5px;color:var(--muted)}
 .todo .count{font-size:14px;min-width:30px;height:30px}
 .todo a.quiet .ic{background:#F1EEEA}
+/* Home A on phones: the short "Needs you", one line per queue (owner decision O1, 2026-12-08) */
+.todo.compact{gap:0;background:#fff;border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden}
+.todo.compact a{min-height:52px;padding:6px 12px;border:0;border-top:1px solid var(--line);border-radius:0;gap:12px}
+.todo.compact a:first-child{border-top:0}
+.todo.compact a:focus-visible{outline-offset:-3px}
+.todo.compact .ic{width:32px;height:32px;border-radius:10px}
+.todo.compact .tx span{display:none}
+.todo.compact .go{color:var(--deep-sage)}
+.calm{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 14px;background:#fff;border:1px solid var(--line);border-radius:var(--r-md);font-size:16px;font-weight:500}
+.calm svg{color:var(--deep-sage)}
+.calm small{display:block;font-size:16px;color:var(--muted);font-weight:400}
+/* Home A on phones: her next session, one short card (owner decision O3, 2026-12-08) */
+.next{margin-top:16px;background:#fff;border:1px solid var(--line);border-left:6px solid var(--deep-sage);border-radius:var(--r-lg);padding:12px 16px 14px}
+.next h2{display:flex;align-items:baseline;gap:8px;font-size:16px;font-weight:600}
+.next h2 small{font-size:14.5px;font-weight:500;color:var(--muted)}
+.next .when{display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap;margin-top:6px}
+.next .when b{font-size:27px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+.next .when span{font-size:21px;font-weight:600;line-height:1.2}
+.next .what{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:15.5px;color:var(--muted);margin-top:4px}
+.next .what .status{font-size:13.5px}
+.next .row{display:flex;align-items:center;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;margin-top:10px}
+.next .zw{display:flex;align-items:center;gap:6px;font-size:14.5px;color:var(--muted)}
+.next.none{border-left-color:var(--line-strong)}
+.next.none h2 svg{color:var(--deep-sage);align-self:center}
+/* Home A: the one-line payment note at the top of her session list (owner decision O1, 2026-12-08) */
+.paynote{display:flex;align-items:center;gap:0 8px;flex-wrap:wrap;margin:0 0 10px;padding:4px 12px;background:#fff;border:1px solid var(--line);border-radius:var(--r-md);font-size:15px}
+.paynote > svg{color:var(--dark-peach)}
+.paynote > span{flex:1 1 220px;padding:6px 0}
+.paynote .link{font-size:15px}
 .strip{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 10px}
 .strip a{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 12px 0 14px;border-radius:var(--r-pill);background:#fff;border:1.5px solid var(--line-strong);font-weight:600;font-size:15px;color:var(--navy);text-decoration:none}
+
+/* ---------- Home A after the minimalist pass (chosen by the owner, 2026-12-08). Page parts scoped to .min; the quiet counts apply to every staff screen. ---------- */
+/* a filled but light button: still reads as a button (NN/g signifiers), but lighter than the dark primary */
+.btn-tonal{background:#E6EEED;color:var(--deep-sage-700);border-color:#E6EEED}
+.btn-tonal:hover{background:#D9E5E3;border-color:#D9E5E3}
+.min .s-head{align-items:center}
+.min .s-head h1{font-size:26px}
+.min .s-head p{margin-top:0}
+/* counts: plain navy numbers, no peach pill, on every staff screen (owner, 2026-12-08).
+   Only the "before" record (home-a-before, home-a-before-empty) keeps the old peach pill. */
+.count,.todo .count{background:none;min-width:0;height:auto;padding:0 2px;font-size:16px;font-weight:600;color:var(--navy)}
+[data-before] .count,[data-before] .todo .count{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 7px;border-radius:999px;background:var(--peach);font-size:13px;font-weight:700}
+[data-before] .todo .count{font-size:14px;min-width:30px;height:30px}
+/* "Needs you": plain icons, no tinted tiles; short rows on both sizes */
+.min .todo .ic,.min .todo a.quiet .ic{background:none;width:24px;height:24px;border-radius:0}
+.min .todo.compact a:hover{background:#FDFBF8}
+/* next session: the whole card body is one link (one tap target), chevron as the visible affordance */
+.nx{margin-top:16px;background:#fff;border:1px solid var(--line-strong);border-radius:var(--r-lg);box-shadow:0 1px 3px rgba(49,81,102,.08);overflow:hidden}
+.nx-main{display:flex;align-items:center;gap:12px;min-height:44px;padding:14px 14px 14px 18px;color:var(--navy);text-decoration:none}
+a.nx-main:hover{background:#FDFBF8}
+.nx-main:focus-visible{outline-offset:-4px;border-radius:var(--r-lg)}
+.nx-tx{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.nx-tx h2{font-size:16px;font-weight:500;color:var(--muted)}
+.nx-when{display:flex;align-items:baseline;gap:2px 12px;flex-wrap:wrap}
+.nx-when b{font-size:28px;font-weight:700;letter-spacing:-.02em;line-height:1.15}
+.nx-when span{font-size:22px;font-weight:600;line-height:1.2}
+.nx-what{font-size:16px;color:var(--muted)}
+.nx-tx .status{margin-top:4px}
+.nx-main .go{width:24px;height:24px;color:var(--deep-sage)}
+.nx-foot{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 18px;border-top:1px solid var(--line);font-size:16px;color:var(--muted)}
+.nx-foot .btn{flex:1}
+.nx.none .nx-when span{font-size:19px}
+/* her day: confirmed rows carry no colour (confirmed is the default); only exceptions keep their dashed colour + icon + word */
+.daysum{font-size:16px;color:var(--muted);margin:-8px 2px 10px}
+.min .ag-row:not(.wait):not(.wclin):not(.cxl):not(.off){border-left-color:transparent}
+.min .ag-group h3{background:#fff;border-bottom:1px solid var(--line);color:var(--muted);font-size:16px}
+.min .ag-group h3 small{display:none}
+@media (min-width:960px){ .min .nx{margin-top:6px} .min .two > .only-desk > .sec-h:first-child{margin-top:0} }
 
 /* forms */
 fieldset{border:0;padding:0;margin:0;min-width:0}
@@ -385,12 +452,16 @@ main:focus,[role="main"]:focus,.sheet:focus,.drawer:focus{outline:none}
     <h1 id="idx-h" style="font-size:26px;font-weight:600;line-height:1.2">Clinic dashboard for the clinic owner: mockup screens</h1>
     <p style="color:var(--muted);margin-top:6px">DRAFT for the project owner. Nothing here is approved. Launch 2 has one staff account: the clinic owner, who is the only therapist and the admin (ADR 0018, SKILL.md §4.23). One client per appointment; no Dyad or Play Group in Launch 1/2 (ADR 0019, SKILL.md §5.30). Session times and lengths are samples (§16.30, §16.31, §16.46). All names, children, phone numbers, emails, times and counts are made up (SKILL.md §1.3). No fees, PRC numbers or clinical notes. “Today” is Wed 13 Jan 2027, 10:40 AM. Make the window 960 px or wider to see the laptop menu.</p>
     <div class="demo">
-      <b>Options for the owner</b> (notes.md has the reasons). Recommended options are marked.
+      <b>Owner choices, 2026-12-08</b> (notes.md §2 and §3 have the reasons). Chosen is not the same as approved: the build still needs the guardian review and the clinic’s flags.
       <ol>
-        <li><a href="#home-a">Home option A: “Today”, your sessions and what needs you (recommended)</a></li>
-        <li><a href="#home-b">Home option B: your day first, with queue chips</a></li>
-        <li><a href="#home-c">Home option C: one to-do list</a></li>
-        <li><a href="#req-booking~mb">Menu option B: one “Requests” item with tabs (laptop menu changes)</a> <span class="note">Menu option A, one item per queue, is used everywhere else (recommended).</span></li>
+        <li><a href="#home-a">Home A, chosen, after the minimalist pass: “Today”. Your next session, then what needs you, then your day</a></li>
+        <li><a href="#home-a~join">Home A, chosen: the next session inside the join window</a> <span class="note">Demo: imagine it is 10:50 AM.</span></li>
+        <li><a href="#home-a-empty">Home A when nothing is waiting (one calm line)</a></li>
+        <li><a href="#home-a-before">Home A before the minimalist pass, not chosen</a> <span class="note">Kept only as a record of the “before”.</span></li>
+        <li><a href="#home-a~drawer">Menu A, chosen: one item per queue with counts (phone drawer)</a></li>
+        <li><a href="#home-b">Home B, not chosen: your day first, with queue chips</a></li>
+        <li><a href="#home-c">Home C, not chosen: one to-do list</a></li>
+        <li><a href="#req-booking~mb">Menu B, not chosen: one “Requests” item with tabs</a> <span class="note">Kept only as a record of the option. Menu A is used on every other screen.</span></li>
       </ol>
       <p class="note" style="margin-top:8px">Your calendar (day, week, month) is the chosen option in <a class="link" href="../therapist-calendar/mockup.html#v=day&amp;opt=a&amp;d=2027-01-13&amp;st=normal">design/therapist-calendar</a>. It is reused, not redrawn. “My calendar” in the menu opens it.</p>
     </div>
@@ -434,7 +505,7 @@ main:focus,[role="main"]:focus,.sheet:focus,.drawer:focus{outline:none}
         <div><a class="link" href="#signin-2">Use a recovery code instead</a><br><a class="link" href="#signin">Sign in with a different account</a></div>
       </form>
     </div>
-    <p class="note" style="max-width:440px;margin-top:14px;text-align:center">Lost your phone? Use one of your recovery codes. <span class="flag">OPEN: how a lost phone is reset when there is only one admin (notes.md)</span></p>
+    <p class="note" style="max-width:440px;margin-top:14px;text-align:center">Lost your phone? Use a recovery code. No codes? Contact the project owner for a reset. <span class="flag">NEEDS CLINIC APPROVAL: server reset after an identity check (§16.69, ADR 0022), clinic owner to confirm</span></p>
   </div>
 </section>
 
@@ -456,27 +527,31 @@ main:focus,[role="main"]:focus,.sheet:focus,.drawer:focus{outline:none}
   </div>
 </section>
 
-<!-- ============ 04 HOME A: TODAY OVERVIEW (recommended) ============ -->
-<section class="screen" id="home-a" data-active="today" data-title="Today" data-name="Home, option A: Today, your sessions and what needs you (recommended)">
-  <div class="s-main">
-    <div class="s-head"><div><h1>Today, Wed 13 January</h1><p>7 sessions. 2 waiting for payment, 3 booking requests waiting for you.</p></div>
-      <a class="btn btn-primary btn-sm" href="#book"><svg class="i"><use href="#i-plus"/></svg>Book for a family</a></div>
-    <!-- DOM order = phone order (Needs you first), so keyboard and screen-reader order match what a phone shows; on a laptop the grid places the sessions in the wide left column -->
-    <div class="two" style="margin-top:6px">
-      <div style="grid-column:2;grid-row:1">
-        <h2 class="sec-h">Needs you</h2>
-        <div class="todo" data-todo></div>
-      </div>
-      <div style="grid-column:1;grid-row:1">
-        <h2 class="sec-h">Your sessions today <a class="link" href="../therapist-calendar/mockup.html#v=day&amp;opt=a&amp;d=2027-01-13&amp;st=normal" style="margin-left:auto;font-size:15px">Open my calendar</a></h2>
-        <div data-agenda="time" data-now="1"></div>
-      </div>
-    </div>
-  </div>
+<!-- ============ 04 HOME A: TODAY, CHOSEN (minimalist pass chosen by the owner, 2026-12-08) ============ -->
+<!-- Built by homeAMin(). Code order = what each size shows, so keyboard and screen-reader order follow the eye:
+     phone: next session card, short "Needs you", your sessions; laptop: next session and sessions (left), "Needs you" (right).
+     The phone "Needs you" and the laptop one are separate blocks; the hidden one is display:none, so it is out of the tab order and the accessibility tree.
+     Flag ~join shows the card inside the join window (demo: imagine it is 10:50 AM). -->
+<section class="screen" id="home-a" data-active="today" data-title="Today" data-name="Home A, chosen (owner, 2026-12-08, after the minimalist pass): Today">
+  <div class="s-main min" data-home-min="normal"></div>
+</section>
+
+<!-- ============ 36b EMPTY: HOME A, NOTHING WAITING (chosen) ============ -->
+<section class="screen" id="home-a-empty" data-active="today" data-title="Today" data-zero="1" data-name="Empty: Home A when nothing is waiting for you">
+  <div class="s-main min" data-home-min="empty"></div>
+</section>
+
+<!-- ============ 04-before HOME A BEFORE THE MINIMALIST PASS (not chosen, kept as a record) ============ -->
+<!-- Built by homeA(). Keeps its old look on purpose: peach counts and "Staff, Today" in the phone top bar. -->
+<section class="screen" id="home-a-before" data-active="today" data-title="Today" data-before="1" data-name="Home A before the minimalist pass, not chosen">
+  <div class="s-main" data-home="normal"></div>
+</section>
+<section class="screen" id="home-a-before-empty" data-active="today" data-title="Today" data-zero="1" data-before="1" data-name="Home A before the minimalist pass, not chosen: nothing waiting">
+  <div class="s-main" data-home="empty"></div>
 </section>
 
 <!-- ============ 05 HOME B: SCHEDULE FIRST ============ -->
-<section class="screen" id="home-b" data-active="today" data-title="Today" data-name="Home, option B: your day first, with queue chips">
+<section class="screen" id="home-b" data-active="today" data-title="Today" data-name="Home B, not chosen: your day first, with queue chips">
   <div class="s-main">
     <div class="s-head"><div><h1>Wed 13 January</h1><p>7 sessions today. <a class="link" href="../therapist-calendar/mockup.html#v=week&amp;opt=a&amp;d=2027-01-13&amp;st=normal">Week and month in my calendar</a></p></div><a class="btn btn-primary btn-sm" href="#book"><svg class="i"><use href="#i-plus"/></svg>Book for a family</a></div>
     <nav class="strip" aria-label="Needs you">
@@ -491,7 +566,7 @@ main:focus,[role="main"]:focus,.sheet:focus,.drawer:focus{outline:none}
 </section>
 
 <!-- ============ 06 HOME C: ONE TO-DO LIST ============ -->
-<section class="screen" id="home-c" data-active="today" data-title="Today" data-name="Home, option C: one to-do list">
+<section class="screen" id="home-c" data-active="today" data-title="Today" data-name="Home C, not chosen: one to-do list">
   <div class="s-main">
     <div class="s-head"><div><h1>To do</h1><p>Everything that needs you, soonest appointment first. Your sessions are in your calendar.</p></div><a class="btn btn-primary btn-sm" href="#book"><svg class="i"><use href="#i-plus"/></svg>Book for a family</a></div>
     <div class="th" style="--cols:150px 1fr 1.1fr auto" aria-hidden="true"><span>When</span><span>What</span><span>Who</span><span></span></div>
@@ -593,7 +668,16 @@ main:focus,[role="main"]:focus,.sheet:focus,.drawer:focus{outline:none}
         </div>
         <div class="panel">
           <a class="btn btn-primary btn-block" href="#book~aac"><svg class="i"><use href="#i-plus"/></svg>Book the screening</a>
-          <div style="display:grid;gap:4px;margin-top:8px"><a class="link" href="#req-aac">Mark as in review</a><a class="link" href="#req-aac">Close request</a></div>
+          <div style="margin-top:8px"><a class="link" href="#req-aac">Mark as in review</a></div>
+          <fieldset style="margin-top:12px"><legend class="q" style="font-size:16px">Or close it, with a reason</legend>
+            <div class="opts">
+              <div class="opt"><input type="radio" name="ac" id="ac1"><label for="ac1"><span class="r"></span><span class="tx">The family asked us to close it</span></label></div>
+              <div class="opt"><input type="radio" name="ac" id="ac2"><label for="ac2"><span class="r"></span><span class="tx">We couldn’t reach the family</span></label></div>
+              <div class="opt"><input type="radio" name="ac" id="ac3"><label for="ac3"><span class="r"></span><span class="tx">Sent twice, the other request is kept</span></label></div>
+              <div class="opt"><input type="radio" name="ac" id="ac4"><label for="ac4"><span class="r"></span><span class="tx">Other</span></label></div>
+            </div></fieldset>
+          <a class="btn btn-outline btn-block" style="margin-top:10px" href="#req-aac">Close request</a>
+          <p class="note" style="margin-top:6px">Tess sees only that the request was closed, never the reason. No free text. <span class="flag">NEEDS SLP APPROVAL: close reasons (ADR 0023)</span></p>
           <div class="info-box open"><svg class="i"><use href="#i-info"/></svg><div>Ramon is an adult. Which services adults can book, and when an adult manages their own account, are still open (SKILL.md §16.45, §16.35). This request uses the AAC path only. <span class="flag">OPEN §16.45, §16.35</span></div></div>
         </div>
       </div>
@@ -638,7 +722,7 @@ main:focus,[role="main"]:focus,.sheet:focus,.drawer:focus{outline:none}
               <div class="opt"><input type="radio" name="rf" id="rf3"><label for="rf3"><span class="r"></span><span class="tx">Other</span></label></div>
             </div></fieldset>
           <a class="btn btn-outline btn-block" style="margin-top:10px" href="#req-links">Refuse link</a>
-          <p class="note" style="margin-top:6px">No free text: custody details stay out of the system. <span class="flag">NEEDS CLINIC APPROVAL: reason list</span></p>
+          <p class="note" style="margin-top:6px">Joel sees “Not approved”, never the reason. No free text: custody details stay out of the system. <span class="flag">NEEDS CLINIC APPROVAL: reason list</span></p>
         </div>
       </div>
     </div>
@@ -746,7 +830,7 @@ main:focus,[role="main"]:focus,.sheet:focus,.drawer:focus{outline:none}
       <p style="margin-top:6px">A family booked by phone who has no account can’t upload a payment proof. Give them an invite code so they can sign up and see this booking.</p>
       <div class="code-out" aria-label="Invite code K 7 P 2 9 X Q M 4 D">K7P2 9XQM 4D</div>
       <p class="note" style="margin-top:8px">Sample code. It’s shown only once, works for 72 hours, and stops after 5 wrong tries. Read it out on the phone or send it on Messenger.</p>
-      <div class="info-box open"><svg class="i"><use href="#i-info"/></svg><div>Rule gap for the Chief AI: a session that needs payment can only be confirmed through a portal upload, so a phone family must first sign up. <span class="flag">question in notes.md</span></div></div>
+      <div class="info-box"><svg class="i"><use href="#i-chat"/></svg><div><b>What to tell the family</b>“Sign up on our website with this code. Then upload your proof of payment in the portal. We confirm the session once we’ve checked it.”<p class="note" style="margin-top:4px">Read it out on the phone or send it with the code.</p></div></div>
     </div>
   </div>
 </section>
@@ -809,7 +893,7 @@ main:focus,[role="main"]:focus,.sheet:focus,.drawer:focus{outline:none}
 <!-- ============ LOADING ============ -->
 <section class="screen" id="st-loading" data-active="today" data-title="Today" data-name="Loading: Today">
   <div class="s-main" aria-busy="true">
-    <div class="s-head"><div><h1>Today, Wed 13 January</h1></div></div>
+    <div class="s-head"><div><h1>Today</h1><p>Wed 13 January</p></div></div>
     <p class="loadline" role="status"><span class="spin" aria-hidden="true"></span>Loading your day…</p>
     <div class="two" style="margin-top:6px"><div class="order-2" style="display:grid;gap:10px"><div class="sk" style="height:110px"></div><div class="sk" style="height:110px"></div><div class="sk" style="height:110px"></div></div><div style="display:grid;gap:10px"><div class="sk" style="height:66px"></div><div class="sk" style="height:66px"></div><div class="sk" style="height:66px"></div></div></div>
   </div>
@@ -854,6 +938,10 @@ var S = [
  {h:16, d:1, t:"L", n:"Bea", s:"Speech Therapy", m:"f", r:"R1", st:"x", seats:[["Bea","x","Tin A."]]},
  {h:17, d:1, t:"L", n:"Ella", s:"Parent Coaching", m:"o", st:"c", seats:[["Ella","c","Nora B."]]}
 ];
+// "Nothing waiting" sample for capture 36b: Rafa's proof was approved and Yna's request confirmed, so every queue is empty.
+// Tala stays "Waiting for payment" with no proof sent yet, so she is not in the Payment proofs queue.
+var S_EMPTY = S.map(function(e){ var c = Object.assign({}, e); if (e.n === "Rafa" || e.n === "Yna") { c.st = "c"; c.seats = [[e.seats[0][0], "c", e.seats[0][2]]]; } return c; });
+function dataFor(scr){ return (scr === "home-a-empty" || scr === "home-a-before-empty") ? S_EMPTY : S; }
 var ST = {c:["conf","Confirmed","i-checkc","done"], p:["wait","Waiting for payment","i-wallet","attention"], k:["wclin","Waiting for clinic","i-clock","info"], x:["cxl","Cancelled","i-x","muted"], o:["off","Time off","i-ban","muted"]};
 var START = 8, END = 18, NOW = 10 + 40/60, HH = 64;
 function hm(h){ var H = Math.floor(h), m = Math.round((h - H) * 60), hh = H > 12 ? H - 12 : H; return hh + ":" + (m < 10 ? "0" : "") + m; }
@@ -896,7 +984,7 @@ function agenda(by, scr, withNow){
   var out = '<div class="ag">';
   var groups = [{k:0, n:"Morning", f:function(e){ return e.h < 12; }}, {k:12, n:"Afternoon", f:function(e){ return e.h >= 12; }}];
   groups.forEach(function(g){
-    var list = []; S.forEach(function(e, i){ if (g.f(e)) list.push([e, i]); });
+    var list = []; dataFor(scr).forEach(function(e, i){ if (g.f(e)) list.push([e, i]); });
     var n = list.filter(function(x){ return x[0].st !== "x"; }).length;
     out += '<section class="ag-group"><h3>' + g.n + '<small>' + ses(n) + '</small></h3>';
     var nowDone = !withNow || g.k > 0;
@@ -910,7 +998,7 @@ function agenda(by, scr, withNow){
 }
 // details panel for one session (sheet on phone, side panel on laptop)
 function details(i, scr){
-  var e = S[i]; if (!e || e.st === "o") return "";
+  var e = dataFor(scr)[i]; if (!e || e.st === "o") return "";
   var s = ST[e.st], seats = "";
   (e.seats || []).forEach(function(x){ var ss = ST[x[1]]; seats += '<li><span class="av" aria-hidden="true">' + x[0][0] + '</span><span class="who"><b>' + x[0] + '</b><small>Parent ' + x[2] + '</small></span><span class="status ' + ss[3] + '">' + I(ss[2], "sm") + ss[1] + '</span>'
     + (x[1] === "p" ? '<span class="sa note">' + (x[0] === "Rafa" ? 'Proof sent, waiting for review. <a class="link" href="#proofs" style="min-height:0">Review in Payment proofs</a>' : 'No proof sent yet. It can only be confirmed by approving a proof. Nothing is cancelled automatically (§16.58).') + '</span>' : "")
@@ -935,35 +1023,110 @@ var BREQ = [
 function breqRows(from){
   return BREQ.slice(from ? from - 1 : 0).map(function(r){ return '<li><div class="c-main"><b>' + r[0] + '</b></div><div class="c-main"><b>' + r[1] + '</b> <span class="c-sub">' + r[2] + '</span></div><div class="c-sub">' + r[3] + '</div><div class="c-sub"><span class="k">Requested </span>' + r[4] + '</div><div class="c-acts"><a class="btn btn-primary btn-sm" href="#req-booking-done" aria-label="Confirm ' + r[1] + '’s booking">Confirm</a><a class="btn btn-quiet btn-sm" href="#req-decline" aria-label="Decline ' + r[1] + '’s booking">Decline</a></div></li>'; }).join("");
 }
-// Today: needs you
+// Today: needs you. One row per queue; a queue with nothing waiting is hidden (owner decision O1, 2026-12-08).
+// The old "Your sessions today still waiting for payment" card is gone: it is now the one-line note above her session list.
 var TODO = [
  ["#req-booking","i-clock","Booking requests","Waiting for the clinic to confirm",3],
  ["#proofs","i-wallet","Payment proofs","Approving one confirms that session",4],
  ["#req-links","i-link","Child link requests","Parents waiting to see their child",2],
  ["#req-aac","i-chatq","AAC screening requests","Turn each into a screening",2],
- ["#home-a","i-mail","Emails that didn’t send","1 reminder bounced. Call the family. (screen not drawn)",1,"quiet"],
- ["#home-a~open=1","i-wallet","Your sessions today still waiting for payment","Tala 10:00, Rafa 1:00. Nothing is cancelled automatically (§16.58).",2,"quiet"]
+ ["#home-a","i-mail","Emails that didn’t send","1 reminder bounced. Call the family. (Screen decided in ADR 0023, designed next.)",1,"quiet"]
 ];
-function todo(){ return TODO.map(function(t){ return '<a class="' + (t[5] || "") + '" href="' + t[0] + '"><span class="ic">' + I(t[1]) + '</span><span class="tx"><b>' + t[2] + '</b><span>' + t[3] + '</span></span><span class="count">' + t[4] + '<span class="sr-only"> waiting</span></span></a>'; }).join(""); }
+// compact = the phone version: one line per queue (name, count, arrow), no help sentence
+function needsYou(compact, zero){
+  var items = TODO.filter(function(t){ return !zero && t[4] > 0; });
+  var h = '<h2 class="sec-h">Needs you</h2>';
+  if (!items.length) return h + '<p class="calm">' + I("i-checkc") + '<span>Nothing is waiting for you.<small>New requests and payment proofs will show up here.</small></span></p>';
+  return h + '<div class="todo' + (compact ? ' compact' : '') + '">' + items.map(function(t){ return '<a class="' + (t[5] || "") + '" href="' + t[0] + '"><span class="ic">' + I(t[1]) + '</span><span class="tx"><b>' + t[2] + '</b><span>' + t[3] + '</span></span><span class="count">' + t[4] + '<span class="sr-only"> waiting</span></span>' + (compact ? I("i-r", "go") : "") + '</a>'; }).join("") + '</div>';
+}
+// her next session as one short card (phones only). Open Zoom shows only inside the join window (join_window_before, default 15 min, SKILL.md §7.4); the link itself is never shown (§7.8).
+var JOIN_BEFORE = 15;
+function nextCard(scr){
+  var list = dataFor(scr), idx = -1;
+  list.forEach(function(e, i){ if (idx < 0 && e.h > NOW && e.st !== "x" && e.st !== "o") idx = i; });
+  var hid = 'nx-' + scr;
+  if (idx < 0) return '<section class="next none" aria-labelledby="' + hid + '"><h2 id="' + hid + '">' + I("i-checkc","sm") + 'No more sessions today</h2><p class="note" style="margin-top:4px">Your next days are in <a class="link" href="' + CAL + '">My calendar</a>.</p></section>';
+  var e = list[idx], s = ST[e.st], mins = Math.round((e.h - NOW) * 60);
+  var inWin = e.m === "o" && mins <= JOIN_BEFORE;
+  var zoom = e.m !== "o" ? "" : (inWin ? '<a class="btn btn-outline btn-sm" href="#' + scr + '~open=' + idx + '">' + I("i-video") + 'Open Zoom</a>'
+    : '<span class="zw">' + I("i-clock","sm") + 'Open Zoom shows here at ' + hm(e.h - JOIN_BEFORE / 60) + ' ' + ap(e.h - JOIN_BEFORE / 60) + '.</span>');
+  return '<section class="next" aria-labelledby="' + hid + '"><h2 id="' + hid + '">Next session <small>in ' + mins + ' minutes</small></h2>'
+   + '<p class="when"><b>' + hm(e.h) + ' ' + ap(e.h) + '</b><span>' + e.n + '</span></p>'
+   + '<p class="what">' + e.s + ', ' + (e.m === "o" ? "online" : "face-to-face, " + RN[e.r]) + ' <span class="status ' + s[3] + '">' + I(s[2], "sm") + s[1] + '</span></p>'
+   + '<div class="row">' + zoom + '<a class="btn btn-quiet btn-sm" href="#' + scr + '~open=' + idx + '" aria-label="Open details of ' + e.n + '’s session">Open details</a></div></section>';
+}
+// Home A BEFORE the minimalist pass (not chosen, record only: home-a-before, home-a-before-empty). Laptop: day plus payment note. Phone: next session, short Needs you, then the day.
+function homeA(kind, scr){
+  var empty = kind === "empty", list = dataFor(scr);
+  var nSes = list.filter(function(e){ return e.st !== "x" && e.st !== "o"; }).length;
+  var nPay = list.filter(function(e){ return e.st === "p"; }).length;
+  var sum = nSes + ' sessions. ' + (empty ? nPay + ' waiting for payment. Nothing else is waiting for you.' : nPay + ' waiting for payment, 3 booking requests waiting for you.');
+  var head = '<div class="s-head"><div><h1>Today, Wed 13 January</h1><p class="only-desk">' + sum + '</p></div><a class="btn btn-primary btn-sm" href="#book">' + I("i-plus") + 'Book for a family</a></div>';
+  var pay = nPay ? '<p class="paynote">' + I("i-wallet","sm") + '<span>' + (nPay === 1 ? '1 of today’s sessions is' : nPay + ' of today’s sessions are') + ' waiting for payment. Nothing is cancelled automatically. <span class="flag">OPEN §16.58</span></span><a class="link" href="#proofs">Payment proofs</a></p>' : "";
+  var sessions = '<h2 class="sec-h">Your sessions today <a class="link" href="' + CAL + '" style="margin-left:auto;font-size:15px">Open my calendar</a></h2>' + pay + agenda("time", scr, true);
+  return head
+   + '<div class="only-phone">' + nextCard(scr) + needsYou(true, empty) + '</div>'
+   + '<div class="two" style="margin-top:6px"><div>' + sessions + '</div><div class="only-desk">' + needsYou(false, empty) + '</div></div>';
+}
+
+// ---------- Home A, chosen: after the minimalist pass (owner, 2026-12-08; notes.md §2b). homeA() above now only draws the "before" record. ----------
+// Next session on both sizes. The card body is one link to the details (one tap target, chevron as the affordance).
+// "Confirmed" is not shown (it is the default); any other status shows as icon + word (SKILL.md §13.6).
+// Open Zoom is a separate button below the link, only inside the join window (§7.4); the link itself is never shown (§7.8).
+// The ~join flag swaps the two .prejoin-only / .join-only parts (demo: imagine it is 10:50 AM).
+function nextCardMin(scr){
+  var list = dataFor(scr), idx = -1;
+  list.forEach(function(e, i){ if (idx < 0 && e.h > NOW && e.st !== "x" && e.st !== "o") idx = i; });
+  var hid = 'nxm-' + scr;
+  if (idx < 0) return '<section class="nx none" aria-labelledby="' + hid + '"><div class="nx-main"><div class="nx-tx"><h2 id="' + hid + '">Next session</h2><span class="nx-when"><span>No more sessions today</span></span></div></div><p class="nx-foot"><a class="link" href="' + CAL + '">Open my calendar</a></p></section>';
+  var e = list[idx], s = ST[e.st], mins = Math.round((e.h - NOW) * 60), zt = e.h - JOIN_BEFORE / 60;
+  var foot = e.m !== "o" ? "" :
+      '<p class="nx-foot prejoin-only">' + I("i-video", "sm") + '<span>Open Zoom shows here at ' + hm(zt) + ' ' + ap(zt) + '</span></p>'
+    + '<div class="nx-foot join-only" hidden><a class="btn btn-primary" href="#' + scr + '~join~open=' + idx + '">' + I("i-video") + 'Open Zoom</a></div>';
+  return '<section class="nx" aria-labelledby="' + hid + '">'
+   + '<a class="nx-main" href="#' + scr + '~open=' + idx + '"><div class="nx-tx">'
+   + '<h2 id="' + hid + '">Next session, <span class="prejoin-only">in ' + mins + ' minutes</span><span class="join-only" hidden>in 10 minutes</span></h2>'
+   + '<span class="nx-when"><b>' + hm(e.h) + ' ' + ap(e.h) + '</b><span>' + e.n + '</span></span>'
+   + '<span class="nx-what">' + e.s + ', ' + (e.m === "o" ? "online" : "face-to-face, " + RN[e.r]) + '</span>'
+   + (e.st !== "c" ? '<span class="status ' + s[3] + '">' + I(s[2], "sm") + s[1] + '</span>' : "")
+   + '<span class="sr-only">. Open details</span></div>' + I("i-r", "go") + '</a>'
+   + foot + '</section>';
+}
+// Page: the title is said once (the phone top bar shows only "Staff"); Book for a family is a lighter button;
+// no laptop summary line; "Needs you" short on both sizes; the payment note becomes part of one quiet day summary.
+function homeAMin(kind, scr){
+  var empty = kind === "empty", list = dataFor(scr);
+  var nSes = list.filter(function(e){ return e.st !== "x" && e.st !== "o"; }).length;
+  var nPay = list.filter(function(e){ return e.st === "p"; }).length;
+  var head = '<div class="s-head"><div><h1>Today</h1><p>Wed 13 January</p></div><a class="btn btn-tonal btn-sm" href="#book">' + I("i-plus") + 'Book for a family</a></div>';
+  var sum = '<p class="daysum">' + ses(nSes) + (nPay ? ', ' + nPay + ' waiting for payment <span class="flag">OPEN §16.58</span>' : '') + '</p>';
+  var sessions = '<h2 class="sec-h">Your sessions <a class="link" href="' + CAL + '" style="margin-left:auto;font-size:15px">Open my calendar</a></h2>' + sum + agenda("time", scr, true);
+  return head
+   + '<div class="two"><div>' + nextCardMin(scr) + '<div class="only-phone">' + needsYou(true, empty) + '</div>' + sessions + '</div>'
+   + '<div class="only-desk">' + needsYou(true, empty) + '</div></div>';
+}
 
 // ---------- menu ----------
 function navItem(id, href, icon, text, active, cnt, cntWord){ return '<a class="nav" href="' + href + '"' + (active === id ? ' aria-current="page"' : "") + '>' + I(icon) + text + (cnt ? ' <span class="count">' + cnt + '<span class="sr-only"> ' + cntWord + '</span></span>' : "") + '</a>'; }
 // her calendar is the chosen option in design/therapist-calendar (reused, not redrawn)
 var CAL = "../therapist-calendar/mockup.html#v=day&opt=a&d=2027-01-13&st=normal";
 // one menu for the one staff account (ADR 0018). Session history, Availability and Clients are later work.
-function menuItems(role, active, menuB){
+// Menu A is the chosen menu (owner, 2026-12-08). menuB only draws the not-chosen option B for its record capture (38, 38b).
+// zero: every queue is empty (capture 36b), so no counts show.
+function menuItems(role, active, menuB, zero){
+  var z = zero ? 0 : 1;
   var h = navItem("today","#home-a","i-home","Today",active) + navItem("mycal",CAL,"i-cal","My calendar",active);
-  if (menuB) h += navItem("breq","#req-booking~mb","i-inbox","Requests",(active === "aac" || active === "links") ? "breq" : active,7,"waiting");
-  else h += navItem("breq","#req-booking","i-clock","Booking requests",active,3,"waiting") + navItem("aac","#req-aac","i-chatq","AAC screening",active,2,"new");
-  h += navItem("proofs","#proofs","i-wallet","Payment proofs",active,4,"waiting for approval");
-  if (!menuB) h += navItem("links","#req-links","i-link","Child links",active,2,"waiting");
+  if (menuB) h += navItem("breq","#req-booking~mb","i-inbox","Requests",(active === "aac" || active === "links") ? "breq" : active,7 * z,"waiting");
+  else h += navItem("breq","#req-booking","i-clock","Booking requests",active,3 * z,"waiting") + navItem("aac","#req-aac","i-chatq","AAC screening",active,2 * z,"new");
+  h += navItem("proofs","#proofs","i-wallet","Payment proofs",active,4 * z,"waiting for approval");
+  if (!menuB) h += navItem("links","#req-links","i-link","Child links",active,2 * z,"waiting");
   h += navItem("clients","#index","i-users","Clients",active) + navItem("hist",CAL,"i-hist","Session history",active) + navItem("avail",CAL,"i-sun","Availability and time off",active);
   return h;
 }
 function ME(role){ return '<div class="me"><p>Signed in as <b>Liza T. (sample)</b><br>Clinic owner and therapist</p><button class="nav" type="button">' + I("i-out") + 'Sign out</button></div>'; }
-function SIDE(role, active, menuB){ return '<nav class="s-side" aria-label="Staff menu"><a class="logo" href="#index">' + MARK + '<span><b>Love Faith Hope</b><span>Staff</span></span></a>' + menuItems(role, active, menuB) + ME(role) + '</nav>'; }
-function TOP(title, scr){ return '<header class="s-top"><a class="logo" href="#index">' + MARK + '<span><b>Love Faith Hope</b><span>Staff, ' + title + '</span></span></a><a class="icon-btn" href="#' + scr + '~drawer" aria-label="Open menu">' + I("i-menu") + 'Menu</a></header>'; }
-function DRAWER(role, active, menuB, scr){ return '<div class="scrim only-phone" data-close="' + scr + '"></div><nav class="drawer" aria-label="Staff menu" tabindex="-1"><div style="display:flex;justify-content:space-between;align-items:center"><a class="logo" href="#index">' + MARK + '<span><b>Love Faith Hope</b><span>Staff</span></span></a><a class="icon-btn" href="#' + scr + '" aria-label="Close menu">' + I("i-x") + '</a></div>' + menuItems(role, active, menuB) + ME(role) + '</nav>'; }
+function SIDE(role, active, menuB, zero){ return '<nav class="s-side" aria-label="Staff menu"><a class="logo" href="#index">' + MARK + '<span><b>Love Faith Hope</b><span>Staff</span></span></a>' + menuItems(role, active, menuB, zero) + ME(role) + '</nav>'; }
+function TOP(title, scr){ return '<header class="s-top"><a class="logo" href="#index">' + MARK + '<span><b>Love Faith Hope</b><span>' + (title ? 'Staff, ' + title : 'Staff') + '</span></span></a><a class="icon-btn" href="#' + scr + '~drawer" aria-label="Open menu">' + I("i-menu") + 'Menu</a></header>'; }
+function DRAWER(role, active, menuB, scr, zero){ return '<div class="scrim only-phone" data-close="' + scr + '"></div><nav class="drawer" aria-label="Staff menu" tabindex="-1"><div style="display:flex;justify-content:space-between;align-items:center"><a class="logo" href="#index">' + MARK + '<span><b>Love Faith Hope</b><span>Staff</span></span></a><a class="icon-btn" href="#' + scr + '" aria-label="Close menu">' + I("i-x") + '</a></div>' + menuItems(role, active, menuB, zero) + ME(role) + '</nav>'; }
 function FOOT(id){ return '<div class="draft"><strong>DRAFT mockup.</strong> Made-up names, times and counts. No fees, PRC numbers or clinical notes.<nav aria-label="Mockup screens"><a href="#" data-prev="' + id + '">Previous</a><a href="#index">All screens</a><a href="#" data-next="' + id + '">Next</a></nav></div>'; }
 
 // ---------- build ----------
@@ -973,7 +1136,8 @@ screens.forEach(function(s){
   s.querySelectorAll("[data-grid]").forEach(function(el){ el.innerHTML = gridTherapist(el.dataset.scr); });
   s.querySelectorAll("[data-agenda]").forEach(function(el){ el.innerHTML = agenda(el.dataset.agenda, s.id, el.dataset.now); });
   s.querySelectorAll("[data-breq]").forEach(function(el){ el.innerHTML = breqRows(+el.dataset.breq || 0); });
-  s.querySelectorAll("[data-todo]").forEach(function(el){ el.innerHTML = todo(); });
+  s.querySelectorAll("[data-home]").forEach(function(el){ el.innerHTML = homeA(el.dataset.home, s.id); });
+  s.querySelectorAll("[data-home-min]").forEach(function(el){ el.innerHTML = homeAMin(el.dataset.homeMin, s.id); });
 });
 // dialogs sit over a copy of the page they belong to
 screens.forEach(function(s){
@@ -1013,17 +1177,22 @@ function show(){
   screens.forEach(function(s){ s.classList.toggle("on", s === t); });
   if (t.dataset.shell !== "none") {
     var role = "owner", active = t.dataset.active || "";
-    t.querySelector(".side-slot").innerHTML = SIDE(role, active, !!flags.mb);
-    t.querySelector(".top-slot").innerHTML = TOP(t.dataset.title || "", t.id);
+    var zero = !!t.dataset.zero;
+    t.querySelector(".side-slot").innerHTML = SIDE(role, active, !!flags.mb, zero);
+    // The phone top bar says only "Staff": the page heading names the page, so it is not said twice (owner, 2026-12-08).
+    // The "before" record keeps "Staff, Today".
+    t.querySelector(".top-slot").innerHTML = TOP(t.dataset.before ? (t.dataset.title || "") : "", t.id);
     var layer = t.querySelector(".layer"); layer.innerHTML = "";
     if (flags.open) layer.innerHTML = details(+flags.open, t.id);
-    if (flags.drawer) layer.innerHTML = DRAWER(role, active, !!flags.mb, t.id);
+    if (flags.drawer) layer.innerHTML = DRAWER(role, active, !!flags.mb, t.id, zero);
     var behind = t.querySelectorAll(".skip, .s-wrap");
     var modal = !!(flags.open || flags.drawer);
     behind.forEach(function(n){ n.inert = modal; });
     t.querySelectorAll(".aac-only").forEach(function(n){ n.hidden = !flags.aac; });
     t.querySelectorAll(".std-only").forEach(function(n){ n.hidden = !!flags.aac; });
     t.querySelectorAll(".mb-only").forEach(function(n){ n.hidden = !flags.mb; });
+    t.querySelectorAll(".join-only").forEach(function(n){ n.hidden = !flags.join; });
+    t.querySelectorAll(".prejoin-only").forEach(function(n){ n.hidden = !!flags.join; });
     var cr = t.querySelector("#cr1"); if (cr) cr.checked = true;
     if (flags.aac) { var a = t.querySelector("#sv4"); if (a) a.checked = true; }
     // dialog screens: everything behind the dialog is inert
