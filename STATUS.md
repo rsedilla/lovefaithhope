@@ -59,6 +59,11 @@ Owner: Chief AI · Last updated: 2026-12-08 · Phase: **1, Plan and decisions** 
 - [x] ~~Owner OK for the 2 extra DB logins (`lfh_worker`, `lfh_auth`) in ADR 0003~~ (2026-12-02)
 - [ ] **Phase 2 design**: owner picked home page concept **v3** (brand colours, Filipino style) on 2026-12-05. Launch 1 public site mocked in `design/launch-1/` (31 pages, about 67 screenshots; in PR #6). Guardian PASS on the 3rd run (2026-12-05); advisor wording review applied. Owner picked Home A (button first) and Services A (cards), 2026-12-05. Questions for the licensed SLP: `clinical/launch-1-wording-review.md` (17 items)
 
+## Owner decisions 2026-12-08 (evening)
+- **Staff dashboard home: A ("Today")** picked by the owner, pending the research below (it stands unless the research shows a clear reason to change; any change comes back to the owner first). `design/staff-dashboard/notes.md` O1 to be updated by the designer.
+- **Research before design is now a rule** (ADR 0021, `SKILL.md` §13.14): every new screen or flow starts with a comparison with real products and published best practice. Designer and Guardian files point to it.
+- **Staff dashboard research** (designer, started 2026-12-08): SimplePractice, Jane App, Cliniko, Power Diary, TherapyNotes and speech-therapy tools, plus NN/g, Material, Apple HIG → `design/staff-dashboard/research-comparison.md`. Then the owner decides O2 (menu) and O3 (phone order).
+
 ## Owner decisions still open
 - Zoom link in the email body, or only an "Open in portal" button? (architect recommends portal only; ADR 0005)
 - Brevo Free or Starter (~₱567/month) for Launch 2; who owns the Brevo account

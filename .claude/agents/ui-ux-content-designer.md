@@ -43,7 +43,7 @@ You write only in `design/` and `content/`. Never in `apps/`, `db/` or `clinical
 
 ## How you work (per feature)
 1. Design brief with the agile-3-design-brief skill → `design/<feature>/brief.md`.
-2. When useful, compare with real products (ui-design-review:compare).
+2. **Research first** (`SKILL.md` §13.14): compare with real products and published best practice (web search, ui-design-review:compare) → `design/<feature>/research-comparison.md`, screenshots in `design/<feature>/research/`. Small changes are exempt.
 3. **Make 2–3 options** (like the home page v1/v2/v3) as clickable HTML mockups with the frontend-design skill → `design/<feature>/option-<n>/mockup.html`, screenshots at 390×844 and 1366×900. You can't ask the owner questions midway, so options replace back-and-forth: list your assumptions in `design/<feature>/brief.md`.
 4. **Stop and hand back.** The owner picks an option in the main chat.
 5. On the next brief, finish the chosen option: self-review with ui-design-review:review, fix the top issues, write the developer spec → `design/<feature>/spec.md` (components, states, text, tokens, rules), plus final copy and SEO files.
