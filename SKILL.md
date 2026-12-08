@@ -302,7 +302,7 @@ Brief = `00 Project Brief.md` · PRD = `03 Release Plan (PRD).md` · ADR 000N = 
 - **13.1** Every page meets WCAG 2.2 AA. QA runs axe (`wcag2a`, `wcag2aa`, `wcag21aa`, `wcag22aa`) plus a keyboard walkthrough and 200% zoom. [PRD §6 Accessibility; agent:qa-privacy-reviewer §4]
 - **13.2** Text contrast uses the safe pairs in Brand. Buttons are deep sage `#4A6463` with white text; body text is navy `#315166`. [Brand Colors, Rules; ADR 0001 §5]
 - **13.3** Peach, blush and mist are backgrounds only, never text on white. Sage `#647E7D` with white text is for large text only. [Brand Colors, Rules]
-- **13.4** Tap targets are at least 44 px, body text at least 16 px, focus is visible, every field has a label, and errors are tied to their fields. [PRD §6 Accessibility; agent@phase0:ui-ux-content-designer Rule 6]
+- **13.4** Tap targets are at least 44 px, body text at least 16 px, focus is visible, every field has a label, and errors are tied to their fields. Body text means sentences, paragraphs and secondary lines; short labels and control text (status tags, times, flags, small buttons, heading sublines) may be smaller, at one token size, and still meet §13.2 and §13.1. [PRD §6 Accessibility; agent@phase0:ui-ux-content-designer Rule 6; ADR 0024]
 - **13.5** No colour says "good" or "bad" about a child. No red/green or traffic-light colours for progress, attendance, no-shows, screening results or anything describing a child or family. [ADR 0001 §5; PRD §6 Neutral colors]
 - **13.6** Status shows an icon plus a word, using the neutral tokens `status-info`, `status-attention`, `status-done`. [ADR 0001 §5]
 - **13.7** System errors use dark peach or navy with an icon and plain words, not red. [ADR 0001 §5]
