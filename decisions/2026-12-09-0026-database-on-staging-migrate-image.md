@@ -1,9 +1,9 @@
 # ADR 0026: Database on staging: a third image for migrations, and the staging deploy order
 
-- **Status:** Accepted (Chief AI, 2026-12-09, under ADR 0020 "Deciders: Chief AI (how)"; owner informed in chat)
-- **Changes:** `SKILL.md` §2.7, §2.14, §2.15, §2.24. Amends ADR 0001 §4.7 (two images) and ADR 0020 (what the staging update touches). Notes a point on ADR 0003 (superuser password).
+- **Status:** Proposed (waiting for the project owner: it changes ADR 0001 §4.7 and how ADR 0003 keeps one secret)
+- **Changes:** `SKILL.md` §2.7, §2.14, §2.15, §2.24. Supersedes in part ADR 0001 §4.7 (two images), ADR 0020 (what the staging update touches) and ADR 0003 (where the superuser password is kept after bootstrap).
 - **Date:** 2026-12-09
-- **Deciders:** Chief AI (how). The project owner already decided that staging updates itself (ADR 0020) and that Launch 2 uses PostgreSQL 18 (ADR 0001).
+- **Deciders:** Project owner (it changes owner decisions in ADR 0001 and ADR 0003). Proposed by the Chief AI.
 
 ## Context
 Launch 2's API needs a database. Today staging has none, so the sign-in branch (`feat/launch-2-auth`) can't merge: its API would exit at start-up, and the staging update would roll back and never retry that commit (Guardian run 1 on that branch, finding 1). ADR 0020 Decision 5 said the `migrate` step "comes with the database pull request". Building it (branch `feat/staging-database`) raised three points the rules didn't cover:
@@ -23,7 +23,8 @@ Launch 2's API needs a database. Today staging has none, so the sign-in branch (
 1. **Three images.** CI builds `web`, `api` and `migrate`, each tagged with the full commit SHA, and publishes all three from `main` only. The `migrate` image holds dbmate (pinned, checksum-verified), psql 18, `db/migrations`, `db/seeds` and `infra/bootstrap.sql`. It runs only as a one-shot job, as `lfh_owner` (§2.15), and is never a long-running service. `SKILL.md` §2.7, §2.14.
 2. **Staging update.**
    - It moves staging once all three images exist for the SHA. Its order is: pull, database up, pre-deploy dump (newest 3 kept on the server), `migrate`, switch, health wait.
-   - A failed `migrate` means staging does not switch.
+   - A failed `migrate` means staging does not switch, and the SHA is recorded as failed and not retried (§2.24).
+   - Exception: a timeout, a kill (exit 124, 137) or a Docker fault (exit 125, daemon not answering) is treated as a server fault. It is retried on the next run and not recorded, like a failed pull. A migration that always times out would retry every run; each run takes a dump (newest 3 kept). Follow-up: record the SHA after a few timeouts in a row.
    - A rollback restores images only. A migration is never rolled back (§12.13).
    - It touches the staging images and the staging database. It never touches production, the edge or the compose files.
    - `SKILL.md` §2.24, §2.15 (staging note).
@@ -43,6 +44,7 @@ Launch 2's API needs a database. Today staging has none, so the sign-in branch (
 No new service or fee. One more image in GHCR (private, ADR 0003).
 
 ## Follow-ups / open questions
+- After a few timeouts in a row for the same SHA, record it as failed (Decision 2 exception).
 - The backup container (nightly `pg_dump`, restic to B2, monthly restore test, alert) is a separate PR before production.
 
 ## Sources
@@ -54,4 +56,4 @@ No new service or fee. One more image in GHCR (private, ADR 0003).
 ## Change history
 | Date | Change |
 |---|---|
-| 2026-12-09 | Accepted |
+| 2026-12-09 | Proposed |

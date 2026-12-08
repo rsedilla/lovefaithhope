@@ -72,7 +72,7 @@ Brief = `00 Project Brief.md` · PRD = `03 Release Plan (PRD).md` · ADR 000N = 
   - A timer on the server checks the latest commit on `main`. When all three of its images exist, it moves staging to that SHA: pull, pre-deploy dump, `migrate`, switch. It checks health and rolls back the images if a check fails. A failed `migrate` means no switch.
   - GitHub gets no key or access to the server.
   - The update touches only the staging images and the staging database, never production, the edge or the compose files.
-  - A SHA that failed is not retried.
+  - A SHA that failed is not retried. A timeout or Docker fault in `migrate` counts as a server fault and is retried (ADR 0026).
   - Production never deploys itself (§2.15, §2.16).
   
   [ADR 0020; ADR 0026]
