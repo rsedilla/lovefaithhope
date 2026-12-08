@@ -41,9 +41,28 @@ flock -n 9
 printf '%s\n' "$sha" >> "$STATE_DIRECTORY/failed-shas"
 step "state directory writable, flock works"
 
-if touch "$HOME/.lfh-probe" 2>/dev/null || touch /usr/local/bin/.lfh-probe 2>/dev/null; then
-  step "FAIL: ProtectSystem=strict is not in effect"
-  exit 1
-fi
-step "home and /usr are read-only (ProtectSystem=strict in effect)"
+# The registry login must stay readable under ProtectHome=read-only. CI puts a dummy
+# config.json there before this probe, so the docker calls above already read it.
+[[ -r "$HOME/.docker/config.json" ]]
+step "~/.docker/config.json readable (HOME=$HOME)"
+
+# Each path on its own: it must be on a read-only mount and refuse a new file. A failure
+# names the path and its mount, so the log explains itself.
+writable=0
+for path in "$HOME" "$HOME/.docker" /usr/local/bin /etc /opt/lfh; do
+  mnt="$(findmnt -no TARGET,OPTIONS -T "$path" 2>/dev/null || echo "? ?")"
+  read -r target opts <<<"$mnt"
+  probe_file="$path/.lfh-probe-$$"
+  if touch "$probe_file" 2>/dev/null; then
+    rm -f -- "$probe_file"
+    step "FAIL: $path is writable (mount $target: $opts)"
+    writable=1
+  elif [[ ",$opts," != *",ro,"* ]]; then
+    step "FAIL: $path refused the file but its mount is not read-only (mount $target: $opts)"
+    writable=1
+  else
+    step "$path is read-only (mount $target: ro)"
+  fi
+done
+(( writable == 0 )) || exit 1
 step "ok"

@@ -186,6 +186,10 @@ jobs:
       - name: Staging self-update, Docker works under the unit's hardening
         run: |
           d="$RUNNER_TEMP/units"
+          # A dummy registry login file (no credentials), so the probe proves docker still
+          # reads ~/.docker/config.json under ProtectHome=read-only.
+          mkdir -p ~/.docker
+          [[ -f ~/.docker/config.json ]] || echo '{"auths":{}}' > ~/.docker/config.json
           sudo mkdir -p /opt/lfh/staging /etc/systemd/system/lfh-staging-deploy.service.d
           sudo chown "$(id -un):" /opt/lfh/staging
           printf '%s\n' \

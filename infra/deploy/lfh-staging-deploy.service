@@ -26,8 +26,10 @@ UMask=0077
 # so this limits mistakes in the script, not what the daemon can do.
 NoNewPrivileges=yes
 ProtectSystem=strict
+# ProtectSystem=strict leaves /home, /root and /run/user to ProtectHome=, so they need their
+# own line. Read-only, not hidden: docker reads the registry login in ~/.docker/config.json.
+ProtectHome=read-only
 # Only the staging folder (for .env) is writable, besides the state directory above.
-# The home folder stays readable (but not writable) for ~/.docker/config.json.
 ReadWritePaths=/opt/lfh/staging
 PrivateTmp=yes
 PrivateDevices=yes
