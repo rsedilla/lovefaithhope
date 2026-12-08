@@ -29,7 +29,9 @@
    3. Stop, without error, unless **both** images for that SHA exist in GHCR. CI may still be running, or may have failed.
    4. Pull both new images first (`docker compose pull` with the new tag), so a failed pull leaves staging untouched and is retried next run. Only then write the SHA to `IMAGE_TAG` in `/opt/lfh/staging/.env`, keeping the previous value, and run `up -d`.
    5. Wait up to 3 minutes for both containers to report healthy.
-   6. If they don't, put the previous tag back, `up -d` again, remember the bad SHA, and exit with an error, so the systemd unit shows as failed.
+   6. If `up -d` fails or the containers don't turn healthy, put the previous tag back, `up -d` again, remember the bad SHA, and exit with an error, so the systemd unit shows as failed. While the newest `main` SHA is a remembered failure, every run logs one line saying so.
+      - A stop, timeout or reboot during a run also rolls back, but the SHA is not remembered: it is tried again next run.
+      - If the rollback itself fails, the run writes a `rollback-failed` marker (SHAs only). Every later run then stops with an error, without deploying, until a person fixes staging and removes the marker (`infra/README.md` §6.4).
    7. Log to the journal: only SHAs, steps and results. Never the token, `.env` contents or request data (§10.6).
 3. **What it does not do:**
    - It doesn't touch production, the edge Caddy, the compose files or the Caddyfile. Changes to `infra/` files still reach the server by hand, as in `infra/README.md`.
@@ -45,7 +47,7 @@
 - A broken build never replaces a working staging.
 
 **Bad:**
-- One more thing runs on the server. If the timer stops, staging silently stays on an old version. The SHA in `.env` and `systemctl status lfh-staging-deploy` show what is live, and the uptime monitor (§2.20) watches only production.
+- One more thing runs on the server. If the timer stops, staging silently stays on an old version. The SHA in `.env` shows what is live and the journal (`journalctl -u lfh-staging-deploy`) shows what each run did, and the uptime monitor (§2.20) watches only production.
 - The registry token's expiry (about 2027-03-08) now also stops automatic updates. Renew it before then.
 - Every commit on `main` reaches staging, including docs-only ones. That is harmless, because the images are the same code.
 
@@ -65,3 +67,4 @@
 |---|---|---|
 | 2026-12-08 | First version | Chief AI / project owner |
 | 2026-12-08 | Decision 2 step 4: pull before writing the tag (matches the script); install steps are `infra/README.md` §6 | Chief AI |
+| 2026-12-08 | Decision 2 step 6: `up -d` failure counts as a failed SHA; an interrupted run is not remembered; a failed rollback stops updates until cleared (Guardian run 1 findings 2–3) | Chief AI |
