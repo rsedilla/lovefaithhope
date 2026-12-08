@@ -278,13 +278,13 @@ Every screen below was checked in Playwright at both sizes.
 
 The Play Group captures (18, 19, 20, 28b) were deleted on 2026-12-08.
 
-**Owner's choices on 2026-12-08 (Home A, Menu A, O3, O4, O5, O6c): captures NOT yet redone.** The shared Playwright browser was held by another session for the whole pass, so the PNGs in `screens/` still show the earlier version. To redo, at 390×844 and 1366×900 unless marked:
+**Owner's choices on 2026-12-08 (Home A, Menu A, O3, O4, O5, O6c): recaptured the same day** by the Chief AI with a Playwright script (the shared browser was held by another session). Captured, at 390×844 and 1366×900 unless marked:
 - 02 (lost-phone line), 04 (Home A), 36 (empty booking requests), 36b new (`home-a-empty`, Home A with nothing waiting), 39 phone only (drawer, Menu A);
 - 26 (screen 26 help line, O5), 16 (AAC close reasons, O6c), 22 (refusal note, O6a);
 - the laptop captures of every sidebar screen are unaffected (Menu A unchanged).
 - Files to name: `36b-home-a-nothing-waiting-laptop.png` / `-phone.png`; the others keep their names.
 
-**Minimalist pass chosen (2026-12-08): to recapture (Chief AI).** Counts and the phone top bar changed on every staff screen, so every phone capture with the top bar and every laptop capture with the sidebar changes.
+**Minimalist pass chosen (2026-12-08): recaptured by the Chief AI the same day, no page errors.** Counts and the phone top bar changed on every staff screen, so every phone capture with the top bar and every laptop capture with the sidebar changes.
 - Home: 04 (`home-a`), 36b (`home-a-empty`), new `04-before-home-a-*` (`home-a-before`), optional `04j-home-a-join-*` (`home-a~join`), 11 (`home-a~open=3`), 39 (`home-a~drawer`, phone).
 - Every other staff screen: 05, 06, 12, 13, 14, 14b, 15, 16, 17, 21, 22, 23, 24, 24b, 24c, 25, 26, 27, 28, 29, 35, 36, 37, 38, 38b.
 - Unchanged: 01, 02, 03 (no staff shell).
