@@ -11,7 +11,7 @@ Run this in the **main chat**, step by step, so the owner can follow and step in
 
 ## 1. Server setup (once per VPS)
 1. Owner buys the Hostinger KVM VPS in **Malaysia** (location can't change later) and the domain (`SKILL.md` §2.9, §16.4).
-2. Harden: SSH keys only, no root login, no passwords, non-root deploy user, fail2ban, automatic security updates, firewall open only on 80, 443 and SSH (§2.11).
+2. Harden per `SKILL.md` §2.11 (SSH and the hPanel console, ADR 0016 and 0017): non-root admin user, fail2ban, automatic security updates.
 3. Docker Compose per ADR 0003: `caddy`, `web`, `api`, `postgres`, `backup`. Only `caddy` publishes ports; PostgreSQL on `internal: true` networks (§2.10).
 4. PostgreSQL 18: pin an exact 18.x image tag; mount the volume at `/var/lib/postgresql`, **never** `/var/lib/postgresql/data` (§2.2, §2.12).
 5. Run `infra/bootstrap.sql` once as `postgres` to create the logins `lfh_owner`, `lfh_app`, `lfh_worker`, `lfh_auth`, `lfh_backup`. Passwords come from psql variables the owner types, never from Git (§4.7, §12.10).
