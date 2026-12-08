@@ -1,0 +1,49 @@
+# Staging updates itself (SKILL.md §2.24, ADR 0020). Started by lfh-staging-deploy.timer.
+# Install: infra/README.md "Staging updates itself". The owner replaces LFH_ADMIN_USER
+# with the admin user's name while installing; the real name never goes in the repo.
+[Unit]
+Description=LFH staging: move to the latest main commit once its images exist (ADR 0020)
+Documentation=https://github.com/rsedilla/lovefaithhope/blob/main/infra/README.md
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+# The admin user: in the docker group and holds the read-only GHCR login (§2.11).
+User=LFH_ADMIN_USER
+ExecStart=/usr/local/bin/lfh-staging-deploy
+# Backstop only: the script gives each of its own calls a hard limit (timeout -k). Worst
+# case 1690 s (about 28 minutes) including a rollback; a rollback after a stop signal takes
+# at most 585 s and must finish before systemd kills it (the sums are at the top of the script).
+TimeoutStartSec=30min
+TimeoutStopSec=12min
+# Failed SHAs, the previous tag and the lock live in /var/lib/lfh-staging-deploy.
+StateDirectory=lfh-staging-deploy
+StateDirectoryMode=0700
+UMask=0077
+
+# Hardening. Membership of the docker group is root-equivalent through the Docker daemon,
+# so this limits mistakes in the script, not what the daemon can do.
+NoNewPrivileges=yes
+ProtectSystem=strict
+# ProtectSystem=strict leaves /home, /root and /run/user to ProtectHome=, so they need their
+# own line. Read-only, not hidden: docker reads the registry login in ~/.docker/config.json.
+ProtectHome=read-only
+# Only the staging folder (for .env) is writable, besides the state directory above.
+ReadWritePaths=/opt/lfh/staging
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+# Unix socket for Docker, IPv4/IPv6 for GitHub and GHCR, netlink for name lookups.
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK

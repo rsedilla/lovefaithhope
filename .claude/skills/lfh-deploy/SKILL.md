@@ -25,6 +25,7 @@ Run this in the **main chat**, step by step, so the owner can follow and step in
 - When CI is first added, make these checks **required status checks** on `main` in branch protection, in the same change (`SKILL.md` §15.17). The owner holds the admin rights to turn this on.
 
 ## 3. Release (staging on every merge; production only with QA GO + clinic approval, §2.16)
+Staging updates itself (§2.24, ADR 0020). The steps below are for production.
 1. Production only in quiet hours.
 2. Pre-deploy `pg_dump` (§2.15, §2.18).
 3. Pull the new images by SHA tag.
