@@ -1,6 +1,6 @@
 # Next four staff screens: how real products do it
 
-Research done 2026-12-08 by the UI/UX & Content Designer, before drawing the screens, as research first requires (ADR 0021; the brief cites it as `SKILL.md` §13.14, which this branch's `SKILL.md` does not have yet, see `notes.md` §9). It covers:
+Research done 2026-12-08 by the UI/UX & Content Designer, before drawing the screens, as research first requires (ADR 0021, `SKILL.md` §13.14; see `notes.md` §9 item 9). It covers:
 - Clients;
 - Session history;
 - Availability and time off, with her default Zoom link;
