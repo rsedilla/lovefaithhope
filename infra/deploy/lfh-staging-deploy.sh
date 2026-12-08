@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
 # lfh-staging-deploy: move staging to the latest commit on main once CI has published
-# both of its images, check health, roll back if unhealthy (SKILL.md §2.24, ADR 0020).
+# its images, check health, roll back if unhealthy (SKILL.md §2.24, ADR 0020).
+# Before the switch: a pre-deploy dump and the one-shot migrate job (§2.15, ADR 0020 Decision 5).
+# A rollback puts the previous images back; it never undoes a migration (§12.4, §12.13).
 #
 # Installed as /usr/local/bin/lfh-staging-deploy and run by lfh-staging-deploy.timer
 # as the admin user (docker group, read-only GHCR login). See infra/README.md.
 #
-# Touches only IMAGE_TAG in the staging .env. Never production, the edge or compose files.
+# Touches only IMAGE_TAG in the staging .env and the staging database (migrations, seeds).
+# Never production, the edge or compose files.
 # Logs SHAs, steps and results only: never .env contents, tokens or docker output that
 # could hold them (SKILL.md §10.6).
 #
@@ -25,16 +28,19 @@ HEALTH_TIMEOUT="${LFH_HEALTH_TIMEOUT:-180}"
 HEALTH_INTERVAL="${LFH_HEALTH_INTERVAL:-5}"
 NET_TIMEOUT="${LFH_NET_TIMEOUT:-60}"
 COMPOSE_TIMEOUT="${LFH_COMPOSE_TIMEOUT:-300}"
+# The migrate job (migrations, then the staging seeds).
+MIGRATE_TIMEOUT="${LFH_MIGRATE_TIMEOUT:-300}"
 # Local Docker daemon calls in the health loop (compose ps, docker inspect).
 DOCKER_TIMEOUT="${LFH_DOCKER_TIMEOUT:-20}"
 # A call that ignores TERM at its timeout gets KILL this many seconds later, so every call
 # has a hard limit of its timeout + KILL_AFTER.
 KILL_AFTER="${LFH_KILL_AFTER:-10}"
 # Worst case of one run, every call at its hard limit (timeout + 10 s KILL_AFTER):
-#   ls-remote 70 + 2 manifest checks 140 + pull 310 + up 310
-#   + health 275 (180 + interval 5 + one last loop: ps 30 + 2 inspects 60) = 1105 s;
+#   ls-remote 70 + 3 manifest checks 210 + pull 310 + database up 310 + dump 310
+#   + migrate 310 + up 310
+#   + health 275 (180 + interval 5 + one last loop: ps 30 + 2 inspects 60) = 2105 s;
 #   a rollback adds up 310 + health 275 = 585 s.
-# Total 1690 s (about 28 min), under TimeoutStartSec=30min (1800 s).
+# Total 2690 s (about 45 min), under TimeoutStartSec=47min (2820 s).
 # After a stop signal only the rollback runs: 585 s (under 10 min), under
 # TimeoutStopSec=12min (720 s).
 
@@ -44,11 +50,17 @@ PREVIOUS_FILE="$STATE_DIR/previous-tag"
 LOCK_FILE="$STATE_DIR/lock"
 # Written when a rollback fails; holds SHAs only. Every later run stops until it is removed.
 ROLLBACK_FAILED_FILE="$STATE_DIR/rollback-failed"
+# Pre-deploy dumps of the staging database (synthetic data only), newest DUMP_KEEP kept.
+DUMP_DIR="$STATE_DIR/dumps"
+DUMP_KEEP="${LFH_DUMP_KEEP:-3}"
+DB_NAME_RE='^[a-z_][a-z0-9_]{0,62}$'
 SHA_RE='^[0-9a-f]{40}$'
 IMAGE_RE='^[a-z0-9][a-z0-9./_-]*$'
 
 # Values in the caller's environment would override .env inside docker compose.
-unset IMAGE_TAG WEB_IMAGE API_IMAGE COMPOSE_FILE COMPOSE_PROJECT_NAME COMPOSE_PROFILES
+unset IMAGE_TAG WEB_IMAGE API_IMAGE MIGRATE_IMAGE COMPOSE_FILE COMPOSE_PROJECT_NAME COMPOSE_PROFILES \
+  LFH_ENV DB_NAME POSTGRES_PASSWORD DB_OWNER_PASSWORD DB_APP_PASSWORD DB_WORKER_PASSWORD DB_AUTH_PASSWORD \
+  DB_BACKUP_PASSWORD
 
 log() { printf '%s\n' "$*"; }
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
@@ -58,6 +70,7 @@ TMP_FILES=()
 SWITCHED_FROM=""   # set just before .env points at the new SHA; cleared when the deploy is done
 NEW_SHA=""
 DEPLOY_FAILED=""   # set only when compose up or the health check failed: then the SHA is recorded
+                   # (a failed migrate is recorded too, but before the switch: see step 5)
 INTERRUPTED=""     # set by a stop signal: roll back, but the SHA is not to blame
 
 cleanup() {
@@ -109,13 +122,44 @@ write_state() {
 }
 
 # Run docker compose in the staging folder. Its output is never shown: compose errors can
-# quote .env text (SKILL.md §10.6). On failure only the step and the exit status are logged.
-compose() {
-  local rc=0
-  (cd "$STAGING_DIR" && timeout -k "$KILL_AFTER" "$COMPOSE_TIMEOUT" docker compose "$@" >/dev/null 2>&1) || rc=$?
+# quote .env text, and the migrate job's output can name database objects (SKILL.md §10.6).
+# On failure only the step and the exit status are logged.
+compose_t() {
+  local limit="$1" rc=0
+  shift
+  (cd "$STAGING_DIR" && timeout -k "$KILL_AFTER" "$limit" docker compose "$@" >/dev/null 2>&1) || rc=$?
   (( rc == 0 )) && return 0
   log "compose $1 failed (exit $rc)" >&2
   return 1
+}
+compose() { compose_t "$COMPOSE_TIMEOUT" "$@"; }
+
+# Remember a SHA that failed, so it is not tried again.
+record_failed() {
+  if ! grep -qxF "$1" "$FAILED_FILE" 2>/dev/null; then
+    printf '%s\n' "$1" >> "$FAILED_FILE"
+  fi
+  log "recorded $1 as failed; it will not be retried"
+}
+
+# Pre-deploy dump (SKILL.md §2.15) as lfh_backup, the read-only login that sees every row (§4.8),
+# through the database container's own socket. Written to a temp file, then renamed; only the
+# newest $DUMP_KEEP are kept. Returns 1 on any failure or an empty dump.
+dump_db() {
+  local db="$1" out="$2" tmp rc=0
+  local -a old
+  mkdir -p -- "$DUMP_DIR" || return 1
+  tmp="$(mktemp "$DUMP_DIR/.dump.XXXXXX")" || return 1
+  TMP_FILES+=("$tmp")
+  (cd "$STAGING_DIR" && timeout -k "$KILL_AFTER" "$COMPOSE_TIMEOUT" \
+    docker compose exec -T postgres pg_dump -Fc -U lfh_backup -d "$db" >"$tmp" 2>/dev/null) || rc=$?
+  if (( rc != 0 )) || [[ ! -s "$tmp" ]]; then
+    log "pre-deploy dump failed (exit $rc)" >&2
+    return 1
+  fi
+  mv -f -- "$tmp" "$out" || return 1
+  mapfile -t old < <(ls -1t -- "$DUMP_DIR"/before-*.dump 2>/dev/null | tail -n +"$(( DUMP_KEEP + 1 ))")
+  (( ${#old[@]} == 0 )) || rm -f -- "${old[@]}"
 }
 
 # IDs of the staging containers of $SERVICES, from compose itself (so names never drift
@@ -163,16 +207,13 @@ rollback() {
   local old="$SWITCHED_FROM" why=""
   SWITCHED_FROM=""
   if [[ -n "$DEPLOY_FAILED" ]]; then
-    if ! grep -qxF "$NEW_SHA" "$FAILED_FILE" 2>/dev/null; then
-      printf '%s\n' "$NEW_SHA" >> "$FAILED_FILE"
-    fi
-    log "recorded $NEW_SHA as failed; it will not be retried"
+    record_failed "$NEW_SHA"
   elif [[ -n "$INTERRUPTED" ]]; then
     log "interrupted: rolling back; $NEW_SHA is not recorded as failed and will be tried again"
   else
     log "stopped by an error: rolling back; $NEW_SHA is not recorded as failed"
   fi
-  log "rollback: restoring $old"
+  log "rollback: restoring $old (images only; the database keeps the new migrations)"
   if ! write_tag "$old"; then
     why="could not write .env"
   elif ! compose up -d --remove-orphans; then
@@ -229,11 +270,15 @@ if [[ -f "$FAILED_FILE" ]] && grep -qxF "$sha" "$FAILED_FILE"; then
   exit 0
 fi
 
-# 3. Both images must exist (CI may still be running, or may have failed).
+# 3. All three images must exist (CI may still be running, or may have failed).
 web_image="$(env_value WEB_IMAGE)"
 api_image="$(env_value API_IMAGE)"
-[[ "$web_image" =~ $IMAGE_RE && "$api_image" =~ $IMAGE_RE ]] || die "WEB_IMAGE or API_IMAGE in .env looks wrong"
-for image in "$web_image" "$api_image"; do
+migrate_image="$(env_value MIGRATE_IMAGE)"
+[[ "$web_image" =~ $IMAGE_RE && "$api_image" =~ $IMAGE_RE && "$migrate_image" =~ $IMAGE_RE ]] \
+  || die "WEB_IMAGE, API_IMAGE or MIGRATE_IMAGE in .env looks wrong"
+db_name="$(env_value DB_NAME)"
+[[ "$db_name" =~ $DB_NAME_RE ]] || die "DB_NAME in .env looks wrong"
+for image in "$web_image" "$api_image" "$migrate_image"; do
   if ! out="$(timeout -k "$KILL_AFTER" "$NET_TIMEOUT" docker manifest inspect "$image:$sha" 2>&1 >/dev/null)"; then
     if grep -qiE 'no such manifest|manifest unknown|not found' <<<"$out"; then
       log "$sha: ${image##*/} not published yet"
@@ -244,12 +289,32 @@ for image in "$web_image" "$api_image"; do
   fi
 done
 
-# 4. Pull the new images first (no change to staging yet), then switch .env and start.
+# 4. Pull the new images first (no change to staging yet). The migrate job has a profile,
+#    so every service is named.
 log "$sha: images found, deploying (was $current)"
-if ! (export IMAGE_TAG="$sha"; compose pull --quiet); then
+if ! (export IMAGE_TAG="$sha"; compose pull --quiet postgres web api migrate); then
   die "$sha: pull failed; staging unchanged, will retry"
 fi
 log "$sha: pulled"
+
+# 5. Database first (SKILL.md §2.15): running and healthy, a pre-deploy dump, then the new
+#    migrations with the new migrate image, all before .env changes. A database or dump
+#    problem is the server's, not the SHA's: staging stays as it is and the SHA is tried
+#    again. A failed migrate is the SHA's: it is recorded and staging keeps its images.
+#    Nothing here rolls a migration back (§12.13).
+if ! compose up -d --wait postgres; then
+  die "$sha: database not healthy; staging unchanged, will retry"
+fi
+if ! dump_db "$db_name" "$DUMP_DIR/before-$sha.dump"; then
+  die "$sha: pre-deploy dump failed; staging unchanged, will retry"
+fi
+log "$sha: pre-deploy dump written"
+if ! (export IMAGE_TAG="$sha"; compose_t "$MIGRATE_TIMEOUT" run --rm --no-deps -T migrate); then
+  log "$sha: migrate failed; staging keeps $current"
+  record_failed "$sha"
+  exit 1
+fi
+log "$sha: migrations applied"
 
 write_state "$PREVIOUS_FILE" "$current"
 # Set before the switch, so a stop right after the mv still rolls back (rollback is idempotent).
@@ -265,7 +330,7 @@ if ! compose up -d --remove-orphans; then
 fi
 log "$sha: started, waiting for health (up to ${HEALTH_TIMEOUT}s)"
 
-# 5. Healthy, or 6. roll back (through the exit trap).
+# 6. Healthy, or 7. roll back (through the exit trap).
 if ! wait_healthy "$sha"; then
   DEPLOY_FAILED=1
   exit 1

@@ -1,0 +1,104 @@
+#!/usr/bin/env bash
+# Tests for infra/db/lfh-db.sh (the migrate image's entry point) against a real PostgreSQL 18:
+# bootstrap, migrations, staging seeds once, no seeds outside staging, refusals. Synthetic data only.
+#
+# Runs the script itself with local psql and dbmate in place of the image's, against the project's
+# test cluster (db/tests/run.sh settings: PG_BIN, PGPORT, DBMATE). Every database it makes is called
+# lfh_t_infra_* and is dropped at the end. Passwords are random per run and never written anywhere.
+#   bash infra/db/test/run.sh
+set -u
+
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO="$(cd "$HERE/../../.." && pwd)"
+SCRIPT="$REPO/infra/db/lfh-db.sh"
+PG_BIN="${PG_BIN:-C:/Users/SOIT/lfh-tools/pgsql18/bin}"
+DBMATE="${DBMATE:-C:/Users/SOIT/lfh-tools/bin/dbmate.exe}"
+PGPORT="${PGPORT:-5433}"
+[[ "$PGPORT" != "5432" ]] || { echo "Refusing to run on port 5432 (not the project's test cluster)." >&2; exit 2; }
+PSQL="$PG_BIN/psql.exe"; [[ -x "$PSQL" ]] || PSQL="$PG_BIN/psql"
+"$PSQL" --version | grep -q ' 18\.' || { echo "psql at $PG_BIN is not PostgreSQL 18" >&2; exit 2; }
+[[ "$DBMATE" == */* ]] || DBMATE="$(command -v "$DBMATE")"
+
+pass=0; fail=0
+ok()  { pass=$((pass + 1)); printf '  ok   %s\n' "$1"; }
+bad() { fail=$((fail + 1)); printf '  FAIL %s\n' "$1"; }
+pw()  { od -An -N32 -tx1 /dev/urandom | tr -d ' \n'; }
+su()  { "$PSQL" -X -At -q -h 127.0.0.1 -p "$PGPORT" -U postgres -d "${2:-postgres}" -c "$1"; }
+
+STAGE="lfh_t_infra_stage_$RANDOM"
+PROD="lfh_t_infra_prod_$RANDOM"
+cleanup() { for d in "$STAGE" "$PROD"; do su "DROP DATABASE IF EXISTS $d WITH (FORCE)" >/dev/null 2>&1; done; }
+trap cleanup EXIT
+
+# The environment compose would pass, with this run's random passwords. Roles are cluster-wide, so the
+# bootstrap of the second database sets them again; the runner's own roles get new random passwords too,
+# exactly as db/tests/run.sh does on every run.
+export DB_HOST=127.0.0.1 DB_PORT="$PGPORT"
+export POSTGRES_PASSWORD="$(pw)" DB_OWNER_PASSWORD="$(pw)" DB_APP_PASSWORD="$(pw)" DB_WORKER_PASSWORD="$(pw)" \
+  DB_AUTH_PASSWORD="$(pw)" DB_BACKUP_PASSWORD="$(pw)"
+export LFH_MIGRATIONS_DIR="$REPO/db/migrations" LFH_SEEDS_DIR="$REPO/db/seeds" \
+  LFH_BOOTSTRAP_SQL="$REPO/infra/bootstrap.sql" LFH_DBMATE="$DBMATE" LFH_PSQL="$PSQL"
+run() { OUT="$(bash "$SCRIPT" "$@" 2>&1)"; RC=$?; }
+secret_free() {
+  local v
+  for v in POSTGRES_PASSWORD DB_OWNER_PASSWORD DB_APP_PASSWORD DB_WORKER_PASSWORD DB_AUTH_PASSWORD DB_BACKUP_PASSWORD; do
+    [[ "$OUT" != *"${!v}"* ]] || { bad "$1: output holds $v"; return; }
+  done
+  ok "$1: no password in the output"
+}
+users() { su "SELECT count(*) FROM lfh.app_user" "$1"; }
+
+echo "staging: bootstrap, migrate, seeds"
+DB_NAME="$STAGE" run bootstrap
+[[ $RC == 0 ]] && ok "bootstrap succeeds" || bad "bootstrap failed: $OUT"
+secret_free "bootstrap"
+[[ "$(su "SELECT rolbypassrls FROM pg_roles WHERE rolname = 'lfh_backup'")" == t ]] && ok "lfh_backup bypasses RLS (bootstrap ran)" || bad "bootstrap roles missing"
+[[ "$(su "SELECT pg_get_userbyid(datdba) FROM pg_database WHERE datname = '$STAGE'")" == lfh_owner ]] && ok "database owned by lfh_owner" || bad "database owner wrong"
+
+LFH_ENV=staging LFH_SEED_SYNTHETIC=yes DB_NAME="$STAGE" run migrate
+[[ $RC == 0 ]] && ok "migrate succeeds" || bad "migrate failed: $OUT"
+secret_free "migrate"
+n_mig="$(ls "$REPO"/db/migrations/*.sql | wc -l | tr -d ' ')"
+[[ "$(su "SELECT count(*) FROM public.schema_migrations" "$STAGE")" == "$n_mig" ]] && ok "all $n_mig migrations recorded" || bad "migrations not all applied"
+n_seed="$(ls "$REPO"/db/seeds/*.sql | wc -l | tr -d ' ')"
+[[ "$(su "SELECT count(*) FROM public.seed_migrations" "$STAGE")" == "$n_seed" ]] && ok "all $n_seed seed files recorded" || bad "seeds not recorded"
+[[ "$(users "$STAGE")" == 9 ]] && ok "synthetic cast present (9 accounts)" || bad "cast missing: $(users "$STAGE")"
+[[ "$(su "SELECT count(*) FROM lfh.app_user WHERE email NOT LIKE '%@example.invalid'" "$STAGE")" == 0 ]] && ok "every seeded email is @example.invalid" || bad "a seeded email is not synthetic"
+[[ "$OUT" == *"synthetic seeds applied (staging)"* ]] && ok "says seeds applied" || bad "no seeds line: $OUT"
+
+LFH_ENV=staging LFH_SEED_SYNTHETIC=yes DB_NAME="$STAGE" run migrate
+[[ $RC == 0 ]] && ok "second migrate succeeds (next deploy)" || bad "second migrate failed: $OUT"
+[[ "$(users "$STAGE")" == 9 ]] && ok "seeds not inserted twice" || bad "seeds ran twice: $(users "$STAGE")"
+
+# The deploy script's pre-deploy dump (infra/deploy/lfh-staging-deploy.sh) runs pg_dump -Fc as lfh_backup.
+PG_DUMP="$PG_BIN/pg_dump.exe"; [[ -x "$PG_DUMP" ]] || PG_DUMP="$PG_BIN/pg_dump"
+dumpfile="$(mktemp)"
+if PGPASSWORD="$DB_BACKUP_PASSWORD" "$PG_DUMP" -Fc -h 127.0.0.1 -p "$PGPORT" -U lfh_backup -d "$STAGE" > "$dumpfile" 2>/dev/null    && [[ "$(head -c 5 "$dumpfile")" == PGDMP ]]; then ok "pre-deploy dump as lfh_backup reads every table"; else bad "pg_dump as lfh_backup failed"; fi
+rm -f "$dumpfile"
+
+DB_NAME="$STAGE" run bootstrap
+[[ $RC != 0 && "$OUT" == *"already exists; bootstrap runs only once"* ]] && ok "second bootstrap refused" || bad "second bootstrap not refused: $OUT"
+
+echo "production: no seeds"
+DB_NAME="$PROD" run bootstrap
+[[ $RC == 0 ]] && ok "bootstrap succeeds" || bad "bootstrap failed: $OUT"
+LFH_ENV=prod LFH_SEED_SYNTHETIC=yes DB_NAME="$PROD" run migrate
+[[ $RC == 0 ]] && ok "migrate succeeds" || bad "migrate failed: $OUT"
+[[ "$(users "$PROD")" == 0 && "$OUT" == *"no seeds (not staging)"* ]] && ok "LFH_ENV=prod: no seeds even with LFH_SEED_SYNTHETIC=yes" || bad "production got seeds"
+LFH_ENV=staging DB_NAME="$PROD" run migrate
+[[ "$(users "$PROD")" == 0 ]] && ok "LFH_ENV=staging without compose.staging.yaml's flag: no seeds" || bad "seeded without the flag"
+[[ "$(su "SELECT to_regclass('public.seed_migrations') IS NULL" "$PROD")" == t ]] && ok "no seed table outside staging" || bad "seed table made"
+
+echo "refusals"
+DB_NAME="$STAGE" DB_OWNER_PASSWORD=CHANGE_ME run migrate
+[[ $RC != 0 && "$OUT" == *"DB_OWNER_PASSWORD still holds the placeholder"* ]] && ok "placeholder password refused" || bad "placeholder accepted: $OUT"
+DB_NAME="$STAGE" DB_OWNER_PASSWORD='short%40pw' run migrate
+[[ $RC != 0 && "$OUT" == *"DB_OWNER_PASSWORD must be at least 32 letters or digits"* && "$OUT" != *"short%40pw"* ]] && ok "bad password refused without echoing it" || bad "bad password: $OUT"
+DB_NAME='lfh;drop' run migrate
+[[ $RC != 0 && "$OUT" == *"DB_NAME must be"* ]] && ok "bad DB_NAME refused" || bad "bad DB_NAME: $OUT"
+DB_NAME="$STAGE" run nonsense
+[[ $RC != 0 && "$OUT" == *"usage"* ]] && ok "unknown command refused" || bad "unknown command: $OUT"
+( unset DB_NAME; OUT="$(bash "$SCRIPT" migrate 2>&1)"; [[ "$OUT" == *"DB_NAME is required"* ]] ) && ok "missing DB_NAME refused" || bad "missing DB_NAME accepted"
+
+printf '\n%d passed, %d failed\n' "$pass" "$fail"
+(( fail == 0 ))

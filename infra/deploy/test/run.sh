@@ -43,11 +43,17 @@ case "$1 $2" in
     echo '{"schemaVersion":2}'; exit 0 ;;
   "compose pull")
     echo "docker compose pull IMAGE_TAG=${IMAGE_TAG:-unset} envtag=$(envtag)" >> "$CALLS"
+    echo "docker compose pull args: ${*:3}" >> "$CALLS"
     rc="${FAKE_PULL_RC:-0}"
     # Like a compose error that quotes .env text: must never reach the log.
     (( rc == 0 )) || echo "invalid value $(envval CLINIC_INBOX)" >&2
     exit "$rc" ;;
   "compose up")
+    if [[ " $* " == *" postgres "* ]]; then
+      # The database alone, before the dump (logged apart from the web/api "compose up").
+      echo "docker compose db-up ${*:3}" >> "$CALLS"
+      exit "${FAKE_DB_UP_RC:-0}"
+    fi
     tag="$(envtag)"
     echo "docker compose up envtag=$tag" >> "$CALLS"
     echo "Container lfh-staging-api-1 Started" >&2
@@ -55,6 +61,19 @@ case "$1 $2" in
     rc="${FAKE_UP_RC:-0}"
     [[ " ${FAKE_UP_FAIL_TAGS:-} " == *" $tag "* ]] && rc=1
     (( rc == 0 )) || echo "invalid value $(envval CLINIC_INBOX)" >&2
+    exit "$rc" ;;
+  "compose exec")
+    echo "docker compose exec ${*:3} envtag=$(envtag)" >> "$CALLS"
+    rc="${FAKE_DUMP_RC:-0}"
+    if (( rc != 0 )); then echo "pg_dump: error: $(envval CLINIC_INBOX)" >&2; exit "$rc"; fi
+    [[ -n "${FAKE_DUMP_EMPTY:-}" ]] || printf 'PGDMP-synthetic'
+    exit 0 ;;
+  "compose run")
+    echo "docker compose run ${*:3} IMAGE_TAG=${IMAGE_TAG:-unset} envtag=$(envtag)" >> "$CALLS"
+    if [[ -n "${FAKE_MIGRATE_SLEEP:-}" ]]; then : > "$LFH_STAGING_DIR/../migrate-started"; sleep 2; fi
+    rc="${FAKE_MIGRATE_RC:-0}"
+    # Like dbmate output that quotes a value: must never reach the log.
+    (( rc == 0 )) || echo "Error: pq: $(envval CLINIC_INBOX)" >&2
     exit "$rc" ;;
   "compose ps")
     echo "docker $*" >> "$CALLS"
@@ -97,14 +116,18 @@ setup() {
   export CALLS="$CASE/calls" LFH_HEALTH_TIMEOUT=2 LFH_HEALTH_INTERVAL=0.2
   export LFH_REPO_URL="https://example.invalid/repo.git" PATH="$BIN:$PATH"
   export FAKE_SHA="$NEW"
-  unset FAKE_GIT_OUTPUT FAKE_GIT_RC FAKE_MISSING FAKE_REGISTRY_DENIED FAKE_PULL_RC FAKE_UP_RC FAKE_BAD_TAG FAKE_STUCK FAKE_PS_OUTPUT FAKE_UP_FAIL_TAGS FAKE_UP_SLEEP_TAG
+  unset FAKE_GIT_OUTPUT FAKE_GIT_RC FAKE_MISSING FAKE_REGISTRY_DENIED FAKE_PULL_RC FAKE_UP_RC FAKE_BAD_TAG FAKE_STUCK FAKE_PS_OUTPUT FAKE_UP_FAIL_TAGS FAKE_UP_SLEEP_TAG \
+    FAKE_DB_UP_RC FAKE_DUMP_RC FAKE_DUMP_EMPTY FAKE_MIGRATE_RC FAKE_MIGRATE_SLEEP
   mkdir -p "$LFH_STAGING_DIR" "$LFH_DEPLOY_STATE_DIR"; : > "$CALLS"
   cat > "$LFH_STAGING_DIR/.env" <<EOF
 COMPOSE_PROJECT_NAME=lfh-staging
 COMPOSE_FILE=compose.yaml:compose.staging.yaml
 WEB_IMAGE=ghcr.io/example/lfh-web
 API_IMAGE=ghcr.io/example/lfh-api
+MIGRATE_IMAGE=ghcr.io/example/lfh-migrate
 IMAGE_TAG=$OLD
+DB_NAME=lfh
+DB_OWNER_PASSWORD=$SECRET
 CLINIC_INBOX=$SECRET
 EOF
   chmod 600 "$LFH_STAGING_DIR/.env"
@@ -118,6 +141,10 @@ env_unchanged(){ cmp -s "$CASE/env.before" "$LFH_STAGING_DIR/.env" && ok ".env u
 no_compose()   { ! grep -q 'docker compose' "$CALLS" && ok "no compose call" || bad "compose was called"; }
 no_docker()    { ! grep -q '^docker' "$CALLS" && ok "no docker call" || bad "docker was called"; }
 quiet()        { [[ -z "$OUT" ]] && ok "no output" || bad "unexpected output: $OUT"; }
+no_migrate()   { ! grep -q '^docker compose run' "$CALLS" && ok "no migrate run" || bad "migrate was run"; }
+no_app_up()    { ! grep -q '^docker compose up ' "$CALLS" && ok "web/api not restarted" || bad "web/api compose up was called"; }
+is_failed()    { grep -qx "$NEW" "$LFH_DEPLOY_STATE_DIR/failed-shas" 2>/dev/null && ok "SHA recorded as failed" || bad "SHA not recorded"; }
+line_of()      { grep -n -m1 -F -- "$1" "$CALLS" | cut -d: -f1; }
 no_marker()    { [[ ! -e "$LFH_DEPLOY_STATE_DIR/rollback-failed" ]] && ok "no rollback-failed marker" || bad "rollback-failed marker written"; }
 not_failed()   { ! grep -qx "$NEW" "$LFH_DEPLOY_STATE_DIR/failed-shas" 2>/dev/null && ok "SHA not recorded as failed" || bad "SHA recorded as failed"; }
 no_secret()    { [[ "$OUT" != *"$SECRET"* ]] && ok "no .env value in output" || bad ".env value printed"; }
@@ -153,6 +180,15 @@ ls "$LFH_STAGING_DIR"/.env.deploy.* >/dev/null 2>&1 && bad "temp file left behin
 grep -qx "docker compose ps -a -q web api" "$CALLS" && ok "containers found through compose ps (web, api)" || bad "compose ps not used: $(cat "$CALLS")"
 grep -qx "docker inspect c0ffee0web01" "$CALLS" && grep -qx "docker inspect c0ffee0api02" "$CALLS"   && ok "health read from the IDs compose returned" || bad "inspect not called with the compose IDs"
 ! grep -q 'not in the staging folder' "$CALLS" && ok "every compose call ran in the staging folder" || bad "compose ran elsewhere"
+grep -qx "docker compose pull args: --quiet postgres web api migrate" "$CALLS" && ok "pulled every image, the migrate job's too" || bad "pull did not name every service: $(grep 'pull args' "$CALLS")"
+grep -qx "docker compose db-up -d --wait postgres" "$CALLS" && ok "database started and waited for before the dump" || bad "no database up: $(cat "$CALLS")"
+grep -qx "docker compose exec -T postgres pg_dump -Fc -U lfh_backup -d lfh envtag=$OLD" "$CALLS" && ok "dump as lfh_backup of DB_NAME, before the switch" || bad "dump not as expected: $(grep exec "$CALLS")"
+[[ "$(cat "$LFH_DEPLOY_STATE_DIR/dumps/before-$NEW.dump" 2>/dev/null)" == "PGDMP-synthetic" ]] && ok "dump written to the state folder" || bad "dump file missing"
+ls "$LFH_DEPLOY_STATE_DIR"/dumps/.dump.* >/dev/null 2>&1 && bad "temp dump left behind" || ok "no temp dump left"
+grep -qx "docker compose run --rm --no-deps -T migrate IMAGE_TAG=$NEW envtag=$OLD" "$CALLS" && ok "migrate ran with the new image before .env changed" || bad "migrate not as expected: $(grep run "$CALLS")"
+p="$(line_of 'pull args')"; d="$(line_of 'db-up')"; x="$(line_of 'compose exec')"; m="$(line_of 'compose run')"; u="$(line_of "compose up envtag=$NEW")"
+[[ -n "$p" && -n "$d" && -n "$x" && -n "$m" && -n "$u" ]] && (( p < d && d < x && x < m && m < u )) && ok "order: pull, database, dump, migrate, then switch and up" || bad "wrong order: pull $p db $d dump $x migrate $m up $u"
+[[ "$OUT" == *"$NEW: pre-deploy dump written"* && "$OUT" == *"$NEW: migrations applied"* ]] && ok "logs dump and migrate" || bad "no dump/migrate lines: $OUT"
 
 setup "unhealthy: rollback and SHA recorded"
 export FAKE_BAD_TAG="$NEW"; deploy
@@ -161,6 +197,8 @@ grep -qx "$NEW" "$LFH_DEPLOY_STATE_DIR/failed-shas" && ok "SHA recorded as faile
 [[ "$(grep -c 'docker compose up' "$CALLS")" == 2 ]] && ok "compose up twice (deploy + rollback)" || bad "expected 2 compose up calls"
 grep -qx "docker compose up envtag=$OLD" "$CALLS" && ok "rollback started the old SHA" || bad "rollback did not start the old SHA"
 [[ "$OUT" == *"rollback: $OLD is healthy"* ]] && ok "rollback checked healthy" || bad "no rollback health line: $OUT"
+[[ "$(grep -c '^docker compose run' "$CALLS")" == 1 ]] && ok "rollback never runs migrate again (no undo of migrations)" || bad "migrate ran more than once"
+[[ "$OUT" == *"images only; the database keeps the new migrations"* ]] && ok "rollback says the database is not rolled back" || bad "no images-only line: $OUT"
 
 setup "unhealthy container named in the log by its compose name"
 export FAKE_BAD_TAG="$NEW"; deploy
@@ -201,6 +239,65 @@ OUT="$(cat "$CASE/out")"
 tag_is "$OLD"; mode_600; not_failed; no_marker; no_secret
 [[ "$OUT" == *"interrupted: rolling back"* ]] && ok "logs interrupted" || bad "no interrupted line: $OUT"
 [[ "$OUT" == *"rollback: $OLD is healthy"* ]] && ok "rollback checked healthy" || bad "no rollback health line: $OUT"
+
+setup "migrate image not published yet: no deploy"
+export FAKE_MISSING="ghcr.io/example/lfh-migrate:$NEW"; deploy
+rc_is 0; env_unchanged; no_compose; not_failed
+[[ "$OUT" == *"lfh-migrate not published yet"* ]] && ok "says not published" || bad "no 'not published' line: $OUT"
+
+setup "migrate fails: no switch, SHA recorded, output never logged"
+export FAKE_MIGRATE_RC=1; deploy
+rc_is 1; env_unchanged; is_failed; no_app_up; no_secret; no_marker
+[[ "$OUT" == *"compose run failed (exit 1)"* && "$OUT" == *"$NEW: migrate failed; staging keeps $OLD"* ]] && ok "logs the step and that staging keeps the old SHA" || bad "no migrate failure lines: $OUT"
+[[ "$OUT" != *"rollback"* ]] && ok "nothing to roll back (images never switched)" || bad "rollback ran: $OUT"
+cp "$LFH_STAGING_DIR/.env" "$CASE/env.before"; : > "$CALLS"; unset FAKE_MIGRATE_RC; deploy
+rc_is 0; env_unchanged; no_docker
+[[ "$OUT" == "latest main $NEW failed before; staging stays on $OLD" ]] && ok "next run does not retry it" || bad "unexpected output: $OUT"
+
+setup "database does not come up: staging unchanged, SHA retried later"
+export FAKE_DB_UP_RC=1; deploy
+rc_is 1; env_unchanged; not_failed; no_migrate; no_app_up; no_marker
+! grep -q '^docker compose exec' "$CALLS" && ok "no dump attempted" || bad "dump attempted"
+[[ "$OUT" == *"database not healthy; staging unchanged, will retry"* ]] && ok "says why" || bad "no line: $OUT"
+
+setup "dump fails: no migrate, staging unchanged, SHA retried later"
+export FAKE_DUMP_RC=1; deploy
+rc_is 1; env_unchanged; not_failed; no_migrate; no_app_up; no_secret; no_marker
+[[ "$OUT" == *"pre-deploy dump failed (exit 1)"* ]] && ok "logs only the exit status" || bad "no dump line: $OUT"
+if [[ -e "$LFH_DEPLOY_STATE_DIR/dumps/before-$NEW.dump" ]] || ls "$LFH_DEPLOY_STATE_DIR"/dumps/.dump.* >/dev/null 2>&1; then bad "a dump file was kept"; else ok "no dump file kept"; fi
+
+setup "empty dump counts as failed: no migrate"
+export FAKE_DUMP_EMPTY=1; deploy
+rc_is 1; env_unchanged; not_failed; no_migrate; no_app_up
+[[ ! -e "$LFH_DEPLOY_STATE_DIR/dumps/before-$NEW.dump" ]] && ok "empty dump not kept" || bad "empty dump kept"
+
+setup "only the newest dumps are kept"
+mkdir -p "$LFH_DEPLOY_STATE_DIR/dumps"
+for i in 1 2 3 4; do printf 'old' > "$LFH_DEPLOY_STATE_DIR/dumps/before-old$i.dump"; touch -d "2026-01-0$i" "$LFH_DEPLOY_STATE_DIR/dumps/before-old$i.dump"; done
+deploy
+rc_is 0
+kept="$(cd "$LFH_DEPLOY_STATE_DIR/dumps" && ls -1 before-*.dump | sort | tr '\n' ' ')"
+[[ "$kept" == "before-$NEW.dump before-old3.dump before-old4.dump " ]] && ok "three newest kept" || bad "kept: $kept"
+
+setup "DB_NAME in .env looks wrong: refuse before any compose call"
+sed -i 's/^DB_NAME=.*/DB_NAME=lfh;drop/' "$LFH_STAGING_DIR/.env"; cp "$LFH_STAGING_DIR/.env" "$CASE/env.before"; deploy
+rc_is 1; env_unchanged; no_compose; not_failed
+
+setup "MIGRATE_IMAGE missing from .env: refuse, no deploy"
+sed -i '/^MIGRATE_IMAGE=/d' "$LFH_STAGING_DIR/.env"; cp "$LFH_STAGING_DIR/.env" "$CASE/env.before"; deploy
+rc_is 1; env_unchanged; no_compose
+
+setup "stop signal during migrate: no switch, SHA not recorded"
+export FAKE_MIGRATE_SLEEP=1
+set +e
+bash "$SCRIPT" > "$CASE/out" 2>&1 & runpid=$!
+for _ in $(seq 1 100); do [[ -e "$CASE/migrate-started" ]] && break; sleep 0.1; done
+kill -TERM "$runpid"; wait "$runpid"; RC=$?
+set -e
+OUT="$(cat "$CASE/out")"
+[[ -e "$CASE/migrate-started" ]] && ok "signal sent while migrate ran" || bad "migrate never started"
+[[ "$RC" != 0 ]] && ok "exit non-zero ($RC)" || bad "exit 0 after a stop"
+env_unchanged; not_failed; no_app_up; no_marker
 
 setup "rollback compose up fails: marker written, later runs refuse"
 export FAKE_UP_RC=1; deploy

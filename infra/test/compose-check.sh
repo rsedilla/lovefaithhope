@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# CI check of the resolved compose files with the example env files (SKILL.md §2.10, §2.12, §4.7-4.9, §1.3):
+# no published port in an environment, postgres only on the internal network with its volume at
+# /var/lib/postgresql, the API never holds the superuser, migration or backup password, and the
+# synthetic seeds are switched on only by the staging file. Needs docker compose and jq.
+# Run from the repo root:  bash infra/test/compose-check.sh
+set -euo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+trap 'rm -f .env' EXIT
+fail=0
+check() { if eval "$2"; then printf '  ok   %s\n' "$1"; else printf '  FAIL %s\n' "$1"; fail=1; fi; }
+
+for envname in prod staging; do
+  cp "env/$envname.env.example" .env
+  files=(-f compose.yaml); [[ "$envname" == staging ]] && files+=(-f compose.staging.yaml)
+  # --profile jobs so the one-shot jobs are in the output too.
+  json="$(docker compose "${files[@]}" --profile jobs config --format json)"
+  q() { jq -r "$1" <<<"$json"; }
+  echo "$envname"
+  check "no service publishes a port" '[[ "$(q "[.services[] | select(.ports != null and (.ports|length) > 0)] | length")" == 0 ]]'
+  check "postgres is only on the db network" '[[ "$(q ".services.postgres.networks | keys | join(\",\")")" == db ]]'
+  check "the db network is internal" '[[ "$(q ".networks.db.internal")" == true ]]'
+  check "postgres volume at /var/lib/postgresql" '[[ "$(q ".services.postgres.volumes[] | select(.type == \"volume\") | .target")" == /var/lib/postgresql ]]'
+  check "postgres image is the exact 18.x tag" '[[ "$(q ".services.postgres.image")" =~ ^postgres:18\.[0-9]+$ ]]'
+  check "web is not on the db network" '[[ "$(q ".services.web.networks | has(\"db\")")" == false ]]'
+  for v in POSTGRES_PASSWORD DB_OWNER_PASSWORD DB_BACKUP_PASSWORD; do
+    check "api holds no $v" '[[ -z "$(q ".services.api.environment.$v // empty")" ]]'
+  done
+  check "api keeps its own login passwords" '[[ "$(q ".services.api.environment.DB_APP_PASSWORD")" == CHANGE_ME ]]'
+  check "migrate gets the owner password only" '[[ "$(q ".services.migrate.environment | keys | map(select(test(\"PASSWORD\"))) | join(\",\")")" == DB_OWNER_PASSWORD ]]'
+  want=""; [[ "$envname" == staging ]] && want=yes
+  check "seeds switched on only for staging" '[[ "$(q ".services.migrate.environment.LFH_SEED_SYNTHETIC // empty")" == "$want" ]]'
+done
+
+(( fail == 0 )) && echo "compose check passed"
+exit "$fail"

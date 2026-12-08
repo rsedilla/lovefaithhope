@@ -96,6 +96,12 @@ GRANT CONNECT ON DATABASE :"dbname" TO lfh_owner, lfh_app, lfh_worker, lfh_auth,
 -- 4. Nothing lives in `public` (DM §0). Default since PG 15; stated anyway.
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 
+-- 4b. lfh_backup reads every table lfh_owner makes, from the first one on. Migration 0001 sets the same
+-- defaults, but dbmate creates public.schema_migrations before 0001 runs, so without these lines a dump as
+-- lfh_backup fails on that table (SKILL.md §2.15, §2.18, §4.8). Repeated in 0001 on purpose; harmless.
+ALTER DEFAULT PRIVILEGES FOR ROLE lfh_owner GRANT SELECT ON TABLES    TO lfh_backup;
+ALTER DEFAULT PRIVILEGES FOR ROLE lfh_owner GRANT SELECT ON SEQUENCES TO lfh_backup;
+
 -- 5. GiST equality for uuid and enums in the exclusion constraints (SKILL.md §6.1, DM 3.1).
 CREATE EXTENSION IF NOT EXISTS btree_gist WITH SCHEMA public;
 
