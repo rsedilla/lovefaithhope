@@ -93,7 +93,7 @@ On phones, the same list opens in a drawer from the "Menu" button in the top bar
     3. **The rest of the day:** the same Morning / Afternoon list as on a laptop. It still lists the next session at its time, so the whole day reads in one place.
     - The summary line under the heading is laptop-only, so the card and "Needs you" both fit on the first phone screen (390×844).
   - **Payment (both sizes):** the old "Your sessions today still waiting for payment" card is gone. It is now one line at the top of the session list: "2 of today's sessions are waiting for payment. Nothing is cancelled automatically." with a "Payment proofs" link and the `OPEN §16.58` flag. The rows already show "Waiting for payment". The line is hidden when no session waits.
-  - "Emails that didn't send" stays a placeholder row until O6 decides it.
+  - "Emails that didn't send" stays a placeholder row: the screen is decided (O6d, ADR 0023) and designed in the next brief.
   - Each queue is one tap away. The week and the month stay in "My calendar", so the calendar is not drawn twice.
 - **B. Your day first, with queue chips. Not chosen.**
   - Count chips run across the top. Below them is her day as a single-column time grid on a laptop, the same event styles as her calendar, and the Morning / Afternoon list on a phone.
@@ -136,7 +136,7 @@ Asked by the owner on 2026-12-08 ("Yes, minimalist pass"), drawn as a before/aft
 
 Changes 1 and 3 were proposed for Home only; with the owner's choice they now apply to every staff screen (see above). Change 6 stays as drawn: counts remain in the menu, now quiet.
 
-**Rules kept:** targets ≥44 px (card link, Needs-you rows 52 px, buttons 44 px); body text 16 px (summary and secondary lines 15 px, as on `home-a`); visible focus (card link has an inset ring); every control has a name (the card link reads "Next session, in 20 minutes, 11:00 AM, Nico, AAC Screening, online. Open details"); no red or green, status as icon plus word; Zoom link never shown, Open Zoom only inside the window; brand tokens only (`#E6EEED` tonal background with `#3B5150` text, about 7.2:1); synthetic data; no fee amounts.
+**Rules kept:** targets ≥44 px (card link, Needs-you rows 52 px, buttons 44 px); body text 16 px, secondary lines included (raised from 15 px after Guardian run 1, §13.4); visible focus (card link has an inset ring); every control has a name (the card link reads "Next session, in 20 minutes, 11:00 AM, Nico, AAC Screening, online. Open details"); no red or green, status as icon plus word; Zoom link never shown, Open Zoom only inside the window; brand tokens only (`#E6EEED` tonal background with `#3B5150` text, about 7.2:1); synthetic data; no fee amounts.
 
 **Focus order = visual order:** phone: Menu, Book for a family, the card link, Open Zoom (inside the window), the Needs-you rows, Open my calendar, the session rows. Laptop: menu, Book for a family, the card link, Open my calendar, the session rows, then "Needs you" on the right. The phone and laptop "Needs you" blocks are separate, and the hidden one is `display:none`, as on `home-a`.
 
@@ -335,7 +335,7 @@ Some file names are older than the reworks but still accurate enough: `05-home-b
   - To do this, "Needs you" is written twice in the code: a short phone block before the sessions and the laptop block after them. The one not in use is `display:none`, so it is out of the tab order and the accessibility tree; nothing is read twice. The developer can do the same, or render one block in the right place per breakpoint.
   - The next-session card is a `section` with its own heading ("Next session, in 20 minutes"). The card body is one link whose name reads the heading, time, first name, service and mode, then "Open details". Status shows only when not confirmed, as icon plus word.
   - Phone "Needs you" rows are 52 px tall, full width; the count keeps its hidden word ("3 waiting"). The calm empty line is plain text, not a live region.
-  - The payment note's "Payment proofs" link and every "Needs you" row are 44 px or taller (§13.4).
+  - Every "Needs you" row is 44 px or taller (§13.4). The payment note has no link of its own in the chosen version (§2b change 5); its proofs are reached from "Needs you" and the menu (`home-a-before` still has the 44 px link).
 
 ## 11. slp-content-check
 - **Clinical claims:** none.
