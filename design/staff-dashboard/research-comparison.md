@@ -160,3 +160,25 @@ Our phone capture (`screens/04-home-a-today-phone.png`) has the opposite problem
 ## 11. Checks
 - **slp-content-check:** this file has no clinical claims, outcomes, credentials, fees, reviews or testimonials. All PASS; nothing needs the SLP.
 - **Sample data:** none used. No real names.
+
+---
+
+## 12. Minimalist pass (Home A), 2026-12-08
+
+A short pass for the owner's "Yes, minimalist pass" (notes.md "Minimalist pass (proposal)"). Same method as above: public pages only, patterns only (§13.13), no screenshots kept (the shared browser was locked again).
+
+| Source | What it says or does | What it means for Home A |
+|---|---|---|
+| NN/g, [Aesthetic and minimalist design](https://www.nngroup.com/articles/aesthetic-minimalist-design/) (heuristic 8) | Cut "noise" so the needed information stands out, but the design must still hold **every element the task needs**. | Cut repeats and decoration, not routes. "Book for a family" stays on Home (smaller); it is not moved into the menu. |
+| NN/g, [Characteristics of minimalism](https://www.nngroup.com/articles/characteristics-minimalism/) and [Roots of minimalism](https://www.nngroup.com/articles/roots-minimalism-web-design/) | Minimal sites share flat surfaces, few colours, few elements, white space and strong type. Hiding UI to look clean can raise interaction cost. | One big type moment (the time and name of her next session); everything else quiet. Don't hide the queues behind the menu. |
+| NN/g, [Flat design best practices](https://www.nngroup.com/articles/flat-design-best-practices/), [Flat UI elements attract less attention](https://www.nngroup.com/articles/flat-ui-less-attention-cause-uncertainty/) | Weak signifiers cost 22% more time. Buttons should still look like buttons (avoid thin-outline "ghost" buttons); links must look different from text; when a group of elements is a link, **every part should go to the same place**; no hover-only cues. | The whole next-session card body is one link with a chevron and a card edge. The lighter "Book for a family" is a **filled** light button, not a ghost outline. The day summary is plain text and does not look clickable. |
+| Linear, [Personalized sidebar](https://linear.app/changelog/2024-12-18-personalized-sidebar) (Dec 2024) and [UI refresh](https://linear.app/changelog/2026-03-12-ui-refresh) (Mar 2026) | Unread items can show as a count or a dot; rarely used items can be hidden. The refresh makes the sidebar "slightly dimmer" so the main content stands out. | Keep counts in the menu (they are the only cue on other pages), but make them quiet navy numbers so the menu does not compete with the page. |
+| Front, [Inbox redesign](https://front.com/blog/front-inbox-redesign) (from search summary; page not opened) | After a calmer redesign, users said unread items were harder to spot, and Front made "unread" bolder again. | The cautionary case: quieting counts must not hide them. Counts stay visible, bold and next to their label, with the hidden word ("3 waiting"). |
+| Things 3 (Cultured Code), as described in a third-party [design analysis](https://blakecrosley.com/guides/design/things) | The interface is mostly neutral; colour is used only for meaning (for example red only for deadlines). **Secondary source, unverified** against the app. | Colour only where it means something: no peach on routine counts; peach and dashed borders stay only on sessions that are not confirmed. |
+| Apple Calendar "Up Next" widget, Google Calendar schedule view | From general knowledge, **unverified** this time (no public page read): the next event is shown alone with time and title; the full list sits in the app. | Supports one next-session card with only time, name, service and mode. |
+
+**What most of them do:** one focus with strong type; neutral surfaces; colour reserved for meaning; counts kept but quiet; signifiers kept even when the style is flat.
+
+**Where this differs from a pure "minimal" look, on purpose:** the card keeps a visible border and chevron, the counts stay as numbers (not dots: a dot says "something", not "how much"), and every queue stays one tap away on Home. These keep the NN/g signifier guidance and our own earlier finding that hidden queues get missed (§3, Square).
+
+**Could not check:** Things 3, Apple Calendar and Google Calendar in the app itself (no sign-ups); the Material 3 badge page did not render its text; the Front post was summarised from search only.

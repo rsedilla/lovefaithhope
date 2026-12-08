@@ -1,6 +1,7 @@
 # Clinic dashboard for the clinic owner (one therapist): design notes
 
 Status: **Home A and Menu A chosen by the project owner on 2026-12-08 (O1, O2, O3, O5, O6 and O7 decided; O4 settled by ADR 0022, clinic owner to confirm).** Chosen is not approved: the flags below still need the clinic and the SLP, and the developer spec is the next step. Launch 2.
+- Updated on 2026-12-08 for the owner's "After, minimalist": the minimalist pass (§2b) is now `home-a` and `home-a-empty`; the old version is kept as `home-a-before` / `home-a-before-empty`, marked not chosen. The quiet navy counts and the "Staff" phone top bar now apply to every staff screen.
 - Updated on 2026-12-08 for the owner's choices: Home A with the phone order "next session, then Needs you, then your day", the short "Needs you", the payment note, Menu A, the screen 02 lost-phone line (ADR 0022) and the screen 26 help line (O5).
 - The research behind those choices is in `research-comparison.md`. It followed `SKILL.md` §13.14 (ADR 0021): public pages only, no sign-ups or log-ins, patterns only (§13.13), and no reference screenshots kept in Git (none were taken).
 - Reworked on 2026-12-08 for ADR 0018 and `SKILL.md` §4.23: the clinic owner is the only therapist and the only staff user (role `admin` plus a `therapist` row).
@@ -44,7 +45,8 @@ On phones, the same list opens in a drawer from the "Menu" button in the top bar
 | 01 | Staff sign-in (`signin`) | FR-19 | §3.3 paste and password managers; §3.13 |
 | 02 | Second step, 6-digit code (`signin-2`) | FR-19 | §3.13 TOTP, and the session is unusable until this step is done. Lost phone: "Lost your phone? Use a recovery code. No codes? Contact the project owner for a reset." (§16.69 decided by ADR 0022 as a server reset after an identity check; flagged until the clinic owner confirms, O4) |
 | 03 | Second step during a cool-down (`signin-2-err`, error) | FR-19 | §3.18: 5 failures in 15 min start a 15-min cool-down, and every code, recovery codes too, is refused during it |
-| 04 | Home A, chosen (`home-a`) | FR-35 (her calendar plus the queues), FR-30c | §4.23 one staff account; §5.30 one client per appointment; §5.23 waiting for payment; §16.58 nothing is cancelled automatically; §7.4 and §7.8 on the next-session card |
+| 04 | Home A, chosen after the minimalist pass (`home-a`; `home-a~join` for the card inside the join window) | FR-35 (her calendar plus the queues), FR-30c | §4.23 one staff account; §5.30 one client per appointment; §5.23 waiting for payment; §16.58 nothing is cancelled automatically (flag on the day summary); §7.4 and §7.8 on the next-session card; §13.6 status shown only when not confirmed, as icon plus word. See §2b |
+| 04-before | Home A before the minimalist pass, not chosen (`home-a-before`, `home-a-before-empty`) | — | Kept only as a record. Keeps its old look (peach counts, "Staff, Today") |
 | 05–06 | Home B and C, not chosen (`home-b`, `home-c`) | — | Kept as a record of the options only |
 | 11 | Session details panel or sheet (`home-a~open=3`) | FR-30, FR-32, FR-40 | §5.30 one "Client" block; §7: host only, opening logs access; guardian phone through `guardian_contact()` with an access-log row; §5.26 proofs are reviewed in Payment proofs only |
 | 12 | Booking requests (`req-booking`) | FR-35 | §5.16; §16.24 flagged |
@@ -65,7 +67,7 @@ On phones, the same list opens in a drawer from the "Menu" button in the top bar
 | 29 | Payment proofs in the menu (`proofs`) | FR-30c | Reuses the `c-*` screens from `design/payment-proof/` (Review goes to `../payment-proof/mockup.html#c-view`); not redesigned |
 | 35 | Loading: Today (`st-loading`) | §13.10 | Skeleton plus the text "Loading your day…"; never a spinner on its own |
 | 36 | Empty: no booking requests (`st-empty`) | §13.10 | Points to the next useful place ("Back to Today") |
-| 36b | Empty: Home A when nothing is waiting (`home-a-empty`) | §13.10 | "Needs you" is one calm line, "Nothing is waiting for you.", with an icon. The menu shows no counts. Sample: Rafa's proof approved and Yna confirmed, so every queue is empty; Tala still waits for payment with no proof sent |
+| 36b | Empty: Home A when nothing is waiting (`home-a-empty`, minimalist version) | §13.10 | "Needs you" is one calm line, "Nothing is waiting for you.", with an icon. The menu shows no counts. The day summary reads "7 sessions, 1 waiting for payment". Sample: Rafa's proof approved and Yna confirmed, so every queue is empty; Tala still waits for payment with no proof sent |
 | 37 | Error: list didn't load (`st-error`) | §13.10 | "Nothing was changed", plus Try again |
 | 38, 38b | Menu option B, not chosen (`req-booking~mb`, phone drawer `req-booking~mb~drawer`) | — | One "Requests" item with tabs. Kept in the mockup and its captures only as a record of the option; the build uses Menu A |
 | 39 | Phone menu drawer (`home-a~drawer`) | — | Menu A (chosen) on a phone |
@@ -80,7 +82,7 @@ On phones, the same list opens in a drawer from the "Menu" button in the top bar
 ## 2. Options and recommendations
 
 ### Choice 1: Home ("Today")
-- **A. "Today": her sessions plus "Needs you". Chosen by the owner on 2026-12-08 (O1, O3), with the three changes from `research-comparison.md` §5.**
+- **A. "Today": her sessions plus "Needs you". Chosen by the owner on 2026-12-08 (O1, O3), with the three changes from `research-comparison.md` §5. Then refined the same day by the minimalist pass (§2b, chosen); where the bullets below differ from §2b, §2b wins. The version described below is kept as `home-a-before`.**
   - **Laptop (unchanged except the payment note):** today's sessions in Morning and Afternoon groups with a "Now, 10:40 AM" line on the left; "Needs you", one row per queue with a count and a help sentence, on the right.
   - **Phone, in this order (O3):**
     1. **Next session**, one short card: "Next session, in 20 minutes", the time and first name large, the service, online or face-to-face, the status as icon plus word, and "Open details".
@@ -109,6 +111,37 @@ On phones, the same list opens in a drawer from the "Menu" button in the top bar
   - But each decision takes one more tap, and three different kinds of decision share one count (7).
   - AAC requests already have their own status tabs, so that page would have two rows of tabs.
 
+## 2b. Minimalist pass: decided (owner, 2026-12-08)
+Asked by the owner on 2026-12-08 ("Yes, minimalist pass"), drawn as a before/after, and **chosen the same day ("After, minimalist")**. Chosen is not approved: the flags still need the clinic and the SLP.
+- The "after" is now `home-a` (with `~join` for the card inside the join window) and `home-a-empty`. Every link and the menu's "Today" land on it.
+- The "before" is kept as `home-a-before` and `home-a-before-empty`, marked "not chosen", with its old look.
+- **Applied to every other staff screen** (no other layout change): counts are plain navy numbers (menu on laptop and in the phone drawer, Home B chips), and the phone top bar reads "Love Faith Hope, Staff" without the page name, because each page's heading already names it. The loading screen's heading became "Today" with the date under it, to match Home A.
+- Research: `research-comparison.md` §12.
+- Captures: the old names are kept for the chosen screens (`04-home-a-today-*`, `36b-home-a-nothing-waiting-*`); new `04-before-home-a-*` for the record.
+
+**Goal:** one clear focus (her next session), nothing said twice, colour only where it means something.
+
+| # | Change | Kept or dropped, and why |
+|---|---|---|
+| 1 | **Title said once.** The phone top bar reads "Love Faith Hope, Staff" (no page name on Home). The heading is "Today" with "Wed 13 January" under it. | Kept. The menu also marks Today as the current page, so nothing is lost. Other screens keep "Staff, page name" for now. |
+| 2 | **"Book for a family" lighter:** a light filled button (pale sage, dark sage text) in the same place, not the dark primary button. | Kept as "smaller", dropped "into the menu". She books while a parent is on the phone, so it must stay one tap from Home; a drawer item is found about half as often (research §4.3). Filled, not outlined, so it still looks like a button (NN/g). |
+| 3 | **Counts are plain navy numbers**, no peach pill, in "Needs you" and the menu. The "3 waiting" hidden word stays. | Kept. Rule for later: colour on a count only when something is due today and not shown anywhere else on Home. Not drawn, because Yna's request for 3:00 PM today already shows in her day as "Waiting for clinic". |
+| 4 | **Next-session card:** 3 lines in one link (time and name large, service and mode), chevron as the affordance, Open Zoom below it. "Confirmed" is not shown; any other status shows as icon plus word (§13.6). "Open details" button removed: the card body is the link (≥44 px). The card now shows on the laptop too, at the top of the left column. | Kept. Inside the join window the hint line becomes a full "Open Zoom" button (`~join`). It is a separate button, not inside the link, so there are no nested controls. The link is never shown (§7.8). |
+| 5 | **Payment note shortened** into one quiet summary under "Your sessions": "7 sessions, 2 waiting for payment", with the `OPEN §16.58` flag. Its "Payment proofs" link is gone. | Kept, shorter than the owner's "2 waiting for payment ›": the "Payment proofs" row in "Needs you" is right above it (phone) or beside it (laptop), so a second link said the same thing twice. "Nothing is cancelled automatically" is still in the session details (screen 11) and the Payment proofs pages. |
+| 6 | **Menu counts:** kept on both sizes, made quiet (change 3). | Dropped the removal. On a phone the drawer is closed on Home, so nothing shows twice there. On other pages the menu counts are the only cue. Hiding them only on Today would make the menu change from page to page. On the laptop Home the two do show at once; the quiet style keeps that calm. |
+| 7 | *Own find.* **Laptop summary line removed** ("7 sessions. 2 waiting for payment, 3 booking requests waiting for you."). | It repeated "Needs you" and the day. |
+| 8 | *Own find.* **"Needs you" short on the laptop too** (no help sentence per row), and **plain icons** instead of tinted tiles. | She is the only user and learns the four queue names in a day. Tinted tiles were colour without meaning. |
+| 9 | *Own find.* **Confirmed sessions lose their sage left border**; only sessions that are not confirmed keep a dashed coloured border plus icon and word. Morning / Afternoon lose their grey bars and their session counts (the summary has the total). | Colour now means "not the usual". Status is still icon plus word (§13.6), never colour alone. |
+| 10 | *Own find, not changed:* the sample time 10:40 AM falls inside Tala's 10:00 face-to-face session, but the card shows only the next one. | Open for the spec (O9 in §3). Left out to keep this pass small. |
+
+Changes 1 and 3 were proposed for Home only; with the owner's choice they now apply to every staff screen (see above). Change 6 stays as drawn: counts remain in the menu, now quiet.
+
+**Rules kept:** targets ≥44 px (card link, Needs-you rows 52 px, buttons 44 px); body text 16 px (summary and secondary lines 15 px, as on `home-a`); visible focus (card link has an inset ring); every control has a name (the card link reads "Next session, in 20 minutes, 11:00 AM, Nico, AAC Screening, online. Open details"); no red or green, status as icon plus word; Zoom link never shown, Open Zoom only inside the window; brand tokens only (`#E6EEED` tonal background with `#3B5150` text, about 7.2:1); synthetic data; no fee amounts.
+
+**Focus order = visual order:** phone: Menu, Book for a family, the card link, Open Zoom (inside the window), the Needs-you rows, Open my calendar, the session rows. Laptop: menu, Book for a family, the card link, Open my calendar, the session rows, then "Needs you" on the right. The phone and laptop "Needs you" blocks are separate, and the hidden one is `display:none`, as on `home-a`.
+
+**slp-content-check on new wording:** "Today", "Wed 13 January", "Next session, in 20 minutes", "Your sessions", "7 sessions, 2 waiting for payment": PASS (no claims, outcomes, credentials or fees). All other text is reused from `home-a`.
+
 ## 3. Owner questions
 - **O1. Decided (project owner, 2026-12-08): Home A**, with the three changes from `research-comparison.md` §5: the short "Needs you" on phones with empty queues hidden and one calm line when all are empty; the payment card turned into a one-line note above the session list; the laptop otherwise unchanged. See §2 Choice 1.
 - **O2. Decided (project owner, 2026-12-08): Menu A**, one item per queue with counts. Menu B stays in the mockup only as a marked "not chosen" record (captures 38, 38b).
@@ -123,6 +156,8 @@ On phones, the same list opens in a drawer from the "Menu" button in the top bar
   - ADR 0023 is written by the Chief AI; `decisions/` and `SKILL.md` are not edited here.
 - **O7. Decided (project owner, 2026-12-08): the next staff-dashboard brief** covers Clients; Session history (session number, date and attendance only, no clinical notes, §16.49); Availability and time off (with her default Zoom link, FR-33); and Emails that didn't send (O6d). Research comes first (§13.14). Not started in this pass; the Chief AI briefs it next. Until then these stay menu items that are not drawn.
 - **O8.** The clinic owner confirms ADR 0019: one client per appointment, no Dyad or Play Group in Launch 1/2 (`SKILL.md` §16.70). This folder already follows ADR 0019; if she does not confirm, §6 is where the group screens start again.
+
+- **O9. Open, for the developer spec: "Now: <client>, until <time>" during a session.** At the sample time (10:40 AM) she is inside Tala's 10:00–11:00 face-to-face session, but the Home A card shows only the next session (Nico, 11:00). Options: (a) keep the card on the next session only, as drawn; (b) during a session the card reads "Now: Tala, until 11:00 AM" and the next session moves to one line under it; (c) show "Now" only for online sessions, where Open Zoom matters. My suggestion: (b), with no colour change, and status still icon plus word only when not confirmed. Decide in the spec brief.
 
 Renumbered on 2026-12-08: O1–O5 keep their numbers (O4 now points to §16.69); old O6 (data model) and old O7 (Launch 2 scope) are merged into O6; old O8 (Clients) is now O7; O8 is new.
 
@@ -249,6 +284,11 @@ The Play Group captures (18, 19, 20, 28b) were deleted on 2026-12-08.
 - the laptop captures of every sidebar screen are unaffected (Menu A unchanged).
 - Files to name: `36b-home-a-nothing-waiting-laptop.png` / `-phone.png`; the others keep their names.
 
+**Minimalist pass chosen (2026-12-08): to recapture (Chief AI).** Counts and the phone top bar changed on every staff screen, so every phone capture with the top bar and every laptop capture with the sidebar changes.
+- Home: 04 (`home-a`), 36b (`home-a-empty`), new `04-before-home-a-*` (`home-a-before`), optional `04j-home-a-join-*` (`home-a~join`), 11 (`home-a~open=3`), 39 (`home-a~drawer`, phone).
+- Every other staff screen: 05, 06, 12, 13, 14, 14b, 15, 16, 17, 21, 22, 23, 24, 24b, 24c, 25, 26, 27, 28, 29, 35, 36, 37, 38, 38b.
+- Unchanged: 01, 02, 03 (no staff shell).
+
 Some file names are older than the reworks but still accurate enough: `05-home-b-schedule-first` (now "your day first"), `11-appointment-details` (now opened from Today), and `27-move-appointment` / `28-cancel-appointment` (they move or cancel one session).
 
 ## 8. Suggested changes to earlier designs (pointers added, mockups not edited)
@@ -289,10 +329,11 @@ Some file names are older than the reworks but still accurate enough: `05-home-b
   - Tab rows scroll sideways without a visible scrollbar. Each tab is still a full 44 px target.
 - **Reading and focus order (changed 2026-12-08 for O3):**
   - The code order now matches what each size shows, with no CSS re-ordering, so Tab and a screen reader follow the eye (WCAG 2.4.3, 1.3.2).
-  - **Phone:** Menu, Book for a family, the next-session card ("Open details", and "Open Zoom" when inside the window), the short "Needs you" lines, "Open my calendar", the payment note's link, then the session rows.
-  - **Laptop:** Book for a family, the sessions column (calendar link, payment note, rows), then "Needs you" on the right. Left before right, as it reads.
+  - **Phone (Home A after the minimalist pass, §2b):** Menu, Book for a family, the next-session card link, "Open Zoom" when inside the window, the short "Needs you" lines, "Open my calendar", then the session rows. The day summary has no link.
+  - **Laptop:** Book for a family, the next-session card, "Open my calendar", the session rows, then "Needs you" on the right. Left before right, as it reads.
+  - (`home-a-before` keeps the older order with "Open details" and the payment note's link.)
   - To do this, "Needs you" is written twice in the code: a short phone block before the sessions and the laptop block after them. The one not in use is `display:none`, so it is out of the tab order and the accessibility tree; nothing is read twice. The developer can do the same, or render one block in the right place per breakpoint.
-  - The next-session card is a `section` with its own heading ("Next session"); its "Open details" button has an accessible name with the client's first name. Status is icon plus word ("Confirmed").
+  - The next-session card is a `section` with its own heading ("Next session, in 20 minutes"). The card body is one link whose name reads the heading, time, first name, service and mode, then "Open details". Status shows only when not confirmed, as icon plus word.
   - Phone "Needs you" rows are 52 px tall, full width; the count keeps its hidden word ("3 waiting"). The calm empty line is plain text, not a live region.
   - The payment note's "Payment proofs" link and every "Needs you" row are 44 px or taller (§13.4).
 
