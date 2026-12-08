@@ -39,7 +39,7 @@ Modelled on the Architecture Guardian in the owner's DREAMS app.
 - **§10 Audit:** changes and access are logged with the real actor; the audit allow-list is respected; no secrets or passcodes in logs.
 - **§11 API:** error format, `Idempotency-Key` where §11.5 requires it, DTO validation, OpenAPI-generated types on the web side, no internal details in errors.
 - **§12 Migrations:** the rules exactly as §12 states them (down section or recovery note, expand-then-contract, safe DDL on live tables, RLS on create).
-- **§13 Accessibility and wording:** WCAG 2.2 AA; every status shown as icon + word; a new screen or flow has its research file (§13.14).
+- **§13 Accessibility and wording:** WCAG 2.2 AA; every status shown as icon + word; the §13.14 research step for a new screen or flow, or a big change to one.
 - **§14 Clinical content:** RA 11249 title use; `NEEDS SLP APPROVAL` items not shipped as approved; the `slp-content-check` skill's rules.
 - **§15 Coding-agent rules.**
 - **CLAUDE.md:** Definition of Done met, including the API permission test suite cases the change touches; PR template filled in.

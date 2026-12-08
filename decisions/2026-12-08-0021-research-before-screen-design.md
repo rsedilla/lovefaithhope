@@ -22,12 +22,13 @@
    - how real products that do the same job handle it (for this clinic: practice-management and booking software for therapists and small clinics, plus speech-therapy tools), using public pages, help centres, official screenshots and demo videos;
    - published best practice (for example Nielsen Norman Group, Material Design, Apple Human Interface Guidelines, GOV.UK), found by web search;
    - every source cited with its URL.
-2. **The result is a file in the design folder:** `design/<feature>/research-comparison.md`, with reference screenshots in `design/<feature>/research/` where public material allows. The proposals say which findings they use.
+2. **The result is a file in the design folder:** `design/<feature>/research-comparison.md`. The proposals say which findings they use. Reference screenshots go in `design/<feature>/research/` where public material allows.
 3. **Exempt:** wording fixes, colour or spacing tweaks, swapping a photo, and other small changes to an approved screen.
 4. **Limits:**
    - patterns only, never other products' text, images, colours or logos (§13.13);
    - no sign-ups, trials, log-ins, form submissions or downloads for the research;
-   - reference screenshots stay internal to the design folder.
+   - reference screenshots are git-ignored (`design/*/research/`): they stay on the working machine and are never committed, because the repository is public and they are other companies' material (as already done for `research/expressable/`); any person's details in them are cropped or blurred.
+6. Decisions 1–5 are binding through `SKILL.md` §13.14.
 5. **The Guardian checks it:** a PR that adds a new screen or flow without its research file is a finding.
 
 ## Consequences
@@ -54,3 +55,4 @@
 | Date | Change | By |
 |---|---|---|
 | 2026-12-08 | First version | Chief AI / project owner |
+| 2026-12-08 | Guardian run 1: every limit also in §13.14; screenshots git-ignored, people's details blurred | Chief AI |
