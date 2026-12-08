@@ -1,6 +1,6 @@
 # ADR 0016: VPS bought on a 12-month term in the owner's account, hardened, with passwordless sudo for the admin user
 
-- **Status:** Accepted (project owner, 2026-12-07: bought KVM 2 for 12 months; "Mine, hand over later"; chose passwordless sudo for the admin user; approved Docker for this app).
+- **Status:** Accepted (project owner, 2026-12-07: bought KVM 2 for 12 months; "Mine, hand over later"; chose passwordless sudo for the admin user; approved Docker for this app). The reason in Decision 4 is superseded in part by ADR 0017 (2026-12-08): the hPanel web console is a second way in, with passwords.
 - **Changes:** `SKILL.md` §1.11, §2.9, §2.11 and §16.4; ADR 0003 Follow-ups and Cost (term); skill `lfh-deploy` open decisions.
 - **Date:** 2026-12-07
 - **Deciders:** Project owner. Chief AI wrote it up and ran the setup with the owner (`lfh-deploy` §1).
