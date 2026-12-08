@@ -41,7 +41,7 @@ The second staff-dashboard pass (Clients, Session history, Availability and time
 
 ## Follow-ups
 - **Full-Stack Developer (Launch 2):**
-  - the undelivered-email read with the session date and time (when the failed `lfh.notification` row refers to an appointment), soonest first, with no payload;
+  - the undelivered-email read with the session date and time (when the failed `lfh.notification` row refers to an appointment), session rows first, soonest first, then rows not about a session, newest failure first (Decision 1), with no payload;
   - the auto-clear (address changed, or a later delivered email to that address);
   - a staff path to change `guardian.contact_email` only where `user_id IS NULL`, logged in the change log, with no parent access. Staff read the current address only through `lfh.guardian_contact()` (DM F10), so the design puts it behind the logged "Show phone and email" step and the Edit email dialog, both access-logged (§10.5);
   - tests for each, including that a guardian with an account can't have their email changed by staff.
