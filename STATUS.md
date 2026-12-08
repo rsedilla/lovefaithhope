@@ -29,7 +29,17 @@ Owner: Chief AI · Last updated: 2026-12-08 · Phase: **1, Plan and decisions** 
 - [x] ~~Data model draft (`db/data-model.md`): 35 tables, RLS, constraints, free-slot SQL, retention, FR map~~ (2026-12-02)
 
 ## Next (pick up here)
-- [ ] **Resume here (updated 2026-12-08):**
+- [ ] **Resume here (updated 2026-12-08, evening):**
+  - **PR #11 merged** (5d4e203). **PR #12** (launch scope, ADR 0018/0019, Guardian PASS) is open with base `main`, waiting for Ranee and CI.
+  - **Staging one-line update** (hPanel console, as the admin user), **fallback only** once the auto-deploy timer is installed: pause the timer first (`infra/README.md` §6.4). It pulls first and saves the tag only if the pull worked:
+    `cd /opt/lfh/staging && T=$(git ls-remote "https://$(printf '%s.%s' github com)/rsedilla/lovefaithhope" refs/heads/main | cut -c1-40) && IMAGE_TAG=$T docker compose pull && sed -i "s#^IMAGE_TAG=.*#IMAGE_TAG=$T#" .env && docker compose up -d && docker compose ps`
+    - The first try at 7:2x pm said "not found", because CI for 5d4e203 was still running. Staging is unchanged (still 2681d60). Run it again after CI is green, and again after #12 merges.
+  - **Auto-deploy (ADR 0020), branch `chore/staging-autodeploy` (built on PR #12):**
+    - Done: ADR 0020, `SKILL.md` §2.24, ADR 0003 note, `lfh-deploy` pointer, decisions index; developer finished `infra/deploy/` (script, units, tests with fake docker/git), the CI `infra` steps (`bash -n`, tests, `systemd-analyze verify`, Docker under the unit's hardening) and `infra/README.md` §5 + new §6 (console install, one command per box).
+    - Guardian run 1 (2026-12-08): FAIL, 9 findings (1 High: the admin user name was in a pushed WIP commit; removed from the tree, branch history to be rewritten before the PR, owner OK needed for the force-push). Fixes in progress.
+    - **Next:** Guardian re-run until PASS, PR (base `feat/launch-scope-one-therapist-one-patient` until #12 merges), then the owner installs it at the console (README §6) after the merge, with the merge SHA and sha256 values from the Chief AI.
+  - **Owner choices still open:** staff dashboard home (A/B/C) and menu (A/B); §16.69 lost phone with one admin; designer questions O3–O8 (`design/staff-dashboard/notes.md`).
+  - **Clinic/SLP:** §16.70 confirm ADR 0018/0019; flagged wording (ages 13–17 picker note, "trouble playing" concern, Fees FAQ online line); session length and buffers (§16.46, §16.31, §16.30).
   - **Launch scope (branch `feat/launch-scope-one-therapist-one-patient`, 2026-12-08), owner decisions:**
     - **ADR 0018:** Launch 2 has one staff account, the clinic owner (admin plus therapist); no coordinators; database, API and permission tests keep every role; more therapists are a separate paid feature (`SKILL.md` §4.23).
     - **ADR 0018** also supersedes in part ADR 0002 (two admins, §3.14 suspended for Launch 2).

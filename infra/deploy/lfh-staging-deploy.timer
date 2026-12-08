@@ -1,0 +1,14 @@
+# Checks for a new staging version every 3 minutes (SKILL.md §2.24, ADR 0020).
+# Pause: sudo systemctl disable --now lfh-staging-deploy.timer
+[Unit]
+Description=LFH staging: check for a new version every 3 minutes (ADR 0020)
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=3min
+RandomizedDelaySec=30
+Persistent=false
+Unit=lfh-staging-deploy.service
+
+[Install]
+WantedBy=timers.target

@@ -165,6 +165,46 @@ jobs:
           docker compose -f infra/compose.yaml config -q
           cp infra/env/staging.env.example infra/.env
           docker compose -f infra/compose.yaml -f infra/compose.staging.yaml config -q
+      # Staging self-update (SKILL.md §2.24, ADR 0020): script syntax and tests with fake docker/git.
+      - name: Staging self-update script
+        run: |
+          bash -n infra/deploy/lfh-staging-deploy.sh
+          bash -n infra/deploy/test/run.sh
+          bash -n infra/deploy/test/hardening-probe.sh
+          bash infra/deploy/test/run.sh
+      # The units with a dummy user (the real name is set only on the server).
+      - name: Staging self-update units (systemd-analyze verify)
+        run: |
+          d="$RUNNER_TEMP/units"; mkdir -p "$d"
+          sed 's/^User=LFH_ADMIN_USER$/User=runner/' infra/deploy/lfh-staging-deploy.service > "$d/lfh-staging-deploy.service"
+          grep -qx 'User=runner' "$d/lfh-staging-deploy.service"
+          cp infra/deploy/lfh-staging-deploy.timer "$d/"
+          sudo install -m 755 infra/deploy/lfh-staging-deploy.sh /usr/local/bin/lfh-staging-deploy
+          systemd-analyze verify --man=no "$d/lfh-staging-deploy.service" "$d/lfh-staging-deploy.timer"
+      # Runs the probe inside the real unit (same user and hardening, ExecStart swapped)
+      # against a throwaway compose project, to prove Docker still works under the hardening.
+      - name: Staging self-update, Docker works under the unit's hardening
+        run: |
+          d="$RUNNER_TEMP/units"
+          sudo mkdir -p /opt/lfh/staging /etc/systemd/system/lfh-staging-deploy.service.d
+          sudo chown "$(id -un):" /opt/lfh/staging
+          printf '%s\n' \
+            'name: lfh-probe' \
+            'services:' \
+            '  probe:' \
+            "    image: $CADDY_IMAGE" \
+            '    healthcheck:' \
+            '      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:80/"]' \
+            '      interval: 2s' \
+            '      retries: 20' > /opt/lfh/staging/compose.yaml
+          sudo install -m 755 infra/deploy/test/hardening-probe.sh /usr/local/bin/lfh-hardening-probe
+          sudo install -m 644 "$d/lfh-staging-deploy.service" /etc/systemd/system/
+          printf '[Service]\nExecStart=\nExecStart=/usr/local/bin/lfh-hardening-probe\n' \
+            | sudo tee /etc/systemd/system/lfh-staging-deploy.service.d/ci-probe.conf >/dev/null
+          sudo systemctl daemon-reload
+          rc=0; sudo systemctl start lfh-staging-deploy.service || rc=$?
+          sudo journalctl -u lfh-staging-deploy.service --no-pager -o cat -n 40
+          exit "$rc"
 
   images:
     name: images (build)
