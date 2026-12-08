@@ -45,6 +45,8 @@ need DB_NAME
 [[ "$DB_PORT" =~ ^[0-9]{1,5}$ ]] || die "DB_PORT must be a number"
 
 bootstrap() {
+  # Compose passes it as optional (ADR 0026 Decision 4): after bootstrap the owner may remove it from .env.
+  [[ -n "${POSTGRES_PASSWORD:-}" ]] || die "POSTGRES_PASSWORD is required for bootstrap and is not in .env; put the line back from the password manager, or make a new one for an empty database volume (infra/README.md 7.6)"
   password POSTGRES_PASSWORD
   local v
   for v in DB_OWNER_PASSWORD DB_APP_PASSWORD DB_WORKER_PASSWORD DB_AUTH_PASSWORD DB_BACKUP_PASSWORD; do password "$v"; done

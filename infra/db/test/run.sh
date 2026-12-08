@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Tests for infra/db/lfh-db.sh (the migrate image's entry point) against a real PostgreSQL 18:
-# bootstrap, migrations, staging seeds once, no seeds outside staging, refusals. Synthetic data only.
+# bootstrap, migrations, staging seeds once, no seeds outside staging, the pre-deploy dump's grants,
+# refusals (also bootstrap without the superuser password, ADR 0026 Decision 4). Synthetic data only.
 #
 # Runs the script itself with local psql and dbmate in place of the image's, against the project's
 # test cluster (db/tests/run.sh settings: PG_BIN, PGPORT, DBMATE). Every database it makes is called
@@ -70,7 +71,17 @@ LFH_ENV=staging LFH_SEED_SYNTHETIC=yes DB_NAME="$STAGE" run migrate
 [[ $RC == 0 ]] && ok "second migrate succeeds (next deploy)" || bad "second migrate failed: $OUT"
 [[ "$(users "$STAGE")" == 9 ]] && ok "seeds not inserted twice" || bad "seeds ran twice: $(users "$STAGE")"
 
-# The deploy script's pre-deploy dump (infra/deploy/lfh-staging-deploy.sh) runs pg_dump -Fc as lfh_backup.
+# Pre-deploy dump. On the server, infra/deploy/lfh-staging-deploy.sh runs
+#   docker compose exec -T postgres pg_dump -Fc -U lfh_backup -d <db>
+# inside the database container, over its own Unix socket, which the postgres image trusts (local
+# connections, no password). `docker exec` is the allowed admin path (SKILL.md 2.10): only the admin
+# user (docker group) can use it, and the socket is never reachable from another container.
+# This test connects over TCP with lfh_backup's password instead, because the local test cluster has no
+# such socket. It still proves what matters for the dump: pg_dump runs as lfh_backup either way, and
+# pg_dump stops at the first table, sequence or row it cannot read, so a good dump here means
+# lfh_backup's grants and BYPASSRLS cover every object. The two paths differ only in how the login is
+# authenticated, not in what it may read. The exact socket command is checked by the fake-docker test
+# (infra/deploy/test/run.sh, "dump as lfh_backup of DB_NAME").
 PG_DUMP="$PG_BIN/pg_dump.exe"; [[ -x "$PG_DUMP" ]] || PG_DUMP="$PG_BIN/pg_dump"
 dumpfile="$(mktemp)"
 if PGPASSWORD="$DB_BACKUP_PASSWORD" "$PG_DUMP" -Fc -h 127.0.0.1 -p "$PGPORT" -U lfh_backup -d "$STAGE" > "$dumpfile" 2>/dev/null    && [[ "$(head -c 5 "$dumpfile")" == PGDMP ]]; then ok "pre-deploy dump as lfh_backup reads every table"; else bad "pg_dump as lfh_backup failed"; fi
@@ -99,6 +110,13 @@ DB_NAME='lfh;drop' run migrate
 DB_NAME="$STAGE" run nonsense
 [[ $RC != 0 && "$OUT" == *"usage"* ]] && ok "unknown command refused" || bad "unknown command: $OUT"
 ( unset DB_NAME; OUT="$(bash "$SCRIPT" migrate 2>&1)"; [[ "$OUT" == *"DB_NAME is required"* ]] ) && ok "missing DB_NAME refused" || bad "missing DB_NAME accepted"
+# ADR 0026 Decision 4: compose passes POSTGRES_PASSWORD as optional, so bootstrap must say what is missing.
+NEWDB="lfh_t_infra_nopw_$RANDOM"
+DB_NAME="$NEWDB" POSTGRES_PASSWORD="" run bootstrap
+[[ $RC != 0 && "$OUT" == *"POSTGRES_PASSWORD is required for bootstrap"*"password manager"* ]] && ok "bootstrap without POSTGRES_PASSWORD refused with a clear message" || bad "bootstrap without POSTGRES_PASSWORD: $OUT"
+[[ "$(su "SELECT count(*) FROM pg_database WHERE datname = '$NEWDB'")" == 0 ]] && ok "nothing created without it" || bad "database created without POSTGRES_PASSWORD"
+LFH_ENV=staging LFH_SEED_SYNTHETIC=yes DB_NAME="$STAGE" POSTGRES_PASSWORD="" run migrate
+[[ $RC == 0 ]] && ok "migrate does not need POSTGRES_PASSWORD" || bad "migrate needed POSTGRES_PASSWORD: $OUT"
 
 printf '\n%d passed, %d failed\n' "$pass" "$fail"
 (( fail == 0 ))

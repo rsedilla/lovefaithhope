@@ -11,6 +11,8 @@ trap 'rm -rf "$WORK"' EXIT
 OLD=1111111111111111111111111111111111111111
 NEW=22222222222222222222222222222222abcdef01
 SECRET=synthetic-secret-must-never-be-logged
+# The migrate job's container name: COMPOSE_PROJECT_NAME from .env + the first 12 characters of the SHA.
+MIG_NAME="lfh-staging-migrate-${NEW:0:12}"
 
 pass=0; fail=0; current=""
 ok()  { pass=$((pass + 1)); printf '  ok   %s\n' "$1"; }
@@ -75,6 +77,13 @@ case "$1 $2" in
     # Like dbmate output that quotes a value: must never reach the log.
     (( rc == 0 )) || echo "Error: pq: $(envval CLINIC_INBOX)" >&2
     exit "$rc" ;;
+  "rm -f")
+    # The migrate job's container, by its fixed name (docker rm -f -- <name>).
+    echo "docker rm ${*:3}" >> "$CALLS"
+    exit 0 ;;
+  "info "*)
+    echo "docker info" >> "$CALLS"
+    exit "${FAKE_INFO_RC:-0}" ;;
   "compose ps")
     echo "docker $*" >> "$CALLS"
     # Synthetic container IDs; the real ones come from the compose project in .env.
@@ -117,7 +126,7 @@ setup() {
   export LFH_REPO_URL="https://example.invalid/repo.git" PATH="$BIN:$PATH"
   export FAKE_SHA="$NEW"
   unset FAKE_GIT_OUTPUT FAKE_GIT_RC FAKE_MISSING FAKE_REGISTRY_DENIED FAKE_PULL_RC FAKE_UP_RC FAKE_BAD_TAG FAKE_STUCK FAKE_PS_OUTPUT FAKE_UP_FAIL_TAGS FAKE_UP_SLEEP_TAG \
-    FAKE_DB_UP_RC FAKE_DUMP_RC FAKE_DUMP_EMPTY FAKE_MIGRATE_RC FAKE_MIGRATE_SLEEP
+    FAKE_DB_UP_RC FAKE_DUMP_RC FAKE_DUMP_EMPTY FAKE_MIGRATE_RC FAKE_MIGRATE_SLEEP FAKE_INFO_RC
   mkdir -p "$LFH_STAGING_DIR" "$LFH_DEPLOY_STATE_DIR"; : > "$CALLS"
   cat > "$LFH_STAGING_DIR/.env" <<EOF
 COMPOSE_PROJECT_NAME=lfh-staging
@@ -185,7 +194,10 @@ grep -qx "docker compose db-up -d --wait postgres" "$CALLS" && ok "database star
 grep -qx "docker compose exec -T postgres pg_dump -Fc -U lfh_backup -d lfh envtag=$OLD" "$CALLS" && ok "dump as lfh_backup of DB_NAME, before the switch" || bad "dump not as expected: $(grep exec "$CALLS")"
 [[ "$(cat "$LFH_DEPLOY_STATE_DIR/dumps/before-$NEW.dump" 2>/dev/null)" == "PGDMP-synthetic" ]] && ok "dump written to the state folder" || bad "dump file missing"
 ls "$LFH_DEPLOY_STATE_DIR"/dumps/.dump.* >/dev/null 2>&1 && bad "temp dump left behind" || ok "no temp dump left"
-grep -qx "docker compose run --rm --no-deps -T migrate IMAGE_TAG=$NEW envtag=$OLD" "$CALLS" && ok "migrate ran with the new image before .env changed" || bad "migrate not as expected: $(grep run "$CALLS")"
+grep -qx "docker compose run --rm --no-deps -T --name $MIG_NAME migrate IMAGE_TAG=$NEW envtag=$OLD" "$CALLS" && ok "migrate ran with the new image, under its fixed name, before .env changed" || bad "migrate not as expected: $(grep run "$CALLS")"
+r="$(line_of "docker rm -- $MIG_NAME")"; m="$(line_of 'compose run')"
+[[ -n "$r" && -n "$m" ]] && (( r < m )) && ok "a leftover migrate container is removed before the run" || bad "no removal before migrate: $(cat "$CALLS")"
+[[ "$(grep -c '^docker rm ' "$CALLS")" == 1 ]] && ok "no removal after a good migrate" || bad "unexpected removals: $(grep '^docker rm' "$CALLS")"
 p="$(line_of 'pull args')"; d="$(line_of 'db-up')"; x="$(line_of 'compose exec')"; m="$(line_of 'compose run')"; u="$(line_of "compose up envtag=$NEW")"
 [[ -n "$p" && -n "$d" && -n "$x" && -n "$m" && -n "$u" ]] && (( p < d && d < x && x < m && m < u )) && ok "order: pull, database, dump, migrate, then switch and up" || bad "wrong order: pull $p db $d dump $x migrate $m up $u"
 [[ "$OUT" == *"$NEW: pre-deploy dump written"* && "$OUT" == *"$NEW: migrations applied"* ]] && ok "logs dump and migrate" || bad "no dump/migrate lines: $OUT"
@@ -250,9 +262,38 @@ export FAKE_MIGRATE_RC=1; deploy
 rc_is 1; env_unchanged; is_failed; no_app_up; no_secret; no_marker
 [[ "$OUT" == *"compose run failed (exit 1)"* && "$OUT" == *"$NEW: migrate failed; staging keeps $OLD"* ]] && ok "logs the step and that staging keeps the old SHA" || bad "no migrate failure lines: $OUT"
 [[ "$OUT" != *"rollback"* ]] && ok "nothing to roll back (images never switched)" || bad "rollback ran: $OUT"
+grep -qx "docker info" "$CALLS" && ok "asked the daemon before blaming the SHA" || bad "docker info not called"
+[[ "$(grep -c "^docker rm -- $MIG_NAME$" "$CALLS")" == 2 ]] && ok "migrate container removed before and after" || bad "removals: $(grep '^docker rm' "$CALLS")"
 cp "$LFH_STAGING_DIR/.env" "$CASE/env.before"; : > "$CALLS"; unset FAKE_MIGRATE_RC; deploy
 rc_is 0; env_unchanged; no_docker
 [[ "$OUT" == "latest main $NEW failed before; staging stays on $OLD" ]] && ok "next run does not retry it" || bad "unexpected output: $OUT"
+
+for code in 124 137; do
+  setup "migrate client ends with $code (timeout or kill): container removed, SHA retried later"
+  export FAKE_MIGRATE_RC="$code"; deploy
+  rc_is 1; env_unchanged; not_failed; no_app_up; no_secret; no_marker
+  [[ "$(grep -c "^docker rm -- $MIG_NAME$" "$CALLS")" == 2 ]] && ok "migrate container stopped and removed after the client" || bad "removals: $(grep '^docker rm' "$CALLS")"
+  r="$(grep -n "^docker rm -- $MIG_NAME$" "$CALLS" | tail -n1 | cut -d: -f1)"; m="$(line_of 'compose run')"
+  (( r > m )) && ok "removed after the run, not only before" || bad "no removal after the run"
+  [[ "$OUT" == *"$NEW: migrate did not finish (exit $code: timeout or Docker problem); staging keeps $OLD, will retry"* ]] && ok "says it will retry" || bad "no retry line: $OUT"
+  [[ "$OUT" != *"recorded"* ]] && ok "not recorded as failed" || bad "recorded: $OUT"
+  : > "$CALLS"; unset FAKE_MIGRATE_RC; deploy
+  rc_is 0; tag_is "$NEW"
+  grep -q '^docker compose run' "$CALLS" && ok "next run tries the SHA again" || bad "next run did not migrate"
+done
+
+setup "migrate fails and the Docker daemon does not answer: SHA retried later"
+export FAKE_MIGRATE_RC=1 FAKE_INFO_RC=1; deploy
+rc_is 1; env_unchanged; not_failed; no_app_up; no_marker
+[[ "$OUT" == *"migrate did not finish (exit 1: timeout or Docker problem)"*"will retry"* ]] && ok "treated as a server fault" || bad "no server-fault line: $OUT"
+
+setup "migrate exits 125 (Docker error): SHA retried later"
+export FAKE_MIGRATE_RC=125; deploy
+rc_is 1; env_unchanged; not_failed; no_app_up
+
+setup "COMPOSE_PROJECT_NAME in .env looks wrong: refuse before any compose call"
+sed -i 's/^COMPOSE_PROJECT_NAME=.*/COMPOSE_PROJECT_NAME=Bad Name;x/' "$LFH_STAGING_DIR/.env"; cp "$LFH_STAGING_DIR/.env" "$CASE/env.before"; deploy
+rc_is 1; env_unchanged; no_compose; not_failed
 
 setup "database does not come up: staging unchanged, SHA retried later"
 export FAKE_DB_UP_RC=1; deploy
@@ -298,6 +339,7 @@ OUT="$(cat "$CASE/out")"
 [[ -e "$CASE/migrate-started" ]] && ok "signal sent while migrate ran" || bad "migrate never started"
 [[ "$RC" != 0 ]] && ok "exit non-zero ($RC)" || bad "exit 0 after a stop"
 env_unchanged; not_failed; no_app_up; no_marker
+[[ "$(grep -c "^docker rm -- $MIG_NAME$" "$CALLS")" == 2 ]] && ok "the exit trap removes the migrate container" || bad "removals: $(grep '^docker rm' "$CALLS")"
 
 setup "rollback compose up fails: marker written, later runs refuse"
 export FAKE_UP_RC=1; deploy

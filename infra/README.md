@@ -253,7 +253,7 @@ Run the script only through systemd (`systemctl start`), not by typing `lfh-stag
   ```
   - `<sha>: healthy, staging updated`: the last update worked. Before it: `pre-deploy dump written` and `migrations applied`.
   - `<sha>: migrate failed; staging keeps <sha>`: the new version's migrations failed. Staging keeps its images, and the SHA is written to `failed-shas` like a failed health check. Migrations that ran before the failing one stay applied. Send the lines to the Chief AI.
-  - `database not healthy` or `pre-deploy dump failed`: a server problem, not the new version. Nothing changed; the next run tries again. Check `docker compose ps` in `/opt/lfh/staging`.
+  - `database not healthy`, `pre-deploy dump failed` or `migrate did not finish (exit ...: timeout or Docker problem)`: a server problem, not the new version. The script stops and removes a migrate job that ran out of time; the SHA is not written to `failed-shas`, and the next run tries again (migrations already applied stay applied). Check `docker compose ps` in `/opt/lfh/staging`.
   - `latest main <sha> failed before; staging stays on <sha>`: the newest `main` failed its health check and was rolled back. Staging keeps the older version until a new merge to `main`. This line repeats on every run while that is so, but the service itself shows success.
   - `error: rollback from ... failed earlier`: a rollback failed and **staging may be down** (see "A failed rollback" below). Every run stops with this error until you clear it.
   - `systemctl status lfh-staging-deploy.service --no-pager` shows `failed` only for the last run (a failed update, a failed rollback, an expired registry token).
@@ -307,7 +307,7 @@ The database pull request (ADR 0020 Decision 5) changed the script and the servi
 
 Staging gets its own PostgreSQL (`SKILL.md` §2.9, §2.10, §2.13): a `postgres` container on a private network that only `api` and the database jobs share, with no port on the server. Its data lives in the volume `lfh-staging_pgdata`. This section sets it up, then installs the updated self-update script. **Do it before the Launch 2 API is merged**: that API stops at start-up without a database, and the self-update would roll it back and never try that commit again.
 
-Same rules as section 6: the hPanel web console, signed in as the admin user, **one box at a time** (wait for the prompt before the next), no admin user name, server IP or typed domain names. Every secret is made on the server, straight into `.env`; it never shows on screen and never goes in chat.
+Same rules as section 6: the hPanel web console, signed in as the admin user, **one box at a time** (wait for the prompt before the next), no admin user name, server IP or typed domain names. Every secret is made on the server, straight into `.env`. It shows on screen only in 7.3 step 7, one line at a time while you copy it into the password manager, and never goes in chat or a screenshot.
 
 The Chief AI gives you: the merge commit SHA of the database pull request (`<SHA>` below), and the `sha256` values of `compose.yaml`, `compose.staging.yaml` and the three `infra/deploy/` files at that commit.
 
@@ -415,9 +415,43 @@ Each command adds one line to the end of `/opt/lfh/staging/.env` and prints noth
    stat -c %a /opt/lfh/staging/.env
    ```
 
-ADR 0003 keeps a master copy of every secret in the owner's password manager. If you copy these, read them on the console only (`cat /opt/lfh/staging/.env`); never in chat or a screenshot. Staging's can also be thrown away: section 7.6 makes new ones.
+7. **Copy every new secret into the password manager (required).** ADR 0003 keeps the master copy of every secret there, and after bootstrap the superuser password may live only there (7.4 step 8). Each command prints one line, `NAME=value`; copy the value into an entry named `LFH staging NAME`, then run the next. Never `cat` the whole file, never in chat or a screenshot. One command each:
+   ```
+   grep '^POSTGRES_PASSWORD=' /opt/lfh/staging/.env
+   ```
+   ```
+   grep '^DB_OWNER_PASSWORD=' /opt/lfh/staging/.env
+   ```
+   ```
+   grep '^DB_APP_PASSWORD=' /opt/lfh/staging/.env
+   ```
+   ```
+   grep '^DB_WORKER_PASSWORD=' /opt/lfh/staging/.env
+   ```
+   ```
+   grep '^DB_AUTH_PASSWORD=' /opt/lfh/staging/.env
+   ```
+   ```
+   grep '^DB_BACKUP_PASSWORD=' /opt/lfh/staging/.env
+   ```
+   ```
+   grep '^CODE_HMAC_KEY=' /opt/lfh/staging/.env
+   ```
+   ```
+   grep '^RECOVERY_HMAC_KEY=' /opt/lfh/staging/.env
+   ```
+   ```
+   grep '^TOTP_ENC_KEY=' /opt/lfh/staging/.env
+   ```
+   Then clear the screen:
+   ```
+   clear
+   ```
+   Section 7.6 (recreating the database) uses the same passwords again; only the superuser password is made new there, if you removed it.
 
 ### 7.4 Start the database
+
+Every command starts with `cd /opt/lfh/staging &&`, so each box works on its own.
 
 1. Compose reads the new files. This must print `compose ok`:
    ```
@@ -425,29 +459,43 @@ ADR 0003 keeps a master copy of every secret in the owner's password manager. If
    ```
 2. Pull the database image and the job image:
    ```
-   docker compose pull postgres migrate
+   cd /opt/lfh/staging && docker compose pull postgres migrate
    ```
 3. Start the database and wait until it is healthy (up to a minute). This must end with `database ok`:
    ```
-   docker compose up -d --wait postgres && echo "database ok"
+   cd /opt/lfh/staging && docker compose up -d --wait postgres && echo "database ok"
    ```
 4. Create the logins and the database (once only; a second run refuses). This must end with `lfh-db: bootstrap done: logins and database lfh created`:
    ```
-   docker compose run --rm db-bootstrap
+   cd /opt/lfh/staging && docker compose run --rm db-bootstrap
    ```
 5. Run the migrations and the synthetic staging seeds. This must end with `lfh-db: migrations applied` and `lfh-db: synthetic seeds applied (staging)`:
    ```
-   docker compose run --rm migrate
+   cd /opt/lfh/staging && docker compose run --rm migrate
    ```
 6. Restart `api` on the new settings (it joins the database network):
    ```
-   docker compose up -d
+   cd /opt/lfh/staging && docker compose up -d
    ```
 7. Check. Wait a minute, then this must show `postgres`, `api` and `web`, each `Up ... (healthy)`:
    ```
-   docker compose ps --format '{{.Service}} {{.Status}}'
+   cd /opt/lfh/staging && docker compose ps --format '{{.Service}} {{.Status}}'
    ```
-   If not, stop and send that output to the Chief AI. To go back: put the old compose files back (copy `~/lfh-db-install/old-compose-yaml` and `old-compose.staging-yaml` over the new ones with the commands in 7.2 step 4), then `docker compose up -d --remove-orphans`.
+   If not, stop and send that output to the Chief AI. To go back: put the old compose files back (copy `~/lfh-db-install/old-compose-yaml` and `old-compose.staging-yaml` over the new ones with the commands in 7.2 step 4), then `cd /opt/lfh/staging && docker compose up -d --remove-orphans`.
+8. Optional (ADR 0026 Decision 4): remove the superuser password from `.env`. Do this only if 7.3 step 7 put `POSTGRES_PASSWORD` in the password manager. Nothing running needs it: the database only reads it on an empty volume, the self-update's dump runs inside the database container over its own socket (`docker exec`, the allowed admin path, `SKILL.md` §2.10), and `migrate` signs in as `lfh_owner`. Remove the line:
+   ```
+   sed -i '/^POSTGRES_PASSWORD=/d' /opt/lfh/staging/.env
+   ```
+   Check. These must print `0`, then `600`, then `compose ok`:
+   ```
+   grep -c '^POSTGRES_PASSWORD=' /opt/lfh/staging/.env
+   ```
+   ```
+   stat -c %a /opt/lfh/staging/.env
+   ```
+   ```
+   cd /opt/lfh/staging && docker compose config -q && echo "compose ok"
+   ```
 
 ### 7.5 Install the updated self-update
 
@@ -473,8 +521,20 @@ Staging has no backups (`SKILL.md` §2.18). If its database breaks (for example 
    ```
    docker volume rm lfh-staging_pgdata
    ```
-4. Do 7.4 steps 3–7. The passwords in `.env` are used again.
-5. If the self-update recorded the SHA as failed, let it try again (section 6.4, "A version that failed"), then resume the timer:
+4. If you removed the superuser password (7.4 step 8), the new empty volume needs one. This prints `1` if the line is still there; then skip to step 5:
+   ```
+   grep -c '^POSTGRES_PASSWORD=' /opt/lfh/staging/.env
+   ```
+   If it printed `0`, make a new one (the old superuser went with the old volume):
+   ```
+   printf 'POSTGRES_PASSWORD=%s\n' "$(openssl rand -hex 32)" >> /opt/lfh/staging/.env
+   ```
+   Replace the `LFH staging POSTGRES_PASSWORD` entry in the password manager with the new value (this prints the line; then `clear`):
+   ```
+   grep '^POSTGRES_PASSWORD=' /opt/lfh/staging/.env
+   ```
+5. Do 7.4 steps 3–7. All other passwords in `.env` are used again: bootstrap gives the logins the same ones. Afterwards you may do 7.4 step 8 again.
+6. If the self-update recorded the SHA as failed, let it try again (section 6.4, "A version that failed"), then resume the timer:
    ```
    sudo systemctl enable --now lfh-staging-deploy.timer
    ```
