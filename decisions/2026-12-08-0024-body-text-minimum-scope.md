@@ -18,7 +18,7 @@
 **Option A.** The 16 px minimum applies to body text: sentences, paragraphs and secondary lines (for example, the service line under a session, a hint under an empty state). Short labels and control text (status tags, times and AM/PM, approval flags, small buttons, a heading's subline) may be smaller. They still meet the contrast pairs (§13.2), the 44 px tap target (§13.4), and 200% zoom and reflow (§13.1). The developer sets one smallest label size in the brand tokens rather than per screen.
 
 ## Consequences
-**Good:** the current designs stand; the Guardian checks one clear rule.
+**Good:** no screen needs redrawing; the Guardian checks one clear rule. The mockups' label sizes (12.5–15.5 px) are drafts: the build replaces them with the one smallest-label token from the developer's follow-up.
 **Bad:** small labels must be checked for contrast and zoom; the token for the smallest label size is still to be set by the developer and checked by the Guardian.
 
 ## Cost
@@ -26,7 +26,7 @@
 
 ## Follow-ups
 - **Full-Stack Developer:** one brand token for the smallest label size, used everywhere instead of ad hoc sizes.
-- **Architecture Guardian:** checks §13.4 as written here.
+- **Architecture Guardian:** checks `SKILL.md` §13.4.
 
 ## Sources
 - Project owner in chat, 2026-12-08: "Body text only".
@@ -36,3 +36,4 @@
 | Date | Change | By |
 |---|---|---|
 | 2026-12-08 | First version | Chief AI / project owner |
+| 2026-12-08 | Guardian run 4: mockup label sizes are drafts; Guardian checks `SKILL.md` §13.4 | Chief AI |
