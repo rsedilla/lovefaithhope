@@ -76,6 +76,9 @@ Owner: Chief AI · Last updated: 2026-12-08 · Phase: **1, Plan and decisions** 
 - **Research before design is now a rule** (ADR 0021, `SKILL.md` §13.14): every new screen or flow starts with a comparison with real products and published best practice. Designer and Guardian files point to it.
 - **Staff dashboard research** (designer, started 2026-12-08): SimplePractice, Jane App, Cliniko, Power Diary, TherapyNotes and speech-therapy tools, plus NN/g, Material, Apple HIG → `design/staff-dashboard/research-comparison.md`. Then the owner decides O2 (menu) and O3 (phone order).
 
+## Owner decisions 2026-12-08: lost phone
+- **§16.69 decided, Option 1 (ADR 0022):** recovery codes first; if gone too, a logged server reset by the project owner after an identity check; §3.14, §3.16 reworded. Clinic owner to confirm. Open: §16.71, which database login runs the reset and how it is audited (Chief AI with the data model; not built until then). Follow-ups: reset command + tests (developer, Launch 2, after §16.71), DM 1.1 trigger (b) wording (developer), screen 02 wording (designer), `RELEASE.md` steps (Chief AI).
+
 ## Owner decisions still open
 - Zoom link in the email body, or only an "Open in portal" button? (architect recommends portal only; ADR 0005)
 - Brevo Free or Starter (~₱567/month) for Launch 2; who owns the Brevo account

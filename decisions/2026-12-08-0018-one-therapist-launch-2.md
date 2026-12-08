@@ -1,7 +1,7 @@
 # ADR 0018: Launch 2 serves one therapist, the clinic owner; more therapists are a separate paid feature
 
 - **Status:** Accepted (project owner, 2026-12-08). The clinic owner confirms that she does the coordinator's work herself (`SKILL.md` §16.70, the "who acts as coordinator" part of §16.28).
-- **Supersedes in part:** ADR 0002 "Staff second factor": "at least two admin accounts". This is suspended for Launch 2 until `SKILL.md` §16.69 is decided. The database trigger stays.
+- **Supersedes in part:** ADR 0002 "Staff second factor": "at least two admin accounts". This is suspended for Launch 2. The database trigger stays. §16.69 was decided on 2026-12-08 by ADR 0022 (server reset after an identity check).
 - **Changes:** `SKILL.md` §4.23 (new), §3.14 (suspended for Launch 2), §16.28, §16.69, §16.70; PRD Launch 2 note, section 7 (Out of Scope) and change history. The design brief for `design/staff-dashboard/` is reworked.
 - **Date:** 2026-12-08
 - **Deciders:** Project owner. Chief AI wrote it up.
@@ -60,7 +60,7 @@
 ## Follow-ups / open questions
 - UI/UX & Content Designer: rework `design/staff-dashboard/` for one therapist (this ADR, Decision 2).
 - Full-Stack Developer, when Launch 2 starts: propose how her one account (admin plus `therapist` row) is created at setup. The rules don't yet say how the first admin account is made, because only an admin can create staff accounts. That proposal goes to the Chief AI for the rule book before it is built.
-- **Project owner, with the clinic owner:** with one admin, §3.14 (two admins) and §3.16 (another admin resets a lost phone) don't fit. How she gets back in after losing her phone and her recovery codes is open as `SKILL.md` §16.69.
+- **Project owner, with the clinic owner:** with one admin, §3.14 (two admins) and §3.16 (another admin resets a lost phone) don't fit. How she gets back in after losing her phone and her recovery codes was open as `SKILL.md` §16.69; decided 2026-12-08 by ADR 0022.
 
 ## Sources
 - Project owner in chat, 2026-12-08: "theres only one therapist at the moment which is the admin also the owner"; "its a separate payment for new feature when she had employee of therapist under her care"; answers "No, only her" and "Keep DB ready".
@@ -70,3 +70,4 @@
 | Date | Change | By |
 |---|---|---|
 | 2026-12-08 | First version, accepted by the owner | Chief AI / project owner |
+| 2026-12-08 | Status note: §16.69 decided by ADR 0022 | Chief AI |
