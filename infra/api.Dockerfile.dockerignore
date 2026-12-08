@@ -1,0 +1,7 @@
+# Allow-list: only what the API image needs.
+*
+!apps/api/
+apps/api/node_modules
+apps/api/dist
+apps/api/dist-test
+apps/api/.env*

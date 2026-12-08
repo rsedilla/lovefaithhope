@@ -1,0 +1,26 @@
+# Caddy inside the web image: serves the static export on :8080.
+# TLS, security headers and /api routing are done by the edge Caddy.
+{
+	admin off
+	persist_config off
+	auto_https off
+}
+
+:8080 {
+	root * /srv
+
+	@hashed path /_next/static/*
+	header @hashed Cache-Control "public, max-age=31536000, immutable"
+	@assets path /icons/* /images/*
+	header @assets Cache-Control "public, max-age=86400"
+	@other not path /_next/static/* /icons/* /images/*
+	header @other Cache-Control "no-cache"
+
+	try_files {path} {path}.html {path}/index.html
+	file_server
+
+	handle_errors 404 {
+		rewrite * /404.html
+		file_server
+	}
+}

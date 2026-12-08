@@ -1,0 +1,49 @@
+{
+  "name": "@lfh/web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Love Faith Hope public website (Next.js static export + PWA).",
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "next dev --port 3001",
+    "build": "next build && node scripts/postbuild-segments.mjs && node scripts/postbuild-csp.mjs && node scripts/build-sw.mjs",
+    "typecheck": "tsc --noEmit && tsc -p sw/tsconfig.json --noEmit",
+    "lint": "eslint .",
+    "test": "node --test scripts/*.test.mjs",
+    "serve": "node scripts/serve.mjs",
+    "e2e": "playwright test",
+    "icons": "node scripts/make-icons.mjs",
+    "api:types": "openapi-typescript ../api/openapi.json -o src/api/schema.d.ts",
+    "api:check": "openapi-typescript ../api/openapi.json -o src/api/schema.d.ts --check"
+  },
+  "dependencies": {
+    "next": "16.5.0",
+    "openapi-fetch": "0.17.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.65.2",
+    "@serwist/build": "9.6.0",
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "22.20.7",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "eslint": "10.16.0",
+    "eslint-config-next": "16.5.0",
+    "openapi-typescript": "7.13.0",
+    "postcss": "8.5.34",
+    "tailwindcss": "4.3.5",
+    "typescript": "6.0.3"
+  },
+  "overrides": {
+    "openapi-typescript": {
+      "typescript": "$typescript"
+    }
+  }
+}

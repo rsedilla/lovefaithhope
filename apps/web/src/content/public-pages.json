@@ -1,0 +1,25 @@
+{
+  "$comment": "The one list of public pages (SKILL.md §9.5). It feeds the sitemap, the service worker's page cache and the offline page's saved-pages list. Add a new public page here only. Private paths (/portal, /staff, /account, /sign-in, /sign-up) must never appear (SKILL.md §9.6-9.7).",
+  "pages": [
+    { "path": "/", "sitemap": true, "priority": 1.0, "offlineLabel": "Home" },
+    { "path": "/services", "sitemap": true, "priority": 0.9, "offlineLabel": "Services" },
+    { "path": "/services/parent-coaching", "sitemap": true, "priority": 0.8 },
+    { "path": "/services/play-group", "sitemap": true, "priority": 0.8 },
+    { "path": "/services/speech-therapy", "sitemap": true, "priority": 0.8 },
+    { "path": "/services/socialization-dyad", "sitemap": true, "priority": 0.8 },
+    { "path": "/services/aac", "sitemap": true, "priority": 0.8 },
+    { "path": "/team", "sitemap": true, "priority": 0.6 },
+    { "path": "/how-it-works", "sitemap": true, "priority": 0.7 },
+    { "path": "/fees", "sitemap": true, "priority": 0.7, "offlineLabel": "Fees & FAQ" },
+    { "path": "/contact", "sitemap": true, "priority": 0.8, "offlineLabel": "Visit us" },
+    { "path": "/privacy", "sitemap": true, "priority": 0.3 },
+    { "path": "/prepare-online", "sitemap": true, "priority": 0.6 },
+    { "path": "/about/vision", "sitemap": true, "priority": 0.5 },
+    { "path": "/about/story", "sitemap": true, "priority": 0.5 },
+    { "path": "/learn", "sitemap": true, "priority": 0.6 },
+    { "path": "/learn/what-is-aac", "sitemap": true, "priority": 0.5 },
+    { "path": "/testimonials", "sitemap": false, "priority": 0.3 },
+    { "path": "/careers", "sitemap": true, "priority": 0.4 },
+    { "path": "/request", "sitemap": true, "priority": 0.9 }
+  ]
+}
