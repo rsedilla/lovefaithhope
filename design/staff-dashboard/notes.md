@@ -1,6 +1,8 @@
 # Clinic dashboard for the clinic owner (one therapist): design notes
 
 Status: **Home A and Menu A chosen by the project owner on 2026-12-08 (O1, O2, O3, O5, O6 and O7 decided; O4 settled by ADR 0022, clinic owner to confirm).** Chosen is not approved: the flags below still need the clinic and the SLP, and the developer spec is the next step. Launch 2.
+- **Added on 2026-12-08 (O7 brief): the next four screens, 41–52.** They are Clients, Session history, Availability and time off (with her Zoom link) and Emails that didn't send. See §1 (screens), §2c (options), §3 (O10–O19) and `research-next.md` (research done first, ADR 0021). The menu now links them, and "Emails not sent" joined the menu with its count. The Today row now opens the list. Nothing else in Home A changed.
+- **Owner decisions the same day (O10–O19, §3):** Session history A; emails B (ADR 0025); a family leaves the list by itself; Move and Cancel on screen 49; "Edit email" (new screen 53); a per-session Zoom link (new screen 54); holidays as time off. Also the layout fixes from the Chief AI's renders: short menu labels, address and time wrapping, and the sidebar filling the page height (§9 items 14–17).
 - Updated on 2026-12-08 for the owner's "After, minimalist": the minimalist pass (§2b) is now `home-a` and `home-a-empty`; the old version is kept as `home-a-before` / `home-a-before-empty`, marked not chosen. The quiet navy counts and the "Staff" phone top bar now apply to every staff screen.
 - Updated on 2026-12-08 for the owner's choices: Home A with the phone order "next session, then Needs you, then your day", the short "Needs you", the payment note, Menu A, the screen 02 lost-phone line (ADR 0022) and the screen 26 help line (O5).
 - The research behind those choices is in `research-comparison.md`. It followed `SKILL.md` §13.14 (ADR 0021): public pages only, no sign-ups or log-ins, patterns only (§13.13), and no reference screenshots kept in Git (none were taken).
@@ -32,9 +34,12 @@ One flat menu, without the "My sessions / Clinic / Admin" groups:
 - AAC screening (count)
 - Payment proofs (count)
 - Child links (count)
-- Clients (not drawn; O7)
-- Session history (later work; for now it points to the calendar)
-- Availability and time off (later work; for now it points to the calendar, the same as in the therapist-calendar mockup)
+- Emails not sent (count). Added 2026-12-08 with screen 51, so the queue can be reached from every page, not only from Today. The page heading keeps the full name "Emails that didn't send".
+- Clients (screen 41, drawn 2026-12-08)
+- Session history (screen 43, drawn 2026-12-08)
+- Availability (screen 47, drawn 2026-12-08). The page heading keeps "Availability and time off".
+
+Ten items fit the laptop sidebar at 1366×900 and the phone drawer at 390×844. In the Chief AI's renders, "Emails that didn't send" and "Availability and time off" wrapped in the 248 px sidebar. So on 2026-12-08 the menu labels were shortened to "Emails not sent" and "Availability", still at 16 px. The Today row uses the same "Emails not sent", so the name matches in both places.
 
 On phones, the same list opens in a drawer from the "Menu" button in the top bar (capture 39). The footer reads "Signed in as Liza T. (sample), Clinic owner and therapist", with Sign out below.
 
@@ -71,11 +76,22 @@ On phones, the same list opens in a drawer from the "Menu" button in the top bar
 | 37 | Error: list didn't load (`st-error`) | §13.10 | "Nothing was changed", plus Try again |
 | 38, 38b | Menu option B, not chosen (`req-booking~mb`, phone drawer `req-booking~mb~drawer`) | — | One "Requests" item with tabs. Kept in the mockup and its captures only as a record of the option; the build uses Menu A |
 | 39 | Phone menu drawer (`home-a~drawer`) | — | Menu A (chosen) on a phone |
+| 41 | Clients (`clients`; states `~st=loading`, `~st=empty` for no match, `~st=error`) | FR-35, FR-40 | §4.2, §4.23. Search by the client's or a parent's name only, **no phone search** (DM F10: no read right on phone columns). Each row is one link: name and age, parents, next session, and a status only when it isn't confirmed (§13.6). Active and Inactive tabs (DM `client_status`). A child whose only link is pending is not listed; that child is in Child links (§3.20) |
+| 42 | One client (`client`; `~st=loading`, `~st=empty` for a new client with no sessions, `~st=error`) | FR-34, FR-35, FR-40 | Opening writes an access-log row (§10.5). Profile in the heading: preferred name, age, date of birth, active (DM 1.2). **No notes field**; a box says so, flagged OPEN §16.49 (§10.10). Parents with "Show phone number" through `guardian_contact()` (access log). For a parent with no account: "Create an invite code" (§3.21). Upcoming sessions; the three most recent sessions with "See all". Program line flagged `NEEDS SLP APPROVAL` (§5.28, §16.46) |
+| 43 | Session history, **option A, recommended** (`history`; `~st=loading`, `~st=empty`, `~st=error`, `~st=done` after saving) | FR-34, FR-30b | One page, newest first. "To record" comes first: sessions that ended with no attendance yet. Then the past months. Columns: date, client, service and mode, session number, attendance. **Attendance uses one neutral token** for both "Attended" and "Didn't attend", told apart by icon and word (§1.7, §13.5, §13.6). A past session still waiting for payment can't be recorded: the payment gate covers `attended` and `no_show` (DM 3.11, §5.23). The row says so and that nothing is cancelled automatically (OPEN §16.58). Cancelled sessions are not listed |
+| 44 | Record a session, dialog (`history-record`; `~st=error`) | FR-30b | "Did Mia attend?": Attended or Didn't attend. The session number is suggested (the last one plus one) and can be changed (§5.28; numbering `NEEDS SLP APPROVAL`, §16.46, O15). DM 3.6: the therapist may set only `attended` / `no_show` and `session_number`. The change log keeps who recorded it |
+| 45 | One client's sessions (`history-client`) | FR-34 | Opened from "See all" on screen 42. A filter chip goes back to every client. §16.23 doesn't limit it: she delivered every session |
+| 46 | Session history, **option B, not recommended** (`history-b`) | FR-34 | No history page and no menu item. History is a tab on each client page. "Sessions to record" would need a new Today row (a Home A change). See §2c |
+| 47 | Availability and time off (`avail`; `~st=loading`, `~st=empty` for nothing set yet, `~st=error`, `~st=done` after saving the link) | FR-33 | Weekly hours as 7 rows, each opening screen 48 (DM 1.5 `therapist_weekly_hours`). Time off coming up, with Remove (DM 1.5 `therapist_time_off`, delete allowed by DM 4.5). §5.14: families book inside the hours and she can book outside them. **Zoom link shown as host only ("zoom.us")**, with Test link and Change link (§7.1–7.3, §7.8). Opening it is logged as on screen 11. Families get it only through Join, inside the window (§7.4); emails flagged OPEN §16.1 (§7.9). Empty: no Zoom link means no online booking (DM 1.8) |
+| 48 | Edit one day's hours, dialog (`avail-day`) | FR-33 | One or more blocks a day, each with From/To and Online / Face-to-face (DM: `allows_online OR allows_face_to_face`). "I don't work on Wednesdays". "Starting" date (`valid_from`). Booked sessions don't move |
+| 49 | Add time off, dialog (`avail-off`) | FR-33 | From and until dates, all day or times. Kind from a list (leave, training, holiday, other) with **no free-text reason** (DM 1.5). §6.13 unchanged (O14 decided): time off saves with a warning that lists the booked sessions it covers. Each listed session has **Move** (screen 27) and **Cancel** (screen 28) links; the family's email wording is `NEEDS CLINIC APPROVAL`. Public holidays are time off of the kind "Holiday" (O19) |
+| 50 | Change the Zoom link, dialog (`avail-zoom`; `~st=error` not https, `~st=warn` not zoom.us) | FR-33 | **The field starts empty**, so the current link is never printed on screen. §7.2: `https://` and at most 500 characters (`maxlength`, error tied to the field). §16.16: a warning, not a block, when the host isn't zoom.us. §7.15: keep the waiting room and passcode on. §7.11 explained: the change log keeps the site name and a fingerprint only |
+| 51 | Emails that didn't send, **chosen: option B** (`emails`; `~st=loading`, `~st=empty`, `~st=error`, `~st=shown` after "Show phone") | FR-35 | O11 decided by the owner: §8.15 as widened by ADR 0025 (Chief AI) and ADR 0023 Decision 5. Family (parent's name and the failed address), **the session's date and time, soonest first**, kind of email, time, reason (Bounced or Blocked as icon plus word, then one plain sentence). **No content, subject, payload or child detail** (§8.8–8.10, §15.7). "Show phone" goes through `guardian_contact()` with an access-log row. On a phone it becomes a "Call" link. No SMS (§1.4), no "Resend", no "Copy" (see §5). One hint per row: ask an account holder to check their address, or check it on the call. A family leaves the list by itself once the address changes or a later email to it gets through (O12, no button). Kept 30 days as a sample (O13, clinic and counsel) |
+| 52 | Emails that didn't send, **option A, not chosen** (`emails-a`), kept as a record | — | The four fields only, newest first. Replaced by 51 (O11). The old id `emails-b` is gone: `emails` now draws that layout |
+| 53 | Edit the email of a parent with no portal account, dialog (`client-email`; `~st=error` invalid address) | FR-30, FR-40 | O17 decided. "Edit email" on the parent row of screen 42 **only for a parent with no portal account** (office may change `guardian.contact_email`, DM 1.2). A parent with an account sees no link and changes their own email (§3.17). The field starts empty, with its label; the error is tied to the field; a line says the change is saved in the change log with her name |
+| 54 | A different Zoom link for one session, dialog (`session-zoom`; `~st=own` when the session already has its own link, `~st=error` not https) | FR-33, FR-40 | O18 decided. Opened from "Use a different link for this session" in the session details (screen 11, `home-a~open=3`). Same as screen 50: host only ("zoom.us"), the field starts empty, `https://` and at most 500 characters (§7.2), waiting room and passcode (§7.15), change log keeps host plus fingerprint (§7.11). "Use your usual link again" removes the override (DM `meeting_link.appointment_id`, §7.6). Says the link is removed if the session changes to face-to-face (§7.12) |
 
-**Shown in the menu but not drawn:**
-- Session history and Availability and time off: later work. They point to the therapist calendar, which also leaves them unbuilt.
-- Clients (O7).
-- "Emails that didn't send" appears on Today as a placeholder row only. The screen is decided for Launch 2 (ADR 0023, O6d) and is the next design brief.
+**Shown in the menu but not drawn:** nothing since 2026-12-08. Screens 41–52 replace the old placeholders (the calendar links for Session history and Availability, `#index` for Clients, and the Today placeholder row for emails).
 
 **Out of scope here:** PRD FR-28 (Play Group) and the Dyad rules (ADR 0019). The database and API keep multi-seat support (ADR 0019 Decision 4), but no screen in this folder creates a second seat.
 
@@ -93,7 +109,7 @@ On phones, the same list opens in a drawer from the "Menu" button in the top bar
     3. **The rest of the day:** the same Morning / Afternoon list as on a laptop. It still lists the next session at its time, so the whole day reads in one place.
     - The summary line under the heading is laptop-only, so the card and "Needs you" both fit on the first phone screen (390×844).
   - **Payment (both sizes):** the old "Your sessions today still waiting for payment" card is gone. It is now one line at the top of the session list: "2 of today's sessions are waiting for payment. Nothing is cancelled automatically." with a "Payment proofs" link and the `OPEN §16.58` flag. The rows already show "Waiting for payment". The line is hidden when no session waits.
-  - "Emails that didn't send" stays a placeholder row: the screen is decided (O6d, ADR 0023) and designed in the next brief.
+  - "Emails that didn't send": on 2026-12-08 the row now opens screen 51 (it was a placeholder until then).
   - Each queue is one tap away. The week and the month stay in "My calendar", so the calendar is not drawn twice.
 - **B. Your day first, with queue chips. Not chosen.**
   - Count chips run across the top. Below them is her day as a single-column time grid on a laptop, the same event styles as her calendar, and the Morning / Afternoon list on a phone.
@@ -142,6 +158,31 @@ Changes 1 and 3 were proposed for Home only; with the owner's choice they now ap
 
 **slp-content-check on new wording:** "Today", "Wed 13 January", "Next session, in 20 minutes", "Your sessions", "7 sessions, 2 waiting for payment": PASS (no claims, outcomes, credentials or fees). All other text is reused from `home-a`.
 
+## 2c. Next four screens: options (2026-12-08; decided by the owner the same day: Choice 3 A, Choice 4 B, see §3 O10–O11)
+Research first: `research-next.md`. Options are drawn only where there is a real choice. Clients and Availability have one design each; the products agree on their shape (one searchable list; weekly hours as a list of days plus separate time off).
+
+### Choice 3: where Session history lives (O10)
+- **A. Its own page, "To record" first. Chosen (owner, 2026-12-08)** (screens 43–45).
+  - She records every session herself (§5.28), usually at the end of the day. One page with "To record" at the top lets her record them all in a row, one tap each, without finding each client first (research §2: Cliniko's cross-client report, Practice Better's record from the bookings list).
+  - The client page shows the three most recent sessions and links to that client's full list (screen 45). Same rows, so nothing to learn twice.
+  - Home A is unchanged.
+- **B. Only in each client's page, as a tab. Not chosen** (screen 46, kept as a record).
+  - One menu item fewer.
+  - But recording means opening each client in turn. Sessions waiting to be recorded have no home, so they would need a "Sessions to record" row in "Needs you" on Today, which changes the chosen Home A.
+
+### Choice 4: what the undelivered-email list shows (O11)
+- **A. The four fields in §8.15 as written: family, kind of email, time, reason.** Newest first. **Not chosen**; kept as `emails-a` (screen 52).
+- **B. The same, plus the session's date and time, soonest first. Chosen (owner, 2026-12-08; ADR 0025 widens §8.15)**; now `emails` (screen 51).
+  - Her goal is to call a family **before a no-show**. With A she must open the calendar to see which family's session comes first. B puts that on the row.
+  - The session time is not the email's content and not a child detail. The child's name stays off the row, as in A.
+  - §8.15 listed exactly four fields, so the Chief AI writes ADR 0025 and edits §8.15 to add the session's date and time.
+
+### Design choices made without an option (say if you disagree)
+- **Clients:** search by name only. Phone search is left out, because phone columns are readable only through `guardian_contact()`, which writes a log row (DM F10). A–Z by first name, the way she says them. Active and Inactive tabs.
+- **Attendance words:** "Attended" and "Didn't attend", not "no-show" (§14.11, research §2). Both use the same neutral token.
+- **Zoom link:** host only. The change form starts empty and is never pre-filled with the old link.
+- **Emails:** "Call" only, no "Copy phone number" (research §4: clipboard history keeps it, against the spirit of §1.6), no "Resend", no "view email".
+
 ## 3. Owner questions
 - **O1. Decided (project owner, 2026-12-08): Home A**, with the three changes from `research-comparison.md` §5: the short "Needs you" on phones with empty queues hidden and one calm line when all are empty; the payment card turned into a one-line note above the session list; the laptop otherwise unchanged. See §2 Choice 1.
 - **O2. Decided (project owner, 2026-12-08): Menu A**, one item per queue with counts. Menu B stays in the mockup only as a marked "not chosen" record (captures 38, 38b).
@@ -158,6 +199,19 @@ Changes 1 and 3 were proposed for Home only; with the owner's choice they now ap
 - **O8.** The clinic owner confirms ADR 0019: one client per appointment, no Dyad or Play Group in Launch 1/2 (`SKILL.md` §16.70). This folder already follows ADR 0019; if she does not confirm, §6 is where the group screens start again.
 
 - **O9. Open, for the developer spec: "Now: <client>, until <time>" during a session.** At the sample time (10:40 AM) she is inside Tala's 10:00–11:00 face-to-face session, but the Home A card shows only the next session (Nico, 11:00). Options: (a) keep the card on the next session only, as drawn; (b) during a session the card reads "Now: Tala, until 11:00 AM" and the next session moves to one line under it; (c) show "Now" only for online sessions, where Open Zoom matters. My suggestion: (b), with no colour change, and status still icon plus word only when not confirmed. Decide in the spec brief.
+
+**From the next four screens (41–54). Asked on 2026-12-08; the owner answered the same day in chat.**
+- **O10. Decided (project owner, 2026-12-08): A, Session history is its own page** with "To record" first (screens 43–45). Screen 43 no longer carries an option label. `history-b` (screen 46) stays only as a record, marked "not chosen".
+- **O11. Decided (project owner, 2026-12-08): B, the list adds the session's date and time, soonest first.** The Chief AI writes ADR 0025 and edits `SKILL.md` §8.15. `emails` (screen 51) now draws B with a small "ADR 0025, §8.15" flag. The old A layout is `emails-a` (screen 52), marked "not chosen". The id `emails-b` no longer exists.
+- **O12. Decided (project owner, 2026-12-08): A, no button.** A family leaves the list by itself once its address changes or a later email to it gets through. The footer line on screens 51–52 says so and no longer carries an OPEN flag for O12. Developer: derive it from `email_delivery_issue` and the outbox; no new column.
+- **O13. Not the owner's to decide: goes to the clinic and counsel** (a retention period, §10.11, §16.27). The footer keeps "sample: kept 30 days", flagged `NEEDS CLINIC APPROVAL` and `NEEDS COUNSEL REVIEW`. **Clinic + counsel.**
+- **O14. Decided (project owner, 2026-12-08): `SKILL.md` §6.13 stays as it is.** Time off saves with a warning that lists the booked sessions it covers. She moves or cancels each one with screens 27 and 28: on screen 49 each listed session now has "Move" and "Cancel" links. The families' move and cancel email wording is `NEEDS CLINIC APPROVAL`. No "cancel them all".
+- **O15. Goes to the SLP. Kept as drawn:** screen 44 suggests the next number, which she can change. Flagged `NEEDS SLP APPROVAL` (§5.28, §16.46). **Licensed SLP.**
+- **O16. Goes to the clinic. Not drawn.** Who moves a client to Inactive, and when, waits for the clinic. **Clinic.**
+- **O17. Decided (project owner, 2026-12-08): yes.** Screen 42 has an "Edit email" link on the parent row **only for a parent with no portal account** (Rey F. in the sample). It opens `client-email` (screen 53): an empty field with its label, a line that the change is saved in the change log, and an error state for an invalid address. A parent with an account sees no link and changes their own email (§3.17).
+- **O18. Decided (project owner, 2026-12-08): yes.** The session details (screen 11, `home-a~open=3`) now have "Use a different link for this session". It opens `session-zoom` (screen 54), which works like screen 50: host only, an empty form, and "Use your usual link again" to go back to the default. §9 item 2b (when "Open Zoom" shows for staff) is still for the spec.
+- **O19. Decided (project owner, 2026-12-08): use time off for now.** Public holidays are time off of the kind "Holiday" (screen 47 says so). There is no clinic-closed list in Launch 2. `clinic_closure` comes back with a second therapist, when a closure affects more than one calendar (paid multi-therapist feature, ADR 0018).
+- O7 is done: the four screens are drawn (§1 screens 41–54).
 
 Renumbered on 2026-12-08: O1–O5 keep their numbers (O4 now points to §16.69); old O6 (data model) and old O7 (Launch 2 scope) are merged into O6; old O8 (Clients) is now O7; O8 is new.
 
@@ -186,6 +240,12 @@ Renumbered on 2026-12-08: O1–O5 keep their numbers (O4 now points to §16.69);
 - **Not drawn, because they only matter with more staff (ADR 0018, Decision 5):** §16.14, and the parts of §16.23 about other therapists.
 - **Not drawn, because they only matter with groups (ADR 0019, Decision 5):** the Dyad, waitlist and cut-off parts of §16.30, the class part of §16.61, and the Play Group room in §16.29.
 - **Sample marker:** "sample: assumes Speech Therapy needs payment" on the Payment proofs list (§16.55: which types need payment is a clinic setting).
+- **Screens 41–52 (2026-12-08):**
+  - `NEEDS SLP APPROVAL`: the program length (24) and how sessions are numbered, on screens 42–46 (§5.28, §16.46, O15).
+  - `NEEDS CLINIC APPROVAL`: the move and cancel email wording for sessions under time off (screen 49, O14); how long a failed email stays listed, "sample: kept 30 days" (screens 51–52, O13, also `NEEDS COUNSEL REVIEW`).
+  - Open items drawn as flagged placeholders: §16.49 no notes (screen 42), §16.58 nothing cancelled automatically (unpaid row on screen 43), §16.1 Zoom link in emails (screen 47).
+  - Cited, not open: "session time: ADR 0025, §8.15" on screen 51.
+  - Samples, not rules: her weekly hours, the time-off dates, the session numbers and every name, address and phone number (`+63 900 000 01xx`, `@example.invalid`).
 
 ## 5. Privacy and access as drawn
 - **Zoom (§7):**
@@ -201,6 +261,21 @@ Renumbered on 2026-12-08: O1–O5 keep their numbers (O4 now points to §16.69);
   - The header says parents see nothing about the child until the link is confirmed.
   - Refusal reasons come from a list with no free text, so custody details stay out of the system.
 - **No clinical notes** anywhere (§16.49). The AAC request shows only what the family typed into the form fields.
+- **Screens 41–52 (2026-12-08):**
+  - **Zoom (§7):**
+    - Screen 47 shows only "zoom.us" and the date it was saved.
+    - Test link opens it in a new tab and is logged, as on screen 11.
+    - The change form (50) starts empty. The full link is never printed in a list, banner, title or heading (§7.8).
+  - **Emails (§8.15):**
+    - Rows show the parent's name and the failed address, the kind of email, the time and the reason. Never what the email said, its subject, its payload or the child (§8.8–8.10, §15.7).
+    - Option B adds only the session's date and time (O11).
+  - **Phone numbers:** only behind "Show phone number" / "Show phone" (DM `guardian_contact()`, access-log row), as on the older screens. "Call" uses a `tel:` link. There is no "Copy": the clipboard can keep the number after she is done (spirit of §1.6).
+  - **Client record:**
+    - Opening it writes an access-log row (§10.5).
+    - The page holds name, preferred name, date of birth, status, parents and sessions only (DM 1.2). No diagnosis, school, gender, notes or reports (§10.10, §16.49).
+    - Search reads names only, never phone numbers.
+  - **Time off:** a kind from a fixed list, no free text (DM 1.5), so leave reasons that may be health details never enter the system.
+  - **Session history:** she sees every session because she delivered every one (§16.23 is about other therapists).
 - **The API still enforces every role** (ADR 0018, Decision 3). These screens are what her `admin` role plus her `therapist` row reach. A coordinator-only action is reached through her admin role. Nothing in the design asks for a permission change.
 
 ## 6. Kept for the paid features
@@ -289,6 +364,65 @@ The Play Group captures (18, 19, 20, 28b) were deleted on 2026-12-08.
 - Every other staff screen: 05, 06, 12, 13, 14, 14b, 15, 16, 17, 21, 22, 23, 24, 24b, 24c, 25, 26, 27, 28, 29, 35, 36, 37, 38, 38b.
 - Unchanged: 01, 02, 03 (no staff shell).
 
+**Screens 41–52 (2026-12-08): not captured yet.** The shared Playwright browser was held by another session for the whole task, so the designer could not render or check them. The Chief AI renders them with its script, which loads `mockup.html?capture#<id>`, at 390×844 (`-phone.png`) and 1366×900 (`-laptop.png`), into `design/staff-dashboard/screens/`:
+
+| Id | File name (add `-phone.png` and `-laptop.png`) |
+|---|---|
+| `clients` | `41-clients` |
+| `clients~st=empty` | `41b-clients-no-match` |
+| `clients~st=loading` | `41c-clients-loading` |
+| `clients~st=error` | `41d-clients-error` |
+| `client` | `42-client` |
+| `client~st=empty` | `42b-client-no-sessions-yet` |
+| `client~st=loading` | `42c-client-loading` |
+| `client~st=error` | `42d-client-error` |
+| `history` | `43-history-option-a` |
+| `history~st=done` | `43b-history-saved` |
+| `history~st=empty` | `43c-history-empty` |
+| `history~st=loading` | `43d-history-loading` |
+| `history~st=error` | `43e-history-error` |
+| `history-record` | `44-record-session` |
+| `history-record~st=error` | `44b-record-session-not-saved` |
+| `history-client` | `45-history-one-client` |
+| `history-b` | `46-history-option-b-not-chosen` |
+| `avail` | `47-availability` |
+| `avail~st=empty` | `47b-availability-nothing-set` |
+| `avail~st=done` | `47c-availability-link-saved` |
+| `avail~st=loading` | `47d-availability-loading` |
+| `avail~st=error` | `47e-availability-error` |
+| `avail-day` | `48-edit-day-hours` |
+| `avail-off` | `49-add-time-off` |
+| `avail-zoom` | `50-change-zoom-link` |
+| `avail-zoom~st=error` | `50b-zoom-link-not-https` |
+| `avail-zoom~st=warn` | `50c-zoom-link-not-zoom` |
+| `emails` | `51-emails` (chosen B layout; replaces the old `51-emails-option-a` files, which can be deleted) |
+| `emails~st=shown` | `51b-emails-phone-shown` |
+| `emails~st=empty` | `51c-emails-empty` |
+| `emails~st=loading` | `51d-emails-loading` |
+| `emails~st=error` | `51e-emails-error` |
+| `emails-a` | `52-emails-option-a-not-chosen` (replaces the old `52-emails-option-b` and `52b-emails-option-b-phone-shown` files, which can be deleted) |
+| `client-email` | `53-edit-family-email` |
+| `client-email~st=error` | `53b-edit-family-email-invalid` |
+| `session-zoom` | `54-session-zoom-link` |
+| `session-zoom~st=own` | `54b-session-zoom-link-own` |
+| `session-zoom~st=error` | `54c-session-zoom-link-not-https` |
+| `home-a~open=3` | `11-appointment-details` (recapture: it has the new "Use a different link for this session" link) |
+
+**Recapture after the owner's decisions and the layout fixes (2026-12-08, second pass):**
+- **Every laptop capture with the sidebar.** The menu labels changed ("Emails not sent", "Availability") and the sidebar background now fills the page height.
+- **Phone:** 04 (`home-a`), because the Today row now reads "Emails not sent"; 39 (`home-a~drawer`); 11 (`home-a~open=3`).
+- **Changed content:** 41–47, 49, 51, 52 (time and address wrapping, the Move and Cancel links on 49, the holiday line on 47, the not-chosen labels on 46 and 52).
+
+Phone captures of the older screens are unchanged (the drawer is closed), except 04. 36b (`home-a-empty`) shows no counts, so it doesn't change.
+
+Things to check by eye in those captures, which I still could not do (browser in use by another session):
+- that no menu label wraps now;
+- that the six-column table on screen 51 fits at 1366 px, with each address on one line;
+- that "2:00 PM" stays on one line;
+- that the sidebar is white down to the footer on the full-page captures of 42 and 46;
+- that dialogs 48–50, 53 and 54 scroll on a phone;
+- that no page error shows in the console.
+
 Some file names are older than the reworks but still accurate enough: `05-home-b-schedule-first` (now "your day first"), `11-appointment-details` (now opened from Today), and `27-move-appointment` / `28-cancel-appointment` (they move or cancel one session).
 
 ## 8. Suggested changes to earlier designs (pointers added, mockups not edited)
@@ -306,6 +440,31 @@ Some file names are older than the reworks but still accurate enough: `05-home-b
 6. **The therapist-calendar and payment-proof mockups (chosen options, not approved) still show Dyad and Play Group samples.** That is by design (ADR 0019 Decision 3), but a developer reading them alone could build a second seat. The pointer lines in their notes cover this.
 7. **`clinical/booking-rules.md` §3–§4** (Dyad, Play Group) are not yet marked "not in Launch 1/2". ADR 0019 leaves that to the Speech Therapist Advisor at the next clinical-file change.
 8. **Mockup-only simplification:** the menu counts do not change after a confirm or decline (for example, Booking requests stays at 3 on capture 14b). The real app updates them.
+9. **Research-first rule not in this branch.** The brief cites `SKILL.md` §13.14 (ADR 0021), but this worktree's `SKILL.md` ends at §13.13 and has no ADR 0021 in `decisions/`. The research was done first anyway (`research-next.md`). Chief AI: check that the branch is rebased before the Guardian review.
+10. **The Today email row changed from 1 to 3** so it matches the sample list on screen 51 (three families). Only the count, the help sentence, the link and (second pass) the label changed; the layout is the chosen Home A.
+11. **Unpaid sessions can't be recorded.** The payment gate (DM 3.11) covers `attended` and `no_show`, so a past session still waiting for payment can be neither recorded nor marked "didn't attend". With nothing cancelled automatically (§16.58), those sessions pile up in "To record" until she approves a proof or cancels. Screen 43 says so. This is fine as long as §16.58 stays open, and worth a look when it is decided.
+12. **Brevo reasons are mapped to plain words by inference.** DM `email_issue` has `soft_bounce`, `hard_bounce`, `blocked` and `invalid`. Screens 51–52 show:
+    - Bounced, with one of: "This address doesn't exist." (hard), "This isn't a valid email address." (invalid), "The mailbox didn't take it … We tried for 24 hours." (soft, after the §8.6 retries);
+    - Blocked: "Our email service won't send to this address any more …".
+
+    What Brevo's `blocked` means is not confirmed by its docs (research §4). The developer checks a real webhook payload.
+13. **The undelivered list needs the outbox join** in ADR 0023's follow-up: family, kind and time come from the failed `lfh.notification` rows for the flagged address, never `payload`. Option B also needs the row's `appointment_id` to show the session time. Kind labels proposed:
+    - `reminder` → "Reminder";
+    - `booking_received` → "Booking received";
+    - `booking_confirmed` / `seat_confirmed` → "Booking confirmed";
+    - `appointment_rescheduled` → "Time changed";
+    - `appointment_cancelled` → "Session cancelled";
+    - `link_confirmed` → "Child link confirmed";
+    - `screening_update` → "AAC request update";
+    - the code kinds → "Sign-in code";
+    - `change_email_*` → "Email change".
+14. **Fix 1, menu labels wrapped** in the 248 px laptop sidebar. The menu now says "Emails not sent" and "Availability", still 16 px. The Today row label changed to "Emails not sent" to match. The page headings keep "Emails that didn't send" and "Availability and time off".
+15. **Fix 2, addresses broke mid-word** ("ben.a@example.inval / id") on screen 52, now 51.
+    - The old `overflow-wrap:anywhere` is gone.
+    - Addresses get a `<wbr>` after "@" and after each ".", so they can only break there (class `.addr`, `addr()` in the script).
+    - The family column on the emails table is wider (`1.7fr`, action column 210 px).
+16. **Fix 3, times split** ("2:00 / PM") on 42, 45, 46 and 52. Every time in the new screens now sits in `<span class="nw">` (`white-space:nowrap`). In the script, `nwT()` wraps them in the session rows, client rows, upcoming sessions, email rows and the screen 49 list.
+17. **Fix 4, the sidebar background stopped at 900 px** on full-page captures. The sticky `.s-side` is `100vh` tall. Its grid cell, `.side-slot`, now carries the white background and the right border on laptops, so the column fills the page height. The sidebar itself still stays in place on scroll.
 
 ## 10. Accessibility (WCAG 2.2 AA) as drawn
 - **Contrast:** only the brand's safe pairs (navy and deep sage on white or cream; peach and amber status chips with dark text).
@@ -336,6 +495,28 @@ Some file names are older than the reworks but still accurate enough: `05-home-b
   - The next-session card is a `section` with its own heading ("Next session, in 20 minutes"). The card body is one link whose name reads the heading, time, first name, service and mode, then "Open details". Status shows only when not confirmed, as icon plus word.
   - Phone "Needs you" rows are 52 px tall, full width; the count keeps its hidden word ("3 waiting"). The calm empty line is plain text, not a live region.
   - Every "Needs you" row is 44 px or taller (§13.4). The payment note has no link of its own in the chosen version (§2b change 5); its proofs are reached from "Needs you" and the menu (`home-a-before` still has the 44 px link).
+- **Screens 41–52 (2026-12-08), as built in the mockup. Not checked in a browser (see §7).**
+  - **Targets:**
+    - list rows that are one link: 64 px;
+    - buttons, links, tabs and the filter chip: 44 px;
+    - radio and checkbox rows: 56 px, chips 48 px;
+    - fields and time pickers: 52 px.
+  - **Text:** sentences and secondary lines are 16 px (scoped `.ns` rules, ADR 0024). Status tags, flags and the laptop table heads are smaller labels.
+  - **Status:** icon plus word everywhere ("Attended", "Didn't attend", "To record", "Waiting for payment", "Bounced", "Blocked"). There is no red or green; attendance uses one neutral token for both values (§13.5, §13.6).
+  - **Focus order is the visual order** (no CSS reordering):
+    - Clients: search, Active/Inactive tabs, then the rows. Each row is one link.
+    - Client page: Book a session, then Upcoming sessions (Details, Open my calendar), then Parents (Show phone, Create an invite code), then Recent sessions (See all). On a laptop Upcoming is left of Parents, which matches the code order.
+    - Session history: search, the "To record" rows (each with Record), then the month lists, then "Show older sessions".
+    - Availability: the seven day rows, Add time off, Remove buttons, then on a laptop the Zoom panel on the right (Test link, Change link). On a phone the Zoom panel comes last, the same order.
+    - Emails: each row reads family, (session in B), kind, time, reason, then Show phone or Call, then the hint.
+  - **Dialogs (44, 48, 49, 50)** reuse the existing pattern: the page behind is inert, the dialog takes focus, and Close is a 44 px button.
+  - **Forms:**
+    - every field has a visible label;
+    - the Zoom error is tied to its field (`aria-describedby` lists only the hint, error or warning that is visible, and `aria-invalid` is set);
+    - the link field turns off autocorrect and capitals (`type="url"`, `spellcheck=false`, `autocapitalize=off`) and keeps paste;
+    - the session number uses `inputmode="numeric"`.
+  - **Searches** are `role="search"` forms with a label. The result count is a `role="status"` line ("13 active clients", "No client matches …").
+  - **Loading** shows words plus a skeleton, never a spinner on its own. **Errors** say "Nothing was changed" with Try again.
 
 ## 11. slp-content-check
 - **Clinical claims:** none.
@@ -353,4 +534,13 @@ Some file names are older than the reworks but still accurate enough: `05-home-b
   - "Nothing is waiting for you. New requests and payment proofs will show up here.": PASS.
   - "2 of today's sessions are waiting for payment. Nothing is cancelled automatically.": PASS, with the `OPEN §16.58` flag kept.
   - Screen 02, "Lost your phone? Use a recovery code. No codes? Contact the project owner for a reset.": PASS, flagged `NEEDS CLINIC APPROVAL` until the clinic owner confirms ADR 0022.
+  - **Screens 41–52 (2026-12-08), slp-content-check run on the new wording:**
+    - §1 Claims and outcomes: PASS. No guarantees, timelines, success rates, counts of missed sessions or reviews. The client page doesn't add up attended against missed.
+    - §2 Credentials: PASS. No titles or PRC numbers. She is "you" on her own screens.
+    - §3 Respectful language: PASS. "Didn't attend" instead of "no-show". "Did Mia attend?" asks a fact and doesn't blame. No label on a child.
+    - §4–§6 Milestones, red flags, languages: not applicable. No milestone, screening or health wording.
+    - §7 Services and booking: PASS. Service names are from the brief (Speech Therapy, Initial Assessment, Parent Coaching). There's no Dyad or Play Group. Session length isn't stated: the weekly hours are blocks of her time, not session lengths. **ASK SLP:** "session 5 recorded, of a 24-session program" and the suggested number on screen 44 are tagged `NEEDS SLP APPROVAL` (§5.28, §16.46).
+    - §8 Privacy in wording: PASS. Time off has no reason box. The client page says no notes are kept (OPEN §16.49). The email list says what it never shows.
+    - §9 Approval: every flag above stays in the mockup until the clinic or the SLP signs it off.
+    - Plain English, second person, no Taglish (she is the only reader, as on the other staff screens).
   - Screen 26, "Sign up on our website with this code. Then upload your proof of payment in the portal. We confirm the session once we've checked it.": PASS. No fee amount (§14.5), no promise about timing, matches §5.23 (confirmed only after an approved proof). English only: she says it in her own words on the phone, so a fixed Taglish line was not needed.
