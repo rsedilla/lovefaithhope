@@ -27,11 +27,16 @@ NET_TIMEOUT="${LFH_NET_TIMEOUT:-60}"
 COMPOSE_TIMEOUT="${LFH_COMPOSE_TIMEOUT:-300}"
 # Local Docker daemon calls in the health loop (compose ps, docker inspect).
 DOCKER_TIMEOUT="${LFH_DOCKER_TIMEOUT:-20}"
-# Worst case of one run, with every call hitting its timeout: ls-remote 60 + 2 manifest
-# checks 120 + pull 300 + up 300 + health 245 (180 + one last loop of ps 20 + 2 inspects 40
-# + interval 5) = 1025 s; a rollback adds up 300 + health 245 = 545 s. Total 1570 s, about
-# 26 min, under TimeoutStartSec=30min. After a stop signal only the rollback runs: 545 s,
-# about 9 min, under TimeoutStopSec=10min.
+# A call that ignores TERM at its timeout gets KILL this many seconds later, so every call
+# has a hard limit of its timeout + KILL_AFTER.
+KILL_AFTER="${LFH_KILL_AFTER:-10}"
+# Worst case of one run, every call at its hard limit (timeout + 10 s KILL_AFTER):
+#   ls-remote 70 + 2 manifest checks 140 + pull 310 + up 310
+#   + health 275 (180 + interval 5 + one last loop: ps 30 + 2 inspects 60) = 1105 s;
+#   a rollback adds up 310 + health 275 = 585 s.
+# Total 1690 s (about 28 min), under TimeoutStartSec=30min (1800 s).
+# After a stop signal only the rollback runs: 585 s (under 10 min), under
+# TimeoutStopSec=12min (720 s).
 
 ENV_FILE="$STAGING_DIR/.env"
 FAILED_FILE="$STATE_DIR/failed-shas"
@@ -107,7 +112,7 @@ write_state() {
 # quote .env text (SKILL.md §10.6). On failure only the step and the exit status are logged.
 compose() {
   local rc=0
-  (cd "$STAGING_DIR" && timeout "$COMPOSE_TIMEOUT" docker compose "$@" >/dev/null 2>&1) || rc=$?
+  (cd "$STAGING_DIR" && timeout -k "$KILL_AFTER" "$COMPOSE_TIMEOUT" docker compose "$@" >/dev/null 2>&1) || rc=$?
   (( rc == 0 )) && return 0
   log "compose $1 failed (exit $rc)" >&2
   return 1
@@ -117,7 +122,7 @@ compose() {
 # from COMPOSE_PROJECT_NAME). -a keeps exited containers in the list. Empty on error.
 container_ids() {
   # shellcheck disable=SC2086  # SERVICES is a fixed list of words
-  (cd "$STAGING_DIR" && timeout "$DOCKER_TIMEOUT" docker compose ps -a -q $SERVICES 2>/dev/null) || true
+  (cd "$STAGING_DIR" && timeout -k "$KILL_AFTER" "$DOCKER_TIMEOUT" docker compose ps -a -q $SERVICES 2>/dev/null) || true
 }
 
 # Wait until one container per service runs the expected tag and reports healthy.
@@ -131,7 +136,7 @@ wait_healthy() {
     mapfile -t ids < <(container_ids | grep -E '^[0-9A-Za-z_.-]+$' || true)
     (( ${#ids[@]} == want )) || all_ok=0
     for id in "${ids[@]+"${ids[@]}"}"; do
-      line="$(timeout "$DOCKER_TIMEOUT" docker inspect --format '{{.Name}} {{.Config.Image}} {{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$id" 2>/dev/null || echo "- - missing -")"
+      line="$(timeout -k "$KILL_AFTER" "$DOCKER_TIMEOUT" docker inspect --format '{{.Name}} {{.Config.Image}} {{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$id" 2>/dev/null || echo "- - missing -")"
       read -r name image state status <<<"$line"
       name="${name#/}"
       if [[ "$image" != *":$tag" ]]; then
@@ -206,7 +211,7 @@ if [[ -e "$ROLLBACK_FAILED_FILE" ]]; then
 fi
 
 # 1. Latest commit on main, from the public repository (no token, never prompts).
-ls_out="$(GIT_TERMINAL_PROMPT=0 timeout "$NET_TIMEOUT" \
+ls_out="$(GIT_TERMINAL_PROMPT=0 timeout -k "$KILL_AFTER" "$NET_TIMEOUT" \
   git -c credential.helper= ls-remote --exit-code "$REPO_URL" "$BRANCH_REF" 2>/dev/null)" \
   || die "git ls-remote failed"
 mapfile -t ls_lines <<<"$ls_out"
@@ -229,7 +234,7 @@ web_image="$(env_value WEB_IMAGE)"
 api_image="$(env_value API_IMAGE)"
 [[ "$web_image" =~ $IMAGE_RE && "$api_image" =~ $IMAGE_RE ]] || die "WEB_IMAGE or API_IMAGE in .env looks wrong"
 for image in "$web_image" "$api_image"; do
-  if ! out="$(timeout "$NET_TIMEOUT" docker manifest inspect "$image:$sha" 2>&1 >/dev/null)"; then
+  if ! out="$(timeout -k "$KILL_AFTER" "$NET_TIMEOUT" docker manifest inspect "$image:$sha" 2>&1 >/dev/null)"; then
     if grep -qiE 'no such manifest|manifest unknown|not found' <<<"$out"; then
       log "$sha: ${image##*/} not published yet"
       exit 0
