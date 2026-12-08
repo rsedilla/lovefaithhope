@@ -1,0 +1,2 @@
+# The server runs these files as-is: keep LF line endings even on a Windows checkout.
+* text eol=lf

@@ -68,6 +68,14 @@ Brief = `00 Project Brief.md` · PRD = `03 Release Plan (PRD).md` · ADR 000N = 
 - **2.21** No outside error-tracking service at launch; adding one needs an ADR. [ADR 0003 Logs]
 - **2.22** Email goes through Brevo's SMTP relay with `nodemailer` behind a small `Mailer` interface. Brevo marketing features are never used for families. [ADR 0005 §1, §2]
 - **2.23** Every ADR has a Cost section in ₱. The current monthly estimate is kept in `decisions/README.md`. [decisions/README Estimated monthly cost, How to use]
+- **2.24** Staging updates itself:
+  - A timer on the server checks the latest commit on `main`. When both of its images exist, it moves staging to that SHA, checks health, and rolls back if a check fails.
+  - GitHub gets no key or access to the server.
+  - The update touches only the staging images, never production, the edge or the compose files.
+  - A SHA that failed is not retried.
+  - Production never deploys itself (§2.15, §2.16).
+  
+  [ADR 0020]
 
 ## §3 Accounts and sign-in
 
@@ -303,6 +311,13 @@ Brief = `00 Project Brief.md` · PRD = `03 Release Plan (PRD).md` · ADR 000N = 
 - **13.11** English first, with Taglish or Filipino where it helps. Full translations are out of scope. [PRD §6 Language, §7]
 - **13.12** No tracking until the visitor accepts. If a banner is used, Accept and Reject are equal. [PRD FR-18]
 - **13.13** Look, text and images are original. Patterns from references are fine; their text, photos, colours or logo are not. [agent@phase0:ui-ux-content-designer Rule 9; agent@phase0:content-seo-writer]
+- **13.14** Every new screen or flow, or a big change to one, starts with research before the proposals:
+  - how real products that do the same job handle it, and published best practice, each cited with its URL, in `design/<feature>/research-comparison.md`; each proposal says which findings it uses;
+  - public material only: no sign-ups, trials, log-ins, form submissions or downloads;
+  - patterns only (§13.13);
+  - reference screenshots go in `design/<feature>/research/`, which Git ignores: they stay on the working machine and are never committed or published (the repository is public), and any person's details in them are cropped or blurred.
+
+  Small changes to an approved screen (wording, colour, spacing, a photo) are exempt. [ADR 0021]
 
 ## §14 Clinical content and credentials
 
