@@ -7,13 +7,13 @@ PostgreSQL 18 schema for the Launch 2 booking system. The design source is `db/d
 | Path | What it is |
 |---|---|
 | `infra/bootstrap.sql` | Runs once per environment as `postgres`. Creates the five logins (`lfh_owner`, `lfh_app`, `lfh_worker`, `lfh_auth`, `lfh_backup`) and the database, adds `btree_gist`, revokes `TEMP` and `CREATE`, and sets `log_statement = 'ddl'`. Passwords come only from psql variables (`-v owner_pw=...` and so on). |
-| `db/migrations/0001`–`0007` | dbmate migrations, run as `lfh_owner`. 0001–0006 create schemas, types, tables, constraints and triggers, with row-level security on and no table grants. 0007 adds the access layer: helper and callable functions, grants and policies. |
+| `db/migrations/0001`–`0008` | dbmate migrations, run as `lfh_owner`. 0001–0006 create schemas, types, tables, constraints and triggers, with row-level security on and no table grants. 0007 adds the access layer: helper and callable functions, grants and policies. 0008 adds `lfh.check_invite()`, the yes/no invite check at sign-up for `lfh_auth` (ADR 0027). |
 | `db/seeds/` | Synthetic test cast for local, test and staging use only. Never use it in production. |
 | `db/tests/` | Database tests as plain SQL (`psql`) and shell scripts. No pgTAP. |
 
 ## Down sections
 
-0001–0006 have no automatic undo. Their down section is a recovery note that raises an error, because those migrations create history tables that an undo must never drop (`SKILL.md` §12.13, ADR 0015). 0007 has a real down: it drops only policies, functions, one trigger and the app logins' grants, never a table or a row.
+0001–0006 have no automatic undo. Their down section is a recovery note that raises an error, because those migrations create history tables that an undo must never drop (`SKILL.md` §12.13, ADR 0015). 0007 and 0008 have a real down: 0007 drops only policies, functions, one trigger and the app logins' grants, 0008 drops only `check_invite()`; never a table or a row.
 
 Tests never run undo steps. Every run builds a fresh database.
 
@@ -55,8 +55,9 @@ Each assertion prints `NOTICE:  ok - ...` or `NOTICE:  not ok - ...`. A failing 
 | `12_fees_seeds.sql` | Fee visibility and redaction; the seeds are synthetic, with no fee amounts |
 | `13_retention_erasure.sql` | Append-only audit, `run_retention()`, `delete_own_account()`, `anonymise_family()` |
 | `14_guardian_findings.sql` | Fixes from the Guardian's review of 0001–0007: seat start statuses, slot copy, waitlist only for classes, column grants, account deletion, meeting-link scope, own `is_active`, link-in-email by seat, therapist seats only for the caseload (ADR 0014 Decision 8) |
+| `15_check_invite.sql` | ADR 0027: `check_invite()` for `lfh_auth` only (case 13), true only for a live invite (not used, expired, voided, at the failure limit, or for another email), and it changes no row |
 | `20`–`26` (`.sh`) | Concurrency: case 6 (therapist and room, also two reschedules at once), case 7 (same child, also two reschedules at once), last class seat, third payment proof, 10 parallel wrong codes, two admins removed at once, the booking key order with two seats (a Dyad set up in descending key order while another Dyad of the same pair is rescheduled) |
-| `30_undo_0007.sh` | 0007's down section once on its own clone: removes only policies, grants and functions, keeps every table and row; up restores exactly; 0006's down refuses. A test of the undo, not a reset |
+| `30_undo_0007.sh` | 0008's and then 0007's down sections once on their own clone: remove only the function, policies, grants and functions, keep every table and row; up restores exactly; 0006's down refuses. A test of the undo, not a reset |
 
 ### Concurrency tests
 

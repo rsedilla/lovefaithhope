@@ -1,0 +1,751 @@
+import { Inject, Injectable } from '@nestjs/common';
+import type pg from 'pg';
+import { log } from '../common/logger.js';
+import type { Principal, SessionStageName } from '../common/access.js';
+import { ProblemException } from '../common/problem.js';
+import { APP_CONFIG, type AppConfig } from '../config/config.js';
+import { AppDb, type HumanRole } from '../db/app-db.js';
+import { sqlState } from '../db/pool.js';
+import { tooManyAttempts } from './answers.js';
+import { AuthDb } from './auth-db.js';
+import {
+  INVITE_CODE_LENGTH,
+  decryptSecret,
+  hmac,
+  isCodeOfLength,
+  matchTotp,
+  newEmailCode,
+  newSessionId,
+  normaliseTypedCode,
+  sameHash,
+  sessionHash,
+} from './crypto.js';
+import { CODE_SENDS_PER_HOUR, UnknownEmailCooldown } from './limits.js';
+import { hashPassword, passwordProblem, spendTimeLikeAVerify, verifyPassword } from './passwords.js';
+import * as SQL from './sql.js';
+
+// Sign-in, the second factor, sessions, codes, reset, change of email and invite redemption (SKILL.md §3;
+// DM 1.1). Every lfh_auth statement is in sql.ts. Outcomes that must keep a row (a failure, a cool-down
+// refusal) are returned from the transaction, so it commits, and only then turned into an error answer.
+
+type AuthEventKind =
+  | 'signin_ok'
+  | 'signin_failed'
+  | 'lockout_started'
+  | 'signout'
+  | 'session_revoked'
+  | 'code_sent'
+  | 'code_failed'
+  | 'email_verified'
+  | 'password_reset'
+  | 'email_changed'
+  | 'mfa_failed'
+  | 'recovery_code_used'
+  | 'recheck_failed'
+  | 'cooldown_refused';
+
+type CodePurpose = 'verify_email' | 'reset_password' | 'change_email';
+type CodeKind = 'verify_email_code' | 'reset_password_code' | 'change_email_code' | 'change_email_notice';
+
+export interface SignedIn {
+  readonly sessionId: string;
+  readonly maxAgeSeconds: number;
+  readonly stage: SessionStageName;
+  readonly area: 'portal' | 'staff';
+}
+
+interface UserRow {
+  id: string;
+  role: HumanRole;
+  status: 'pending_verification' | 'active' | 'disabled' | 'erased';
+  password_hash: string | null;
+  email: string;
+  display_name: string;
+}
+
+export function areaOf(role: HumanRole): 'portal' | 'staff' {
+  return role === 'parent' ? 'portal' : 'staff';
+}
+
+const SIGN_IN_FAILED = (): ProblemException =>
+  new ProblemException(401, 'sign_in_failed', 'That email and password don’t match an account.');
+const CODE_INVALID = (): ProblemException =>
+  new ProblemException(400, 'code_invalid', 'That code didn’t work, or it has expired.');
+
+const INVITE_TEXT = 'That invite code didn’t work. Check it, or ask the clinic for a new one.';
+/** One answer for every reason an invite code fails (wrong, used, expired, voided, another email; ADR 0027). */
+const INVITE_INVALID = (field?: string): ProblemException =>
+  new ProblemException(400, 'invite_invalid', INVITE_TEXT, field ? [{ field, code: 'invite_invalid' }] : undefined);
+
+function passwordRejected(field: string, problem: string): ProblemException {
+  return new ProblemException(400, 'validation_failed', 'Some answers need checking.', [{ field, code: problem }]);
+}
+
+@Injectable()
+export class AuthService {
+  private readonly unknownEmails = new UnknownEmailCooldown();
+
+  constructor(
+    private readonly db: AuthDb,
+    private readonly appDb: AppDb,
+    @Inject(APP_CONFIG) private readonly config: AppConfig,
+  ) {}
+
+  // ---- sessions -------------------------------------------------------------------------------------------
+  private lifetimes(role: HumanRole): { idle: number; absolute: number } {
+    const s = this.config.sessions;
+    return role === 'parent'
+      ? { idle: s.parentIdleHours, absolute: s.parentAbsoluteHours }
+      : { idle: s.staffIdleHours, absolute: s.staffAbsoluteHours };
+  }
+
+  /** The principal behind a session cookie, or null. The role is read from app_user every time (§3.8). */
+  async lookup(sessionId: string): Promise<Principal | null> {
+    const hash = sessionHash(sessionId);
+    const r = await this.db.query<{
+      user_id: string;
+      mfa_verified_at: Date | null;
+      role: HumanRole;
+      email: string;
+      display_name: string;
+      has_totp: boolean;
+    }>(SQL.SESSION_LOOKUP, [hash]);
+    const row = r.rows[0];
+    if (!row) {
+      return null;
+    }
+    await this.db.query(SQL.SESSION_EXTEND, [hash, this.lifetimes(row.role).idle]);
+    const stage: SessionStageName =
+      row.role === 'parent' || row.mfa_verified_at !== null ? 'ready' : row.has_totp ? 'second_factor' : 'enrol';
+    return {
+      userId: row.user_id,
+      role: row.role,
+      stage,
+      email: row.email,
+      displayName: row.display_name,
+      sessionHash: hash,
+    };
+  }
+
+  private async event(
+    c: pg.PoolClient,
+    userId: string | null,
+    kind: AuthEventKind,
+    actor: string | null,
+    reqId: string,
+  ): Promise<void> {
+    await c.query(SQL.AUTH_EVENT, [userId, kind, actor, reqId]);
+  }
+
+  private async cooldownUntil(c: pg.PoolClient, userId: string): Promise<Date | null> {
+    const r = await c.query<{ until: Date | null }>(SQL.COOLDOWN_UNTIL, [userId]);
+    return r.rows[0]?.until ?? null;
+  }
+
+  /** After a counted failure: one lockout_started row when this failure started a cool-down. */
+  private async failureCooldown(c: pg.PoolClient, userId: string, reqId: string): Promise<Date | null> {
+    const until = await this.cooldownUntil(c, userId);
+    if (until) {
+      await this.event(c, userId, 'lockout_started', null, reqId);
+    }
+    return until;
+  }
+
+  // ---- sign-in ----------------------------------------------------------------------------------------------
+  async signIn(email: string, password: string, previousSessionId: string | null, reqId: string): Promise<SignedIn> {
+    type Outcome =
+      | { kind: 'no_account' }
+      | { kind: 'cooldown'; until: Date | null }
+      | { kind: 'wrong'; until: Date | null }
+      | { kind: 'not_usable' }
+      | { kind: 'unverified' }
+      | { kind: 'ok'; signedIn: SignedIn; userId: string };
+
+    const outcome = await this.db.tx<Outcome>(async (c) => {
+      const user = (await c.query<UserRow>(SQL.LOCK_USER_BY_EMAIL, [email])).rows[0];
+      if (!user) {
+        return { kind: 'no_account' };
+      }
+      // Cool-down first, in its own statement after the lock (ADR 0015): no password is checked during it.
+      const until = await this.cooldownUntil(c, user.id);
+      if (until) {
+        await this.event(c, user.id, 'cooldown_refused', null, reqId);
+        return { kind: 'cooldown', until };
+      }
+      if (!(await verifyPassword(user.password_hash, password))) {
+        await this.event(c, user.id, 'signin_failed', null, reqId);
+        return { kind: 'wrong', until: await this.failureCooldown(c, user.id, reqId) };
+      }
+      if (user.status === 'pending_verification') {
+        return { kind: 'unverified' };
+      }
+      if (user.status !== 'active') {
+        return { kind: 'not_usable' };
+      }
+      // Sign-in replaces the browser's previous session, whoever it belonged to (DM 1.1 M3).
+      if (previousSessionId) {
+        const gone = await c.query<{ user_id: string }>(SQL.SESSION_DELETE_PREVIOUS, [sessionHash(previousSessionId)]);
+        for (const row of gone.rows) {
+          await this.event(c, row.user_id, 'signout', null, reqId);
+        }
+      }
+      const sessionId = newSessionId();
+      const life = this.lifetimes(user.role);
+      await c.query(SQL.SESSION_INSERT, [sessionHash(sessionId), user.id, life.idle, life.absolute]);
+      await c.query(SQL.SET_LAST_SIGNIN, [user.id]);
+      await this.event(c, user.id, 'signin_ok', user.id, reqId);
+      let stage: SessionStageName = 'ready';
+      if (user.role !== 'parent') {
+        const enrolled = await c.query(SQL.STAFF_TOTP, [user.id]);
+        stage = enrolled.rowCount === 1 ? 'second_factor' : 'enrol';
+      }
+      return {
+        kind: 'ok',
+        userId: user.id,
+        signedIn: { sessionId, maxAgeSeconds: life.absolute * 3600, stage, area: areaOf(user.role) },
+      };
+    });
+
+    switch (outcome.kind) {
+      case 'ok':
+        log('info', 'auth.signin', { reqId, userId: outcome.userId, outcome: 'ok', stage: outcome.signedIn.stage });
+        return outcome.signedIn;
+      case 'no_account': {
+        await spendTimeLikeAVerify(password);
+        const until = this.unknownEmails.until(email);
+        if (until !== null) {
+          log('info', 'auth.signin', { reqId, outcome: 'cooldown' });
+          throw tooManyAttempts(new Date(until));
+        }
+        // Mirrors the database: this failure counts, and the 5th starts the pause, as for a real account.
+        this.unknownEmails.fail(email);
+        const started = this.unknownEmails.until(email);
+        log('info', 'auth.signin', { reqId, outcome: started !== null ? 'cooldown_started' : 'failed' });
+        throw started !== null ? tooManyAttempts(new Date(started)) : SIGN_IN_FAILED();
+      }
+      case 'cooldown':
+        log('info', 'auth.signin', { reqId, outcome: 'cooldown' });
+        throw tooManyAttempts(outcome.until);
+      case 'wrong':
+        log('info', 'auth.signin', { reqId, outcome: outcome.until ? 'cooldown_started' : 'failed' });
+        throw outcome.until ? tooManyAttempts(outcome.until) : SIGN_IN_FAILED();
+      case 'unverified':
+        throw new ProblemException(
+          403,
+          'email_not_verified',
+          'Please confirm your email first. We can send you a new code.',
+        );
+      case 'not_usable':
+        log('info', 'auth.signin', { reqId, outcome: 'account_not_active' });
+        throw SIGN_IN_FAILED();
+    }
+  }
+
+  // ---- second factor ----------------------------------------------------------------------------------------
+  async secondFactor(
+    principal: Principal,
+    code: string | undefined,
+    recoveryCode: string | undefined,
+    reqId: string,
+  ): Promise<void> {
+    if ((code === undefined) === (recoveryCode === undefined)) {
+      throw new ProblemException(400, 'validation_failed', 'Type one code.', [{ field: 'code', code: 'one_of_code_or_recovery_code' }]);
+    }
+    type Outcome =
+      | { kind: 'gone' }
+      | { kind: 'already' }
+      | { kind: 'cooldown'; until: Date | null }
+      | { kind: 'wrong'; until: Date | null }
+      | { kind: 'ok'; userId: string; how: 'totp' | 'recovery' };
+
+    const outcome = await this.db.tx<Outcome>(async (c) => {
+      const row = (
+        await c.query<{
+          id: string;
+          mfa_verified_at: Date | null;
+          totp_secret_enc: Buffer;
+          last_used_step: string | null;
+        }>(SQL.SECOND_FACTOR_LOCK, [principal.sessionHash])
+      ).rows[0];
+      if (!row) {
+        return { kind: 'gone' };
+      }
+      if (row.mfa_verified_at !== null) {
+        return { kind: 'already' };
+      }
+      const until = await this.cooldownUntil(c, row.id);
+      if (until) {
+        await this.event(c, row.id, 'cooldown_refused', row.id, reqId);
+        return { kind: 'cooldown', until };
+      }
+
+      let spent = false;
+      if (code !== undefined) {
+        spent = await this.spendTotp(c, row.id, row.totp_secret_enc, row.last_used_step, code, reqId);
+      } else if (recoveryCode !== undefined) {
+        spent = await this.spendRecoveryCode(c, row.id, recoveryCode, reqId);
+      }
+      if (!spent) {
+        await this.event(c, row.id, 'mfa_failed', row.id, reqId);
+        return { kind: 'wrong', until: await this.failureCooldown(c, row.id, reqId) };
+      }
+      const verified = await c.query(SQL.VERIFY_SESSION, [principal.sessionHash]);
+      if (verified.rowCount !== 1) {
+        throw new Error('second factor: session not verified');
+      }
+      return { kind: 'ok', userId: row.id, how: code !== undefined ? 'totp' : 'recovery' };
+    });
+
+    switch (outcome.kind) {
+      case 'ok':
+        log('info', 'auth.second_factor', { reqId, userId: outcome.userId, outcome: 'ok', how: outcome.how });
+        return;
+      case 'already':
+        return;
+      case 'gone':
+        throw new ProblemException(401, 'unauthorized');
+      case 'cooldown':
+        log('info', 'auth.second_factor', { reqId, userId: principal.userId, outcome: 'cooldown' });
+        throw tooManyAttempts(outcome.until);
+      case 'wrong':
+        log('info', 'auth.second_factor', { reqId, userId: principal.userId, outcome: outcome.until ? 'cooldown_started' : 'failed' });
+        if (outcome.until) {
+          throw tooManyAttempts(outcome.until);
+        }
+        throw new ProblemException(
+          400,
+          'code_invalid',
+          'That code didn’t work. Check that your phone sets its time automatically, then type the newest code.',
+        );
+    }
+  }
+
+  /** True when the TOTP code is right and its time-step was spent (newer than the last one used). */
+  private async spendTotp(
+    c: pg.PoolClient,
+    userId: string,
+    sealed: Buffer,
+    lastUsedStep: string | null,
+    code: string,
+    reqId: string,
+  ): Promise<boolean> {
+    let secret: Buffer;
+    try {
+      secret = decryptSecret(this.config.keys.totpEnc, sealed);
+    } catch {
+      // A secret this server can't read (another key, or a placeholder): no code can match it.
+      log('error', 'auth.totp_secret_unreadable', { reqId, userId });
+      return false;
+    }
+    const step = matchTotp(secret, code, Date.now(), lastUsedStep === null ? null : Number(lastUsedStep));
+    if (step === null) {
+      return false;
+    }
+    const r = await c.query(SQL.SPEND_TOTP_STEP, [userId, step]);
+    return r.rowCount === 1;
+  }
+
+  private async spendRecoveryCode(c: pg.PoolClient, userId: string, typed: string, reqId: string): Promise<boolean> {
+    const h = hmac(this.config.keys.recoveryHmac, normaliseTypedCode(typed));
+    const found = (await c.query<{ id: string }>(SQL.FIND_RECOVERY_CODE, [userId, h])).rows[0];
+    if (!found) {
+      return false;
+    }
+    const r = await c.query(SQL.SPEND_RECOVERY_CODE, [found.id, userId]);
+    if (r.rowCount !== 1) {
+      return false;
+    }
+    await this.event(c, userId, 'recovery_code_used', userId, reqId);
+    return true;
+  }
+
+  // ---- sign-out ---------------------------------------------------------------------------------------------
+  async signOut(sessionId: string | null, reqId: string): Promise<void> {
+    if (!sessionId) {
+      return;
+    }
+    const ended = await this.db.tx(async (c) => {
+      const gone = await c.query<{ user_id: string }>(SQL.SIGN_OUT_THIS_DEVICE, [sessionHash(sessionId)]);
+      for (const row of gone.rows) {
+        await this.event(c, row.user_id, 'signout', row.user_id, reqId);
+      }
+      return gone.rows[0]?.user_id ?? null;
+    });
+    log('info', 'auth.signout', { reqId, userId: ended ?? undefined, outcome: ended ? 'ended' : 'no_session' });
+  }
+
+  async signOutEverywhere(principal: Principal, reqId: string): Promise<void> {
+    const n = await this.db.tx(async (c) => {
+      const gone = await c.query<{ user_id: string }>(SQL.SIGN_OUT_EVERYWHERE, [principal.sessionHash]);
+      if ((gone.rowCount ?? 0) > 0) {
+        await this.event(c, principal.userId, 'session_revoked', principal.userId, reqId);
+      }
+      return gone.rowCount ?? 0;
+    });
+    log('info', 'auth.signout_everywhere', { reqId, userId: principal.userId, sessions: n });
+  }
+
+  // ---- codes ------------------------------------------------------------------------------------------------
+  /**
+   * Queues a new email code for a user whose app_user row this transaction already holds locked (one lock
+   * order, DM 1.1). The old live code of that purpose is consumed. At most 5 sends per hour per account
+   * (§3.18): beyond that nothing is sent, and the caller still answers "accepted".
+   */
+  private async sendCode(
+    c: pg.PoolClient,
+    userId: string,
+    purpose: Exclude<CodePurpose, 'change_email'>,
+    kind: Exclude<CodeKind, 'change_email_code' | 'change_email_notice'>,
+    reqId: string,
+  ): Promise<boolean> {
+    if (!(await this.underSendLimit(c, userId, reqId))) {
+      return false;
+    }
+    await c.query(SQL.CONSUME_LIVE_CODE, [userId, purpose]);
+    const code = newEmailCode();
+    const inserted = await c.query<{ id: string }>(SQL.INSERT_CODE, [userId, purpose, hmac(this.config.keys.codeHmac, code)]);
+    await c.query(SQL.QUEUE_CODE_EMAIL, [kind, userId, inserted.rows[0]!.id, JSON.stringify({ code })]);
+    await this.event(c, userId, 'code_sent', null, reqId);
+    return true;
+  }
+
+  private async underSendLimit(c: pg.PoolClient, userId: string, reqId: string): Promise<boolean> {
+    const sent = (await c.query<{ n: number }>(SQL.CODES_SENT_LAST_HOUR, [userId])).rows[0]?.n ?? 0;
+    if (sent >= CODE_SENDS_PER_HOUR) {
+      log('info', 'auth.code_send_limited', { reqId, userId });
+      return false;
+    }
+    return true;
+  }
+
+  /** Checks a typed code against the live code of a purpose; a wrong one uses one of its 5 tries (§3.6). */
+  private async checkCode(
+    c: pg.PoolClient,
+    userId: string,
+    purpose: CodePurpose,
+    typed: string,
+    reqId: string,
+  ): Promise<{ id: string; newEmail: string | null } | null> {
+    const live = (
+      await c.query<{ id: string; code_hash: Buffer; new_email: string | null }>(SQL.LOCK_LIVE_CODE, [userId, purpose])
+    ).rows[0];
+    if (!live) {
+      return null;
+    }
+    if (!sameHash(live.code_hash, hmac(this.config.keys.codeHmac, typed))) {
+      await c.query(SQL.COUNT_CODE_ATTEMPT, [live.id]);
+      await this.event(c, userId, 'code_failed', null, reqId);
+      return null;
+    }
+    return { id: live.id, newEmail: live.new_email };
+  }
+
+  // ---- parent sign-up, invite only (§3.20, §3.21; ADR 0027) ---------------------------------------------------
+  // The code is checked before the account is made (lfh.check_invite(), yes or no, nothing used up) and redeemed
+  // only after the email is verified (redeemInvite, consume_invite() on lfh_app). A code that isn't live gets one
+  // answer whatever the reason. The check doesn't depend on whether the email has an account, so a live code
+  // with a taken email still gets the same 202 as a new one (§3.15).
+  async signUp(inviteCode: string, displayName: string, email: string, password: string, reqId: string): Promise<void> {
+    const normalised = normaliseTypedCode(inviteCode);
+    if (!isCodeOfLength(normalised, INVITE_CODE_LENGTH)) {
+      throw new ProblemException(400, 'validation_failed', 'Some answers need checking.', [
+        { field: 'inviteCode', code: 'invite_code_format' },
+      ]);
+    }
+    const problem = passwordProblem(password);
+    if (problem) {
+      throw passwordRejected('password', problem);
+    }
+    const hash = await hashPassword(password);
+    const outcome = await this.db.tx(async (c): Promise<'invalid' | 'exists' | { created: string }> => {
+      const check = await c.query<{ ok: boolean }>(SQL.CHECK_INVITE, [hmac(this.config.keys.codeHmac, normalised), email]);
+      if (check.rows[0]?.ok !== true) {
+        return 'invalid';
+      }
+      const row = (await c.query<{ id: string }>(SQL.INSERT_PARENT, [email, displayName, hash])).rows[0];
+      if (!row) {
+        return 'exists'; // the email already has an account: same answer, nothing sent (no account discovery)
+      }
+      await this.sendCode(c, row.id, 'verify_email', 'verify_email_code', reqId);
+      return { created: row.id };
+    });
+    if (outcome === 'invalid') {
+      log('info', 'auth.signup', { reqId, outcome: 'invite_invalid' });
+      throw INVITE_INVALID('inviteCode');
+    }
+    const userId = outcome === 'exists' ? undefined : outcome.created;
+    log('info', 'auth.signup', { reqId, userId, outcome: userId ? 'created' : 'exists' });
+  }
+
+  async resendVerification(email: string, reqId: string): Promise<void> {
+    await this.db.tx(async (c) => {
+      const user = (await c.query<UserRow>(SQL.LOCK_USER_BY_EMAIL, [email])).rows[0];
+      if (user?.status === 'pending_verification') {
+        await this.sendCode(c, user.id, 'verify_email', 'verify_email_code', reqId);
+      }
+    });
+  }
+
+  async verifyEmail(email: string, code: string, reqId: string): Promise<void> {
+    const userId = await this.db.tx(async (c) => {
+      const user = (await c.query<UserRow>(SQL.LOCK_USER_BY_EMAIL, [email])).rows[0];
+      if (!user || user.status !== 'pending_verification') {
+        return null;
+      }
+      const ok = await this.checkCode(c, user.id, 'verify_email', code, reqId);
+      if (!ok) {
+        return null;
+      }
+      const activated = await c.query(SQL.ACTIVATE_VERIFIED, [user.id]);
+      if (activated.rowCount !== 1) {
+        throw new Error('verify: account not activated');
+      }
+      await c.query(SQL.MARK_CODE_USED, [ok.id]);
+      await this.event(c, user.id, 'email_verified', null, reqId);
+      return user.id;
+    });
+    log('info', 'auth.verify_email', { reqId, userId: userId ?? undefined, outcome: userId ? 'ok' : 'failed' });
+    if (!userId) {
+      throw CODE_INVALID();
+    }
+  }
+
+  // ---- forgot and reset password (§3.15, §3.16) --------------------------------------------------------------
+  async forgotPassword(email: string, reqId: string): Promise<void> {
+    await this.db.tx(async (c) => {
+      const user = (await c.query<{ id: string }>(SQL.LOCK_ACTIVE_USER_BY_EMAIL, [email])).rows[0];
+      if (user) {
+        await this.sendCode(c, user.id, 'reset_password', 'reset_password_code', reqId);
+      }
+    });
+  }
+
+  async resetPassword(
+    email: string,
+    code: string,
+    newPassword: string,
+    totpCode: string | undefined,
+    recoveryCode: string | undefined,
+    reqId: string,
+  ): Promise<void> {
+    const problem = passwordProblem(newPassword);
+    if (problem) {
+      throw passwordRejected('newPassword', problem);
+    }
+    if (totpCode !== undefined && recoveryCode !== undefined) {
+      throw new ProblemException(400, 'validation_failed', 'Type one code.', [{ field: 'totpCode', code: 'one_of_code_or_recovery_code' }]);
+    }
+    const hash = await hashPassword(newPassword);
+    type Outcome =
+      | { kind: 'invalid' }
+      | { kind: 'cooldown'; until: Date | null }
+      | { kind: 'second_factor_required' }
+      | { kind: 'wrong_second_factor'; until: Date | null }
+      | { kind: 'ok'; userId: string };
+
+    const outcome = await this.db.tx<Outcome>(async (c) => {
+      const user = (await c.query<{ id: string; role: HumanRole }>(SQL.LOCK_ACTIVE_USER_BY_EMAIL, [email])).rows[0];
+      if (!user) {
+        return { kind: 'invalid' };
+      }
+      const live = (await c.query<{ id: string }>(SQL.LOCK_LIVE_CODE, [user.id, 'reset_password'])).rows[0];
+      if (!live) {
+        return { kind: 'invalid' };
+      }
+      const until = await this.cooldownUntil(c, user.id);
+      if (until) {
+        await this.event(c, user.id, 'cooldown_refused', null, reqId);
+        return { kind: 'cooldown', until };
+      }
+      const ok = await this.checkCode(c, user.id, 'reset_password', code, reqId);
+      if (!ok) {
+        return { kind: 'invalid' };
+      }
+      if (user.role !== 'parent') {
+        // Staff reset also needs the second factor (§3.16), under the same cool-down (ADR 0015).
+        if (totpCode === undefined && recoveryCode === undefined) {
+          return { kind: 'second_factor_required' };
+        }
+        let spent = false;
+        if (totpCode !== undefined) {
+          const m = (
+            await c.query<{ totp_secret_enc: Buffer; last_used_step: string | null }>(SQL.STAFF_TOTP, [user.id])
+          ).rows[0];
+          spent = m ? await this.spendTotp(c, user.id, m.totp_secret_enc, m.last_used_step, totpCode, reqId) : false;
+        } else if (recoveryCode !== undefined) {
+          spent = await this.spendRecoveryCode(c, user.id, recoveryCode, reqId);
+        }
+        if (!spent) {
+          await c.query(SQL.COUNT_CODE_ATTEMPT, [ok.id]);
+          await this.event(c, user.id, 'mfa_failed', null, reqId);
+          return { kind: 'wrong_second_factor', until: await this.failureCooldown(c, user.id, reqId) };
+        }
+      }
+      const changed = await c.query(SQL.SET_PASSWORD_BY_RESET_CODE, [ok.id, hash]);
+      if (changed.rowCount !== 1) {
+        throw new Error('reset: password not changed');
+      }
+      // The trigger kill_sessions_on_change has now ended every session of this user (§3.11).
+      await c.query(SQL.MARK_CODE_USED, [ok.id]);
+      await this.event(c, user.id, 'password_reset', null, reqId);
+      return { kind: 'ok', userId: user.id };
+    });
+
+    switch (outcome.kind) {
+      case 'ok':
+        log('info', 'auth.reset_password', { reqId, userId: outcome.userId, outcome: 'ok' });
+        return;
+      case 'invalid':
+        throw CODE_INVALID();
+      case 'cooldown':
+        throw tooManyAttempts(outcome.until);
+      case 'second_factor_required':
+        throw new ProblemException(
+          400,
+          'second_factor_required',
+          'Clinic staff also type the code from their authenticator app, or a recovery code.',
+        );
+      case 'wrong_second_factor':
+        if (outcome.until) {
+          throw tooManyAttempts(outcome.until);
+        }
+        throw new ProblemException(400, 'second_factor_invalid', 'That authenticator or recovery code didn’t work.');
+    }
+  }
+
+  // ---- change of email (§3.17) ------------------------------------------------------------------------------
+  /**
+   * Re-check of the current password under the cool-down rule (DM 1.1): lock through the session hash, read
+   * the cool-down, then verify. A wrong password is logged recheck_failed and counts.
+   */
+  private async recheck(
+    c: pg.PoolClient,
+    principal: Principal,
+    password: string,
+    reqId: string,
+  ): Promise<{ kind: 'ok'; email: string } | { kind: 'gone' } | { kind: 'cooldown' | 'wrong'; until: Date | null }> {
+    const user = (
+      await c.query<{ id: string; email: string; password_hash: string | null }>(SQL.RECHECK_LOCK, [principal.sessionHash])
+    ).rows[0];
+    if (!user) {
+      return { kind: 'gone' };
+    }
+    const until = await this.cooldownUntil(c, user.id);
+    if (until) {
+      await this.event(c, user.id, 'cooldown_refused', user.id, reqId);
+      return { kind: 'cooldown', until };
+    }
+    if (!(await verifyPassword(user.password_hash, password))) {
+      await this.event(c, user.id, 'recheck_failed', user.id, reqId);
+      return { kind: 'wrong', until: await this.failureCooldown(c, user.id, reqId) };
+    }
+    return { kind: 'ok', email: user.email };
+  }
+
+  async requestEmailChange(principal: Principal, currentPassword: string, newEmail: string, reqId: string): Promise<void> {
+    const outcome = await this.db.tx(async (c) => {
+      const check = await this.recheck(c, principal, currentPassword, reqId);
+      if (check.kind !== 'ok') {
+        return check;
+      }
+      const inUse = (await c.query(SQL.EMAIL_IN_USE, [newEmail])).rowCount ?? 0;
+      // Same answer when the address is taken or the send limit is reached: nothing about other accounts leaks.
+      if (newEmail === check.email || inUse > 0 || !(await this.underSendLimit(c, principal.userId, reqId))) {
+        return { kind: 'ok' as const, email: check.email };
+      }
+      await c.query(SQL.CONSUME_LIVE_CODE, [principal.userId, 'change_email']);
+      const code = newEmailCode();
+      const inserted = await c.query<{ id: string }>(SQL.INSERT_CHANGE_EMAIL_CODE, [
+        principal.sessionHash,
+        hmac(this.config.keys.codeHmac, code),
+        newEmail,
+      ]);
+      const codeId = inserted.rows[0]?.id;
+      if (!codeId) {
+        throw new Error('change email: code not stored');
+      }
+      // The worker can't read auth_code.new_email, so the new address travels in the payload (DM 3.7, F6).
+      await c.query(SQL.QUEUE_CODE_EMAIL, ['change_email_code', principal.userId, codeId, JSON.stringify({ code, to: newEmail })]);
+      await this.event(c, principal.userId, 'code_sent', principal.userId, reqId);
+      return { kind: 'ok' as const, email: check.email };
+    });
+    switch (outcome.kind) {
+      case 'ok':
+        return;
+      case 'gone':
+        throw new ProblemException(401, 'unauthorized');
+      case 'cooldown':
+        throw tooManyAttempts(outcome.until);
+      case 'wrong':
+        if (outcome.until) {
+          throw tooManyAttempts(outcome.until);
+        }
+        throw new ProblemException(400, 'password_wrong', 'That isn’t your current password.');
+    }
+  }
+
+  async confirmEmailChange(principal: Principal, code: string, reqId: string): Promise<void> {
+    const outcome = await this.db.tx(async (c) => {
+      const user = (await c.query<{ id: string; email: string }>(SQL.RECHECK_LOCK, [principal.sessionHash])).rows[0];
+      if (!user) {
+        return 'gone' as const;
+      }
+      const ok = await this.checkCode(c, user.id, 'change_email', code, reqId);
+      if (!ok) {
+        return 'invalid' as const;
+      }
+      await c.query('SAVEPOINT change_email');
+      try {
+        const changed = await c.query(SQL.CONFIRM_EMAIL_CHANGE, [principal.sessionHash, ok.id]);
+        if (changed.rowCount !== 1) {
+          throw new Error('change email: not changed');
+        }
+      } catch (error) {
+        if (sqlState(error) === '23505') {
+          await c.query('ROLLBACK TO SAVEPOINT change_email');
+          return 'unavailable' as const;
+        }
+        throw error;
+      }
+      await c.query(SQL.MARK_CODE_USED, [ok.id]);
+      // The notice goes to the old address, which can't be read back after the change (§3.17, DM 3.7).
+      await c.query(SQL.QUEUE_CODE_EMAIL, ['change_email_notice', user.id, ok.id, JSON.stringify({ to: user.email })]);
+      await this.event(c, user.id, 'email_changed', user.id, reqId);
+      return 'ok' as const;
+    });
+    if (outcome === 'gone') {
+      throw new ProblemException(401, 'unauthorized');
+    }
+    if (outcome === 'invalid') {
+      throw CODE_INVALID();
+    }
+    if (outcome === 'unavailable') {
+      throw new ProblemException(409, 'email_unavailable', 'That email can’t be used. Please choose another.');
+    }
+  }
+
+  // ---- invite (lfh_app, lfh.consume_invite(); §3.20, §3.21) -------------------------------------------------
+  async redeemInvite(principal: Principal, inviteCode: string, reqId: string): Promise<void> {
+    const normalised = normaliseTypedCode(inviteCode);
+    if (!isCodeOfLength(normalised, INVITE_CODE_LENGTH)) {
+      throw INVITE_INVALID();
+    }
+    const result = await this.appDb.asActor({ userId: principal.userId, role: 'parent' }, reqId, async (c) => {
+      const r = await c.query<{ result: string }>('SELECT lfh.consume_invite($1) AS result', [
+        hmac(this.config.keys.codeHmac, normalised),
+      ]);
+      return r.rows[0]?.result ?? 'invalid';
+    });
+    log('info', 'auth.invite', { reqId, userId: principal.userId, outcome: result });
+    switch (result) {
+      case 'linked':
+        return;
+      case 'locked':
+        throw new ProblemException(429, 'invite_locked', 'Too many wrong invite codes. Please contact the clinic.');
+      case 'needs_staff':
+        throw new ProblemException(409, 'invite_needs_staff', 'The clinic needs to link this for you. Please contact the clinic.');
+      default:
+        throw INVITE_INVALID();
+    }
+  }
+}

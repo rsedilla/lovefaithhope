@@ -9,7 +9,18 @@ import { IdempotencyStore } from '../src/assessment-requests/idempotency.js';
 import { SlidingWindowLimiter, SUBMISSIONS_PER_HOUR } from '../src/assessment-requests/rate-limiter.js';
 import { startServer, type TestServer } from './helpers.js';
 
+const KEY_A = Buffer.alloc(32, 1).toString('base64');
+const KEY_B = Buffer.alloc(32, 2).toString('base64');
+const KEY_C = Buffer.alloc(32, 3).toString('base64');
+
 const BASE_ENV = {
+  DB_HOST: '127.0.0.1',
+  DB_NAME: 'lfh_unused',
+  DB_APP_PASSWORD: 'synthetic-app-pw',
+  DB_AUTH_PASSWORD: 'synthetic-auth-pw',
+  CODE_HMAC_KEY: KEY_A,
+  RECOVERY_HMAC_KEY: KEY_B,
+  TOTP_ENC_KEY: KEY_C,
   APP_ENV: 'development',
   MAIL_TRANSPORT: 'memory',
   PUBLIC_ORIGIN: 'https://lfh.example.test',
@@ -58,9 +69,27 @@ describe('OpenAPI contract (§11.7)', () => {
   });
   after(async () => server.close());
 
-  it('documents exactly the Launch 1 routes, with the Idempotency-Key header required', () => {
+  it('documents exactly the built routes, with the Idempotency-Key header required', () => {
     const doc = openApiDocument(server.app);
-    assert.deepEqual(Object.keys(doc.paths).sort(), ['/api/v1/assessment-requests', '/api/v1/health']);
+    assert.deepEqual(Object.keys(doc.paths).sort(), [
+      '/api/v1/assessment-requests',
+      '/api/v1/auth/email',
+      '/api/v1/auth/email/confirm',
+      '/api/v1/auth/forgot-password',
+      '/api/v1/auth/invite',
+      '/api/v1/auth/reset-password',
+      '/api/v1/auth/second-factor',
+      '/api/v1/auth/session',
+      '/api/v1/auth/sign-in',
+      '/api/v1/auth/sign-out',
+      '/api/v1/auth/sign-out-everywhere',
+      '/api/v1/auth/sign-up',
+      '/api/v1/auth/verify-email',
+      '/api/v1/auth/verify-email/resend',
+      '/api/v1/health',
+      '/api/v1/portal/me',
+      '/api/v1/staff/today',
+    ]);
     const header = doc.paths['/api/v1/assessment-requests']?.post?.parameters?.find(
       (p) => 'name' in p && p.name === 'Idempotency-Key',
     );
@@ -77,7 +106,7 @@ describe('OpenAPI contract (§11.7)', () => {
 });
 
 describe('deny by default (§4.3)', () => {
-  it('every Launch 1 route has an access rule', () => {
+  it('every route has an access rule', () => {
     assert.deepEqual(routesWithoutAccessRule(CONTROLLERS), []);
   });
 
@@ -120,6 +149,31 @@ describe('configuration (§1.11, §14.5)', () => {
       () => loadConfig({ ...BASE_ENV, MAIL_TRANSPORT: 'smtp', SMTP_HOST: 'smtp.example.invalid', SMTP_PASS: secret }),
       (e: unknown) => e instanceof ConfigError && /SMTP_USER/.test(e.message) && !e.message.includes(secret),
     );
+  });
+
+  it('requires the database and key settings, and never repeats a value (§1.11, §10.8)', () => {
+    for (const name of ['DB_HOST', 'DB_NAME', 'DB_APP_PASSWORD', 'DB_AUTH_PASSWORD', 'CODE_HMAC_KEY', 'TOTP_ENC_KEY']) {
+      const env: Record<string, string> = { ...BASE_ENV };
+      delete env[name];
+      assert.throws(() => loadConfig(env), (e: unknown) => e instanceof ConfigError && e.message.includes(name), name);
+    }
+    const short = Buffer.alloc(16, 9).toString('base64');
+    assert.throws(
+      () => loadConfig({ ...BASE_ENV, TOTP_ENC_KEY: short }),
+      (e: unknown) => e instanceof ConfigError && !e.message.includes(short),
+    );
+    assert.throws(() => loadConfig({ ...BASE_ENV, TOTP_ENC_KEY: KEY_A }), ConfigError); // keys must differ
+  });
+
+  it('session lifetimes default to §3.9 and idle may not exceed absolute', () => {
+    const config = loadConfig(BASE_ENV);
+    assert.deepEqual(config.sessions, {
+      parentIdleHours: 720,
+      parentAbsoluteHours: 2160,
+      staffIdleHours: 12,
+      staffAbsoluteHours: 168,
+    });
+    assert.throws(() => loadConfig({ ...BASE_ENV, SESSION_STAFF_IDLE_HOURS: '200' }), ConfigError);
   });
 
   it('refuses a PUBLIC_ORIGIN with a path', () => {

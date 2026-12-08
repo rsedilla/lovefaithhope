@@ -32,7 +32,7 @@ export function globPatterns() {
 }
 
 /** §9.6–9.7: these must never be in the precache list. */
-export const PRIVATE_PATHS = ['/api', '/portal', '/staff', '/account', '/sign-in', '/sign-up'];
+export const PRIVATE_PATHS = ['/api', '/portal', '/staff', '/account', '/sign-in', '/sign-up', '/forgot-password'];
 
 export function isPrivate(url) {
   const path = new URL(url, 'https://x.invalid').pathname;

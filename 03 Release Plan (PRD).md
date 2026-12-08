@@ -55,8 +55,8 @@ Parents in Manila, many in the Binondo / Chinese-Filipino community, who worry a
 
 ### Launch 2
 **J4. Parent signs up and gets linked to their child**
-1. Parent creates an account (method per `decisions/0002`) and verifies it.
-2. Adds the child's basic details (minimum needed) → coordinator confirms the parent–child link.
+1. Parent creates an account with the clinic's invite code (invite-only, ADR 0027; method per `decisions/0002`) and verifies it.
+2. Signs in; the invite links their child. A brother or sister is added with basic details (minimum needed) → coordinator confirms the parent–child link.
 
 **J5. Parent books a session**
 1. Picks the child → service → Online or Face-to-face (only where the service allows online) → therapist (or "any") → open time slot.

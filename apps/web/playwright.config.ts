@@ -1,9 +1,9 @@
 import { defineConfig } from '@playwright/test';
 
-// Browser tests for the public site (SKILL.md §13.1, §15.10, §15.12). They run against the
-// exported site in out/ (run `npm run build` first), served by scripts/serve.mjs the way Caddy
-// serves it, with the real API behind /api on the same origin, using the memory mailer: no
-// email leaves the machine and all data is synthetic (§1.3).
+// Browser tests for the site (SKILL.md §13.1, §15.10, §15.12). They run against the exported site in
+// out/ (run `npm run build` first), served by scripts/serve.mjs the way Caddy serves it, with the real API
+// behind /api on the same origin, using the memory mailer: no email leaves the machine. The API runs on a
+// throwaway database built for the run (scripts/e2e-api.mjs); all data is synthetic (§1.3).
 const WEB = 'http://localhost:8080';
 const API_PORT = 3100;
 
@@ -21,10 +21,10 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: 'npm run build --prefix ../api && node ../api/dist/main.js',
+      command: 'npm run build --prefix ../api && node scripts/e2e-api.mjs',
       url: `http://127.0.0.1:${API_PORT}/api/v1/health`,
       reuseExistingServer: false,
-      timeout: 120_000,
+      timeout: 180_000,
       env: {
         APP_ENV: 'development',
         PORT: String(API_PORT),
@@ -40,7 +40,8 @@ export default defineConfig({
       url: WEB,
       reuseExistingServer: false,
       // SW_TEST_HOOK: lets e2e/pwa.spec.ts serve a "new release" of /sw.js (see serve.mjs).
-      env: { PORT: '8080', API_ORIGIN: `http://127.0.0.1:${API_PORT}`, SW_TEST_HOOK: '1' },
+      // E2E_CLIENT_IP: a synthetic client address per test, so the per-IP sign-in limit isn't shared (serve.mjs).
+      env: { PORT: '8080', API_ORIGIN: `http://127.0.0.1:${API_PORT}`, SW_TEST_HOOK: '1', E2E_CLIENT_IP: '1' },
     },
   ],
 });

@@ -1,16 +1,22 @@
 import 'reflect-metadata';
 import {
   type DynamicModule,
+  Global,
   HttpStatus,
   Module,
   type Type,
   ValidationPipe,
   type ValidationError,
 } from '@nestjs/common';
-import { APP_GUARD, NestFactory } from '@nestjs/core';
+import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import express from 'express';
-import { DenyByDefaultGuard, routesWithoutAccessRule } from './common/access.js';
+import { routesWithoutAccessRule } from './common/access.js';
+import { AuthController } from './auth/auth.controller.js';
+import { AuthModule } from './auth/auth.module.js';
+import { AppDbModule } from './db/app-db.js';
+import { PortalController } from './portal/portal.controller.js';
+import { StaffController } from './staff/staff.controller.js';
 import { bodyParserErrors, requestContext, sameOriginJsonOnly } from './common/http.js';
 import { JsonLogger } from './common/logger.js';
 import { type FieldError, ProblemException, ProblemFilter } from './common/problem.js';
@@ -31,9 +37,15 @@ import { MAILER, type Mailer } from './mail/mailer.js';
 import { MemoryMailer } from './mail/memory-mailer.js';
 import { SmtpMailer } from './mail/smtp-mailer.js';
 
-export const CONTROLLERS: readonly Type<unknown>[] = [HealthController, AssessmentRequestsController];
+export const CONTROLLERS: readonly Type<unknown>[] = [
+  HealthController,
+  AssessmentRequestsController,
+  AuthController,
+  StaffController,
+  PortalController,
+];
 
-/** Largest JSON body accepted. The form's longest answer is 300 characters. */
+/** Largest JSON body accepted. The form's longest answer is 300 characters; a password is at most 1 KB. */
 const BODY_LIMIT = '8kb';
 
 export function mailerFor(config: AppConfig): Mailer {
@@ -43,18 +55,33 @@ export function mailerFor(config: AppConfig): Mailer {
   return new MemoryMailer();
 }
 
+/** Configuration and the mailer, for every module (the database pools need APP_CONFIG). */
+@Global()
+@Module({})
+class CoreModule {
+  static register(config: AppConfig, mailer: Mailer): DynamicModule {
+    return {
+      module: CoreModule,
+      providers: [
+        { provide: APP_CONFIG, useValue: config },
+        { provide: MAILER, useValue: mailer },
+      ],
+      exports: [APP_CONFIG, MAILER],
+    };
+  }
+}
+
 @Module({})
 class AppModule {
   static register(config: AppConfig, mailer: Mailer): DynamicModule {
     return {
       module: AppModule,
+      // AuthModule holds the global session guard (deny by default, SKILL.md §4.3).
+      imports: [CoreModule.register(config, mailer), AppDbModule, AuthModule],
       controllers: [...CONTROLLERS],
       providers: [
-        { provide: APP_CONFIG, useValue: config },
-        { provide: MAILER, useValue: mailer },
         { provide: RATE_LIMITER, useValue: new SlidingWindowLimiter() },
         { provide: IDEMPOTENCY_STORE, useValue: new IdempotencyStore() },
-        { provide: APP_GUARD, useClass: DenyByDefaultGuard },
         AssessmentRequestsService,
         SubmissionRateLimitGuard,
       ],
@@ -85,7 +112,7 @@ export class StartupError extends Error {
 export async function createApp(config: AppConfig, mailer: Mailer): Promise<NestExpressApplication> {
   const unguarded = routesWithoutAccessRule(CONTROLLERS);
   if (unguarded.length > 0) {
-    // SKILL.md §4.3: a route without @Public() (or, from Launch 2, @Roles) must not start.
+    // SKILL.md §4.3: a route without @Public(), @Roles() or @SessionStage() must not start.
     throw new StartupError(`Routes without an access rule: ${unguarded.join(', ')}`);
   }
 
