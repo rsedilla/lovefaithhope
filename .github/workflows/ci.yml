@@ -181,7 +181,10 @@ jobs:
           bash infra/deploy/test/run.sh
       # Compose services, networks and env names agree (database on an internal network, api only).
       - name: Compose structure check
-        run: bash infra/test/compose-check.sh
+        # The Compose files step above left a copied example at infra/.env; the check refuses to overwrite one.
+        run: |
+          rm -f infra/.env
+          bash infra/test/compose-check.sh
       # The units with a dummy user (the real name is set only on the server).
       - name: Staging self-update units (systemd-analyze verify)
         run: |
