@@ -51,7 +51,7 @@ Vague tasks cause duplicated work and gaps, so every brief has all of these:
 ```
 TASK: <one line>
 GOAL: <what success looks like for the parent/clinic>
-INPUTS: <files to read: SKILL.md sections, brief sections, designs, data model, earlier reports>
+INPUTS: <files to read: SKILL.md sections, brief sections, designs, data model, earlier reports; for a new screen or flow, the research step and what to compare (SKILL.md §13.14)>
 OUTPUT: <exact file(s)/format to produce and where to save them>
 DONE WHEN: <acceptance criteria, checkable>
 LIMITS: <what NOT to touch; which folders the agent may write in; data rules (synthetic data only)>

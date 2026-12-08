@@ -25,6 +25,7 @@ research/expressable/*.jpg
 research/expressable/*.png
 research/filipino-style/*.jpg
 research/filipino-style/*.png
+design/*/research/
 
 # Obsidian per-device state
 .obsidian/workspace.json
