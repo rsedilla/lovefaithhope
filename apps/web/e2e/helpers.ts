@@ -20,8 +20,8 @@ export function watchConsole(page: Page): string[] {
  * Full-page shots make the window as tall as the page first (as the design's screens did), so
  * the sticky phone bar sits at the end instead of over the middle of the page.
  */
-export async function shot(page: Page, info: TestInfo, name: string, fullPage = true): Promise<void> {
-  const file = path.join(SHOTS, `${name}-${info.project.name}.png`);
+export async function shot(page: Page, info: TestInfo, name: string, fullPage = true, dir = SHOTS): Promise<void> {
+  const file = path.join(dir, `${name}-${info.project.name}.png`);
   const size = page.viewportSize();
   if (!fullPage || !size) {
     await page.screenshot({ path: file, animations: 'disabled' });

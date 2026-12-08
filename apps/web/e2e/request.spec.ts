@@ -93,15 +93,14 @@ test('busy (rate limited, 429): asks to call or message instead', async ({ page 
   await shot(page, info, '34-request-busy');
 });
 
-test('Play Group link pre-fills the service and turns off Online', async ({ page }, info) => {
+test('a service page link pre-fills the service, and every mode stays open', async ({ page }, info) => {
   const problems = watchConsole(page);
-  await page.goto('/services/play-group', { waitUntil: 'networkidle' });
+  await page.goto('/services/speech-therapy', { waitUntil: 'networkidle' });
   await page.getByRole('link', { name: 'Request this service' }).click();
-  await expect(page).toHaveURL(/\/request\?service=playgroup$/);
-  await expect(page.getByLabel('Which service are you asking about?')).toHaveValue('playgroup');
-  await expect(page.locator('#mode-online')).toBeDisabled();
-  await expect(page.getByText('Play Group is face-to-face only.')).toBeVisible();
-  await shot(page, info, '35-request-prefilled-play-group');
+  await expect(page).toHaveURL(/\/request\?service=speech$/);
+  await expect(page.getByLabel('Which service are you asking about?')).toHaveValue('speech');
+  await expect(page.locator('#mode-online')).toBeEnabled();
+  await shot(page, info, '35-request-prefilled-speech');
   expect(problems).toEqual([]);
 });
 

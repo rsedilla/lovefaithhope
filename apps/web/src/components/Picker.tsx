@@ -28,21 +28,24 @@ const AGE_TXT: Record<AgeBand, string> = {
   '6-12': 'ages 6 to 12',
   '13-17': 'ages 13 to 17',
 };
+// One patient per session: no group services (SKILL.md §5.30, ADR 0019). The 13 to 17 note
+// is new wording, NEEDS CLINIC APPROVAL (shown with a flag in the result).
 const AGE_NOTE: Partial<Record<AgeBand, string>> = {
-  '6-12': 'Socialization & Dyad starts at age 7.',
-  '13-17': 'Socialization & Dyad is for ages 7 to 15. For ages 16 and 17, please message us.',
+  '13-17': 'For other concerns at this age, please message us.',
 };
 const ELIG: Record<AgeBand, readonly ServiceKey[]> = {
   '0-2': ['coaching', 'aac'],
-  '3-5': ['coaching', 'playgroup', 'speech', 'aac'],
-  '6-12': ['speech', 'dyad', 'aac'],
-  '13-17': ['dyad', 'aac'],
+  '3-5': ['coaching', 'speech', 'aac'],
+  '6-12': ['speech', 'aac'],
+  '13-17': ['aac'],
 };
 const CONCERN: readonly (readonly [string, string, readonly ServiceKey[] | null])[] = [
-  ['talk', 'Not talking yet, or fewer words than expected', ['coaching', 'speech', 'playgroup']],
+  ['talk', 'Not talking yet, or fewer words than expected', ['coaching', 'speech']],
   ['clarity', 'Others find their speech hard to understand', ['speech', 'coaching']],
   ['understand', 'Has trouble understanding, answering questions or telling stories', ['speech', 'coaching']],
-  ['social', 'Has trouble playing, taking turns or chatting with others', ['dyad', 'playgroup']],
+  // No service is mapped to this concern now (its two were group services), so it shows
+  // everything for the age. NEEDS SLP APPROVAL: which service fits this concern.
+  ['social', 'Has trouble playing, taking turns or chatting with others', []],
   ['aac', 'Needs another way to communicate, like pictures or a device', ['aac']],
   ['home', 'I want to learn how to help at home', ['coaching']],
   ['unsure', 'Not sure yet', null],
@@ -107,6 +110,8 @@ interface Result {
   readonly list: readonly ServiceKey[] | null;
   readonly msg: ReactNode;
   readonly note?: string;
+  /** The note holds an AGE_NOTE line (unapproved wording, flagged). */
+  readonly noteFlag?: boolean;
   readonly safe?: string;
 }
 
@@ -123,7 +128,7 @@ export function Picker() {
   const [concern, setConcern] = useState<string>();
   const [adultConcern, setAdultConcern] = useState<string>();
 
-  let result: Result = { list: null, msg: 'Showing all 5 services.' };
+  let result: Result = { list: null, msg: `Showing all ${SERVICES.length} services.` };
   if (who === 'child' && !age) {
     result = { list: null, msg: 'Choose an age to see matching services.' };
   } else if (who === 'self' || who === 'adult') {
@@ -131,7 +136,13 @@ export function Picker() {
   } else if (who === 'child' && age) {
     const elig = ELIG[age];
     if (!concern) {
-      result = { list: elig, msg: `${elig.length} services for ${AGE_TXT[age]}.`, note: AGE_NOTE[age], safe: CHILD_SAFE };
+      result = {
+        list: elig,
+        msg: `${elig.length} ${elig.length === 1 ? 'service' : 'services'} for ${AGE_TXT[age]}.`,
+        note: AGE_NOTE[age],
+        noteFlag: !!AGE_NOTE[age],
+        safe: CHILD_SAFE,
+      };
     } else {
       const map = CONCERN.find((c) => c[0] === concern)?.[2] ?? null;
       let list = map ? elig.filter((k) => map.includes(k)) : elig;
@@ -145,6 +156,7 @@ export function Picker() {
             ? '1 service may fit.'
             : `${list.length} services may fit.`,
         note: `The therapist helps you choose after the first visit.${AGE_NOTE[age] ? ` ${AGE_NOTE[age]}` : ''}`,
+        noteFlag: !!AGE_NOTE[age],
         safe: CHILD_SAFE,
       };
     }
@@ -216,7 +228,17 @@ export function Picker() {
         ) : null}
         <div className="picker-result" aria-live="polite">
           {result.msg}
-          {result.note ? <span className="note">{result.note}</span> : null}
+          {result.note ? (
+            <span className="note">
+              {result.note}
+              {result.noteFlag ? (
+                <>
+                  {' '}
+                  <Flag kind="clinic" />
+                </>
+              ) : null}
+            </span>
+          ) : null}
           {result.safe ? (
             <span className="pk-safe">
               <Icon name="alert" />

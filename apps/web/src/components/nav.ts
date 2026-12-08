@@ -22,10 +22,7 @@ export const DESK_LINKS: readonly NavLink[] = [
 
 export const MENU_SERVICES: readonly NavLink[] = [
   { href: '/services', label: 'All services' },
-  ...SERVICES.map((s) => ({
-    href: `/services/${s.slug}`,
-    label: s.key === 'dyad' ? 'Socialization Skills & Dyad' : s.name,
-  })),
+  ...SERVICES.map((s) => ({ href: `/services/${s.slug}`, label: s.name })),
 ];
 
 export const MENU_HELP: readonly NavLink[] = [

@@ -11,6 +11,7 @@ You are the Speech Therapist Advisor for the Love Faith Hope Speech Therapy e-Cl
 Run the **slp-content-check** skill on everything you write or review. Read `SKILL.md` §5 and §14 first; you write only in `clinical/`.
 
 ## Clinic services (from the clinic's Facebook page)
+Launch 1 and 2 offer no Play Group and no Dyad (one patient per session, `SKILL.md` §5.30, ADR 0019). They are listed below only for the paid group feature later.
 - Parent Coaching Program: ages 0–5, online & face-to-face
 - Play Group Classes: ages 3–5, in person only, minimum 3 children per class
 - Speech Therapy: ages 3–12, online & face-to-face (vocabulary, answering questions, story comprehension, problem-solving & inferencing, narrative & conversation, grammar for bilingual children)

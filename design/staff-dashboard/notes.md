@@ -1,0 +1,286 @@
+# Clinic dashboard for the clinic owner (one therapist): design notes
+
+Status: **DRAFT options for the owner to choose from.** Launch 2.
+- Reworked on 2026-12-08 for ADR 0018 and `SKILL.md` §4.23: the clinic owner is the only therapist and the only staff user (role `admin` plus a `therapist` row).
+- Updated on 2026-12-08 for ADR 0019 and `SKILL.md` §5.30: one client per appointment; no Dyad or Play Group in Launch 1/2 (see §6). Session length follows the booking rules (`NEEDS SLP APPROVAL`, §16.46, §16.31); buffers and start times are open (§16.30).
+- All names, times and counts are made up (§1.3). No fees, no PRC numbers, no clinical notes (§16.49).
+
+- **Mockup:** `design/staff-dashboard/mockup.html`.
+  - It is one self-contained file. It uses the shared app-shell block and Lexend from Google Fonts, the same as `design/payment-proof/`.
+  - Open it and use the "All screens" index. Each screen has a hash, for example `#req-booking`.
+- **Captures:** `design/staff-dashboard/screens/NN-what-device.png`, at phone 390×844 and laptop 1366×900.
+  - The numbers keep their old places, so there are gaps (07–10, 18–20, 28b, 30–34, 40) where screens were removed.
+- **Sample data:**
+  - "Today" in the mockup is Wed 13 Jan 2027, 10:40 AM, the same day as `design/therapist-calendar/`.
+  - The one staff user is Liza T. (sample), "Clinic owner and therapist".
+  - Her day has 8 sample sessions, one client each, from 9:00 AM to 5:00 PM (one is cancelled, so Today says "7 sessions"). They are drawn as 1 hour on the hour only as samples: length per booking rules (`NEEDS SLP APPROVAL`, §16.46, §16.31), buffers and clock-aligned start times open (§16.30). The free times on the booking and move screens carry the same flag.
+- **Her calendar is not redrawn here.**
+  - "My calendar" in the menu, and the calendar links on Today and after booking, open the chosen option at `../therapist-calendar/mockup.html#v=day&opt=a&d=2027-01-13&st=normal`.
+  - That design has day, week and month views, with month option A using dots.
+  - Its samples still include a Dyad and a Play Group. That is deliberate: ADR 0019 Decision 3 keeps that mockup (the chosen option, not approved) as drawn, and the build follows ADR 0019.
+
+## 1. Menu and screen list
+
+### Menu option A, recommended: one item per queue
+One flat menu, without the "My sessions / Clinic / Admin" groups:
+- Today
+- My calendar (opens `design/therapist-calendar/`)
+- Booking requests (count)
+- AAC screening (count)
+- Payment proofs (count)
+- Child links (count)
+- Clients (not drawn; O7)
+- Session history (later work; for now it points to the calendar)
+- Availability and time off (later work; for now it points to the calendar, the same as in the therapist-calendar mockup)
+
+On phones, the same list opens in a drawer from the "Menu" button in the top bar (capture 39). The footer reads "Signed in as Liza T. (sample), Clinic owner and therapist", with Sign out below.
+
+### Screens
+
+| # | Screen (hash) | Serves | Rules |
+|---|---|---|---|
+| 01 | Staff sign-in (`signin`) | FR-19 | §3.3 paste and password managers; §3.13 |
+| 02 | Second step, 6-digit code (`signin-2`) | FR-19 | §3.13 TOTP, and the session is unusable until this step is done. A lost phone is flagged OPEN (O4, §16.69) |
+| 03 | Second step during a cool-down (`signin-2-err`, error) | FR-19 | §3.18: 5 failures in 15 min start a 15-min cool-down, and every code, recovery codes too, is refused during it |
+| 04–06 | Home options A / B / C (`home-a`, `home-b`, `home-c`) | FR-35 (her calendar plus the queues), FR-30c | §4.23 one staff account; §5.30 one client per appointment; §5.23 waiting for payment; §16.58 nothing is cancelled automatically |
+| 11 | Session details panel or sheet (`home-a~open=3`) | FR-30, FR-32, FR-40 | §5.30 one "Client" block; §7: host only, opening logs access; guardian phone through `guardian_contact()` with an access-log row; §5.26 proofs are reviewed in Payment proofs only |
+| 12 | Booking requests (`req-booking`) | FR-35 | §5.16; §16.24 flagged |
+| 13 | Decline a request, dialog (`req-decline`) | FR-30 | Reason `clinic_declined`; the email gives no reason; §8.12 |
+| 14 | Request confirmed (`req-booking-done`, success) | FR-30, FR-32 | §7.4 Join opens at `join_window_before` (default 15 min) |
+| 14b | Request declined (`req-booking-declined`, success) | FR-30 | History is kept (§12.13) |
+| 15 | AAC screening requests (`req-aac`) | FR-29, FR-35 | DM `aac_request.status` |
+| 16 | AAC request details (`req-aac-view`) | FR-29 | Opening logs access; adult paths are open (§16.35, §16.45); staff safety prompt `NEEDS SLP APPROVAL` |
+| 17 | Book from an AAC request (`book~aac`) | FR-29, FR-30 | Prefilled from the request; booking moves the request to `scheduled` |
+| 21 | Child link requests (`req-links`) | FR-21, FR-35 | §3.20 |
+| 22 | Confirm or refuse a link (`req-link-view`) | FR-21, FR-40 | Refuse = `revoked` with a reason from a list, no free text; proof of guardianship is open (§16.28). The §16.14 placeholder (disabling a parent account) was removed: it only matters with coordinators (ADR 0018, Decision 5) |
+| 23 | Possible match, use an invite instead (`req-link-match`) | FR-21 | §3.22: a child the clinic already holds is linked only by invite. **Design proposal:** the match check is not in the data model yet (O6) |
+| 24, 24b, 24c | Book for a family, with an exception reason (`book`) | FR-30, FR-25, FR-26 | Five steps, with no therapist step: family, client (exactly one), service, online or face-to-face, day and time. Free times are sample times, flagged `NEEDS SLP APPROVAL` (length §16.46, §16.31; buffers and start times §16.30). §5.14 she may book outside her hours; §5.17 reason enum; §5.18 the closed list of things that can never be skipped is shown as is; §5.19 `recorded_by_staff` consent |
+| 25 | Book: just taken (`book-err`, error) | FR-24 | `409 slot_taken`; wording §16.19. With one therapist this mostly happens when a parent books the same slot at the same moment |
+| 26 | Booked, waiting for payment, invite code (`book-done`, success) | FR-30, FR-30a | §5.23; §3.21 the invite code is shown once, lasts 72 h and allows 5 tries |
+| 27 | Move (`move`) | FR-30 | "Your free times", sample times flagged like the booking screen (§16.30, §16.31, §16.46). One family is emailed; the status stays as it is |
+| 28 | Cancel a session (`cancel`) | FR-30 | One session, one family. Cancel reasons enum ("I'm not available" replaces "Therapist not available"); BR §3.5; refunds happen outside the site, policy `NEEDS CLINIC APPROVAL`; §16.65 |
+| 29 | Payment proofs in the menu (`proofs`) | FR-30c | Reuses the `c-*` screens from `design/payment-proof/` (Review goes to `../payment-proof/mockup.html#c-view`); not redesigned |
+| 35 | Loading: Today (`st-loading`) | §13.10 | Skeleton plus the text "Loading your day…"; never a spinner on its own |
+| 36 | Empty: no booking requests (`st-empty`) | §13.10 | Points to the next useful place ("Back to Today") |
+| 37 | Error: list didn't load (`st-error`) | §13.10 | "Nothing was changed", plus Try again |
+| 38, 38b | Menu option B (`req-booking~mb`, phone drawer `req-booking~mb~drawer`) | — | One "Requests" item with tabs |
+| 39 | Phone menu drawer (`home-a~drawer`) | — | Menu option A on a phone |
+
+**Shown in the menu but not drawn:**
+- Session history and Availability and time off: later work. They point to the therapist calendar, which also leaves them unbuilt.
+- Clients (O7).
+- "Emails that didn't send" (O6) appears on Today as a placeholder card only.
+
+**Out of scope here:** PRD FR-28 (Play Group) and the Dyad rules (ADR 0019). The database and API keep multi-seat support (ADR 0019 Decision 4), but no screen in this folder creates a second seat.
+
+## 2. Options and recommendations
+
+### Choice 1: Home ("Today")
+- **A. "Today": her sessions plus "Needs you" (recommended).**
+  - Today's sessions are listed in Morning and Afternoon groups, with a "Now, 10:40 AM" line. The "Needs you" queues with counts sit beside them on a laptop.
+  - On a phone, "Needs you" comes first and the sessions follow.
+  - Each queue is one tap away. The week and the month stay in "My calendar", so the calendar is not drawn twice.
+  - It keeps the menu's "Today" item honest: everything for today is on one page.
+- **B. Your day first, with queue chips.**
+  - Count chips run across the top. Below them is her day as a single-column time grid on a laptop, the same event styles as her calendar, and the Morning / Afternoon list on a phone.
+  - It suits a day when she mostly works from the schedule. But the grid repeats her calendar's day view, and the chips are easy to miss.
+- **C. One to-do list.**
+  - Every task from every queue goes into one list, soonest appointment first, each with its own button. It takes the fewest clicks per task.
+  - But it mixes very different decisions in one list: payment, custody, a booking. It also leaves her sessions out of Home entirely; they are only in "My calendar".
+
+### Choice 2: Menu
+- **A. One item per queue (recommended).**
+  - The counts show where work is waiting. There are no nested pages, and it extends the app-shell staff menu.
+  - Nine items fit on a laptop without scrolling (1366×900) and in the phone drawer (390×844).
+- **B. One "Requests" item** that holds booking, AAC and link requests behind tabs (captures 38 and 38b).
+  - The menu is shorter.
+  - But each decision takes one more tap, and three different kinds of decision share one count (7).
+  - AAC requests already have their own status tabs, so that page would have two rows of tabs.
+
+## 3. Owner questions
+- **O1.** Home: A, B or C?
+- **O2.** Menu: A (one item per queue) or B (one Requests item)?
+- **O3.** On a phone, Home A shows "Needs you" before today's sessions. Should her next session come first instead?
+- **O4.** A lost phone when she is the only admin. This is now `SKILL.md` §16.69 (open): a logged server reset by the project owner after an identity check, recovery codes only, or the project owner as a second admin. The mockup only offers recovery codes, flagged OPEN. Screen 02 changes once §16.69 is decided.
+- **O5.** A phone family with no portal account.
+  - A session that needs payment can only be confirmed through a portal upload (§5.23; §5.18 allows no override), so the family must redeem an invite code first.
+  - Is that intended, or should she be able to upload a proof on the family's behalf? That would be a rule change and needs an ADR.
+- **O6.** Data-model and scope questions:
+  - Refusing a link request is stored as `link_status = revoked` with a `revoke_reason`, because there is no "refused" status. Is that OK, or should a distinct value be added?
+  - Should the data model get a duplicate-child check (the name plus birth date is already held), so she is sent to the invite path as §3.22 requires (capture 23)?
+  - AAC request "Close request" (`declined`) has no reason column. Add a small reason list, as for the other closes?
+  - "Emails that didn't send" (bounced reminders) is only a placeholder on Today. Should it be a screen in Launch 2?
+- **O7.** "Clients" stays in the menu but is not drawn. Should it be the next design brief, together with Session history and Availability and time off?
+- **O8.** The clinic owner confirms ADR 0019: one client per appointment, no Dyad or Play Group in Launch 1/2 (`SKILL.md` §16.70). This folder already follows ADR 0019; if she does not confirm, §6 is where the group screens start again.
+
+Renumbered on 2026-12-08: O1–O5 keep their numbers (O4 now points to §16.69); old O6 (data model) and old O7 (Launch 2 scope) are merged into O6; old O8 (Clients) is now O7; O8 is new.
+
+## 4. Approval flags used in the mockup
+- `NEEDS CLINIC APPROVAL`:
+  - the email wording for decline and cancel notices;
+  - the reason labels for exceptions (`clinical_exception` "Your decision as the therapist", `existing_arrangement`, `clinic_decision`);
+  - the reason list for refusing a link;
+  - the refund policy text.
+- `NEEDS SLP APPROVAL`:
+  - the online-session consent wording (§7.13);
+  - the staff safety prompt on adult AAC requests ("sudden change … call 911 or go to the nearest emergency room");
+  - the free times on the booking, "just taken" and move screens: "sample times: length, buffers and start times" (session length per booking rules, §16.46 and §16.31; buffers C8 and clock-aligned start times C11, §16.30).
+- Open items, drawn as flagged placeholders and never as decided:
+  - §16.19 "just taken" wording;
+  - §16.24 parent bookings start pending;
+  - §16.28 guardianship proof;
+  - §16.29 rooms ("Room 1" and "Room 2" are samples);
+  - §16.30 buffers and clock-aligned start times, §16.31 online session length, §16.46 whether one length applies to every type (all drawn as sample times);
+  - §16.35 and §16.45 adults;
+  - §16.58 no automatic cancel;
+  - §16.65 an approved proof can't be undone;
+  - §16.69 how a lost phone is reset with one admin (O4);
+  - §16.70 the clinic owner confirms ADR 0019 (O8).
+- **Not drawn, because they only matter with more staff (ADR 0018, Decision 5):** §16.14, and the parts of §16.23 about other therapists.
+- **Not drawn, because they only matter with groups (ADR 0019, Decision 5):** the Dyad, waitlist and cut-off parts of §16.30, the class part of §16.61, and the Play Group room in §16.29.
+- **Sample marker:** "sample: assumes Speech Therapy needs payment" on the Payment proofs list (§16.55: which types need payment is a clinic setting).
+
+## 5. Privacy and access as drawn
+- **Zoom (§7):**
+  - The details panel shows only "Your usual link (zoom.us)", never the URL.
+  - "Open Zoom" opens it and says the opening is recorded in the access log.
+  - A Zoom link never appears in lists, emails or decline notices.
+- **Payment proofs (§5.26):**
+  - The dashboard shows only a session's payment status and a link to the Payment proofs review.
+  - No image, file name or reference number appears on any dashboard screen.
+- **Phone numbers:** hidden behind "Show phone number", which writes an access-log row (DM `guardian_contact()`). Emails show as `@example.invalid`.
+- **One family per session (§5.30):** move and cancel emails go to that one family only (§8.12).
+- **Link requests (§3.20):**
+  - The header says parents see nothing about the child until the link is confirmed.
+  - Refusal reasons come from a list with no free text, so custody details stay out of the system.
+- **No clinical notes** anywhere (§16.49). The AAC request shows only what the family typed into the form fields.
+- **The API still enforces every role** (ADR 0018, Decision 3). These screens are what her `admin` role plus her `therapist` row reach. A coordinator-only action is reached through her admin role. Nothing in the design asks for a permission change.
+
+## 6. Kept for the paid features
+These screens were drawn in earlier versions of this folder (2026-12-08, never committed, so they are **not** in Git history). ADR 0018 (more therapists) and ADR 0019 (groups) removed them from Launch 2. They are described here so each paid feature can start from them.
+
+### 6.1 More therapists (ADR 0018)
+- **Clinic-wide day schedule, option A: columns by therapist.**
+  - One column per therapist (four sample therapists), with a "Now" line, time off drawn as hatched blocks, and the same event styles as the therapist calendar.
+  - On phones it became a time-grouped list with a therapist filter.
+  - Reasons: double booking is per therapist (FR-24), and time off is per therapist.
+- **Clinic-wide day schedule, option B: columns by room, plus an Online lane.** For face-to-face planning. Rooms were and still are open (§16.29).
+- **Clinic-wide week and month.**
+  - Week: counts per therapist per day.
+  - Month: counts per day plus "N not confirmed". With about 14 sessions a day across therapists, the dots of the single-therapist month were too many.
+- **Therapist pickers:**
+  - in staff booking (a "Therapist" step with free times per therapist);
+  - in Move ("Same therapist" or another);
+  - as a filter on the schedule.
+  - Therapist names also appeared in every list and in the details panel.
+- **Coordinator menu:**
+  - Today
+  - Appointments (the clinic-wide schedule)
+  - Booking requests, AAC screening, Payment proofs, Child links
+  - Clients
+  - The footer showed the coordinator's name and role.
+- **Grouped menu for an admin who is also a therapist:** "My sessions" (My calendar, Session history, Availability and time off), "Clinic" (the coordinator list) and "Admin" (Staff and roles).
+- **Staff and roles (admin only).**
+  - A list of staff: name, role, on the calendar or not, second step set up or not, and status.
+  - The rule "at least 2 active admins" (§3.14) was shown, and nobody could change their own role (§4.19).
+- **Invite a staff member.** Name, email, role and an "on the calendar" switch (kept separate from the role, §4.1). The person must set up the second step (§3.13).
+- **Change a role (dialog).** It warns that a role change ends all of that person's sessions (§3.11).
+- **Reset someone's second step (dialog).**
+  - It requires an identity check (§3.16, wording `NEEDS CLINIC APPROVAL`) and is logged.
+  - It ends that person's sessions and voids their recovery codes.
+- **Coordinator "not allowed" page.** A plain "This page is for admins" page when a coordinator opens an admin page (§4.2, §4.3). Parents get a 404 instead (§4.4).
+- **§16.14 placeholder.** On the link request page, an "account" panel for disabling a parent account, shown as an open question.
+- **Owner questions that went with them:**
+  - day schedule by therapist or by room;
+  - the grouped admin-therapist menu;
+  - counts instead of dots in the clinic-wide month.
+
+### 6.2 Groups: Dyad and Play Group (ADR 0019)
+- **Play Group menu item** with a count of classes that need a decision, and a Play Group card on Today and a chip on Home B.
+- **Play Group classes list (old capture 18).** Each class with its date, time, room ("Play room", a sample), seats taken (pending plus confirmed) against capacity, the minimum, the cut-off and the waitlist count. A class under its minimum was flagged with an icon and the words "Under minimum".
+  - The minimum counted confirmed seats only (§16.61, class part, still open). The waitlist was not a seat.
+- **Class roster (old capture 19).** One row per seat with its own status (§6.8). An exception to run below `class_min_to_run` needed a reason (§6.8, §6.9). Waiting-for-payment seats could not be confirmed there (§5.23). A waitlist below the roster.
+- **New class (old capture 20).** Day, time, length, capacity, minimum and cut-off, with only times free in her calendar listed. All values were samples, `NEEDS SLP APPROVAL` (BR §4). The multi-therapist version also had a therapist picker.
+- **Cancel a whole class (old capture 28b).** Every family emailed about their own child only (§8.12), with the refund policy flag.
+- **Under-minimum decision.** At the cut-off, run the class with an exception and a reason, or cancel it. What the clinic does is open (BR §4, `NEEDS SLP APPROVAL`).
+- **Dyad sessions.** One appointment with two seats ("Jun + Rafa" in the sample), a per-seat status in the details panel ("1 of 2 waiting for payment"), each seat confirmed on its own (§6.8), and each family emailed about their own child only (§8.12).
+  - Cancel: one seat, or the whole Dyad.
+  - Move: both families emailed; seat statuses stay as they are.
+  - The Dyad goes ahead for the paid family (ADR 0012, §6.8).
+- **Sample marker** "sample: assumes Dyad / Play Group needs payment" (§16.55).
+- **Owner and clinic questions that went with them:** Play Group capacity, minimum, length and cut-off (BR §4), the waitlist, what happens to a class under its minimum, Dyad first names and weekly series (§16.30), the Play Group room (§16.29), and FR-28 saying "min. 3" while BR §4 waits for SLP approval.
+
+## 7. Captures
+Every screen below was checked in Playwright at both sizes.
+- **Automated check:** no horizontal scroll at 390 px or 1366 px, and no control under 24 px tall outside the approval flags.
+- **Text check:** a script across every screen (plus the details sheet and the drawer) found no "Dyad", "Play Group", "Play room", "class" or "1 of 2" in what the page shows.
+- **By eye:** clipping, overlap, the "Now" line, that every session is one client, and that the sample times carry their flag.
+
+**Phone (390×844) and laptop (1366×900):** 01, 02, 03, 04, 05, 06, 11, 12, 13, 14, 14b, 15, 16, 17, 21, 22, 23, 24, 24c, 25, 26, 27, 28, 29, 35, 36, 37, 38.
+
+**Phone only:**
+- 24b, the exception reason, scrolled;
+- 38b, the Menu B tabs;
+- 39, the drawer. The drawer only exists on phones.
+
+**Recaptured for ADR 0019 on 2026-12-08:**
+- Laptop: 04, 05, 06, 11, 12, 13, 14, 14b, 15, 16, 17, 21, 22, 23, 24, 24c, 25, 26, 27, 28, 29, 35, 36, 37, 38 (the menu lost its Play Group item on every screen with the sidebar).
+- Phone: 04, 05, 06, 11, 24, 24b, 24c, 25, 26, 27, 28, 29, 35, 36, 37, 38, 38b, 39.
+- Not recaptured, because nothing on them changed: 01, 02, 03 (no menu), and the phone captures of 12–17 and 21–23 (on a phone the menu is in the closed drawer, and their content did not change).
+- After the guardian review (sample-time flags, the §5.18 list as is, "chosen option" wording): laptop 17, 24, 24c, 25, 27, 29; phone 24c, 25, 27. The other captures don't show the changed text in their viewport.
+
+The Play Group captures (18, 19, 20, 28b) were deleted on 2026-12-08.
+
+Some file names are older than the reworks but still accurate enough: `05-home-b-schedule-first` (now "your day first"), `11-appointment-details` (now opened from Today), and `27-move-appointment` / `28-cancel-appointment` (they move or cancel one session).
+
+## 8. Suggested changes to earlier designs (pointers added, mockups not edited)
+1. `design/app-shell/`: ADR 0018 replaces the coordinator menu and the grouped admin-therapist menu with the one flat menu in §1. Add the staff phone drawer (capture 39). A pointer line is in `design/app-shell/notes.md`.
+2. `design/therapist-calendar/`: it becomes her "My calendar" as is. Its Dyad and Play Group samples stay as drawn (ADR 0019 Decision 3); the build follows ADR 0019. Its menu items "Session history" and "Availability and time off" are still not built, the same as here. A pointer line is in its notes.
+3. `design/payment-proof/`: the Payment proofs list is reached from the menu and from the "Your sessions today still waiting for payment" card on Today. The card connects to payment-proof O8 (an unpaid session at start time, §16.58). Its Dyad and Play Group samples stay as drawn (ADR 0019 Decision 3). A pointer line is in its notes.
+
+## 9. Things in `SKILL.md` or earlier designs that look inconsistent or missing
+1. **§3.16 vs one admin.** A lost staff phone is reset "by another admin", and there is none. This is now open as §16.69 (O4). (An earlier version of these notes said the §3.14 trigger would block a single admin. §16.69 corrects that: the trigger only stops the last active admin from being removed.)
+2. **A phone-only family can't complete payment** without first creating an account (O5).
+3. **No "refused" link status** (O6).
+4. **The duplicate-child check** that §3.22 implies is not in the data model (O6).
+5. **`aac_request` "declined" has no reason column** (O6).
+6. **The therapist-calendar and payment-proof mockups (chosen options, not approved) still show Dyad and Play Group samples.** That is by design (ADR 0019 Decision 3), but a developer reading them alone could build a second seat. The pointer lines in their notes cover this.
+7. **`clinical/booking-rules.md` §3–§4** (Dyad, Play Group) are not yet marked "not in Launch 1/2". ADR 0019 leaves that to the Speech Therapist Advisor at the next clinical-file change.
+8. **Mockup-only simplification:** the menu counts do not change after a confirm or decline (for example, Booking requests stays at 3 on capture 14b). The real app updates them.
+
+## 10. Accessibility (WCAG 2.2 AA) as drawn
+- **Contrast:** only the brand's safe pairs (navy and deep sage on white or cream; peach and amber status chips with dark text).
+- **Status is never colour alone:**
+  - Every status has an icon and a word: "Waiting for payment", "Waiting for clinic", and "Cancelled" with a strikethrough plus the word.
+  - Session rows also differ by border style: solid for confirmed, dashed for waiting or cancelled.
+- **Visible focus:**
+  - The shared `:focus-visible` ring from app-shell is used.
+  - Dialogs, the details sheet and the phone drawer make the rest of the page inert, so focus stays inside them, and Escape closes them. The drawer itself shows no outline when it takes focus programmatically.
+  - Success and error banners take focus (`tabindex="-1"`, `role="status"` or `role="alert"`).
+- **Targets (§13.4):**
+  - A script check across all screens at 390 px found no link, button or label under 24 px. Menu rows, buttons, tabs and chips are 44 px or taller.
+  - Radio and checkbox rows are 56 px, and time slots are 48 px (they no longer wrap on phones).
+- **Text:** body text is 16 px or larger. Every field has a label, and the "just taken" error sits next to the time picker it refers to.
+- **Sign-in:**
+  - Normal `autocomplete` (`username`, `current-password`, `one-time-code`), and paste is allowed.
+  - The cool-down screen says when she can try again ("10:55 AM"), and that recovery codes wait too.
+- **Phone:**
+  - Tables become cards with inline labels ("Requested").
+  - Primary actions sit in a sticky bottom bar on long forms, with a gap before the secondary "Cancel" link.
+  - Tab rows scroll sideways without a visible scrollbar. Each tab is still a full 44 px target.
+- **Reading order:**
+  - In the code, "Needs you" comes before the sessions. That is also the order a phone shows (O3).
+  - On a laptop, the grid places the sessions in the wide left column, so "Needs you" sits on the right but is still read first.
+  - If the owner picks "next session first" on phones (O3), the code order must change with it.
+
+## 11. slp-content-check
+- **Clinical claims:** none.
+  - The only clinical-adjacent text is the staff safety prompt on adult AAC requests: sudden loss of speech, slurred speech, facial droop or arm weakness, so call 911 or go to the nearest emergency room.
+  - It is flagged `NEEDS SLP APPROVAL` for the Speech Therapist Advisor and the clinic SLP.
+- **Session length is not stated as a fact anywhere.** Times are samples flagged `NEEDS SLP APPROVAL` (§16.30, §16.31, §16.46). The "can't be skipped" list is §5.18's closed list, with no rule added to it.
+- **None of these appear:** guarantees, outcomes, credentials, fees, reviews or testimonials.
+- **Words used:**
+  - Service names from the project brief that stay in Launch 2: "Initial Assessment", "AAC Screening", "Speech Therapy", "Parent Coaching".
+  - "Exception" is used instead of "override" in text she sees.
+  - "Clinical exception" is explained as "Your decision as the therapist", which fits one therapist and makes no clinical claim.
+- **Plain English:** short sentences in the second person ("your calendar", "your free times"), because she is the only reader. No Taglish was needed on staff screens.

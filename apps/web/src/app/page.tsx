@@ -133,7 +133,7 @@ export default function HomePage() {
                 Face-to-face in Binondo
               </h3>
               <p>
-                At our clinic in Binondo, Manila. Play Group classes are face-to-face only.{' '}
+                At our clinic in Binondo, Manila.{' '}
                 <Link href="/contact">Find us</Link>
               </p>
             </div>

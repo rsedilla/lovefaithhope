@@ -19,27 +19,17 @@ export const SEO: Readonly<Record<string, PageSeo>> = {
   '/services': {
     title: 'Speech Therapy, Parent Coaching and AAC | Love Faith Hope',
     description:
-      'Parent Coaching, Play Group, Speech Therapy, Social Skills and Dyad, and AAC. See ages and online or face-to-face options in Binondo, Manila.',
+      'Parent Coaching, Speech Therapy and AAC. See ages and online or face-to-face options in Binondo, Manila.',
   },
   '/services/parent-coaching': {
     title: 'Parent Coaching for Ages 0 to 5, Online | Love Faith Hope',
     description:
       "Online or face-to-face coaching for parents of children 0 to 5. Learn everyday ways to support your child's talking at home. Binondo, Manila.",
   },
-  '/services/play-group': {
-    title: 'Play Group Classes, Ages 3 to 5, Binondo | Love Faith Hope',
-    description:
-      'Small play group classes for children 3 to 5 at our Binondo, Manila clinic. Face-to-face only. Ask us about the next class.',
-  },
   '/services/speech-therapy': {
     title: 'Speech Therapy for Children 3 to 12 | Love Faith Hope',
     description:
       'Speech therapy for children 3 to 12, online by Zoom or face-to-face in Binondo, Manila. Parents learn ways to help at home.',
-  },
-  '/services/socialization-dyad': {
-    title: 'Social Skills & Dyad Therapy, Ages 7 to 15 | Love Faith Hope',
-    description:
-      'Social skills and dyad speech therapy for ages 7 to 15, online or face-to-face in Binondo, Manila. Two children practise together with a therapist.',
   },
   '/services/aac': {
     title: 'AAC for Children and Adults, Online | Love Faith Hope',

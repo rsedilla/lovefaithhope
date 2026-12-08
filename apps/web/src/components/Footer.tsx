@@ -27,7 +27,7 @@ export function Footer() {
             {SERVICES.map((s) => (
               <li key={s.key}>
                 <Link href={`/services/${s.slug}`}>
-                  {s.key === 'coaching' ? 'Parent Coaching' : s.key === 'playgroup' ? 'Play Group' : s.shortName}
+                  {s.key === 'coaching' ? 'Parent Coaching' : s.shortName}
                 </Link>
               </li>
             ))}

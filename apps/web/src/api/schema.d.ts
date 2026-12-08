@@ -63,7 +63,7 @@ export interface components {
             /** @enum {string} */
             age: "under-3" | "3-5" | "6-12" | "13-17" | "18-59" | "60-plus";
             /** @enum {string} */
-            service: "unsure" | "coaching" | "playgroup" | "speech" | "dyad" | "aac";
+            service: "unsure" | "coaching" | "speech" | "aac";
             /** @enum {string} */
             mode: "online" | "f2f" | "either";
             name: string;

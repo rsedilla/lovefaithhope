@@ -18,7 +18,7 @@ export default function ServicesPage() {
         title="Our services"
         lede={
           <>
-            Five services for children, teens and adults. Most new clients start with an Initial Assessment, so the
+            Three services for children, teens and adults. Most new clients start with an Initial Assessment, so the
             therapist can help you choose. For AAC, an AAC screening comes first. <Flag kind="slp" />
           </>
         }

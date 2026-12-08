@@ -39,7 +39,7 @@ Run every item. Report each as PASS / FIX (with the exact replacement wording) /
 
 ## 7. Services and booking accuracy
 - [ ] Ages, online/face-to-face, group size and screening rules match `clinical/booking-rules.md` exactly.
-- [ ] Play Group is in person only, minimum 3 children. AAC requires screening.
+- [ ] No Play Group or Dyad is offered in Launch 1 or 2 (`SKILL.md` §5.30). AAC requires screening.
 - [ ] Fees and policies only as given by the clinic.
 
 ## 8. Privacy in wording

@@ -23,6 +23,7 @@ Read first: `SKILL.md` (the rule book; it wins over this file), `00 Project Brie
 ### 1. Functional
 - Book, reschedule, cancel; clinic policy limits (e.g. cancellation window).
 - Double booking: two bookings for the same slot at the same moment → one succeeds, the other gets the friendly `409` message (`SKILL.md` §6.11; final wording per §16.19).
+- (Launch 1 and 2: no Play Group or Dyad, `SKILL.md` §5.30. Check that no page, form or screen offers them. The two lines below apply only once the paid group feature exists.)
 - Play Group: minimum and maximum size as set in `lfh.booking_type` (values `NEEDS SLP APPROVAL`, `SKILL.md` §5A), tentative → confirmed/cancelled.
 - AAC: can't book without screening.
 - Teleconsult: Online only for services that allow it (not Play Group); consent recorded; "Join session" active from ~15 min before; correct Zoom link per appointment.

@@ -1,14 +1,14 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { Flag, Flags } from '@/components/Flag';
+import { Flag } from '@/components/Flag';
 import { SafetyBox } from '@/components/SafetyBox';
 
-// The 5 public services from one data file (design notes: "Build the 5 service pages from
-// one data file"). Ages and modes: `00 Project Brief.md` (Services offered), which
-// SKILL.md §14.13 ties to clinical/booking-rules.md. Every "who it is for" and "what a
+// The public services from one data file (design notes: "Build the service pages from one
+// data file"). One patient per session, so no group formats (SKILL.md §5.30, ADR 0019).
+// Ages and modes: `00 Project Brief.md` (Services offered), which SKILL.md §14.13 ties to clinical/booking-rules.md. Every "who it is for" and "what a
 // session involves" text is NEEDS SLP APPROVAL. Session length is shown flagged.
 
-export type ServiceKey = 'coaching' | 'playgroup' | 'speech' | 'dyad' | 'aac';
+export type ServiceKey = 'coaching' | 'speech' | 'aac';
 export type ModeTag = 'online' | 'clinic' | 'clinic-only';
 
 export interface Service {
@@ -73,48 +73,6 @@ export const SERVICES: readonly Service[] = [
     ),
   },
   {
-    key: 'playgroup',
-    slug: 'play-group',
-    name: 'Play Group Classes',
-    shortName: 'Play Group Classes',
-    ages: 'Ages 3 to 5',
-    fillClass: 'left-[19%] w-[13%]',
-    modes: ['clinic-only'],
-    note: 'At least 3 children per class',
-    short: 'Small play classes where children practise talking, taking turns and listening together.',
-    lede: 'Small play classes at our Binondo clinic, where children practise talking, taking turns and listening together.',
-    first: 'Initial Assessment',
-    cta: 'Request this service',
-    body: (
-      <>
-        <h2>What a class involves</h2>
-        <p>
-          Songs, games and play built around simple talking goals, led by a therapist.{' '}
-          <Flag kind="slp" />
-        </p>
-        <h2>Class size</h2>
-        <p>
-          A class runs when at least 3 children join. If fewer sign up, we&apos;ll message you at
-          least 2 days before to offer another date. <Flag kind="slp" />
-        </p>
-        <p>
-          Maximum class size: <Flag kind="slp" />
-        </p>
-        <h2>Who joins</h2>
-        <p>
-          A parent or caregiver stays at the clinic during class. <Flag kind="slp" />
-        </p>
-        <h2>Face-to-face only</h2>
-        <p>
-          Play Group is not online. If you live outside Manila, ask us about{' '}
-          <Link href="/services/parent-coaching">Parent Coaching</Link> or{' '}
-          <Link href="/services/speech-therapy">Speech Therapy</Link> online.
-        </p>
-        <SafetyBox lines={['child']} />
-      </>
-    ),
-  },
-  {
     key: 'speech',
     slug: 'speech-therapy',
     name: 'Speech Therapy',
@@ -147,43 +105,6 @@ export const SERVICES: readonly Service[] = [
         <p>
           For children under 7, a parent or caregiver stays in the room.{' '}
           <Link href="/prepare-online">How to prepare</Link> <Flag kind="slp" />
-        </p>
-        <SafetyBox lines={['child']} />
-      </>
-    ),
-  },
-  {
-    key: 'dyad',
-    slug: 'socialization-dyad',
-    name: 'Socialization Skills & Dyad Speech Therapy',
-    shortName: 'Socialization & Dyad',
-    ages: 'Ages 7 to 15',
-    fillClass: 'left-[44%] w-[50%]',
-    modes: ['online', 'clinic'],
-    short:
-      'Practise conversation and getting along with others. "Dyad" means two children work together with one therapist.',
-    lede: 'Practise conversation, turn-taking and getting along with others. "Dyad" means two children work together with one therapist.',
-    first: 'Initial Assessment',
-    cta: 'Request this service',
-    body: (
-      <>
-        <h2>What a session involves</h2>
-        <p>
-          Two children practise real conversations and games together, with the therapist guiding
-          both. <Flag kind="slp" />
-        </p>
-        <h2>How partners are chosen</h2>
-        <p>
-          The therapist pairs children of similar age and goals. Both join online, or both
-          face-to-face. <Flag kind="slp" />
-        </p>
-        <h2>Privacy</h2>
-        <p>
-          We don&apos;t give your child&apos;s personal details to the other family. The two children
-          meet, so they may learn each other&apos;s first names. In online sessions, both families
-          join the same Zoom meeting and can see and hear each other.{' '}
-          {/* SKILL.md §16.30 is open: what one Dyad family can see of the other. */}
-          <Flags kinds={['slp', 'clinic']} />
         </p>
         <SafetyBox lines={['child']} />
       </>

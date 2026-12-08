@@ -2,6 +2,8 @@
 
 Date: 2026-12-05. Status: options for the project owner to choose from. Nothing here is approved. All names, dates and counts are made up (SKILL.md §1.3). "Today" in the mockup is Wed 13 Jan 2027, 10:40 AM.
 
+> **Pointer (2026-12-08):** ADR 0019 (`SKILL.md` §5.30): one client per appointment; no Dyad or Play Group in Launch 1/2. This mockup is the chosen option (not approved); its Dyad and Play Group samples stay as drawn (ADR 0019 Decision 3); the build follows ADR 0019. See `design/staff-dashboard/notes.md` §6.2.
+
 Rules this follows: `SKILL.md` §4 (therapist sees own appointments only), §5.23–5.25 and §6.8 (a seat stays pending until its payment proof is approved; each Dyad seat is confirmed on its own), §7.4, §7.7, §7.8 (Zoom), §9.9–9.10 (no cached personal data, generic offline page), §13 (colours, contrast, targets), §14 and §16.49 (no clinical claims or notes), §16.23, §16.54, §16.61; PRD FR-33, FR-34 (FR-35 clinic-wide view is out of scope).
 
 ## Files

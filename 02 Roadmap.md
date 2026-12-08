@@ -66,7 +66,7 @@ Ship in **two launches** so the clinic shows up on Google early while the harder
 |---|---|
 | Database: schema, no-double-booking rule, audit logs, roles | Full-Stack Developer |
 | Parent sign-up/login, roles | Full-Stack Developer |
-| Booking, reschedule, cancel; Play Group; AAC screening | Full-Stack Developer |
+| Booking, reschedule, cancel; AAC screening (no Play Group, ADR 0019) | Full-Stack Developer |
 | Parent portal + Join-session (Zoom link) | Full-Stack Developer |
 | Staff dashboard: availability, time off, appointments, Zoom links | Full-Stack Developer |
 | Email notifications (Brevo) | Full-Stack Developer |

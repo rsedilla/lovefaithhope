@@ -7,7 +7,8 @@ import { AgeScale, ModeTags } from '@/components/ServiceCard';
 import { pageMetadata } from '@/content/seo';
 import { SERVICES, serviceBySlug } from '@/content/services';
 
-// The 5 service pages, built from one data file (content/services.tsx).
+// One page per service, built from one data file (content/services.tsx). Removed services
+// (the group services, SKILL.md §5.30) get no page, so their old addresses show the 404 page.
 export const dynamicParams = false;
 
 export function generateStaticParams() {
