@@ -86,7 +86,7 @@ On phones, the same list opens in a drawer from the "Menu" button in the top bar
 | 48 | Edit one day's hours, dialog (`avail-day`) | FR-33 | One or more blocks a day, each with From/To and Online / Face-to-face (DM: `allows_online OR allows_face_to_face`). "I don't work on Wednesdays". "Starting" date (`valid_from`). Booked sessions don't move |
 | 49 | Add time off, dialog (`avail-off`) | FR-33 | From and until dates, all day or times. Kind from a list (leave, training, holiday, other) with **no free-text reason** (DM 1.5). §6.13 unchanged (O14 decided): time off saves with a warning that lists the booked sessions it covers. Each listed session has **Move** (screen 27) and **Cancel** (screen 28) links; the family's email wording is `NEEDS CLINIC APPROVAL`. Public holidays are time off of the kind "Holiday" (O19) |
 | 50 | Change the Zoom link, dialog (`avail-zoom`; `~st=error` not https, `~st=warn` not zoom.us) | FR-33 | **The field starts empty**, so the current link is never printed on screen. §7.2: `https://` and at most 500 characters (`maxlength`, error tied to the field). §16.16: a warning, not a block, when the host isn't zoom.us. §7.15: keep the waiting room and passcode on. §7.11 explained: the change log keeps the site name and a fingerprint only |
-| 51 | Emails that didn't send, **chosen: option B** (`emails`; `~st=loading`, `~st=empty`, `~st=error`, `~st=shown` after "Show phone") | FR-35 | O11 decided by the owner: §8.15 as widened by ADR 0025 (Chief AI) and ADR 0023 Decision 5. Family (parent's name and the failed address), **the session's date and time, soonest first**, kind of email, time, reason (Bounced or Blocked as icon plus word, then one plain sentence). **No content, subject, payload or child detail** (§8.8–8.10, §15.7). "Show phone" goes through `guardian_contact()` with an access-log row. On a phone it becomes a "Call" link. No SMS (§1.4), no "Resend", no "Copy" (see §5). One hint per row: ask an account holder to check their address, or check it on the call. A family leaves the list by itself once the address changes or a later email to it gets through (O12, no button). Kept 30 days as a sample (O13, clinic and counsel) |
+| 51 | Emails that didn't send, **chosen: option B** (`emails`; `~st=loading`, `~st=empty`, `~st=error`, `~st=shown` after "Show phone") | FR-35 | O11 decided by the owner: §8.15 as widened by ADR 0025 (Chief AI) and ADR 0023 Decision 5. Family (parent's name and the failed address), **the session's date and time, soonest first**, kind of email, time, reason (Bounced or Blocked as icon plus word, then one plain sentence). **No content, subject, payload or child detail** (§8.8–8.10, §15.7). "Show phone" goes through `guardian_contact()` with an access-log row. On a phone it becomes a "Call" link. No SMS (§1.4), no "Resend", no "Copy" (see §5). One hint per row: ask an account holder to check their address, or check it on the call. A family leaves the list by itself once the address changes or a later email to it gets through (O12, no button). Kept at most 1 year (DM 6.1) as a sample (O13, clinic and counsel) |
 | 52 | Emails that didn't send, **option A, not chosen** (`emails-a`), kept as a record | — | The four fields only, newest first. Replaced by 51 (O11). The old id `emails-b` is gone: `emails` now draws that layout |
 | 53 | Edit the email of a parent with no portal account, dialog (`client-email`; `~st=error` invalid address) | FR-30, FR-40 | O17 decided. "Edit email" on the parent row of screen 42 **only for a parent with no portal account** (office may change `guardian.contact_email`, DM 1.2). A parent with an account sees no link and changes their own email (§3.17). The field starts empty, with its label; the error is tied to the field; a line says the change is saved in the change log with her name |
 | 54 | A different Zoom link for one session, dialog (`session-zoom`; `~st=own` when the session already has its own link, `~st=error` not https) | FR-33, FR-40 | O18 decided. Opened from "Use a different link for this session" in the session details (screen 11, `home-a~open=3`). Same as screen 50: host only ("zoom.us"), the field starts empty, `https://` and at most 500 characters (§7.2), waiting room and passcode (§7.15), change log keeps host plus fingerprint (§7.11). "Use your usual link again" removes the override (DM `meeting_link.appointment_id`, §7.6). Says the link is removed if the session changes to face-to-face (§7.12) |
@@ -204,7 +204,7 @@ Research first: `research-next.md`. Options are drawn only where there is a real
 - **O10. Decided (project owner, 2026-12-08): A, Session history is its own page** with "To record" first (screens 43–45). Screen 43 no longer carries an option label. `history-b` (screen 46) stays only as a record, marked "not chosen".
 - **O11. Decided (project owner, 2026-12-08): B, the list adds the session's date and time, soonest first.** The Chief AI writes ADR 0025 and edits `SKILL.md` §8.15. `emails` (screen 51) now draws B with a small "ADR 0025, §8.15" flag. The old A layout is `emails-a` (screen 52), marked "not chosen". The id `emails-b` no longer exists.
 - **O12. Decided (project owner, 2026-12-08): A, no button.** A family leaves the list by itself once its address changes or a later email to it gets through. The footer line on screens 51–52 says so and no longer carries an OPEN flag for O12. Developer: derive it from `email_delivery_issue` and the outbox; no new column.
-- **O13. Not the owner's to decide: goes to the clinic and counsel** (a retention period, §10.11, §16.27). The footer keeps "sample: kept 30 days", flagged `NEEDS CLINIC APPROVAL` and `NEEDS COUNSEL REVIEW`. **Clinic + counsel.**
+- **O13. Not the owner's to decide: goes to the clinic and counsel** (a retention period, §10.11, §16.27). The footer keeps the DM 6.1 placeholder ("at most 1 year"), flagged `NEEDS CLINIC APPROVAL` and `NEEDS COUNSEL REVIEW`. **Clinic + counsel.**
 - **O14. Decided (project owner, 2026-12-08): `SKILL.md` §6.13 stays as it is.** Time off saves with a warning that lists the booked sessions it covers. She moves or cancels each one with screens 27 and 28: on screen 49 each listed session now has "Move" and "Cancel" links. The families' move and cancel email wording is `NEEDS CLINIC APPROVAL`. No "cancel them all".
 - **O15. Goes to the SLP. Kept as drawn:** screen 44 suggests the next number, which she can change. Flagged `NEEDS SLP APPROVAL` (§5.28, §16.46). **Licensed SLP.**
 - **O16. Goes to the clinic. Not drawn.** Who moves a client to Inactive, and when, waits for the clinic. **Clinic.**
@@ -242,7 +242,7 @@ Renumbered on 2026-12-08: O1–O5 keep their numbers (O4 now points to §16.69);
 - **Sample marker:** "sample: assumes Speech Therapy needs payment" on the Payment proofs list (§16.55: which types need payment is a clinic setting).
 - **Screens 41–52 (2026-12-08):**
   - `NEEDS SLP APPROVAL`: the program length (24) and how sessions are numbered, on screens 42–46 (§5.28, §16.46, O15).
-  - `NEEDS CLINIC APPROVAL`: the move and cancel email wording for sessions under time off (screen 49, O14); how long a failed email stays listed, "sample: kept 30 days" (screens 51–52, O13, also `NEEDS COUNSEL REVIEW`).
+  - `NEEDS CLINIC APPROVAL`: the move and cancel email wording for sessions under time off (screen 49, O14); how long a failed email stays listed, "sample: at most 1 year" (DM 6.1) (screens 51–52, O13, also `NEEDS COUNSEL REVIEW`).
   - Open items drawn as flagged placeholders: §16.49 no notes (screen 42), §16.58 nothing cancelled automatically (unpaid row on screen 43), §16.1 Zoom link in emails (screen 47).
   - Cited, not open: "session time: ADR 0025, §8.15" on screen 51.
   - Samples, not rules: her weekly hours, the time-off dates, the session numbers and every name, address and phone number (`+63 900 000 01xx`, `@example.invalid`).
@@ -255,7 +255,7 @@ Renumbered on 2026-12-08: O1–O5 keep their numbers (O4 now points to §16.69);
 - **Payment proofs (§5.26):**
   - The dashboard shows only a session's payment status and a link to the Payment proofs review.
   - No image, file name or reference number appears on any dashboard screen.
-- **Phone numbers:** hidden behind "Show phone number", which writes an access-log row (DM `guardian_contact()`). Emails show as `@example.invalid`.
+- **Phone numbers:** hidden behind "Show phone number", which writes an access-log row (DM `guardian_contact()`). Emails show as `@example.invalid`. A no-account parent's email on screen 42 is behind "Show phone and email" too (Guardian run 1).
 - **One family per session (§5.30):** move and cancel emails go to that one family only (§8.12).
 - **Link requests (§3.20):**
   - The header says parents see nothing about the child until the link is confirmed.
@@ -364,7 +364,7 @@ The Play Group captures (18, 19, 20, 28b) were deleted on 2026-12-08.
 - Every other staff screen: 05, 06, 12, 13, 14, 14b, 15, 16, 17, 21, 22, 23, 24, 24b, 24c, 25, 26, 27, 28, 29, 35, 36, 37, 38, 38b.
 - Unchanged: 01, 02, 03 (no staff shell).
 
-**Screens 41–52 (2026-12-08): not captured yet.** The shared Playwright browser was held by another session for the whole task, so the designer could not render or check them. The Chief AI renders them with its script, which loads `mockup.html?capture#<id>`, at 390×844 (`-phone.png`) and 1366×900 (`-laptop.png`), into `design/staff-dashboard/screens/`:
+**Screens 41–54 (2026-12-08): captured by the Chief AI** with its Playwright script (`mockup.html?capture#<id>`), at 390×844 (`-phone.png`) and 1366×900 (`-laptop.png`, full page), because the shared browser was held by another session. No page or console errors.
 
 | Id | File name (add `-phone.png` and `-laptop.png`) |
 |---|---|
@@ -415,7 +415,7 @@ The Play Group captures (18, 19, 20, 28b) were deleted on 2026-12-08.
 
 Phone captures of the older screens are unchanged (the drawer is closed), except 04. 36b (`home-a-empty`) shows no counts, so it doesn't change.
 
-Things to check by eye in those captures, which I still could not do (browser in use by another session):
+Eye checks, done by the Chief AI on 2026-12-08: no menu label wraps; the screen 51 table fits at 1366 px with each address on one line; times stay on one line; the sidebar fills the page height; no control runs past the right edge on a phone (scripted check over every id). One fix came out of it: screen 49's date fields ran off a phone screen and its Cancel links wrapped (CSS fixed). The original checklist:
 - that no menu label wraps now;
 - that the six-column table on screen 51 fits at 1366 px, with each address on one line;
 - that "2:00 PM" stays on one line;
@@ -509,7 +509,7 @@ Some file names are older than the reworks but still accurate enough: `05-home-b
     - Session history: search, the "To record" rows (each with Record), then the month lists, then "Show older sessions".
     - Availability: the seven day rows, Add time off, Remove buttons, then on a laptop the Zoom panel on the right (Test link, Change link). On a phone the Zoom panel comes last, the same order.
     - Emails: each row reads family, (session in B), kind, time, reason, then Show phone or Call, then the hint.
-  - **Dialogs (44, 48, 49, 50)** reuse the existing pattern: the page behind is inert, the dialog takes focus, and Close is a 44 px button.
+  - **Dialogs (44, 48, 49, 50, 53, 54)** reuse the existing pattern: the page behind is inert, the dialog takes focus, and Close is a 44 px button.
   - **Forms:**
     - every field has a visible label;
     - the Zoom error is tied to its field (`aria-describedby` lists only the hint, error or warning that is visible, and `aria-invalid` is set);
@@ -544,3 +544,5 @@ Some file names are older than the reworks but still accurate enough: `05-home-b
     - §9 Approval: every flag above stays in the mockup until the clinic or the SLP signs it off.
     - Plain English, second person, no Taglish (she is the only reader, as on the other staff screens).
   - Screen 26, "Sign up on our website with this code. Then upload your proof of payment in the portal. We confirm the session once we've checked it.": PASS. No fee amount (§14.5), no promise about timing, matches §5.23 (confirmed only after an approved proof). English only: she says it in her own words on the phone, so a fixed Taglish line was not needed.
+
+**Guardian run 1 on the second pass (2026-12-08), applied by the Chief AI:** Rey F.'s email is no longer shown on screen 42; it sits behind "Show phone and email" (access-logged), and the Edit email dialog says opening it is logged, because staff read contact details only through `lfh.guardian_contact()` (DM F10, §10.5). The email-list retention sample now matches DM 6.1. The screen 11 Zoom line is 16 px.

@@ -20,13 +20,13 @@ The second staff-dashboard pass (Clients, Session history, Availability and time
 | O19. Clinic closed days | A. Holidays are time off of the kind "Holiday" for now. B. A separate clinic-closed list now | **A** (design only) |
 
 ## Decision
-1. **O11.** The undelivered-email list also shows the date and time of the session the failed email was about, when it was about a session, and is sorted soonest session first. Still no content, payload, subject or child details (§8.8–8.10, §15.7). `SKILL.md` §8.15.
+1. **O11.** The undelivered-email list also shows the date and time of the session the failed email was about, when it was about a session. Rows about a session come first, soonest session first; rows not about a session (for example a sign-in code or a link confirmation) follow, newest failure first. Still no content, payload, subject or child details (§8.8–8.10, §15.7). `SKILL.md` §8.15.
 2. **O12.** A family leaves the list on its own once the address on file changes or a later email to that address is delivered. No manual "done" state and no new column. `SKILL.md` §8.15.
 3. **O14.** `SKILL.md` §6.13 stays: time off saves with a warning that lists the booked sessions it covers; she moves or cancels each with the existing screens, and each family gets the normal email (wording `NEEDS CLINIC APPROVAL`, §16.32).
 4. **O17.** For a guardian with no portal account, coordinators and admins may change the contact email; the change is logged. A guardian with an account changes their own (§3.17 as before). `SKILL.md` §3.17.
 5. **O10, O18, O19** are design choices inside existing rules (FR-33, FR-34, §7.2) and need no rule edit.
 6. **Sent on, not decided here:**
-   - O13, how long a family stays on the undelivered-email list, goes to the clinic and counsel with the other retention periods (§16.27, clinic Q59). The screens show "30 days" as a sample.
+   - O13, how long a family stays on the undelivered-email list, goes to the clinic and counsel with the other retention periods (§16.27, clinic Q59). The screens and clinic Q59 use the data model's placeholder (DM 6.1: until the address changes or a send succeeds, at most 1 year).
    - O15, session numbering, including whether a missed session gets a number, goes to the SLP (§16.46). It is drawn as a suggested, editable number, flagged.
    - O16, who marks a client Inactive and when, goes to the clinic (new §16.72, clinic Q58).
 
@@ -43,7 +43,7 @@ The second staff-dashboard pass (Clients, Session history, Availability and time
 - **Full-Stack Developer (Launch 2):**
   - the undelivered-email read with the session date and time (when the failed `lfh.notification` row refers to an appointment), soonest first, with no payload;
   - the auto-clear (address changed, or a later delivered email to that address);
-  - a staff path to change `guardian.contact_email` only where `user_id IS NULL`, logged in the change log, with no parent access;
+  - a staff path to change `guardian.contact_email` only where `user_id IS NULL`, logged in the change log, with no parent access. Staff read the current address only through `lfh.guardian_contact()` (DM F10), so the design puts it behind the logged "Show phone and email" step and the Edit email dialog, both access-logged (§10.5);
   - tests for each, including that a guardian with an account can't have their email changed by staff.
 - **Designer:** notes O10–O19 marked decided or sent on; screens 53 (`client-email`) and 54 (`session-zoom`).
 - **Chief AI:** clinic questions Q58–Q59.
@@ -63,3 +63,4 @@ The second staff-dashboard pass (Clients, Session history, Availability and time
 | Date | Change | By |
 |---|---|---|
 | 2026-12-08 | First version | Chief AI / project owner |
+| 2026-12-08 | Guardian run 1: sort order for rows with no session; retention placeholder matches DM 6.1; email read through `lfh.guardian_contact()` | Chief AI |
