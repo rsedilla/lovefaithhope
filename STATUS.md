@@ -60,7 +60,7 @@ Owner: Chief AI · Last updated: 2026-12-08 · Phase: **1, Plan and decisions** 
 - [ ] **Phase 2 design**: owner picked home page concept **v3** (brand colours, Filipino style) on 2026-12-05. Launch 1 public site mocked in `design/launch-1/` (31 pages, about 67 screenshots; in PR #6). Guardian PASS on the 3rd run (2026-12-05); advisor wording review applied. Owner picked Home A (button first) and Services A (cards), 2026-12-05. Questions for the licensed SLP: `clinical/launch-1-wording-review.md` (17 items)
 
 ## Owner decisions 2026-12-08: lost phone
-- **§16.69 decided, Option 1 (ADR 0022):** recovery codes first; if gone too, a logged server reset by the project owner after an identity check; §3.14, §3.16 reworded. Clinic owner to confirm. Follow-ups: reset command + tests (developer, Launch 2), screen 02 wording (designer), `RELEASE.md` steps (Chief AI).
+- **§16.69 decided, Option 1 (ADR 0022):** recovery codes first; if gone too, a logged server reset by the project owner after an identity check; §3.14, §3.16 reworded. Clinic owner to confirm. Open: §16.71, which database login runs the reset and how it is audited (Chief AI with the data model; not built until then). Follow-ups: reset command + tests (developer, Launch 2, after §16.71), DM 1.1 trigger (b) wording (developer), screen 02 wording (designer), `RELEASE.md` steps (Chief AI).
 
 ## Owner decisions still open
 - Zoom link in the email body, or only an "Open in portal" button? (architect recommends portal only; ADR 0005)
