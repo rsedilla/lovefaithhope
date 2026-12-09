@@ -49,4 +49,4 @@ SELECT test.is((SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c
                'case 13: catalog - lfh_auth has no SELECT on any family, clinical, link or payment table');
 SELECT test.is((SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
                 WHERE n.nspname IN ('lfh', 'audit') AND has_function_privilege('lfh_auth', p.oid, 'EXECUTE')),
-               1::bigint, 'catalog - lfh_auth may execute exactly one function (auth_cooldown_until)');
+               2::bigint, 'catalog - lfh_auth may execute exactly two functions (auth_cooldown_until, check_invite; ADR 0027)');

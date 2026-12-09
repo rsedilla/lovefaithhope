@@ -1,0 +1,182 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
+import { IsEmail, IsIn, IsOptional, IsString, Length, Matches, MaxLength } from 'class-validator';
+
+// Request and answer bodies for /api/v1/auth (SKILL.md §11.6: whitelist + forbidNonWhitelisted, so a body
+// with role, status, user_id or any other field is refused, permission case 8). Field errors carry a code,
+// never the value sent.
+
+const EMAIL_MAX = 254;
+/** Long enough for any real password (the policy maximum is checked in the service, §3.3). */
+const PASSWORD_FIELD_MAX = 1024;
+
+const email = ({ value }: { value: unknown }): unknown =>
+  typeof value === 'string' ? value.trim().toLowerCase() : value;
+const trim = ({ value }: { value: unknown }): unknown => (typeof value === 'string' ? value.trim() : value);
+const NO_CONTROL_CHARS = /^[^\p{Cc}]*$/u;
+
+function EmailField(): PropertyDecorator {
+  return (target, key) => {
+    ApiProperty({ format: 'email', maxLength: EMAIL_MAX })(target, key);
+    Transform(email)(target, key);
+    IsString()(target, key);
+    MaxLength(EMAIL_MAX)(target, key);
+    IsEmail({ allow_display_name: false, allow_ip_domain: false, require_tld: true })(target, key);
+  };
+}
+
+function PasswordField(description: string): PropertyDecorator {
+  return (target, key) => {
+    ApiProperty({ minLength: 1, maxLength: PASSWORD_FIELD_MAX, description })(target, key);
+    IsString()(target, key);
+    Length(1, PASSWORD_FIELD_MAX)(target, key);
+  };
+}
+
+export class SignInDto {
+  @EmailField()
+  email!: string;
+
+  @PasswordField('The password as typed. Paste and password managers are welcome (SKILL.md §3.3).')
+  password!: string;
+}
+
+export class SecondFactorDto {
+  @ApiPropertyOptional({ description: 'The 6-digit code from the authenticator app.', pattern: '^\\d{6}$' })
+  @IsOptional()
+  @Transform(({ value }) => (typeof value === 'string' ? value.replace(/\s/g, '') : value))
+  @IsString()
+  @Matches(/^\d{6}$/)
+  code?: string;
+
+  @ApiPropertyOptional({ description: 'One unused recovery code, instead of `code`.', maxLength: 24 })
+  @IsOptional()
+  @IsString()
+  @Length(1, 24)
+  recoveryCode?: string;
+}
+
+export class SignUpDto {
+  @ApiProperty({ description: 'The invite code the clinic gave (10 characters).', maxLength: 24 })
+  @Transform(trim)
+  @IsString()
+  @Length(1, 24)
+  inviteCode!: string;
+
+  @ApiProperty({ minLength: 1, maxLength: 120, description: 'Your name as the clinic should see it.' })
+  @Transform(trim)
+  @IsString()
+  @Length(1, 120)
+  @Matches(NO_CONTROL_CHARS)
+  displayName!: string;
+
+  @EmailField()
+  email!: string;
+
+  @PasswordField('At least 15 characters (SKILL.md §3.3).')
+  password!: string;
+}
+
+export class VerifyEmailDto {
+  @EmailField()
+  email!: string;
+
+  @ApiProperty({ pattern: '^\\d{6}$' })
+  @Transform(({ value }) => (typeof value === 'string' ? value.replace(/\s/g, '') : value))
+  @IsString()
+  @Matches(/^\d{6}$/)
+  code!: string;
+}
+
+export class EmailOnlyDto {
+  @EmailField()
+  email!: string;
+}
+
+export class ResetPasswordDto {
+  @EmailField()
+  email!: string;
+
+  @ApiProperty({ pattern: '^\\d{6}$', description: 'The 6-digit code from the email.' })
+  @Transform(({ value }) => (typeof value === 'string' ? value.replace(/\s/g, '') : value))
+  @IsString()
+  @Matches(/^\d{6}$/)
+  code!: string;
+
+  @PasswordField('The new password: at least 15 characters (SKILL.md §3.3).')
+  newPassword!: string;
+
+  @ApiPropertyOptional({ description: 'Staff only: the authenticator code (SKILL.md §3.16).', pattern: '^\\d{6}$' })
+  @IsOptional()
+  @Transform(({ value }) => (typeof value === 'string' ? value.replace(/\s/g, '') : value))
+  @IsString()
+  @Matches(/^\d{6}$/)
+  totpCode?: string;
+
+  @ApiPropertyOptional({ description: 'Staff only: one unused recovery code, instead of totpCode.', maxLength: 24 })
+  @IsOptional()
+  @IsString()
+  @Length(1, 24)
+  recoveryCode?: string;
+}
+
+export class ChangeEmailDto {
+  @PasswordField('The current password (SKILL.md §3.17).')
+  currentPassword!: string;
+
+  @EmailField()
+  newEmail!: string;
+}
+
+export class ConfirmEmailDto {
+  @ApiProperty({ pattern: '^\\d{6}$' })
+  @Transform(({ value }) => (typeof value === 'string' ? value.replace(/\s/g, '') : value))
+  @IsString()
+  @Matches(/^\d{6}$/)
+  code!: string;
+}
+
+export class InviteDto {
+  @ApiProperty({ description: 'The invite code the clinic gave (10 characters).', maxLength: 24 })
+  @Transform(trim)
+  @IsString()
+  @Length(1, 24)
+  inviteCode!: string;
+}
+
+// ---- answers --------------------------------------------------------------------------------------------
+const STAGES = ['ready', 'second_factor', 'enrol'] as const;
+const AREAS = ['portal', 'staff'] as const;
+
+export class SignInResult {
+  @ApiProperty({
+    enum: STAGES,
+    description: 'ready: signed in. second_factor: staff, type the authenticator code next. enrol: staff with no authenticator set up yet.',
+  })
+  stage!: (typeof STAGES)[number];
+
+  @ApiProperty({ enum: AREAS, description: 'Where the person goes once the stage is ready.' })
+  area!: (typeof AREAS)[number];
+}
+
+export class SessionInfo extends SignInResult {
+  @ApiProperty()
+  displayName!: string;
+
+  @ApiProperty({ format: 'email' })
+  email!: string;
+
+  @ApiProperty({ enum: ['parent', 'therapist', 'coordinator', 'admin'] })
+  role!: 'parent' | 'therapist' | 'coordinator' | 'admin';
+}
+
+export class Accepted {
+  @ApiProperty({ enum: ['accepted'], description: 'The same answer whether or not an account exists (SKILL.md §3.15).' })
+  status!: 'accepted';
+}
+
+export class InviteResult {
+  @ApiProperty({ enum: ['linked'] })
+  @IsIn(['linked'])
+  result!: 'linked';
+}

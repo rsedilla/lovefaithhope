@@ -23,6 +23,23 @@ jobs:
   api:
     name: api (lint, types, OpenAPI, tests, build)
     runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:18.7   # exact 18.x tag (SKILL.md §2.2); throwaway, synthetic data only
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5433:5432   # db/tests/make-db.sh refuses 5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DBMATE_VERSION: "2.38.2"
+      DBMATE_SHA256: "4c6059e4e52558605d39e8c8075f3b15f96cac293043c0c71bb464d8950f235c"
+      PG_BIN: /usr/lib/postgresql/18/bin
+      PGPORT: "5433"
     defaults:
       run:
         working-directory: apps/api
@@ -35,6 +52,16 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
           cache-dependency-path: apps/api/package-lock.json
+      # The API tests and Playwright build a throwaway database with db/tests/make-db.sh (Launch 2 sign-in).
+      - name: Install psql 18 and dbmate
+        working-directory: .
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y --no-install-recommends postgresql-client-18
+          curl -fsSL -o "$RUNNER_TEMP/dbmate"             "https://github.com/amacneil/dbmate/releases/download/v${DBMATE_VERSION}/dbmate-linux-amd64"
+          echo "${DBMATE_SHA256}  $RUNNER_TEMP/dbmate" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/dbmate"
+          echo "DBMATE=$RUNNER_TEMP/dbmate" >> "$GITHUB_ENV"
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
@@ -45,6 +72,23 @@ jobs:
   web:
     name: web (lint, types, unit, build, precache, Playwright + axe)
     runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:18.7   # exact 18.x tag (SKILL.md §2.2); throwaway, synthetic data only
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5433:5432   # db/tests/make-db.sh refuses 5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DBMATE_VERSION: "2.38.2"
+      DBMATE_SHA256: "4c6059e4e52558605d39e8c8075f3b15f96cac293043c0c71bb464d8950f235c"
+      PG_BIN: /usr/lib/postgresql/18/bin
+      PGPORT: "5433"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -56,6 +100,16 @@ jobs:
           cache-dependency-path: |
             apps/api/package-lock.json
             apps/web/package-lock.json
+      # The API tests and Playwright build a throwaway database with db/tests/make-db.sh (Launch 2 sign-in).
+      - name: Install psql 18 and dbmate
+        working-directory: .
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y --no-install-recommends postgresql-client-18
+          curl -fsSL -o "$RUNNER_TEMP/dbmate"             "https://github.com/amacneil/dbmate/releases/download/v${DBMATE_VERSION}/dbmate-linux-amd64"
+          echo "${DBMATE_SHA256}  $RUNNER_TEMP/dbmate" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/dbmate"
+          echo "DBMATE=$RUNNER_TEMP/dbmate" >> "$GITHUB_ENV"
       # Playwright starts the real API next to the built site (apps/web/playwright.config.ts).
       - run: npm ci
         working-directory: apps/api

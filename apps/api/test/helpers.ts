@@ -1,5 +1,7 @@
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
+import pg from 'pg';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { createApp } from '../src/app.js';
 import { setLogSink } from '../src/common/logger.js';
@@ -47,10 +49,73 @@ export interface TestServer {
   close(): Promise<void>;
 }
 
+/**
+ * The throwaway test database that `npm test` builds first (db/tests/make-db.sh): connection settings with
+ * passwords made for that run only.
+ */
+export function testDbEnv(): Record<string, string> {
+  const file = new URL('../test-db.env', import.meta.url);
+  const env: Record<string, string> = {};
+  for (const line of readFileSync(file, 'utf8').split('\n')) {
+    const eq = line.indexOf('=');
+    if (eq > 0) {
+      env[line.slice(0, eq)] = line.slice(eq + 1).trim();
+    }
+  }
+  return env;
+}
+
+/** Keys made for this test process only (never a real key, SKILL.md §1.3). */
+export const TEST_KEYS = {
+  CODE_HMAC_KEY: randomBytes(32).toString('base64'),
+  RECOVERY_HMAC_KEY: randomBytes(32).toString('base64'),
+  TOTP_ENC_KEY: randomBytes(32).toString('base64'),
+} as const;
+
+/** DB settings and keys the API needs, minus the owner password (the API never has it). */
+export function apiDbEnv(): Record<string, string> {
+  const db = testDbEnv();
+  delete db.LFH_TEST_DB_OWNER_PASSWORD;
+  delete db.LFH_TEST_DB_WORKER_PASSWORD;
+  return { ...db, ...TEST_KEYS };
+}
+
+/** A pool on the owner login, for test set-up and for checks that bypass the API. Never used by the API. */
+export function ownerPool(): pg.Pool {
+  const env = testDbEnv();
+  return new pg.Pool({
+    host: env.DB_HOST,
+    port: Number(env.DB_PORT),
+    database: env.DB_NAME,
+    user: 'lfh_owner',
+    password: env.LFH_TEST_DB_OWNER_PASSWORD,
+    max: 2,
+  });
+}
+
+/** A pool on one API login, for database-level permission tests (case 13). */
+export function loginPool(login: 'lfh_app' | 'lfh_auth' | 'lfh_worker'): pg.Pool {
+  const env = testDbEnv();
+  const passwords = {
+    lfh_app: env.DB_APP_PASSWORD,
+    lfh_auth: env.DB_AUTH_PASSWORD,
+    lfh_worker: env.LFH_TEST_DB_WORKER_PASSWORD,
+  };
+  return new pg.Pool({
+    host: env.DB_HOST,
+    port: Number(env.DB_PORT),
+    database: env.DB_NAME,
+    user: login,
+    password: passwords[login],
+    max: 2,
+  });
+}
+
 export async function startServer(envOverrides: Record<string, string> = {}): Promise<TestServer> {
   const logs: string[] = [];
   setLogSink((line) => logs.push(line));
   const config = loadConfig({
+    ...apiDbEnv(),
     APP_ENV: 'test',
     MAIL_TRANSPORT: 'memory',
     PUBLIC_ORIGIN: ORIGIN,

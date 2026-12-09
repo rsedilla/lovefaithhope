@@ -62,7 +62,10 @@ export function openApiDocument(app: INestApplication): OpenAPIObject {
   const config = new DocumentBuilder()
     .setTitle('Love Faith Hope API')
     .setVersion('1')
-    .setDescription('Launch 1: health check and the assessment request form.')
+    .setDescription(
+      'Launch 1: health check and the assessment request form. Launch 2 Increment 1: accounts, sign-in and sessions.',
+    )
+    .addCookieAuth('__Host-lfh_session')
     .build();
   return SwaggerModule.createDocument(app, config);
 }

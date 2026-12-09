@@ -1,0 +1,224 @@
+import { Body, Controller, Get, HttpCode, Post, Req, Res, UseGuards } from '@nestjs/common';
+import {
+  ApiAcceptedResponse,
+  ApiCookieAuth,
+  ApiNoContentResponse,
+  ApiOkResponse,
+  ApiTags,
+} from '@nestjs/swagger';
+import type { Request, Response } from 'express';
+import { type Principal, Public, Roles, SessionStage } from '../common/access.js';
+import { ApiProblems } from '../common/openapi.js';
+import {
+  Accepted,
+  ChangeEmailDto,
+  ConfirmEmailDto,
+  EmailOnlyDto,
+  InviteDto,
+  InviteResult,
+  ResetPasswordDto,
+  SecondFactorDto,
+  SessionInfo,
+  SignInDto,
+  SignInResult,
+  SignUpDto,
+  VerifyEmailDto,
+} from './auth.dto.js';
+import { AuthService, areaOf } from './auth.service.js';
+import { SESSION_COOKIE, clearSessionCookie, readSessionId, setSessionCookie } from './cookie.js';
+import { AuthIpLimitGuard, CurrentPrincipal } from './session.guard.js';
+
+// /api/v1/auth (SKILL.md §3; build plan Increment 1). Request bodies are whitelisted DTOs (§11.6). Answers never
+// say whether an email has an account (§3.15). Codes, passwords and the session ID are never logged (§10.8).
+
+const ALL_ROLES = ['parent', 'therapist', 'coordinator', 'admin'] as const;
+const reqIdOf = (res: Response): string => res.locals.reqId as string;
+
+@ApiTags('auth')
+@ApiCookieAuth(SESSION_COOKIE)
+@Controller('auth')
+export class AuthController {
+  constructor(private readonly auth: AuthService) {}
+
+  /** Step 1: email and password. Staff get stage `second_factor` and reach nothing else until step 2 (§3.13). */
+  @Public()
+  @Post('sign-in')
+  @HttpCode(200)
+  @UseGuards(AuthIpLimitGuard)
+  @ApiOkResponse({ type: SignInResult, description: 'Signed in; sets the session cookie.' })
+  @ApiProblems(400, 401, 403, 415, 429)
+  async signIn(
+    @Body() body: SignInDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<SignInResult> {
+    const result = await this.auth.signIn(body.email, body.password, readSessionId(req), reqIdOf(res));
+    setSessionCookie(res, result.sessionId, result.maxAgeSeconds);
+    return { stage: result.stage, area: result.area };
+  }
+
+  /** Step 2 for staff: the authenticator code, or one recovery code (§3.13, §3.14). */
+  @SessionStage('second_factor')
+  @Post('second-factor')
+  @HttpCode(200)
+  @UseGuards(AuthIpLimitGuard)
+  @ApiOkResponse({ type: SignInResult })
+  @ApiProblems(400, 401, 403, 415, 429)
+  async secondFactor(
+    @Body() body: SecondFactorDto,
+    @CurrentPrincipal() principal: Principal,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<SignInResult> {
+    await this.auth.secondFactor(principal, body.code, body.recoveryCode, reqIdOf(res));
+    return { stage: 'ready', area: 'staff' };
+  }
+
+  /** Ends this device's session (§3.10). Works with or without a live session; always clears the cookie. */
+  @Public()
+  @Post('sign-out')
+  @HttpCode(204)
+  @ApiNoContentResponse({ description: 'Signed out.' })
+  @ApiProblems(403, 415)
+  async signOut(@Req() req: Request, @Res({ passthrough: true }) res: Response): Promise<void> {
+    await this.auth.signOut(readSessionId(req), reqIdOf(res));
+    clearSessionCookie(res);
+  }
+
+  /** Ends every session of the signed-in person, on every device (§3.10). */
+  @Roles(...ALL_ROLES)
+  @Post('sign-out-everywhere')
+  @HttpCode(204)
+  @ApiNoContentResponse({ description: 'Signed out everywhere.' })
+  @ApiProblems(401, 403, 415)
+  async signOutEverywhere(
+    @CurrentPrincipal() principal: Principal,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<void> {
+    await this.auth.signOutEverywhere(principal, reqIdOf(res));
+    clearSessionCookie(res);
+  }
+
+  /** Who is signed in on this device, and which sign-in step they are at. */
+  @SessionStage('ready', 'second_factor', 'enrol')
+  @Get('session')
+  @ApiOkResponse({ type: SessionInfo })
+  @ApiProblems(401)
+  session(@CurrentPrincipal() principal: Principal): SessionInfo {
+    return {
+      stage: principal.stage,
+      area: areaOf(principal.role),
+      displayName: principal.displayName,
+      email: principal.email,
+      role: principal.role,
+    };
+  }
+
+  /**
+   * Parent sign-up with the clinic's invite code; there is no sign-up without one (§3.20, §3.21, ADR 0027).
+   * The code is checked first: one that isn't live gets 400 `invite_invalid`, whatever the reason. It is
+   * redeemed after the email is verified and the parent signs in (POST /auth/invite). With a live code the
+   * answer is the same whether or not the email already has an account (§3.15).
+   */
+  @Public()
+  @Post('sign-up')
+  @HttpCode(202)
+  @UseGuards(AuthIpLimitGuard)
+  @ApiAcceptedResponse({ type: Accepted })
+  @ApiProblems(400, 403, 415, 429)
+  async signUp(@Body() body: SignUpDto, @Res({ passthrough: true }) res: Response): Promise<Accepted> {
+    await this.auth.signUp(body.inviteCode, body.displayName, body.email, body.password, reqIdOf(res));
+    return { status: 'accepted' };
+  }
+
+  @Public()
+  @Post('verify-email')
+  @HttpCode(204)
+  @UseGuards(AuthIpLimitGuard)
+  @ApiNoContentResponse({ description: 'Email verified; the account can sign in.' })
+  @ApiProblems(400, 403, 415, 429)
+  async verifyEmail(@Body() body: VerifyEmailDto, @Res({ passthrough: true }) res: Response): Promise<void> {
+    await this.auth.verifyEmail(body.email, body.code, reqIdOf(res));
+  }
+
+  @Public()
+  @Post('verify-email/resend')
+  @HttpCode(202)
+  @UseGuards(AuthIpLimitGuard)
+  @ApiAcceptedResponse({ type: Accepted })
+  @ApiProblems(400, 403, 415, 429)
+  async resendVerification(@Body() body: EmailOnlyDto, @Res({ passthrough: true }) res: Response): Promise<Accepted> {
+    await this.auth.resendVerification(body.email, reqIdOf(res));
+    return { status: 'accepted' };
+  }
+
+  /** Sends a reset code if the email has an active account. Same answer either way (§3.15). */
+  @Public()
+  @Post('forgot-password')
+  @HttpCode(202)
+  @UseGuards(AuthIpLimitGuard)
+  @ApiAcceptedResponse({ type: Accepted })
+  @ApiProblems(400, 403, 415, 429)
+  async forgotPassword(@Body() body: EmailOnlyDto, @Res({ passthrough: true }) res: Response): Promise<Accepted> {
+    await this.auth.forgotPassword(body.email, reqIdOf(res));
+    return { status: 'accepted' };
+  }
+
+  /** Sets a new password with the emailed code; staff also give the second factor (§3.16). Ends all sessions. */
+  @Public()
+  @Post('reset-password')
+  @HttpCode(204)
+  @UseGuards(AuthIpLimitGuard)
+  @ApiNoContentResponse({ description: 'Password changed; every session of the account has ended.' })
+  @ApiProblems(400, 403, 415, 429)
+  async resetPassword(@Body() body: ResetPasswordDto, @Res({ passthrough: true }) res: Response): Promise<void> {
+    await this.auth.resetPassword(body.email, body.code, body.newPassword, body.totpCode, body.recoveryCode, reqIdOf(res));
+    clearSessionCookie(res);
+  }
+
+  /** Change of email, step 1: current password, then a code goes to the new address (§3.17). */
+  @Roles(...ALL_ROLES)
+  @Post('email')
+  @HttpCode(202)
+  @UseGuards(AuthIpLimitGuard)
+  @ApiAcceptedResponse({ type: Accepted })
+  @ApiProblems(400, 401, 403, 415, 429)
+  async requestEmailChange(
+    @Body() body: ChangeEmailDto,
+    @CurrentPrincipal() principal: Principal,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<Accepted> {
+    await this.auth.requestEmailChange(principal, body.currentPassword, body.newEmail, reqIdOf(res));
+    return { status: 'accepted' };
+  }
+
+  /** Change of email, step 2: the code from the new address. A notice goes to the old one (§3.17). */
+  @Roles(...ALL_ROLES)
+  @Post('email/confirm')
+  @HttpCode(204)
+  @UseGuards(AuthIpLimitGuard)
+  @ApiNoContentResponse({ description: 'Email changed.' })
+  @ApiProblems(400, 401, 403, 409, 415, 429)
+  async confirmEmailChange(
+    @Body() body: ConfirmEmailDto,
+    @CurrentPrincipal() principal: Principal,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<void> {
+    await this.auth.confirmEmailChange(principal, body.code, reqIdOf(res));
+  }
+
+  /** Links the signed-in parent to the clinic's family record with an invite code (§3.20, §3.21). */
+  @Roles('parent')
+  @Post('invite')
+  @HttpCode(200)
+  @UseGuards(AuthIpLimitGuard)
+  @ApiOkResponse({ type: InviteResult })
+  @ApiProblems(400, 401, 403, 409, 415, 429)
+  async redeemInvite(
+    @Body() body: InviteDto,
+    @CurrentPrincipal() principal: Principal,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<InviteResult> {
+    await this.auth.redeemInvite(principal, body.inviteCode, reqIdOf(res));
+    return { result: 'linked' };
+  }
+}

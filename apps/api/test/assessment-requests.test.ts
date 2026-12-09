@@ -428,18 +428,20 @@ describe('assessment request: send failures (§8.17) and logs (§10.8)', () => {
 });
 
 describe('assessment request: nothing is stored (§8.16, FR-11)', () => {
-  it('the API has no database driver or file-writing dependency', async () => {
+  // Launch 2 adds the pg driver for accounts (build plan Increment 1). The request form still stores nothing
+  // (§8.16): its module may not reach a database at all, and there is still no ORM or other driver (§15.2).
+  it('the API has pg as its only database driver, and no ORM', async () => {
     const { readFile } = await import('node:fs/promises');
     const pkg = JSON.parse(await readFile(new URL('../../package.json', import.meta.url), 'utf8')) as {
       dependencies: Record<string, string>;
     };
     const deps = Object.keys(pkg.dependencies);
-    for (const banned of ['pg', 'postgres', 'mysql2', 'sqlite3', 'better-sqlite3', 'redis', 'ioredis', 'typeorm', 'prisma', '@prisma/client', 'knex']) {
+    for (const banned of ['postgres', 'mysql2', 'sqlite3', 'better-sqlite3', 'redis', 'ioredis', 'typeorm', 'prisma', '@prisma/client', 'knex', 'sequelize', 'drizzle-orm', 'mikro-orm']) {
       assert.ok(!deps.includes(banned), `${banned} is not a dependency`);
     }
   });
 
-  it('no source file writes to disk or opens a database', async () => {
+  it('no source file writes to disk, and the request form never opens a database', async () => {
     const { readdir, readFile } = await import('node:fs/promises');
     const { join } = await import('node:path');
     const { fileURLToPath } = await import('node:url');
@@ -460,7 +462,13 @@ describe('assessment request: nothing is stored (§8.16, FR-11)', () => {
     for (const file of files) {
       const text = await readFile(file, 'utf8');
       assert.doesNotMatch(text, /\b(writeFile|appendFile|createWriteStream|fs\/promises|node:fs)\b/, file);
-      assert.doesNotMatch(text, /from 'pg'|require\('pg'\)/, file);
+      const formCode = /[\\/](assessment-requests|mail)[\\/]/.test(file);
+      if (formCode) {
+        assert.doesNotMatch(text, /from 'pg'|require\('pg'\)|db\/|auth-db|AppDb|AuthDb/, file);
+      } else if (!/[\\/](db|auth)[\\/]/.test(file)) {
+        // Only the two pool modules open connections (SKILL.md §4.9, §15.5).
+        assert.doesNotMatch(text, /from 'pg'|require\('pg'\)/, file);
+      }
     }
   });
 });

@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { ActionBar, Banner, HelpStrip } from '@/components/Chrome';
 import { Footer } from '@/components/Footer';
 import { Header } from '@/components/Header';
+import { SiteFrame } from '@/components/SiteFrame';
 import { RouteFocus, SwRegister } from '@/components/SwRegister';
 import { THEME_COLOR } from '@/content/brand';
 import { CLINIC, SITE_URL } from '@/content/clinic';
@@ -39,14 +40,23 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <a className="skip" href="#main">
           Skip to main content
         </a>
-        <Header />
-        <Banner />
-        <main id="main" tabIndex={-1}>
+        <SiteFrame
+          top={
+            <>
+              <Header />
+              <Banner />
+            </>
+          }
+          bottom={
+            <>
+              <HelpStrip />
+              <Footer />
+              <ActionBar />
+            </>
+          }
+        >
           {children}
-        </main>
-        <HelpStrip />
-        <Footer />
-        <ActionBar />
+        </SiteFrame>
         <SwRegister />
         <RouteFocus />
       </body>

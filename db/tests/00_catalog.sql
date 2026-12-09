@@ -87,10 +87,12 @@ SELECT test.is((SELECT array_agg(p.proname::text ORDER BY p.proname) FROM pg_pro
                '{meeting_link_for_notification,run_retention}'::text[], 'DM 4.7: lfh_worker may execute exactly two functions');
 SELECT test.is((SELECT array_agg(p.proname::text ORDER BY p.proname) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
                 WHERE n.nspname IN ('lfh', 'audit') AND has_function_privilege('lfh_auth', p.oid, 'EXECUTE')),
-               '{auth_cooldown_until}'::text[], 'DM 4.7: lfh_auth may execute exactly one function');
+               '{auth_cooldown_until,check_invite}'::text[], 'DM 4.7: lfh_auth may execute exactly two functions (ADR 0027)');
 SELECT test.ok((SELECT prosecdef FROM pg_proc WHERE oid = 'lfh.notification_failed_ref_guard()'::regprocedure),
                'draft 3.3 L3: notification_failed_ref_guard is SECURITY DEFINER');
 SELECT test.ok(NOT (SELECT prosecdef FROM pg_proc WHERE oid = 'lfh.auth_cooldown_until(uuid)'::regprocedure), 'auth_cooldown_until is SECURITY INVOKER');
+SELECT test.ok((SELECT prosecdef AND provolatile = 's' FROM pg_proc WHERE oid = 'lfh.check_invite(bytea, text)'::regprocedure),
+               'ADR 0027: check_invite is SECURITY DEFINER and STABLE (reads only)');
 SELECT test.ok(NOT (SELECT prosecdef FROM pg_proc WHERE oid = 'lfh.payment_guard()'::regprocedure)
                AND NOT (SELECT prosecdef FROM pg_proc WHERE oid = 'lfh.payment_insert_scope()'::regprocedure),
                'guards that test current_user are SECURITY INVOKER');

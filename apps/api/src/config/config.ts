@@ -34,6 +34,39 @@ export interface AppConfig {
    * clinic will reply with its fees.
    */
   readonly feeList: readonly FeeRow[];
+  readonly db: DbSettings;
+  readonly keys: AuthKeys;
+  readonly sessions: SessionLifetimes;
+}
+
+/** One PostgreSQL server; each login has its own password and pool (SKILL.md §4.7-4.9). */
+export interface DbSettings {
+  readonly host: string;
+  readonly port: number;
+  readonly database: string;
+  readonly appPassword: string;
+  readonly authPassword: string;
+}
+
+/**
+ * Server-side keys (SKILL.md §3.6, §3.13, §3.19; ADR 0003 secrets list as amended by ADR 0014). Never in the
+ * database, the repo or a log.
+ */
+export interface AuthKeys {
+  /** HMAC-SHA-256 key for short-lived codes: email codes and invite codes. */
+  readonly codeHmac: Buffer;
+  /** HMAC-SHA-256 key for MFA recovery codes. */
+  readonly recoveryHmac: Buffer;
+  /** AES-256-GCM key that encrypts TOTP secrets before they reach the database. */
+  readonly totpEnc: Buffer;
+}
+
+/** Session lifetimes in hours (SKILL.md §3.9: settings, defaults below; owner question §16.3). */
+export interface SessionLifetimes {
+  readonly parentIdleHours: number;
+  readonly parentAbsoluteHours: number;
+  readonly staffIdleHours: number;
+  readonly staffAbsoluteHours: number;
 }
 
 export class ConfigError extends Error {
@@ -132,6 +165,59 @@ export function parseFeeList(raw: string | undefined): FeeRow[] {
   });
 }
 
+/** A base64 key of at least 32 bytes. The message names the variable, never the value. */
+function key(env: Env, name: string): Buffer {
+  const raw = required(env, name);
+  if (!/^[A-Za-z0-9+/_-]+={0,2}$/.test(raw)) {
+    throw new ConfigError(`${name} must be base64 (for example: openssl rand -base64 32)`);
+  }
+  const bytes = Buffer.from(raw.replace(/-/g, '+').replace(/_/g, '/'), 'base64');
+  if (bytes.length < 32) {
+    throw new ConfigError(`${name} must hold at least 32 random bytes`);
+  }
+  return bytes;
+}
+
+function loadKeys(env: Env): AuthKeys {
+  const keys = {
+    codeHmac: key(env, 'CODE_HMAC_KEY'),
+    recoveryHmac: key(env, 'RECOVERY_HMAC_KEY'),
+    totpEnc: key(env, 'TOTP_ENC_KEY'),
+  };
+  const all = [keys.codeHmac, keys.recoveryHmac, keys.totpEnc];
+  for (let i = 0; i < all.length; i += 1) {
+    for (let j = i + 1; j < all.length; j += 1) {
+      if (all[i]!.equals(all[j]!)) {
+        throw new ConfigError('CODE_HMAC_KEY, RECOVERY_HMAC_KEY and TOTP_ENC_KEY must all be different');
+      }
+    }
+  }
+  return Object.freeze(keys);
+}
+
+function loadSessions(env: Env): SessionLifetimes {
+  const s = {
+    parentIdleHours: integer(env, 'SESSION_PARENT_IDLE_HOURS', 30 * 24, 1, 365 * 24),
+    parentAbsoluteHours: integer(env, 'SESSION_PARENT_ABSOLUTE_HOURS', 90 * 24, 1, 365 * 24),
+    staffIdleHours: integer(env, 'SESSION_STAFF_IDLE_HOURS', 12, 1, 365 * 24),
+    staffAbsoluteHours: integer(env, 'SESSION_STAFF_ABSOLUTE_HOURS', 7 * 24, 1, 365 * 24),
+  };
+  if (s.parentIdleHours > s.parentAbsoluteHours || s.staffIdleHours > s.staffAbsoluteHours) {
+    throw new ConfigError('A session idle lifetime may not be longer than its absolute lifetime');
+  }
+  return Object.freeze(s);
+}
+
+function loadDb(env: Env): DbSettings {
+  return Object.freeze({
+    host: required(env, 'DB_HOST'),
+    port: integer(env, 'DB_PORT', 5432, 1, 65535),
+    database: required(env, 'DB_NAME'),
+    appPassword: required(env, 'DB_APP_PASSWORD'),
+    authPassword: required(env, 'DB_AUTH_PASSWORD'),
+  });
+}
+
 function origin(env: Env, name: string): string {
   const value = required(env, name);
   let url: URL;
@@ -189,6 +275,9 @@ export function loadConfig(env: Env): AppConfig {
     mailFrom,
     clinicInbox,
     feeList: Object.freeze(parseFeeList(env.FEE_LIST_JSON)),
+    db: loadDb(env),
+    keys: loadKeys(env),
+    sessions: loadSessions(env),
   });
 }
 

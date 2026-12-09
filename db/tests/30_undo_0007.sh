@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# The only real undo step, 0007's down section, run once on this test's own clone (guardian finding 13). This is
-# a test OF the undo, not a reset: the suite never resets with undo steps (ADR 0015). Checks:
+# The real undo steps, 0008's and 0007's down sections, run once on this test's own clone (guardian finding 13).
+# This is a test OF the undo, not a reset: the suite never resets with undo steps (ADR 0015). Checks:
+#   down 0008 -> check_invite() gone, every table and row still there (SKILL.md §12.13);
 #   down 0007 -> no policy, no app/worker/auth table grant, no 0007 function; every table and row still there;
-#   up 0007   -> policies, grants and functions exactly as before;
-#   down twice -> the second step (0006) refuses with its recovery note and changes nothing.
+#   up 0007 + 0008 -> policies, grants and functions exactly as before;
+#   down three times -> the third step (0006) refuses with its recovery note and changes nothing.
 . "$(dirname "$0")/_concurrent.sh"
 export DATABASE_URL="postgres://lfh_owner:${LFH_TEST_OWNER_PW}@${PGHOST}:${PGPORT}/${TESTDB}?sslmode=disable"
 dm() { "$DBMATE" --migrations-dir "$MIGRATIONS_DIR" --no-dump-schema "$@"; }
@@ -19,6 +20,12 @@ TABLES="SELECT string_agg(c.oid::regclass::text, ',' ORDER BY c.oid::regclass::t
 ROWS="SELECT (SELECT count(*) FROM lfh.app_user) || '/' || (SELECT count(*) FROM lfh.appointment_participant) || '/' || (SELECT count(*) FROM audit.change_log) || '/' || (SELECT count(*) FROM lfh.guardian)"
 
 before_snap=$(sql -c "$SNAP"); before_tables=$(sql -c "$TABLES"); before_rows=$(sql -c "$ROWS")
+dm down > "$WORK/down0.out" 2>&1; rc=$?
+check "$rc" 0 "0008 down runs"
+check "$(sql -c "SELECT count(*) FROM pg_proc WHERE oid = to_regprocedure('lfh.check_invite(bytea, text)')")" 0 "0008 down: check_invite is gone"
+check "$(sql -c "SELECT count(*) FROM pg_proc WHERE oid = to_regprocedure('lfh.consume_invite(bytea)')")" 1 "0008 down: 0007's consume_invite is still there"
+check "$(sql -c "$TABLES")" "$before_tables" "0008 down: every table is still there (no history dropped)"
+check "$(sql -c "$ROWS")" "$before_rows" "0008 down: every row is still there"
 dm down > "$WORK/down1.out" 2>&1; rc=$?
 check "$rc" 0 "0007 down runs"
 check "$(sql -c "SELECT count(*) FROM pg_policy")" 0 "0007 down: no policy left"
@@ -30,8 +37,9 @@ check "$(sql -c "$TABLES")" "$before_tables" "0007 down: every table is still th
 check "$(sql -c "$ROWS")" "$before_rows" "0007 down: every row is still there"
 check "$(sql -c "SELECT has_table_privilege('lfh_backup', 'lfh.client', 'SELECT')")" "t" "0007 down: lfh_backup keeps its SELECT"
 dm up > "$WORK/up.out" 2>&1; rc=$?
-check "$rc" 0 "0007 up runs again after its down"
-check "$(sql -c "$SNAP")" "$before_snap" "0007 up again: policies, grants, functions and triggers exactly as before"
+check "$rc" 0 "0007 and 0008 up run again after their downs"
+check "$(sql -c "$SNAP")" "$before_snap" "0007 + 0008 up again: policies, grants, functions and triggers exactly as before"
+dm down > "$WORK/down0b.out" 2>&1
 dm down > "$WORK/down1b.out" 2>&1
 dm down > "$WORK/down2.out" 2>&1; rc=$?
 check "$([ "$rc" -ne 0 ] && echo refused)" "refused" "0006 down refuses (recovery note, SKILL.md §12.13)"

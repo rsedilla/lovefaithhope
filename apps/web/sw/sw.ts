@@ -7,7 +7,7 @@
 //   public pages from content/public-pages.json and /offline), plus /images/
 //   (stale-while-revalidate, at most 60 entries).
 // - Any other page is fetched from the network only and never stored; when offline, /offline
-//   is shown (§9.10). /portal, /staff, /account, /sign-in and /sign-up are never cached:
+//   is shown (§9.10). /portal, /staff, /account, /sign-in, /sign-up and /forgot-password are never cached:
 //   nothing below stores them, and build-sw.mjs fails the build if one is precached (§9.7).
 // - A new worker waits until the page asks it to take over (§9.12): no skipWaiting, no claim.
 
