@@ -1,0 +1,6 @@
+# Allow-list: only what the database image needs.
+*
+!db/migrations/
+!db/seeds/
+!infra/bootstrap.sql
+!infra/db/lfh-db.sh

@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# CI check of the resolved compose files with the example env files (SKILL.md §2.10, §2.12, §4.7-4.9, §1.3):
+# no published port in an environment, postgres only on the internal network with its volume at
+# /var/lib/postgresql, the API never holds the superuser, migration or backup password, the API's
+# environment is exactly its allow-list (ADR 0026 Decision 5), no service reads the whole .env, compose
+# works without POSTGRES_PASSWORD after bootstrap (ADR 0026 Decision 4), and the synthetic seeds are
+# switched on only by the staging file. Needs docker compose and jq.
+# Run from the repo root:  bash infra/test/compose-check.sh
+set -euo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+# The check writes infra/.env from the examples and deletes it at the end, so never over a real one.
+if [[ -e .env ]]; then
+  echo "infra/.env exists; move it away first (this check writes and deletes infra/.env)" >&2
+  exit 2
+fi
+trap 'rm -f .env' EXIT
+fail=0
+check() { if eval "$2"; then printf '  ok   %s\n' "$1"; else printf '  FAIL %s\n' "$1"; fail=1; fi; }
+
+# Exactly the names apps/api/src/config/config.ts reads (loadConfig), except PORT, fixed at its default
+# (3000, as api.Dockerfile exposes). A new API setting goes here and in
+# compose.yaml's api environment together; nothing else may reach the API (SKILL.md 4.7-4.9).
+API_ENV=(APP_ENV PUBLIC_ORIGIN TRUST_PROXY_HOPS MAIL_TRANSPORT MAIL_FROM CLINIC_INBOX
+  SMTP_HOST SMTP_PORT SMTP_USER SMTP_PASS FEE_LIST_JSON
+  DB_HOST DB_PORT DB_NAME DB_APP_PASSWORD DB_AUTH_PASSWORD
+  CODE_HMAC_KEY RECOVERY_HMAC_KEY TOTP_ENC_KEY
+  SESSION_PARENT_IDLE_HOURS SESSION_PARENT_ABSOLUTE_HOURS SESSION_STAFF_IDLE_HOURS SESSION_STAFF_ABSOLUTE_HOURS)
+api_want="$(printf '%s\n' "${API_ENV[@]}" | LC_ALL=C sort | paste -sd, -)"
+
+echo "source"
+# config resolves env_file into environment, so this check reads the files themselves.
+check "no service uses env_file (each lists its names)" '! grep -qE "^[[:space:]]*env_file:" compose.yaml compose.staging.yaml'
+
+for envname in prod staging; do
+  cp "env/$envname.env.example" .env
+  files=(-f compose.yaml); [[ "$envname" == staging ]] && files+=(-f compose.staging.yaml)
+  # --profile jobs so the one-shot jobs are in the output too.
+  json="$(docker compose "${files[@]}" --profile jobs config --format json)"
+  q() { jq -r "$1" <<<"$json"; }
+  echo "$envname"
+  check "no service publishes a port" '[[ "$(q "[.services[] | select(.ports != null and (.ports|length) > 0)] | length")" == 0 ]]'
+  check "postgres is only on the db network" '[[ "$(q ".services.postgres.networks | keys | join(\",\")")" == db ]]'
+  check "the db network is internal" '[[ "$(q ".networks.db.internal")" == true ]]'
+  check "postgres volume at /var/lib/postgresql" '[[ "$(q ".services.postgres.volumes[] | select(.type == \"volume\") | .target")" == /var/lib/postgresql ]]'
+  check "postgres image is the exact 18.x tag" '[[ "$(q ".services.postgres.image")" =~ ^postgres:18\.[0-9]+$ ]]'
+  check "web is not on the db network" '[[ "$(q ".services.web.networks | has(\"db\")")" == false ]]'
+  for v in POSTGRES_PASSWORD DB_OWNER_PASSWORD DB_BACKUP_PASSWORD; do
+    check "api holds no $v" '[[ -z "$(q ".services.api.environment.$v // empty")" ]]'
+  done
+  check "api environment is exactly the allow-list" '[[ "$(q ".services.api.environment | keys | join(\",\")")" == "$api_want" ]]'
+  check "api gets no worker password yet (config.ts does not read it)" '[[ -z "$(q ".services.api.environment.DB_WORKER_PASSWORD // empty")" ]]'
+  check "api keeps its own login passwords" '[[ "$(q ".services.api.environment.DB_APP_PASSWORD")" == CHANGE_ME ]]'
+  check "migrate gets the owner password only" '[[ "$(q ".services.migrate.environment | keys | map(select(test(\"PASSWORD\"))) | join(\",\")")" == DB_OWNER_PASSWORD ]]'
+  want=""; [[ "$envname" == staging ]] && want=yes
+  check "seeds switched on only for staging" '[[ "$(q ".services.migrate.environment.LFH_SEED_SYNTHETIC // empty")" == "$want" ]]'
+  # After bootstrap the owner may remove the superuser password from .env (infra/README.md 7.3).
+  grep -v '^POSTGRES_PASSWORD=' "env/$envname.env.example" > .env
+  check "compose works without POSTGRES_PASSWORD in .env" 'docker compose "${files[@]}" --profile jobs config -q >/dev/null 2>&1'
+done
+
+(( fail == 0 )) && echo "compose check passed"
+exit "$fail"

@@ -9,3 +9,19 @@ services:
     deploy:
       resources:
         limits: { cpus: "0.50", memory: 256M }
+  postgres:
+    deploy:
+      resources:
+        limits: { cpus: "0.50", memory: 512M }
+  migrate:
+    # Staging only: after the migrations, the synthetic seeds in db/seeds (1.3, 12.12). The job also
+    # needs LFH_ENV=staging; production has neither, so it never gets seeds.
+    environment:
+      LFH_SEED_SYNTHETIC: "yes"
+    deploy:
+      resources:
+        limits: { cpus: "0.50", memory: 256M }
+  db-bootstrap:
+    deploy:
+      resources:
+        limits: { cpus: "0.50", memory: 256M }

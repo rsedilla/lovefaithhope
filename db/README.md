@@ -8,7 +8,7 @@ PostgreSQL 18 schema for the Launch 2 booking system. The design source is `db/d
 |---|---|
 | `infra/bootstrap.sql` | Runs once per environment as `postgres`. Creates the five logins (`lfh_owner`, `lfh_app`, `lfh_worker`, `lfh_auth`, `lfh_backup`) and the database, adds `btree_gist`, revokes `TEMP` and `CREATE`, and sets `log_statement = 'ddl'`. Passwords come only from psql variables (`-v owner_pw=...` and so on). |
 | `db/migrations/0001`–`0008` | dbmate migrations, run as `lfh_owner`. 0001–0006 create schemas, types, tables, constraints and triggers, with row-level security on and no table grants. 0007 adds the access layer: helper and callable functions, grants and policies. 0008 adds `lfh.check_invite()`, the yes/no invite check at sign-up for `lfh_auth` (ADR 0027). |
-| `db/seeds/` | Synthetic test cast for local, test and staging use only. Never use it in production. |
+| `db/seeds/` | Synthetic test cast for local, test and staging use only. Never use it in production. Each file has `-- migrate:up` / `-- migrate:down` markers so dbmate can run it on staging (below); psql reads them as comments. |
 | `db/tests/` | Database tests as plain SQL (`psql`) and shell scripts. No pgTAP. |
 
 ## Down sections
@@ -66,6 +66,8 @@ Each worker is its own `psql` process and transaction. A controller holds adviso
 The refused worker must get `23P01` (which the API maps by constraint name to `409 slot_taken` or `409 child_already_booked`, `SKILL.md` §6.11); a deadlock (`40P01`) counts as a failure. The booking write keys (`db/data-model.md` 3.1, "Concurrent booking writers") make writers that enter or move within an exclusion queue before their exclusion check, in one lock order the database enforces (a write of two or more seats calls `lfh.lock_booking_clients()` first, or gets `55000`), so these tests must never see a deadlock. The keys don't cover every write: a status change of a row that stays live (for example a seat confirmed while a clashing booking runs) can still deadlock in a narrow window, and the API retries any `40P01` once (data model 3.1, 3.2a). A race test is only trusted after a repeated run, for example `REPEAT=30`.
 
 ## Seeds
+
+On staging, the `migrate` job (`infra/db/lfh-db.sh`, in the `lfh-migrate` image) runs this folder with dbmate after the migrations, recording each file in its own table `public.seed_migrations`, so every seed file runs once per database. It does so only when `LFH_ENV=staging` and `compose.staging.yaml` sets `LFH_SEED_SYNTHETIC=yes`; production never gets seeds. A seed file is plain SQL (no psql backslash commands), and anything after `-- migrate:down` must be comments only, because the test runner reads the whole file with psql. `bash infra/db/test/run.sh` tests the job against the local test cluster: bootstrap, migrations, seeds once, no seeds outside staging, and a dump as `lfh_backup`.
 
 The synthetic cast from CLAUDE.md:
 

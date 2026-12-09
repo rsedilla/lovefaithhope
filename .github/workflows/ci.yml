@@ -179,6 +179,12 @@ jobs:
           PGPORT: "5433"
           LOGDIR: ${{ runner.temp }}/dblogs
         run: DBMATE="$RUNNER_TEMP/dbmate" bash db/tests/run.sh
+      # The staging migrate step's script: bootstrap, migrations, seeds once, never seeds outside staging.
+      - name: Migrate script tests
+        env:
+          PG_BIN: /usr/lib/postgresql/18/bin
+          PGPORT: "5433"
+        run: DBMATE="$RUNNER_TEMP/dbmate" bash infra/db/test/run.sh
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -225,7 +231,14 @@ jobs:
           bash -n infra/deploy/lfh-staging-deploy.sh
           bash -n infra/deploy/test/run.sh
           bash -n infra/deploy/test/hardening-probe.sh
+          bash -n infra/db/lfh-db.sh
           bash infra/deploy/test/run.sh
+      # Compose services, networks and env names agree (database on an internal network, api only).
+      - name: Compose structure check
+        # The Compose files step above left a copied example at infra/.env; the check refuses to overwrite one.
+        run: |
+          rm -f infra/.env
+          bash infra/test/compose-check.sh
       # The units with a dummy user (the real name is set only on the server).
       - name: Staging self-update units (systemd-analyze verify)
         run: |
@@ -278,10 +291,13 @@ jobs:
         run: docker build -f infra/web.Dockerfile -t "$REG/lfh-web:$GITHUB_SHA" .
       - name: Build api
         run: docker build -f infra/api.Dockerfile -t "$REG/lfh-api:$GITHUB_SHA" .
+      # Migrations, seeds and bootstrap for the staging deploy's migrate step (SKILL.md §2.15).
+      - name: Build migrate
+        run: docker build -f infra/migrate.Dockerfile -t "$REG/lfh-migrate:$GITHUB_SHA" .
       # On main, hand the exact images that were built here to the publish job.
       - name: Save images (main only)
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: docker save "$REG/lfh-web:$GITHUB_SHA" "$REG/lfh-api:$GITHUB_SHA" | gzip > "$RUNNER_TEMP/images.tar.gz"
+        run: docker save "$REG/lfh-web:$GITHUB_SHA" "$REG/lfh-api:$GITHUB_SHA" "$REG/lfh-migrate:$GITHUB_SHA" | gzip > "$RUNNER_TEMP/images.tar.gz"
       - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -312,3 +328,4 @@ jobs:
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker push "$REG/lfh-web:$GITHUB_SHA"
           docker push "$REG/lfh-api:$GITHUB_SHA"
+          docker push "$REG/lfh-migrate:$GITHUB_SHA"
