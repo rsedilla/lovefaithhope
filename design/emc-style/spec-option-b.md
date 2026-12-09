@@ -9,7 +9,7 @@ Status: **DRAFT for the full-stack developer.** The owner chose Option B (2026-1
 ## 0. Flags to settle before or while building
 | # | Item | Who | Effect on build |
 |---|---|---|---|
-| F1 | **Heading font change: Quicksand 700 → Nunito 800/900.** `design/brand/brand.md` must be updated (the Chief AI said they will edit it). | Chief AI | Build with Nunito; self-host the two weights (see §1.2). |
+| F1 | **Heading font: Nunito 800/900** (was Quicksand 700 in the earlier mockups). Recorded in `design/brand/brand.md` "Rules". | Done | Build with Nunito; self-host the two weights (see §1.2). |
 | F2 | **Staff home month calendar (pattern 2) reverses the Home A "no month view" choice** (owner, 2026-12-08). `OWNER CONFIRM`. | Owner | Build the calendar card as a separate component, so it can be removed without touching the tiles or schedule. If the owner says no, the layout falls back to Home A (next session + schedule + queue tiles). |
 | F3 | **Payments tiles show counts only.** The site stores no amounts (§5.24) and fees are not public (§14.5). Peso totals are an `OWNER + CLINIC QUESTION`. | Owner + clinic | Build counts. Do not add an amount column or field. |
 | F4 | Hero carousel captions 3 and 4 are new wording: `NEEDS SLP APPROVAL`. All 4 photos are `NEEDS CLINIC APPROVAL`. | Clinic + SLP | Ship the placeholder drawings until photos are supplied. |
@@ -20,28 +20,33 @@ Status: **DRAFT for the full-stack developer.** The owner chose Option B (2026-1
 
 ## 1. Tokens (one place, `SKILL.md` §2.8)
 ### 1.1 Colours (light theme only; Option B has no dark theme)
-| Token | Value | Use | Contrast |
+**Every text, UI and background token is a Brand colour** from `design/brand/brand.md`: navy `#315166`, deep sage `#4A6463`, sage teal `#647E7D`, dark peach `#9A5F22`, peach `#E9BA84`, blush `#F0DBD8`, mist `#C7D8DA`, white, cream `#FBF7F2`. Brand is not extended (§13.2).
+- The wordmark keeps its logo colours.
+- The placeholder drawings use illustration tints that will be replaced by photos.
+
+| Token | Value (Brand name) | Use | Contrast |
 |---|---|---|---|
-| `--bg` | `#FBF7F2` | page | |
-| `--surf` | `#FFFFFF` | cards, inputs | |
-| `--surf2` | `#F4EFE8` | current step, group rows | |
-| `--line` | `#E2DBD0` | card borders, dividers (decorative) | |
-| `--text` | `#315166` | body text | 7.9:1 on `--bg` |
-| `--muted` | `#4A5F6E` | secondary text | 6.2:1 on `--bg`, 6.7:1 on white |
-| `--head` | `#24404F` | headings | 10.2:1 on `--bg` |
-| `--link` | `#4A6463` | links, current-step ring | 6.0:1 on `--bg` |
-| `--label` | `#9A5F22` | spaced capital labels, flags | 5.2:1 on white, 4.9:1 on `--bg` |
+| `--bg` | `#FBF7F2` (cream) | page | |
+| `--surf` | `#FFFFFF` (white) | cards, inputs | |
+| `--surf2` | `#FBF7F2` (cream) | current step, group rows, inner panels on white cards | |
+| `--line` | `#C7D8DA` (mist) | card borders, dividers (decorative only) | |
+| `--text`, `--muted`, `--head` | `#315166` (navy) | body text, secondary text, headings. Hierarchy comes from size and weight, not a lighter grey. | 8.4:1 on white, 7.8:1 on cream |
+| `--link` | `#4A6463` (deep sage) | links, current-step ring | 6.4:1 on white, 6.0:1 on cream |
+| `--label` | `#9A5F22` (dark peach) | spaced capital labels, flags, "Photo to be supplied" tag, quote mark | 5.2:1 on white, 4.9:1 on cream. **Not on blush** (3.9:1): inside the safety box, flags use navy. |
+| `--err` | `#9A5F22` (dark peach) | error messages and the error summary, always with an alert icon (§13.7) | 5.2:1 on white |
 | `--btn-bg` / `--btn-fg` | `#4A6463` / `#FFFFFF` | primary button (§13.2) | 6.4:1 |
-| `--sec-line` | `#4A6463` | outlined button border, carousel arrows | 6.0:1 on `--bg`, 6.4:1 on white |
-| `--tonal-bg` / `--tonal-fg` | `#E6EEED` / `#3B5150` | tonal button, initials circle | 7.2:1 |
-| `--chip-i-*` | `#E6EEED` / `#3B5150` | neutral status chip (info) | 7.2:1 |
-| `--chip-a-*` | `#FBEBD8` / `#80501C` | neutral status chip (needs action) | 5.8:1 |
-| `--input-line` | `#7C8E99` | input borders, empty carousel dot | 3.4:1 (non-text) |
-| `--focus` | `#315166` | 3 px focus ring, 3 px offset | 7.9:1 |
-| `--callout-bg` / `--callout-fg` | `#FBEBD8` / `#5E3A12` | safety box | 8.6:1 |
-| `--side-bg` / `--side-fg` | `#3B5150` / `#E7EFEE` | staff and parent sidebar | 7.2:1 |
-| `--side-act-bg` / `--side-act-fg` | `#FBF7F2` / `#24404F` | active sidebar item | 10.2:1 |
-| gradient word | `linear-gradient(90deg,#4A6463,#9A5F22)` | the last words of big headings only | lowest stop 4.9:1 on `--bg` (large text needs 3:1). With `forced-colors`, it falls back to plain text. |
+| `--sec-line` | `#4A6463` (deep sage) | outlined button border and text, carousel arrows | 6.4:1 on white, 6.0:1 on cream |
+| `--tonal-bg` / `--tonal-fg` | mist / navy | tonal button, initials circle, tile icons | 5.7:1 |
+| `--chip-i-*` | mist / navy | neutral status chip (info: Waiting for clinic, Linked, Online) | 5.7:1 |
+| `--chip-a-*` | peach / navy | neutral status chip (needs action: Waiting for payment). Brand: "navy text on peach". | 4.7:1 |
+| `--input-line` | `#647E7D` (sage teal) | input borders, radio cards, empty carousel dot, track line | 4.4:1 on white, 4.1:1 on cream (non-text needs 3:1) |
+| `--focus` | `#315166` (navy) | 3 px focus ring, 3 px offset | 7.8:1 on cream |
+| `--callout-bg` / `--callout-fg` | blush / navy | safety box | 6.3:1 |
+| `--side-bg` / `--side-fg` | deep sage / white | staff and parent sidebar and phone top bar (Brand: white on deep sage) | 6.4:1 |
+| `--side-act-bg` / `--side-act-fg` | cream / navy | active sidebar item | 7.8:1 |
+| `--side-focus` | `#E9BA84` (peach) | focus ring inside the sidebar | 3.6:1 against deep sage |
+| `--cal-today-*` | deep sage / white | today in the month calendar | 6.4:1 |
+| gradient word | `linear-gradient(90deg,#4A6463,#9A5F22)` | the last words of big headings only | lowest stop 4.9:1 on cream (large text needs 3:1). With `forced-colors`, it falls back to plain text. |
 
 Never red or green for status (§13.5–13.7). Status is always icon + word.
 
@@ -165,7 +170,7 @@ The **safety box** sits above the fields on **every step** (`ADULT_911`, `REGRES
 - Validate when the visitor presses Continue or Send, never on every keystroke.
 - **Error:**
   - an error summary at the top of the card ("Please check 2 things"), with links to each field, that takes focus;
-  - a message under each field, shown in dark peach `#80501C` on white with an alert icon (6.8:1);
+  - a message under each field, shown in dark peach `#9A5F22` (`--err`) on white with an alert icon (5.2:1);
   - `aria-invalid` and `aria-describedby` on the field;
   - never red (§13.7).
 - Step change: move focus to the step's H2. Update `document.title` to "Step 2 of 3: Your details | Request an assessment | Love Faith Hope".
@@ -191,9 +196,9 @@ As drawn.
 |---|---|---|---|---|
 | Waiting for payment (§5.23) | Waiting for payment | step 2 current | Upload payment proof | "To confirm this booking, pay … then upload a screenshot of your payment." |
 | Proof sent, being checked | Waiting for clinic | step 2 current | none (secondary: "View what you sent") | "We'll check it soon. You'll get an email when it's confirmed." |
-| Proof not accepted | Needs a new proof (alert icon) | step 2 current | Upload a new proof | The clinic's reason, in the clinic's words |
+| Proof not accepted | Needs a new proof (alert icon) | step 2 current | Upload a new proof | The reason the clinic picked from the list (§5.25) |
 | Confirmed, online, before the join window | Confirmed (check) | all done | none | "A Join button for Zoom shows here shortly before the session." (§7) |
-| Confirmed, online, join window open | Confirmed | all done | **Join on Zoom** | First join: the consent step first (§7, §9) |
+| Confirmed, online, join window open | Confirmed | all done | **Join on Zoom** | Join opens Zoom directly. Telepractice consent was already given at booking (§5.20, §7.13); this screen adds no consent step. |
 | Confirmed, face-to-face | Confirmed | all done | none (secondary: "Get directions") | Address |
 
 - No amount field, ever (§5.24). Payment questions → Messenger card.
@@ -201,7 +206,7 @@ As drawn.
 - **Empty:** no appointments → "No appointments yet", plus **Book a session** (primary).
 - **Loading:** grey skeletons of the card shapes, no spinner over the whole page.
 - **Error:** "We couldn't load your appointments. Check your connection and try again." + **Try again**.
-- **Offline:** last loaded view with "You're offline. This may be out of date." The Join button is hidden offline.
+- **Offline:** the generic `/offline` page (clinic phone + Messenger), never the last loaded view or any personal data (§9.10).
 
 ## 5. Staff: Today (pattern 2)
 Layout (desktop): 4 tiles across the top. Below, the month calendar on the left (F2, `OWNER CONFIRM`), and the next-session card plus today's schedule on the right. Phone order: next session → tiles (2 × 2, icons hidden) → schedule → calendar.
@@ -218,7 +223,8 @@ No money tile (F3). Every queue from Home A stays one tap away.
 
 **Month calendar**
 - Month name, Previous/Next month buttons (44 px), and "Open my calendar".
-- Days are buttons. Today is filled deep sage with `aria-current=date`. A dot means sessions that day; it is also spelled out in the `aria-label` ("13 January, today, has sessions").
+- Days are buttons, **at least 44 × 44 px down to a 360 px wide screen**. On phones the card has 6 px side padding and no gap between days: (360 − 32 page padding − 12 card padding − 2 border) ÷ 7 = 44.9 px per day at 360 px, and 49 px at 390 px. Height is 46 px. The month header and key line keep 18 px side padding.
+- Today is filled deep sage with `aria-current=date`. A dot means sessions that day; it is also spelled out in the `aria-label` ("13 January, today, has sessions").
 - A key line: "A dot means you have sessions that day."
 - Selecting a day opens My calendar on that day.
 
@@ -229,7 +235,7 @@ No money tile (F3). Every queue from Home A stays one tap away.
 - **Empty day:** schedule card says "No sessions today" (calendar icon) and the next session card says "Your next session is Thu 14 Jan, 9:00 AM", or "No upcoming sessions".
 - **Zero queues:** tiles show 0 with "Nothing waiting".
 - Error: per card ("Couldn't load the schedule. Try again"). The other cards still show.
-- Offline: banner "You're offline. This may be out of date."
+- Offline: the generic `/offline` page (clinic phone + Messenger). No cached schedule, names or counts are shown (§9.10).
 
 ## 6. Staff: Payment proofs (pattern 3)
 - 3 tiles (**counts only**, F3):
@@ -241,7 +247,8 @@ No money tile (F3). Every queue from Home A stays one tap away.
 - List: grouped by appointment day, soonest first. Each row shows time, child (parent), service with a mode icon, proof info ("GCash, sent 1 h ago", "Bank transfer, no reference"), and **Review** (`aria-label` includes the child's name). On phones, rows become stacked cards with a full-width Review button.
 - Review opens the proof screen from the existing payments spec. Approve/reject rules are unchanged (§5.18, §5.23, §5.25–5.27). Image and reference number are never shown in lists or logs.
 - **Empty:** "No proofs waiting. New ones show here as families send them."
-- Loading, error and offline as in §5.
+- Loading and error as in §5.
+- **Offline:** the generic `/offline` page (clinic phone + Messenger). No cached proofs, names or counts are shown (§9.10).
 
 ## 7. Staff: Clients (pattern 4)
 - Search ("Find a client", searches the client's or a parent's name, `type=search`, no autocomplete). Tabs: Active n / Inactive. Count line ("13 active clients, A to Z. Showing the first 8.").
@@ -257,7 +264,8 @@ No money tile (F3). Every queue from Home A stays one tap away.
   - empty search: "No clients match "…". Check the spelling, or search a parent's name.";
   - no clients: "No clients yet. Families appear here after their first booking.";
   - loading: skeleton cards;
-  - more than 8: "Show more" button (not infinite scroll).
+  - more than 8: "Show more" button (not infinite scroll);
+  - offline: the generic `/offline` page (clinic phone + Messenger). No cached client cards (§9.10).
 - Access is unchanged: the API decides what each staff user sees (§4, case 5).
 
 ## 8. Accessibility checklist for the PR (Definition of Done)

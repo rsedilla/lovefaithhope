@@ -24,7 +24,7 @@ Meaning to reuse in the design: home + family + talking, which matches "Training
 - Body text in **Navy `#315166`**.
 - Peach, blush and mist are for backgrounds, shapes and badges, not for text on white.
 - Speech-bubble shape from the logo can be reused as a design element (e.g. in the hero and section headers).
-- Font: the wordmark is a rounded geometric sans; a close free web match is to be confirmed by the designer (e.g. Nunito / Quicksand for headings, Lexend or similar for body).
+- Font: the wordmark is a rounded geometric sans. **Headings: Nunito 800/900** (owner chose Option B of the EMC-style designs, 2026-12-09; see `design/emc-style/spec-option-b.md` §1.2). **Body: Lexend** 400/500/600, 16 px minimum. Both are self-hosted (WOFF2, Latin + Latin Extended). Quicksand is no longer used.
 
 ## Still needed
 - **Logo as SVG or a high-resolution PNG with a transparent background**: the current file is small (389×315) and will look blurry on big screens and as the PWA app icon (needs 512×512).

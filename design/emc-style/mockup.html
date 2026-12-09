@@ -19,17 +19,19 @@ button,input,select{font:inherit;color:inherit}
 .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 
 /* ---------- Themes: tokens only (SKILL 2.8: one place) ---------- */
-.t-light{--bg:#FBF7F2;--surf:#FFFFFF;--surf2:#F4EFE8;--line:#E2DBD0;--text:#315166;--muted:#4A5F6E;--head:#24404F;--link:#4A6463;--label:#9A5F22;
+/* Option B (light): text, UI and background tokens use Brand colours only (design/brand/brand.md): navy #315166, deep sage #4A6463, sage teal #647E7D,
+   dark peach #9A5F22, peach #E9BA84, blush #F0DBD8, mist #C7D8DA, white, cream #FBF7F2. Wordmark (--w*) and placeholder-drawing (--art-*) colours are logo/illustration only. */
+.t-light{--bg:#FBF7F2;--surf:#FFFFFF;--surf2:#FBF7F2;--line:#C7D8DA;--text:#315166;--muted:#315166;--head:#315166;--link:#4A6463;--label:#9A5F22;
  --grad:linear-gradient(90deg,#4A6463,#9A5F22);--glow:none;--btn-bg:#4A6463;--btn-fg:#FFFFFF;--btn-sh:0 8px 20px rgba(74,100,99,.22);--btn2-fg:#4A6463;--sec-line:#4A6463;
- --tonal-bg:#E6EEED;--tonal-fg:#3B5150;--focus:#315166;--chip-i-bg:#E6EEED;--chip-i-fg:#3B5150;--chip-a-bg:#FBEBD8;--chip-a-fg:#80501C;
- --side-bg:#3B5150;--side-fg:#E7EFEE;--side-act-bg:#FBF7F2;--side-act-fg:#24404F;--tile-ic:#E6EEED;--tile-ic-fg:#3B5150;--glass:rgba(255,255,255,.95);
- --shadow:0 1px 2px rgba(49,81,102,.06),0 12px 32px rgba(49,81,102,.08);--input-bg:#FFFFFF;--input-line:#7C8E99;--art-bg:#E7EFEF;--art-house:#D3E1E1;--art-floor:#EADBC6;
- --w1:#647E7D;--w2:#D29A5A;--w3:#7FA2A7;--callout-bg:#FBEBD8;--callout-fg:#5E3A12;--cal-today-bg:#4A6463;--cal-today-fg:#FFFFFF;--dot:#4A6463;--bar-track:#E2DBD0;--bar-fill:#4A6463;--accent:#4A6463}
+ --tonal-bg:#C7D8DA;--tonal-fg:#315166;--focus:#315166;--chip-i-bg:#C7D8DA;--chip-i-fg:#315166;--chip-a-bg:#E9BA84;--chip-a-fg:#315166;--err:#9A5F22;
+ --side-bg:#4A6463;--side-fg:#FFFFFF;--side-act-bg:#FBF7F2;--side-act-fg:#315166;--side-focus:#E9BA84;--tile-ic:#C7D8DA;--tile-ic-fg:#315166;--glass:rgba(255,255,255,.95);
+ --shadow:0 1px 2px rgba(49,81,102,.06),0 12px 32px rgba(49,81,102,.08);--input-bg:#FFFFFF;--input-line:#647E7D;--art-bg:#E7EFEF;--art-house:#D3E1E1;--art-floor:#EADBC6;
+ --w1:#647E7D;--w2:#D29A5A;--w3:#7FA2A7;--callout-bg:#F0DBD8;--callout-fg:#315166;--cal-today-bg:#4A6463;--cal-today-fg:#FFFFFF;--dot:#4A6463;--bar-track:#C7D8DA;--bar-fill:#4A6463;--accent:#4A6463}
 .t-dark{--bg:#0F1C25;--surf:#172A35;--surf2:#1E3542;--line:rgba(199,216,218,.18);--text:#E6EDEF;--muted:#B9CBD0;--head:#FFFFFF;--link:#9DC3C0;--label:#E9BA84;
  --grad:linear-gradient(90deg,#9DC3C0,#E9BA84);--glow:radial-gradient(900px 520px at 88% -8%,rgba(157,195,192,.16),transparent 62%),radial-gradient(720px 520px at -8% 92%,rgba(233,186,132,.10),transparent 60%);
  --btn-bg:linear-gradient(90deg,#9DC3C0,#E9BA84);--btn-fg:#0F1C25;--btn-sh:0 10px 28px rgba(233,186,132,.22);--btn2-fg:#E6EDEF;--sec-line:#7E97A0;
- --tonal-bg:rgba(157,195,192,.16);--tonal-fg:#DCEBEA;--focus:#E9BA84;--chip-i-bg:rgba(157,195,192,.16);--chip-i-fg:#CFE3E1;--chip-a-bg:rgba(233,186,132,.16);--chip-a-fg:#F2CFA4;
- --side-bg:#14303A;--side-fg:#CFE0DF;--side-act-bg:linear-gradient(90deg,#9DC3C0,#E9BA84);--side-act-fg:#0F1C25;--tile-ic:rgba(157,195,192,.14);--tile-ic-fg:#9DC3C0;--glass:rgba(23,42,53,.94);
+ --tonal-bg:rgba(157,195,192,.16);--tonal-fg:#DCEBEA;--focus:#E9BA84;--chip-i-bg:rgba(157,195,192,.16);--chip-i-fg:#CFE3E1;--chip-a-bg:rgba(233,186,132,.16);--chip-a-fg:#F2CFA4;--err:#F2CFA4;
+ --side-bg:#14303A;--side-fg:#CFE0DF;--side-focus:#F2CFA4;--side-act-bg:linear-gradient(90deg,#9DC3C0,#E9BA84);--side-act-fg:#0F1C25;--tile-ic:rgba(157,195,192,.14);--tile-ic-fg:#9DC3C0;--glass:rgba(23,42,53,.94);
  --shadow:0 20px 40px rgba(0,0,0,.22);--input-bg:#0F1C25;--input-line:#5E7783;--art-bg:#1E3542;--art-house:#264556;--art-floor:#2C4A57;
  --w1:#9DC3C0;--w2:#E9BA84;--w3:#C7D8DA;--callout-bg:rgba(233,186,132,.12);--callout-fg:#F6DDBE;--cal-today-bg:linear-gradient(135deg,#9DC3C0,#E9BA84);--cal-today-fg:#0F1C25;--dot:#E9BA84;
  --bar-track:rgba(199,216,218,.18);--bar-fill:linear-gradient(90deg,#9DC3C0,#E9BA84);--accent:#E9BA84}
@@ -178,6 +180,7 @@ button,input,select{font:inherit;color:inherit}
 .form{padding:36px}
 .callout{display:flex;gap:14px;padding:18px 20px;border-radius:18px;background:var(--callout-bg);color:var(--callout-fg);margin-bottom:26px}
 .callout p+p{margin-top:8px}
+.callout .flag{color:var(--callout-fg)}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 20px}
 .rcards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 .rc{display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 16px;border:1.5px solid var(--input-line);border-radius:18px;background:var(--input-bg);cursor:pointer;font-weight:500;color:var(--text)}
@@ -200,7 +203,7 @@ button,input,select{font:inherit;color:inherit}
 
 /* ---------- App shell (portal + staff) ---------- */
 .shell{display:grid;grid-template-columns:264px minmax(0,1fr);min-height:100vh}
-.side{background:var(--side-bg);color:var(--side-fg);padding:22px 14px;display:flex;flex-direction:column;--focus:#F2CFA4}
+.side{background:var(--side-bg);color:var(--side-fg);padding:22px 14px;display:flex;flex-direction:column;--focus:var(--side-focus)}
 .side-logo{display:flex;gap:12px;align-items:center;padding:4px 10px 22px}
 .side-logo .logo,.topbar .logo{background:#FBF7F2;border-radius:14px;padding:3px;width:44px;height:44px}
 .side-logo b{display:block;font-family:Nunito,sans-serif;font-weight:900;font-size:19px;color:#FFFFFF;line-height:1.1}
@@ -352,7 +355,7 @@ a.tile:hover{border-color:var(--link)}
  .si{padding:26px 20px}
  .shell{grid-template-columns:1fr}
  .side{display:none}
- .topbar{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:var(--side-bg);color:var(--side-fg);--focus:#F2CFA4}
+ .topbar{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:var(--side-bg);color:var(--side-fg);--focus:var(--side-focus)}
  .topbar .side-logo{padding:0}
  .topbar .btn-sec{color:#FFFFFF;border-color:rgba(255,255,255,.7)}
  .main{padding:24px 16px 40px}
@@ -370,9 +373,10 @@ a.tile:hover{border-color:var(--link)}
  .t3 .tile .tv{grid-row:1/3;grid-column:2}
  .tv{font-size:32px}
  .tile .tile-ic{width:44px;height:44px;margin-bottom:6px}
- .cal{padding:18px}
- .cal-grid{gap:2px}
- .cal-grid button{min-height:46px;border-radius:12px}
+ .cal{padding:18px 6px}
+ .cal-head,.cal .hint{padding:0 12px}
+ .cal-grid{gap:0}
+ .cal-grid button{min-height:46px;min-width:44px;border-radius:12px}
  .prow{grid-template-columns:1fr;gap:4px;padding:16px 18px}
  .prow.hrow{display:none}
  .prow .btn{margin-top:10px;width:100%}
@@ -489,7 +493,7 @@ a.tile:hover{border-color:var(--link)}
           <rect x="128" y="98" width="128" height="154" rx="10" fill="#D3E1E1"/><circle cx="192" cy="160" r="24" fill="#8A5A3C"/><path d="M168 156a24 24 0 0 1 48 0z" fill="#1E1E1E"/><path d="M150 252c0-38 18-58 42-58s42 20 42 58z" fill="#647E7D"/>
           <rect x="264" y="98" width="128" height="154" rx="10" fill="#EADBC6"/><circle cx="328" cy="164" r="22" fill="#A86B45"/><path d="M306 160a22 22 0 0 1 44 0z" fill="#2B2B2B"/><path d="M290 252c0-36 17-56 38-56s38 20 38 56z" fill="#E9BA84"/>
           <path d="M70 280h380l26 30H44z" fill="#647E7D"/>
-          <circle cx="430" cy="110" r="30" fill="#E9BA84"/><path d="M418 110l8 8 16-16" stroke="#24404F" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="430" cy="110" r="30" fill="#E9BA84"/><path d="M418 110l8 8 16-16" stroke="#315166" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
          </svg>
          <span class="ph-tag"><i data-ic="image"></i>Photo to be supplied</span>
         </div>
@@ -509,9 +513,9 @@ a.tile:hover{border-color:var(--link)}
      <circle cx="384" cy="216" r="28" fill="#8A5A3C"/><path d="M356 214a28 28 0 0 1 56 0z" fill="#1E1E1E"/>
      <path d="M330 362c0-62 24-98 54-98s54 36 54 98z" fill="#315166"/>
      <rect x="296" y="56" width="200" height="56" rx="28" fill="#E9BA84"/><path d="M372 110l10 20 8-20z" fill="#E9BA84"/>
-     <text x="396" y="92" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="800" font-size="22" fill="#24404F">Malaking bola!</text>
+     <text x="396" y="92" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="800" font-size="22" fill="#315166">Malaking bola!</text>
      <rect x="200" y="150" width="112" height="52" rx="26" fill="#F0DBD8"/><path d="M248 200l8 18 8-18z" fill="#F0DBD8"/>
-     <text x="256" y="184" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="800" font-size="22" fill="#24404F">Bola!</text>
+     <text x="256" y="184" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="800" font-size="22" fill="#315166">Bola!</text>
          </svg>
          <span class="ph-tag"><i data-ic="image"></i>Drawing, or consented photo</span>
         </div>
@@ -524,12 +528,12 @@ a.tile:hover{border-color:var(--link)}
           <rect x="0" y="318" width="520" height="82" fill="var(--art-floor)"/>
           <rect x="136" y="52" width="248" height="300" rx="24" fill="#315166"/>
           <rect x="152" y="70" width="216" height="252" rx="10" fill="#FBF7F2"/>
-          <rect x="164" y="82" width="92" height="70" rx="10" fill="#E6EEED"/><circle cx="210" cy="117" r="20" fill="#7FA2A7"/>
-          <rect x="264" y="82" width="92" height="70" rx="10" fill="#FBEBD8"/><path d="M310 134s-22-13-22-29a12 12 0 0 1 22-7 12 12 0 0 1 22 7c0 16-22 29-22 29z" fill="#C8473D"/>
-          <rect x="164" y="160" width="92" height="70" rx="10" fill="#FBEBD8"/><path d="M186 216l24-40 24 40z" fill="#E9BA84"/>
-          <rect x="264" y="160" width="92" height="70" rx="10" fill="#E6EEED"/><path d="M286 200l24-20 24 20v18h-48z" fill="#647E7D"/>
-          <rect x="164" y="238" width="92" height="70" rx="10" fill="#E6EEED"/><rect x="190" y="256" width="40" height="34" rx="6" fill="#647E7D"/>
-          <rect x="264" y="238" width="92" height="70" rx="10" fill="#FBEBD8"/><circle cx="310" cy="273" r="18" fill="#E9BA84"/>
+          <rect x="164" y="82" width="92" height="70" rx="10" fill="#C7D8DA"/><circle cx="210" cy="117" r="20" fill="#7FA2A7"/>
+          <rect x="264" y="82" width="92" height="70" rx="10" fill="#F0DBD8"/><path d="M310 134s-22-13-22-29a12 12 0 0 1 22-7 12 12 0 0 1 22 7c0 16-22 29-22 29z" fill="#C8473D"/>
+          <rect x="164" y="160" width="92" height="70" rx="10" fill="#F0DBD8"/><path d="M186 216l24-40 24 40z" fill="#E9BA84"/>
+          <rect x="264" y="160" width="92" height="70" rx="10" fill="#C7D8DA"/><path d="M286 200l24-20 24 20v18h-48z" fill="#647E7D"/>
+          <rect x="164" y="238" width="92" height="70" rx="10" fill="#C7D8DA"/><rect x="190" y="256" width="40" height="34" rx="6" fill="#647E7D"/>
+          <rect x="264" y="238" width="92" height="70" rx="10" fill="#F0DBD8"/><circle cx="310" cy="273" r="18" fill="#E9BA84"/>
           <circle cx="260" cy="338" r="6" fill="#FBF7F2"/>
          </svg>
          <span class="ph-tag"><i data-ic="image"></i>Photo to be supplied</span>

@@ -76,6 +76,6 @@ Date: 2026-12-09. Follows `SKILL.md` §13.14 (research before proposals) and §1
 | Headings | Quicksand 700 | Heavy 800 sans, one gradient word | Nunito 900, gradient words (mist to peach) | Nunito 900, gradient words (deep sage to dark peach) | as A / B |
 | Cards | 16 px radius, light border | 20 to 32 px radius, glassy | 24 to 28 px radius, solid surfaces (no blur, for slow phones, §13.9) | same, white | same |
 | Labels | Sentence case | Spaced capitals everywhere | Spaced capitals only for short card labels; form labels sentence case (8, 9) | same | same |
-| Sidebar | White | Purple | Dark teal `#14303A` | Deep sage `#3B5150` | Dark teal |
+| Sidebar | White | Purple | Dark teal `#14303A` | Deep sage `#4A6463` (Brand) | Dark teal |
 
 Which findings each option uses: all three use findings 1, 2, 5 and 6 (steps), 10 and 11 (tiles, no money). B and C's light public pages follow finding 7 (light reads better for parents on phones in daylight). A follows the client's preference for the dark look and keeps every contrast pair at AA or better; C keeps the dark look where the clinic owner works all day and the light look where anxious parents read.

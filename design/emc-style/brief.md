@@ -1,6 +1,6 @@
 # Design brief: bring the "EMC" reference look into Love Faith Hope
 
-Status: options drawn, waiting for the owner and the clinic to pick (2026-12-09). Design only; nothing is built.
+Status: **Option B chosen by the owner on 2026-12-09.** Spec: `spec-option-b.md`. Design only; nothing is built.
 
 ## Context
 The clinic owner prefers the look of a reference site the project owner showed us (called "EMC" here: a dark, purple-to-pink home-visit physiotherapy site). The owner approved four of its patterns and asked us to follow its overall look "as much as possible", within `SKILL.md`.

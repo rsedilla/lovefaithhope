@@ -67,8 +67,8 @@ The images on the right of the hero are now a carousel. The **heading, "Request 
 - Focus: all controls are native buttons with the 3 px focus ring.
 - Contrast (non-text needs at least 3:1):
   - Previous/Next border `#4A6463` on white: 6.4:1.
-  - Empty dot border `#7C8E99` on white: 3.4:1. Current dot `#4A6463`: 6.4:1.
-  - "Photo to be supplied" tag `#9A5F22` on white: 5.2:1. Caption `#24404F` on white: 10.9:1.
+  - Empty dot border sage teal `#647E7D` on white: 4.4:1. Current dot `#4A6463`: 6.4:1.
+  - "Photo to be supplied" tag `#9A5F22` on white: 5.2:1. Caption navy `#315166` on white: 8.4:1.
 - No horizontal scroll at 390 px (checked with a script on every element; the overflow-hidden slide track is the only wide box).
 
 ## Parent stories (testimonials), Option B home
@@ -88,9 +88,9 @@ Rules: `SKILL.md` §1.8, §14.6, §14.17, §16.51; PRD FR-06, FR-07a; ADR 0010 r
   - try it with the "Parent stories present" button in the mockup bar.
 - Each story needs: signed consent (form item 10, can be withdrawn; on withdrawal it is taken down), the parent's approval of the exact words, and SLP sign-off (§14.17). It must not confirm anything clinical about the child.
 - Contrast:
-  - placeholder text `#4A5F6E` on white: 6.7:1;
-  - quote mark and flags `#9A5F22` on white: 5.2:1;
-  - initials `#3B5150` on `#E6EEED`: 7.2:1.
+  - placeholder text navy `#315166` on white: 8.4:1;
+  - quote mark and flags dark peach `#9A5F22` on white: 5.2:1;
+  - initials navy on mist `#C7D8DA`: 5.7:1.
 
 ## My recommendation (before the owner chose B)
 **Option C**, with **B** as the safe fallback.
@@ -101,24 +101,39 @@ Rules: `SKILL.md` §1.8, §14.6, §14.17, §16.51; PRD FR-06, FR-07a; ADR 0010 r
 ## Contrast check (WCAG 2.2 AA; computed from the hex values, sRGB relative luminance)
 AA needs 4.5:1 for body text and labels, 3:1 for large text (24 px, or 19 px bold), and 3:1 for control borders and focus rings (1.4.11).
 
-**Light tokens (B; C public pages)**
+**Light tokens (Option B; also C's public pages)**: Brand colours only, since the Guardian review of 2026-12-09 (§13.2, §13.7).
+
+Six earlier off-Brand text tokens were mapped back to Brand colours, and every pair still passes AA:
+
+| Was | Now |
+|---|---|
+| heading `#24404F`, muted `#4A5F6E` | navy |
+| chip `#80501C` on `#FBEBD8` | navy on peach |
+| safety box `#5E3A12` on `#FBEBD8` | navy on blush |
+| sidebar `#E7EFEE` on `#3B5150` | white on deep sage |
+| input border `#7C8E99` | sage teal |
+| `#3B5150` on `#E6EEED` | navy on mist |
+| `#F4EFE8` / `#E2DBD0` | cream / mist |
+
+Error text is dark peach (§13.7).
+
 | Pair | Ratio | Use |
 |---|---|---|
-| Navy `#315166` on cream `#FBF7F2` / white | 7.9 / 8.4 | body text |
-| Heading `#24404F` on cream | 10.3 | headings, names |
-| Muted `#4A5F6E` on white / cream / `#F4EFE8` | 6.7 / 6.2 / 5.7 | secondary lines, hints |
-| White on deep sage `#4A6463` | 6.4 | primary buttons, active tab, today in the calendar |
-| Deep sage `#4A6463` on cream | 6.0 | links, gradient start |
-| Dark peach `#9A5F22` on white / cream | 5.2 / 4.9 | small capital labels, gradient end, flags |
-| `#3B5150` on `#E6EEED` | 7.2 | neutral chip ("Waiting for clinic", "Online", "Linked") |
-| `#80501C` on `#FBEBD8` | 5.8 | attention chip ("Waiting for payment") |
-| `#5E3A12` on `#FBEBD8` | 8.6 | safety box text |
-| `#E7EFEE` / white on sidebar `#3B5150` | 7.3 / 8.5 | menu, sidebar title |
-| `#24404F` on `#FBF7F2` (active menu item) | 10.3 | current page |
-| Input border `#7C8E99` on white | 3.4 | fields, tap cards (1.4.11) |
-| Focus ring navy on cream | 7.9 | 3 px outline, 3 px offset |
+| Navy `#315166` on white / cream `#FBF7F2` | 8.4 / 7.8 | body text, headings, secondary lines (hierarchy by size and weight) |
+| White on deep sage `#4A6463` | 6.4 | primary buttons, active tab, today in the calendar, sidebar menu text |
+| Deep sage `#4A6463` on white / cream | 6.4 / 6.0 | links, outlined buttons, gradient start |
+| Dark peach `#9A5F22` on white / cream | 5.2 / 4.9 | small capital labels, gradient end, flags, error messages |
+| Navy on mist `#C7D8DA` | 5.7 | neutral chip ("Waiting for clinic", "Online", "Linked"), tile icons, initials, tonal button |
+| Navy on peach `#E9BA84` | 4.7 | attention chip ("Waiting for payment") |
+| Navy on blush `#F0DBD8` | 6.3 | safety box text and its flag (dark peach on blush is 3.9, so it is not used there) |
+| Navy on cream (active menu item) | 7.8 | current page |
+| Sage teal `#647E7D` border on white / cream | 4.4 / 4.1 | fields, tap cards, empty carousel dot (1.4.11 needs 3) |
+| Focus ring navy on cream | 7.8 | 3 px outline, 3 px offset |
+| Sidebar focus ring peach `#E9BA84` on deep sage | 3.6 | menu focus |
 
-**Dark tokens (A; C hero and staff screens)**
+**Needs owner decision: extend Brand safe pairs.** None. Every Option B pair now uses a Brand colour. Only the wordmark (logo colours) and the placeholder drawings (illustration tints, to be replaced by photos) use other values, and neither is text or UI.
+
+**Dark tokens (A; C hero and staff screens; not chosen, kept for the record)**
 | Pair | Ratio | Use |
 |---|---|---|
 | Text `#E6EDEF` on page `#0F1C25` / card `#172A35` / inner `#1E3542` | 14.6 / 12.5 / 10.8 | body text |
@@ -132,7 +147,7 @@ AA needs 4.5:1 for body text and labels, 3:1 for large text (24 px, or 19 px bol
 | Input border `#5E7783` on field `#0F1C25` / card | 3.7 / 3.1 | fields, tap cards |
 | Secondary button border `#7E97A0` on card | 4.8 | outlined buttons, tabs, calendar arrows |
 | Focus ring peach on page / card | 9.7 / 8.3 | 3 px outline |
-| Sidebar focus ring `#F2CFA4` on `#3B5150` / `#14303A` | 5.7 / 9.6 | menu focus |
+| Sidebar focus ring `#F2CFA4` on `#14303A` | 9.6 | menu focus |
 
 - Gradient headings: the weakest stop is dark peach on cream, 4.9:1 (light) and sage-mist on navy, 9.1:1 (dark), above the 3:1 for large text. In forced-colours mode the gradient is turned off and the text uses the system colour.
 - The wordmark keeps the logo colours (Love, Faith, Hope); logotypes are exempt from 1.4.3. Final logo files are still missing (`brand.md`).
@@ -140,8 +155,8 @@ AA needs 4.5:1 for body text and labels, 3:1 for large text (24 px, or 19 px bol
 
 ## Other checks done on the rendered screens (Playwright, 1440 px and 390 px)
 - **No horizontal scroll** on any of the 21 screens at 390 px (a script compared every element's right edge to the screen; three issues found and fixed: a long flag, the sign-in header, the home facts row).
-- **Targets:** every link, button and field is at least 44 px tall (`.btn-sm` 44, buttons 52, menu rows 46, calendar days 46 on phones, "Also waiting" rows 44). The only controls under 24 px are the 22 px radio dots, which sit inside 60 px tap-card labels, so the target is the whole card (§13.4).
-- **Focus:** a 3 px outline with 3 px offset on everything (navy on light, peach on dark, light peach inside sidebars). Cards that are links show the ring on the whole card. Not checked by pressing Tab in this session (no keyboard tool); the developer's PR must state it (CLAUDE.md Definition of Done).
+- **Targets:** every link, button and field is at least 44 px tall (`.btn-sm` 44, buttons 52, menu rows 46, calendar days at least 44 wide × 46 tall on phones down to 360 px (44.9 px wide at 360, 49 at 390; the card uses 6 px side padding and no gap between days), "Also waiting" rows 44). The only controls under 24 px are the 22 px radio dots, which sit inside 60 px tap-card labels, so the target is the whole card (§13.4).
+- **Focus:** a 3 px outline with 3 px offset on everything (navy on light, peach on dark, Brand peach inside the deep-sage sidebar (3.6:1)). Cards that are links show the ring on the whole card. Not checked by pressing Tab in this session (no keyboard tool); the developer's PR must state it (CLAUDE.md Definition of Done).
 - **Sign-in allows paste and password managers** (§3.3): `type="email"` with `autocomplete="username"`, `type="password"` with `autocomplete="current-password"`, no paste blocking, a "Show" toggle (`aria-pressed`), and the hint "You can paste your password or use a password manager."
 - **Status = icon + word**, two neutral tokens only, no red or green anywhere (§1.7, §13.5 to §13.7).
 - **Text sizes:** body and secondary lines 16 px or more; short labels (capital card labels 13 px, chips 14 px) per §13.4 / ADR 0024. The mockup's dashed approval flags are 11 px annotations, not product text.
@@ -161,7 +176,12 @@ AA needs 4.5:1 for body text and labels, 3:1 for large text (24 px, or 19 px bol
 ## slp-content-check on new or changed wording
 | Item | Result |
 |---|---|
-| Claims and outcomes | PASS: no guarantees, timelines, numbers or testimonials. |
+| Claims and outcomes | PASS: no guarantees, timelines or numbers. No real testimonials: the parent stories section holds bracketed sample placeholders only (row below). |
+| Carousel caption 1: "Face-to-face sessions at our clinic in Binondo, Manila" | PASS: a fact already on the page (mode, place). Photo `NEEDS CLINIC APPROVAL`. |
+| Carousel caption 2: "Online sessions by Zoom, from home" | PASS: a fact already on the page. Photo `NEEDS CLINIC APPROVAL`. |
+| Carousel caption 3: "Parent Coaching: parents learn ways to help at home" | ASK SLP: new wording that describes the service. `NEEDS SLP APPROVAL`. A photo only with written consent (form item 10). |
+| Carousel caption 4: "AAC: other ways to communicate, for children and adults" | ASK SLP: new wording that explains AAC. `NEEDS SLP APPROVAL`. |
+| Parent stories section ("Parent stories", "In parents' own words", sample cards) | ASK SLP + CLINIC: placeholders only, no invented quotes. Real stories need written consent, first name or initials only, no child details, PRC ethics check (§14.6, §16.51). Each story is `NEEDS SLP APPROVAL` (§14.17). Hidden when there are none (FR-06). |
 | Credentials | PASS: "Therapist photo and PRC license no." is a slot marked `NEEDS CLINIC APPROVAL`; nobody is called an SLP. |
 | Respectful language | PASS: plain, no blame ("Who it's for", "'Not sure yet' is fine"). |
 | Milestones | Not used. |
@@ -172,8 +192,10 @@ AA needs 4.5:1 for body text and labels, 3:1 for large text (24 px, or 19 px bol
 | Approval status | Program length "Session N of 24" `NEEDS SLP APPROVAL` (§5.28, §16.46). |
 
 ## Screenshots
-**Where they are:** the browser tool in this session could save files only inside the main repository folder, not this worktree. All 46 images are in
-`C:\Users\SOIT\Desktop\Love Faith Hope Speech Therapy\.playwright-mcp\emc-style\screens\` (Git-ignored there). **They need to be moved into `design/emc-style/screens/` in this worktree before commit.**
+Screens are in `screens/`.
+- The `b-` screens and the compare boards were retaken on 2026-12-09 after the Brand-only colour fix.
+- The new carousel and parent stories screens are `b-01b-home-carousel-slide2-desktop.png`, `b-01c-home-testimonials-desktop.png` and `b-01c-home-testimonials-phone.png`.
+- The `a-` and `c-` screens are from the first round (not chosen) and show the earlier light tokens on their light parts.
 
 - Per option (`a-`, `b-`, `c-`), each at `-desktop.png` (1440 wide, full page) and `-phone.png` (390 wide, full page):
   `01-home`, `02-request-step1`, `03-signin`, `04-portal`, `05-staff-today`, `06-payments`, `07-clients`. That is 42 images.
