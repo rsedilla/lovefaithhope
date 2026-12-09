@@ -1,6 +1,6 @@
 # Option B spec: EMC layouts in our light brand
 
-Status: **DRAFT for the full-stack developer.** The owner chose Option B (2026-12-09, through the Chief AI). Nothing here is approved by the clinic or the SLP. Every tag below (`NEEDS CLINIC APPROVAL`, `NEEDS SLP APPROVAL`, `OWNER CONFIRM`, `OWNER + CLINIC QUESTION`, `OPEN §16.n`) must stay visible in staging and must not ship as approved (`SKILL.md` §14).
+Status: **DRAFT for the full-stack developer.** The owner chose Option B (2026-12-09, through the Chief AI). Nothing here is approved by the clinic or the SLP. Every tag below (`NEEDS CLINIC APPROVAL`, `NEEDS SLP APPROVAL`, `OWNER + CLINIC QUESTION`, `OPEN §16.n`) must stay visible in staging and must not ship as approved (`SKILL.md` §14).
 
 - Mockup: `design/emc-style/mockup.html` (open `option-b.html`). Screens: `design/emc-style/screens/b-*.png`.
 - Background: `brief.md`, `research-comparison.md`, `notes.md` (contrast tables, carousel, testimonials).
@@ -10,7 +10,7 @@ Status: **DRAFT for the full-stack developer.** The owner chose Option B (2026-1
 | # | Item | Who | Effect on build |
 |---|---|---|---|
 | F1 | **Heading font: Nunito 800/900** (was Quicksand 700 in the earlier mockups). Recorded in `design/brand/brand.md` "Rules". | Done | Build with Nunito; self-host the two weights (see §1.2). |
-| F2 | **Staff home month calendar (pattern 2) reverses the Home A "no month view" choice** (owner, 2026-12-08). `OWNER CONFIRM`. | Owner | Build the calendar card as a separate component, so it can be removed without touching the tiles or schedule. If the owner says no, the layout falls back to Home A (next session + schedule + queue tiles). |
+| F2 | **Staff home month calendar (pattern 2)** reverses the Home A "no month view" choice (owner, 2026-12-08). **Confirmed by the owner, 2026-12-09.** | Done | Build the calendar card as drawn (a separate component). |
 | F3 | **Payments tiles show counts only.** The site stores no amounts (§5.24) and fees are not public (§14.5). Peso totals are an `OWNER + CLINIC QUESTION`. | Owner + clinic | Build counts. Do not add an amount column or field. |
 | F4 | Hero carousel captions 3 and 4 are new wording: `NEEDS SLP APPROVAL`. All 4 photos are `NEEDS CLINIC APPROVAL`. | Clinic + SLP | Ship the placeholder drawings until photos are supplied. |
 | F5 | Parent stories: none at launch unless real and consented (FR-06). The consent form and the PRC ethics check come first (§16.51). | Clinic + counsel | Build the section and the "hidden when empty" behaviour. With zero approved stories, nothing renders. |
@@ -209,7 +209,7 @@ As drawn.
 - **Offline:** the generic `/offline` page (clinic phone + Messenger), never the last loaded view or any personal data (§9.10).
 
 ## 5. Staff: Today (pattern 2)
-Layout (desktop): 4 tiles across the top. Below, the month calendar on the left (F2, `OWNER CONFIRM`), and the next-session card plus today's schedule on the right. Phone order: next session → tiles (2 × 2, icons hidden) → schedule → calendar.
+Layout (desktop): 4 tiles across the top. Below, the month calendar on the left (F2, confirmed by the owner, 2026-12-09), and the next-session card plus today's schedule on the right. Phone order: next session → tiles (2 × 2, icons hidden) → schedule → calendar.
 
 **Tiles**
 - Sessions today: number + "n waiting for payment". Links to the schedule.

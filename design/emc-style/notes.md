@@ -7,7 +7,7 @@ Status: **Option B chosen by the owner (2026-12-09, via the Chief AI).** Home no
 - **Option C** changes the brand for the staff screens and the home hero in the same way, so it needs the same decision record.
 - **Option B** keeps our brand colours and the §13.2 button. It changes type (Nunito 900 headings instead of Quicksand 700) and shapes (pill buttons, bigger radius, a deep-sage sidebar). That is a design change inside the brand; the Chief AI should still note the new heading font in `brand.md` (it lists Nunito as a candidate already).
 - **EMC's own purple and pink are not used in any option.** `SKILL.md` §13.13 forbids copying a reference's colours. If the clinic wants EMC's exact colours, that is a change to §13.13 itself and needs its own decision record; I would advise against it (the clinic's logo colours are its identity, and EMC's pink button fails contrast).
-- **Pattern 2 reverses part of Home A** (chosen 2026-12-08): Home A deliberately had no month view. The owner approved the EMC pattern, so it is drawn; confirming it is the owner's call.
+- **Pattern 2 reverses part of Home A** (chosen 2026-12-08): Home A deliberately had no month view. The owner approved the EMC pattern, so it is drawn. **Confirmed by the owner, 2026-12-09** (F2 in `spec-option-b.md`).
 
 ## Files
 - `mockup.html`: one clickable file holding all three options. A bar at the top switches option and screen. Links inside the screens work (Request, Sign in, Payment proofs tile, menu items).
@@ -193,7 +193,7 @@ Error text is dark peach (§13.7).
 
 ## Screenshots
 Screens are in `screens/`.
-- The `b-` screens and the compare boards were retaken on 2026-12-09 after the Brand-only colour fix.
+- All 14 `b-` screens (01 to 07, desktop and phone) and the compare boards were retaken on 2026-12-09 from the current mockup, after the Brand-only colour fix.
 - The new carousel and parent stories screens are `b-01b-home-carousel-slide2-desktop.png`, `b-01c-home-testimonials-desktop.png` and `b-01c-home-testimonials-phone.png`.
 - The `a-` and `c-` screens are from the first round (not chosen) and show the earlier light tokens on their light parts.
 
@@ -212,7 +212,7 @@ Screens are in `screens/`.
 - A keyboard walk-through and 200% zoom check (§13.1).
 
 ## Questions for the owner and the clinic
-1. Which option: A, B or C? (A and C need a brand decision record first.)
-2. Keep the month calendar on the staff home (Pattern 2), reversing part of Home A?
+1. Which option: A, B or C? **Answered: Option B, chosen by the owner on 2026-12-09.**
+2. Keep the month calendar on the staff home (Pattern 2), reversing part of Home A? **Answered: confirmed by the owner, 2026-12-09.**
 3. Payments: are counts enough, or does the clinic want peso totals (needs a decision on where amounts come from)?
 4. Client cards or the current rows? Cards look like EMC; rows show more clients at once.
