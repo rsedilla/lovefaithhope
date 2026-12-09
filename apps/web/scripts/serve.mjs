@@ -46,8 +46,21 @@ async function resolve(pathname) {
   return null;
 }
 
+// Test hook for the browser tests of sign-in (e2e/account.spec.ts): every browser here comes from 127.0.0.1, so
+// the API's per-IP limit (SKILL.md §3.18) would be shared by all tests. With E2E_CLIENT_IP=1, a synthetic
+// client address in X-Test-Client-Ip stands in for the socket address. Caddy has nothing like it.
+const CLIENT_IP_HOOK = process.env.E2E_CLIENT_IP === '1';
+const TEST_IP = /^198\.51\.100\.\d{1,3}$/;
+
+function clientIp(req) {
+  const fake = req.headers['x-test-client-ip'];
+  if (CLIENT_IP_HOOK && typeof fake === 'string' && TEST_IP.test(fake)) return fake;
+  return req.socket.remoteAddress ?? '';
+}
+
 function proxy(req, res) {
-  const headers = { ...req.headers, host: API.host, 'x-forwarded-for': req.socket.remoteAddress ?? '', 'x-forwarded-proto': 'http' };
+  const headers = { ...req.headers, host: API.host, 'x-forwarded-for': clientIp(req), 'x-forwarded-proto': 'http' };
+  delete headers['x-test-client-ip'];
   const upstream = http.request(
     { hostname: API.hostname, port: API.port, method: req.method, path: req.url, headers },
     (up) => {

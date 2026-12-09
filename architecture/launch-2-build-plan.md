@@ -1,0 +1,43 @@
+# Launch 2 build plan
+
+Owner: Chief AI · Started 2026-12-08 · Builder: Full-Stack Developer · Review: Architecture Guardian on every increment, QA & Privacy Reviewer before release.
+
+The rules are in `SKILL.md`; this file only orders the work. The database tables already exist (migrations 0001–0007, `db/data-model.md`). Each increment is one branch and one PR, with:
+- tests for each rule it builds;
+- the API permission cases (CLAUDE.md) for what it touches;
+- screenshots for any screen;
+- a Guardian PASS.
+
+Staging updates itself after each merge (ADR 0020). Production stays on the holding page until the Launch 2 "Done when" list in the PRD is met.
+
+## Increments
+
+| # | Increment | PRD | Permission cases | Waits on |
+|---|---|---|---|---|
+| 1 | **Accounts and sign-in.** Staff sign-in with TOTP and recovery codes, sessions, sign-out, rate limits and cool-down, and the staff dashboard shell with the Menu A sidebar and phone drawer. A parent signs up with a clinic invite code (§3.21), verifies, signs in, recovers. | FR-19, FR-20, FR-41 | 8, 10, 11, 13, 14 (auth parts) | Open sign-up for parents waits on §16.48. Session lengths and the parent password rule are built as settings with the §3.3 and §3.9 defaults (§16.3) |
+| 2 | **Availability, time off, Zoom links, calendar.** Screens 47–50 and 54; the day, week and month calendar. | FR-33, FR-34 | 3 (links), 5 | — |
+| 3 | **Booking.** Parent booking, staff booking for a family, move and cancel, Initial Assessment first, telepractice consent, idempotency. | FR-23–27, FR-30, FR-30a | 6, 7, 9, 12 | Service rules and consent wording `NEEDS SLP APPROVAL` (§16.22): built with the sample values, flagged |
+| 4 | **Payment proofs.** Upload, approve and reject, and the seat confirmed in one step. | FR-30c | 15, 16 | §16.58, §16.59, §16.65–16.68 (clinic): built per the rule-book defaults |
+| 5 | **Parent portal and Join.** Appointments per child; Join only inside the window. | FR-31, FR-32 | 1, 2, 3 | — |
+| 6 | **Staff queues, clients, history.** Today (Home A), booking requests, child links (refused, duplicate check), AAC requests and close reasons, Clients, Session history. | FR-21, FR-29, FR-30b, FR-35 | 4, 5 | AAC reasons (SLP), session numbering (§16.46), inactive clients (§16.72) |
+| 7 | **Notifications.** The outbox, Brevo email, Web Push, reminders, "Emails not sent", generic text. | FR-36–FR-39 | 12, 14 | Brevo account (§16.2, §16.36), email wording (§16.32) |
+| 8 | **Hardening and release gate.** Audit coverage (FR-40), QA & Privacy Reviewer, parent personas, privacy checklist. | FR-40 | all 16 | Clinic, counsel and owner sign-off |
+
+Every increment runs the full API permission suite, and it stays green.
+
+## Increment 1 scope (2026-12-08)
+- **API:**
+  - `/api/v1/auth`: sign-in, second step (TOTP), recovery code, sign-out, sign-out everywhere, forgot and reset password, change email (§3.17), invite redeem and parent sign-up (§3.21), email verification;
+  - session cookies per §3;
+  - origin and content-type checks (§3.12);
+  - rate limits and cool-down (ADR 0015);
+  - the role guard for every staff route (§4, permission case 10);
+  - the `lfh_auth` login for sign-in work only (§5.29, case 13).
+- **Web:**
+  - sign-in screens 01–03 (`design/staff-dashboard/`);
+  - parent sign-in and sign-up with an invite;
+  - forgot password;
+  - the staff shell (Menu A, phone drawer) with an empty "Today" placeholder;
+  - sign-out that clears device data (FR-41).
+- **Email:** in Increment 1, codes are only written to the outbox (`lfh.notification`); nothing sends them yet, so no code reaches anyone on staging. Sending (Brevo) and clearing plain codes from the outbox after they expire (§8.8) come in Increment 7. How staging testers get codes until then is open (STATUS).
+- **Not in it:** open parent sign-up without an invite (§16.48), the lost-phone server reset (§16.71), and everything from Increment 2 on.
