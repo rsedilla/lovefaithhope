@@ -27,6 +27,12 @@ id="$(timeout 60 docker compose ps -a -q probe)"
 health="$(docker inspect --format '{{.State.Health.Status}}' "$id")"
 [[ "$health" == "healthy" ]]
 step "compose pull, up -d, compose ps and docker inspect work (health: $health)"
+# The database steps: the dump (compose exec, output into the state folder) and the migrate job (compose run).
+mkdir -p "$STATE_DIRECTORY/dumps"
+docker compose exec -T probe cat /etc/hostname > "$STATE_DIRECTORY/dumps/probe.dump"
+[[ -s "$STATE_DIRECTORY/dumps/probe.dump" ]]
+docker compose run --rm --no-deps -T probe true
+step "compose exec into the state folder and compose run --rm work"
 docker compose down --timeout 5 >/dev/null 2>&1
 
 tmp="$(mktemp /opt/lfh/staging/.env.deploy.XXXXXX)"

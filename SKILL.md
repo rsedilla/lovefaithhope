@@ -51,15 +51,15 @@ Brief = `00 Project Brief.md` · PRD = `03 Release Plan (PRD).md` · ADR 000N = 
 - **2.4** Portal and staff pages are static shells that fetch data from `/api/v1` after sign-in. IDs travel in a query string or client state (for example `/portal/appointment?id=<uuid>`), never inside an HTML file. [ADR 0001 §4.1]
 - **2.5** Public content (services, team, fees, FAQ, articles) lives in the repo and is published by a rebuild. [ADR 0001 §4.1]
 - **2.6** Web and API share one origin. Caddy sends `/api/*` to `api` and everything else to `web`. No `api.` subdomain and no CORS. [ADR 0001 §3b, §4.2; ADR 0003 Layout]
-- **2.7** One Git repo: `apps/web`, `apps/api`, `db/migrations`, `infra/`. Two images: `web` (static files in a small Caddy image) and `api`. [ADR 0001 §4.7]
+- **2.7** One Git repo: `apps/web`, `apps/api`, `db/migrations`, `infra/`. Three images: `web` (static files in a small Caddy image), `api`, and `migrate` (dbmate, psql, migrations and seeds; run only as a one-shot job). [ADR 0001 §4.7; ADR 0026]
 - **2.8** Styling: Tailwind CSS v4. Brand tokens are defined once in `@theme`; components contain no raw hex values. [ADR 0001 §2, §5]
 - **2.9** Hosting: one Hostinger KVM 2 VPS in the Malaysia (Kuala Lumpur) data center, running Docker Compose with `caddy`, `web`, `api`, `postgres` and `backup`. The OS is Ubuntu 24.04 LTS; moving to a newer release needs an ADR. [ADR 0003 Decision; ADR 0004 Decision; ADR 0016 Decision 1]
 - **2.10** Only `caddy` has a `ports:` entry. PostgreSQL sits on `internal: true` networks and is never published. Admin access is by SSH tunnel and `docker exec`. [ADR 0003 Network rules]
 - **2.11** Firewall opens only 80, 443 and SSH. SSH uses keys with a passphrase only, no root login, no passwords, with fail2ban. The hPanel web console (not SSH) is a second allowed way in. Root and the admin user each have a password for it, kept only in the owner's password manager. The Hostinger account behind it keeps two-step sign-in on. If two-step sign-in is ever off, both console passwords are locked until it is back on. Both console passwords are changed at the handover to the clinic. The admin user may use sudo without a password and is in the `docker` group. The CI deploy user, when added, has its own key, no sudo and no `docker` group. [ADR 0003 Network rules; ADR 0016 Decision 4; ADR 0017]
 - **2.12** The PostgreSQL volume is mounted at `/var/lib/postgresql`, never `/var/lib/postgresql/data`. [ADR 0003 Context; agent@phase0:devops-release-engineer]
 - **2.13** Staging is a separate Compose project on the same VPS with its own database and secrets, synthetic data only, HTTP basic auth, `X-Robots-Tag: noindex`, and CPU/memory limits. [ADR 0003 Layout]
-- **2.14** CI on GitHub Actions runs lint and tests and builds `web` and `api` images tagged with the commit SHA. Nothing is built on the VPS. [ADR 0003 Updates and rollback]
-- **2.15** Deploy order: pre-deploy dump, pull images, one-shot `migrate` container as `lfh_owner`, `up -d api web`, smoke checks. A failed smoke check rolls back to the previous SHA tag. Production deploys run in quiet hours. [ADR 0003 Updates and rollback]
+- **2.14** CI on GitHub Actions runs lint and tests and builds the `web`, `api` and `migrate` images tagged with the commit SHA. Nothing is built on the VPS. [ADR 0003 Updates and rollback; ADR 0026]
+- **2.15** Deploy order: pre-deploy dump, pull images, one-shot `migrate` container as `lfh_owner`, `up -d api web`, smoke checks. A failed smoke check rolls back to the previous SHA tag. Production deploys run in quiet hours. Staging pulls first, then dumps and migrates, so a failed pull changes nothing (§2.24). A rollback restores images only; a migration is never rolled back (§12.13). [ADR 0003 Updates and rollback; ADR 0020; ADR 0026]
 - **2.16** Staging gets every merge to `main`. Production gets a release only after QA GO and clinic approval. [ADR 0003 Updates and rollback; agent:chief-ai]
 - **2.17** Each environment has one env file on the server (for example `/opt/lfh/prod/.env`, mode 600). GitHub Actions holds only the SSH deploy key and the registry token. [ADR 0003 Secrets]
 - **2.18** Backups: nightly `pg_dump -Fc`, encrypted by restic on the server, stored in Backblaze B2; 14 daily, 8 weekly, 12 monthly. Extra dump before each production deploy. Staging is not backed up. [ADR 0003 Backups]
@@ -69,13 +69,13 @@ Brief = `00 Project Brief.md` · PRD = `03 Release Plan (PRD).md` · ADR 000N = 
 - **2.22** Email goes through Brevo's SMTP relay with `nodemailer` behind a small `Mailer` interface. Brevo marketing features are never used for families. [ADR 0005 §1, §2]
 - **2.23** Every ADR has a Cost section in ₱. The current monthly estimate is kept in `decisions/README.md`. [decisions/README Estimated monthly cost, How to use]
 - **2.24** Staging updates itself:
-  - A timer on the server checks the latest commit on `main`. When both of its images exist, it moves staging to that SHA, checks health, and rolls back if a check fails.
+  - A timer on the server checks the latest commit on `main`. When all three of its images exist, it moves staging to that SHA: pull, pre-deploy dump, `migrate`, switch. It checks health and rolls back the images if a check fails. A failed `migrate` means no switch.
   - GitHub gets no key or access to the server.
-  - The update touches only the staging images, never production, the edge or the compose files.
-  - A SHA that failed is not retried.
+  - The update touches only the staging images and the staging database, never production, the edge or the compose files.
+  - A SHA that failed is not retried. A timeout or Docker fault in `migrate` counts as a server fault and is retried (ADR 0026).
   - Production never deploys itself (§2.15, §2.16).
   
-  [ADR 0020]
+  [ADR 0020; ADR 0026]
 
 ## §3 Accounts and sign-in
 

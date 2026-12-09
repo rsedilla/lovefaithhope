@@ -4,7 +4,12 @@
 -- Booking rule values are the SUGGESTIONS of clinical/booking-rules.md (NEEDS SLP APPROVAL), so every type has
 -- rules_approved_at NULL. Fee lines have labels only and amount_php NULL (SKILL.md §1.8; WAITING §16.64).
 -- Password hashes and TOTP secrets are placeholders that no real password or secret can match.
--- Run as lfh_owner after `dbmate up`:  psql -v ON_ERROR_STOP=1 -1 -f db/seeds/0001_test_cast.sql
+-- Run as lfh_owner after the migrations. Staging: dbmate runs this folder with its own table
+-- (`--migrations-table seed_migrations`, infra/db/lfh-db.sh), so each seed file runs once. Tests: db/tests/run.sh
+-- runs it with  psql -v ON_ERROR_STOP=1 -1 -f db/seeds/0001_test_cast.sql
+-- A seed file is plain SQL only (no psql backslash commands), because dbmate runs it too.
+
+-- migrate:up
 
 -- Accounts. Staff are active with an enrolled (placeholder) TOTP; parents are active.
 INSERT INTO lfh.app_user (email, role, status, display_name, password_hash, password_changed_at, email_verified_at)
@@ -156,3 +161,7 @@ JOIN lfh.telepractice_consent tc ON tc.client_id = c.id AND tc.booking_type_id =
 JOIN lfh.guardian g ON g.id = tc.guardian_id
 WHERE c.family_name IN ('A1', 'B1')
 ORDER BY c.family_name;
+
+-- migrate:down
+-- No undo: a staging database with a bad seed is recreated (ADR 0020 Decision 5). Comments only here,
+-- because psql (db/tests/run.sh) runs this part of the file too.

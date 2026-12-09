@@ -1,9 +1,15 @@
-# One environment of the site: web + api (SKILL.md 2.7, 2.9).
+# One environment of the site: web + api + postgres, plus the one-shot database jobs (SKILL.md 2.7, 2.9).
 # Server folders: /opt/lfh/prod and /opt/lfh/staging, each with this file and its own .env.
-# The .env sets COMPOSE_PROJECT_NAME, LFH_ENV, the image names and tag, and the API settings.
+# The .env sets COMPOSE_PROJECT_NAME, LFH_ENV, the image names and tag, the API settings and the
+# database passwords (2.17). No service reads the whole .env: each lists the names it gets, so it
+# holds only the passwords it needs (4.7-4.9; ADR 0026 Decision 5).
 x-logging: &logging
   driver: json-file
   options: { max-size: 10m, max-file: "5" }
+
+x-hardening: &hardening
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
 
 services:
   web:
@@ -13,8 +19,7 @@ services:
     tmpfs:
       - /data:mode=1777
       - /config:mode=1777
-    cap_drop: [ALL]
-    security_opt: ["no-new-privileges:true"]
+    <<: *hardening
     logging: *logging
     networks:
       edge:
@@ -23,18 +28,134 @@ services:
   api:
     image: ${API_IMAGE:?}:${IMAGE_TAG:?}
     restart: unless-stopped
-    env_file: .env
+    # Allow-list, not env_file (ADR 0026 Decision 5; SKILL.md 4.7-4.9, 2.17): the API gets exactly the
+    # names apps/api/src/config/config.ts reads, filled from .env, except PORT, fixed at its default
+    # (3000, as api.Dockerfile exposes). Never the superuser, migration or
+    # backup password, nor a secret a later job adds. A new setting needs a line here and in
+    # infra/test/compose-check.sh (API_ENV), which checks this list is exact. ${X:?} = required by the
+    # API; ${X:-} = optional (the API has a default, or needs it only for MAIL_TRANSPORT=smtp).
+    environment:
+      APP_ENV: ${APP_ENV:?}
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:?}
+      TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-}
+      MAIL_TRANSPORT: ${MAIL_TRANSPORT:?}
+      MAIL_FROM: ${MAIL_FROM:?}
+      CLINIC_INBOX: ${CLINIC_INBOX:?}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      FEE_LIST_JSON: ${FEE_LIST_JSON:-}
+      DB_HOST: ${DB_HOST:?}
+      DB_PORT: ${DB_PORT:-}
+      DB_NAME: ${DB_NAME:?}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?}
+      DB_AUTH_PASSWORD: ${DB_AUTH_PASSWORD:?}
+      CODE_HMAC_KEY: ${CODE_HMAC_KEY:?}
+      RECOVERY_HMAC_KEY: ${RECOVERY_HMAC_KEY:?}
+      TOTP_ENC_KEY: ${TOTP_ENC_KEY:?}
+      SESSION_PARENT_IDLE_HOURS: ${SESSION_PARENT_IDLE_HOURS:-}
+      SESSION_PARENT_ABSOLUTE_HOURS: ${SESSION_PARENT_ABSOLUTE_HOURS:-}
+      SESSION_STAFF_IDLE_HOURS: ${SESSION_STAFF_IDLE_HOURS:-}
+      SESSION_STAFF_ABSOLUTE_HOURS: ${SESSION_STAFF_ABSOLUTE_HOURS:-}
     read_only: true
     tmpfs:
       - /tmp
-    cap_drop: [ALL]
-    security_opt: ["no-new-privileges:true"]
+    <<: *hardening
     logging: *logging
+    depends_on:
+      postgres:
+        condition: service_healthy
     networks:
       edge:
         aliases: ["${LFH_ENV:?}-api"]
+      db: {}
+
+  # PostgreSQL 18, same exact tag as CI (2.2). No ports: only on the internal network (2.10).
+  postgres:
+    image: postgres:18.7
+    restart: unless-stopped
+    environment:
+      # The superuser password. Read only by initdb on an empty data folder, and by db-bootstrap below
+      # (4.8). Optional otherwise (ADR 0026 Decision 4): after bootstrap the owner keeps the master copy
+      # in the password manager and may remove the line from .env (infra/README.md 7.3).
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+    volumes:
+      # The volume, never .../data (2.12; ADR 0003): PGDATA is /var/lib/postgresql/18/docker.
+      - pgdata:/var/lib/postgresql
+    # The entrypoint starts as root, fixes the data folder's owner and switches to the postgres user.
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    security_opt: ["no-new-privileges:true"]
+    # Fast shutdown (SIGINT) can take longer than the default 10 s.
+    stop_grace_period: 60s
+    healthcheck:
+      # TCP on 127.0.0.1, not the socket: the socket also answers during first-start setup.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    logging: *logging
+    networks:
+      db: {}
+
+  # One-shot jobs: never started by `up`, only by `docker compose run --rm <name>`. Same tag as web
+  # and api, so the migrations always match the code (2.15).
+
+  # Migrations as lfh_owner (2.15, 12.1); on staging also the synthetic seeds (compose.staging.yaml).
+  migrate:
+    image: ${MIGRATE_IMAGE:?}:${IMAGE_TAG:?}
+    profiles: [jobs]
+    command: ["migrate"]
+    environment:
+      LFH_ENV: ${LFH_ENV:?}
+      DB_NAME: ${DB_NAME:?}
+      DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD:?}
+    read_only: true
+    tmpfs:
+      - /tmp
+    <<: *hardening
+    logging: *logging
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      db: {}
+
+  # infra/bootstrap.sql as the superuser, once per environment (4.8, 12.10; infra/README.md section 7).
+  db-bootstrap:
+    image: ${MIGRATE_IMAGE:?}:${IMAGE_TAG:?}
+    profiles: [jobs]
+    command: ["bootstrap"]
+    environment:
+      DB_NAME: ${DB_NAME:?}
+      # Optional for compose, so every other command works without it; lfh-db refuses bootstrap with a
+      # clear message when it is missing (ADR 0026 Decision 4).
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+      DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD:?}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?}
+      DB_WORKER_PASSWORD: ${DB_WORKER_PASSWORD:?}
+      DB_AUTH_PASSWORD: ${DB_AUTH_PASSWORD:?}
+      DB_BACKUP_PASSWORD: ${DB_BACKUP_PASSWORD:?}
+    read_only: true
+    tmpfs:
+      - /tmp
+    <<: *hardening
+    logging: *logging
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      db: {}
 
 networks:
   edge:
     external: true
     name: lfh_${LFH_ENV:?}_edge
+  # Database traffic only, no way out (2.10). Each compose project gets its own.
+  db:
+    internal: true
+
+volumes:
+  pgdata: {}

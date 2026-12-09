@@ -30,6 +30,7 @@ Owner: Chief AI · Last updated: 2026-12-08 · Phase: **1, Plan and decisions** 
 
 ## Next (pick up here)
 - [ ] **Resume here (updated 2026-12-08, evening):**
+  - **Staging database PR** (branch `feat/staging-database`, 2026-12-09): PostgreSQL 18.7 on an internal network, `migrate` image, staging update now pulls, dumps, migrates, then switches (ADR 0026, accepted by the owner 2026-12-09; `SKILL.md` §2.7, §2.14, §2.15, §2.24). Tests: deploy 230/0, migrate script 28/0, DB 694/0; `compose-check.sh` runs first in CI (no Docker locally). Guardian run 1 FAIL (6), run 2 FAIL (3 + owner Stop Condition), run 3 **PASS**. **Next:** Ranee approves → merge → owner runs `infra/README.md` §7 at the console → then the sign-in PR (`feat/launch-2-auth`). Off-server backups (§2.18–2.19) still to build before production.
   - **PR #11 merged** (5d4e203). **PR #12 merged** 2026-12-08 after Ranee approved (merge commit 69038c1, CI all green). **Staging runs 69038c1** (owner ran the one-line update at the console, both containers healthy).
   - **Staging one-line update** (hPanel console, as the admin user), **fallback only** once the auto-deploy timer is installed: pause the timer first (`infra/README.md` §6.4). It pulls first and saves the tag only if the pull worked:
     `cd /opt/lfh/staging && T=$(git ls-remote "https://$(printf '%s.%s' github com)/rsedilla/lovefaithhope" refs/heads/main | cut -c1-40) && IMAGE_TAG=$T docker compose pull && sed -i "s#^IMAGE_TAG=.*#IMAGE_TAG=$T#" .env && docker compose up -d && docker compose ps`
