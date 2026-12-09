@@ -56,3 +56,4 @@
 |---|---|---|
 | 2026-12-08 | First version | Chief AI / project owner |
 | 2026-12-08 | Guardian run 1: every limit also in §13.14; screenshots git-ignored, people's details blurred | Chief AI |
+| 2026-12-09 | Decision 4 "public material only" amended by ADR 0028: owner- or clinic-supplied material may also be used, nothing of it committed | Chief AI / project owner |

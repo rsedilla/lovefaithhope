@@ -315,10 +315,11 @@ Brief = `00 Project Brief.md` · PRD = `03 Release Plan (PRD).md` · ADR 000N = 
 - **13.14** Every new screen or flow, or a big change to one, starts with research before the proposals:
   - how real products that do the same job handle it, and published best practice, each cited with its URL, in `design/<feature>/research-comparison.md`; each proposal says which findings it uses;
   - public material only: no sign-ups, trials, log-ins, form submissions or downloads;
+  - material the project owner or the clinic supplies directly (screenshots, files, a site they show) may also be used: nothing of it is committed, comparison boards redraw it as a plain wireframe, and it is cited by who supplied it, the date and what it is, in place of a URL [ADR 0028];
   - patterns only (§13.13);
   - reference screenshots go in `design/<feature>/research/`, which Git ignores: they stay on the working machine and are never committed or published (the repository is public), and any person's details in them are cropped or blurred.
 
-  Small changes to an approved screen (wording, colour, spacing, a photo) are exempt. [ADR 0021]
+  Small changes to an approved screen (wording, colour, spacing, a photo) are exempt. [ADR 0021; ADR 0028]
 
 ## §14 Clinical content and credentials
 
