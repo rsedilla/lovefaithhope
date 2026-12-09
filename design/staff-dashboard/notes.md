@@ -111,6 +111,7 @@ On phones, the same list opens in a drawer from the "Menu" button in the top bar
   - **Payment (both sizes):** the old "Your sessions today still waiting for payment" card is gone. It is now one line at the top of the session list: "2 of today's sessions are waiting for payment. Nothing is cancelled automatically." with a "Payment proofs" link and the `OPEN §16.58` flag. The rows already show "Waiting for payment". The line is hidden when no session waits.
   - "Emails that didn't send": on 2026-12-08 the row now opens screen 51 (it was a placeholder until then).
   - Each queue is one tap away. The week and the month stay in "My calendar", so the calendar is not drawn twice.
+    - **Changed 2026-12-09:** the owner confirmed a month calendar on the staff home with Option B. See `design/emc-style/spec-option-b.md` F2; that replaces this line.
 - **B. Your day first, with queue chips. Not chosen.**
   - Count chips run across the top. Below them is her day as a single-column time grid on a laptop, the same event styles as her calendar, and the Morning / Afternoon list on a phone.
   - It suits a day when she mostly works from the schedule. But the grid repeats her calendar's day view, and the chips are easy to miss.
