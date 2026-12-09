@@ -14,20 +14,20 @@
 ## Options considered
 | Option | Good | Bad |
 |---|---|---|
-| **A. Allow owner-supplied material, nothing of it committed (chosen)** | The owner and clinic can point at what they like; the same limits as public references keep the repo clean | One more case to describe in §13.14 |
+| **A. Allow owner-supplied material, nothing of it committed (chosen)** | The owner (and, through the owner, the clinic) can point at what they like; the same limits as public references keep the repo clean | One more case to describe in §13.14 |
 | B. Public material only, as now | No change | The owner's own reference could not be used, though the clinic asked for it |
 | C. Allow it and commit its screenshots like our own | Easy to compare later | The repo is public; the screenshots hold another person's details and someone else's work |
 
 ## Decision
-1. **Material the project owner (or the clinic) supplies directly may be used as a design reference,** alongside public material: for example screenshots, files or a site they show us.
+1. **Material the project owner supplies directly may be used as a design reference,** alongside public material: for example screenshots, files or a site they show us. (Material from the clinic reaches us through the owner, so the owner decides whether to pass it on.)
 2. **Same limits as any reference:** patterns only, never its text, photos, colours or logo (§13.13).
-3. **Nothing of it goes into the repository:** no copies, screenshots or code. Comparison boards redraw it as a plain wireframe with no text, photos or personal details. It stays where the owner keeps it.
+3. **Nothing of it goes into the repository, nor into the git-ignored `design/<feature>/research/` folder:** no copies, screenshots or code. It stays where the owner keeps it. Comparison boards redraw it as a plain wireframe with no text, photos or personal details.
 4. **Cited by description, not URL:** `research-comparison.md` says who supplied it, on what date, and what it is, in place of a URL.
 5. Decisions 1–4 are binding through `SKILL.md` §13.14.
 
 ## Consequences
 **Good:**
-- The owner and the clinic can bring examples they like, and the designer can use them.
+- The owner, and the clinic through the owner, can bring examples they like, and the designer can use them.
 - `design/emc-style/` (PR #20) follows the rule as written.
 
 **Bad:**
@@ -47,3 +47,4 @@
 | Date | Change | By |
 |---|---|---|
 | 2026-12-09 | First version | Chief AI / project owner |
+| 2026-12-09 | Guardian run: owner-supplied only (the clinic's material comes through the owner); stays with the owner, not in `research/`; no personal details on boards, also in §13.14 | Chief AI |

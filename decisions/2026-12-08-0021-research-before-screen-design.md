@@ -1,6 +1,6 @@
 # ADR 0021: Every new screen or flow starts with research and a comparison with real products
 
-- **Status:** Accepted (project owner, 2026-12-08: "Yes, make it a rule").
+- **Status:** Accepted (project owner, 2026-12-08: "Yes, make it a rule"). Decision 4 amended by ADR 0028 (2026-12-09).
 - **Changes:** `SKILL.md` §13.14 (new); the designer's "How you work" step 2 and the Guardian's §13 checklist line cite it; the Chief AI's design briefs include the research step.
 - **Date:** 2026-12-08
 - **Deciders:** Project owner.
@@ -22,9 +22,9 @@
    - how real products that do the same job handle it (for this clinic: practice-management and booking software for therapists and small clinics, plus speech-therapy tools), using public pages, help centres, official screenshots and demo videos;
    - published best practice (for example Nielsen Norman Group, Material Design, Apple Human Interface Guidelines, GOV.UK), found by web search;
    - every source cited with its URL.
-2. **The result is a file in the design folder:** `design/<feature>/research-comparison.md`. The proposals say which findings they use. Reference screenshots go in `design/<feature>/research/` where public material allows.
+2. **The result is a file in the design folder:** `design/<feature>/research-comparison.md`. The proposals say which findings they use. Reference screenshots go in `design/<feature>/research/` where public material allows. **Amended 2026-12-09 (ADR 0028):** owner-supplied material never goes there; it stays with the owner.
 3. **Exempt:** wording fixes, colour or spacing tweaks, swapping a photo, and other small changes to an approved screen.
-4. **Limits:**
+4. **Limits:** **Amended 2026-12-09 (ADR 0028):** material the project owner supplies directly may also be used; it stays with the owner and nothing of it is committed.
    - patterns only, never other products' text, images, colours or logos (§13.13);
    - no sign-ups, trials, log-ins, form submissions or downloads for the research;
    - reference screenshots are git-ignored (`design/*/research/`): they stay on the working machine and are never committed, because the repository is public and they are other companies' material (as already done for `research/expressable/`); any person's details in them are cropped or blurred.
