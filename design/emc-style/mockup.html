@@ -1,0 +1,865 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>EMC-style options for Love Faith Hope (mockup)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600&family=Nunito:wght@800;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Lexend,system-ui,sans-serif;font-size:16px;line-height:1.55;background:#3a3f44}
+svg{display:block}
+ul,ol{list-style:none}
+a{color:inherit}
+button,input,select{font:inherit;color:inherit}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- Themes: tokens only (SKILL 2.8: one place) ---------- */
+.t-light{--bg:#FBF7F2;--surf:#FFFFFF;--surf2:#F4EFE8;--line:#E2DBD0;--text:#315166;--muted:#4A5F6E;--head:#24404F;--link:#4A6463;--label:#9A5F22;
+ --grad:linear-gradient(90deg,#4A6463,#9A5F22);--glow:none;--btn-bg:#4A6463;--btn-fg:#FFFFFF;--btn-sh:0 8px 20px rgba(74,100,99,.22);--btn2-fg:#4A6463;--sec-line:#4A6463;
+ --tonal-bg:#E6EEED;--tonal-fg:#3B5150;--focus:#315166;--chip-i-bg:#E6EEED;--chip-i-fg:#3B5150;--chip-a-bg:#FBEBD8;--chip-a-fg:#80501C;
+ --side-bg:#3B5150;--side-fg:#E7EFEE;--side-act-bg:#FBF7F2;--side-act-fg:#24404F;--tile-ic:#E6EEED;--tile-ic-fg:#3B5150;--glass:rgba(255,255,255,.95);
+ --shadow:0 1px 2px rgba(49,81,102,.06),0 12px 32px rgba(49,81,102,.08);--input-bg:#FFFFFF;--input-line:#7C8E99;--art-bg:#E7EFEF;--art-house:#D3E1E1;--art-floor:#EADBC6;
+ --w1:#647E7D;--w2:#D29A5A;--w3:#7FA2A7;--callout-bg:#FBEBD8;--callout-fg:#5E3A12;--cal-today-bg:#4A6463;--cal-today-fg:#FFFFFF;--dot:#4A6463;--bar-track:#E2DBD0;--bar-fill:#4A6463;--accent:#4A6463}
+.t-dark{--bg:#0F1C25;--surf:#172A35;--surf2:#1E3542;--line:rgba(199,216,218,.18);--text:#E6EDEF;--muted:#B9CBD0;--head:#FFFFFF;--link:#9DC3C0;--label:#E9BA84;
+ --grad:linear-gradient(90deg,#9DC3C0,#E9BA84);--glow:radial-gradient(900px 520px at 88% -8%,rgba(157,195,192,.16),transparent 62%),radial-gradient(720px 520px at -8% 92%,rgba(233,186,132,.10),transparent 60%);
+ --btn-bg:linear-gradient(90deg,#9DC3C0,#E9BA84);--btn-fg:#0F1C25;--btn-sh:0 10px 28px rgba(233,186,132,.22);--btn2-fg:#E6EDEF;--sec-line:#7E97A0;
+ --tonal-bg:rgba(157,195,192,.16);--tonal-fg:#DCEBEA;--focus:#E9BA84;--chip-i-bg:rgba(157,195,192,.16);--chip-i-fg:#CFE3E1;--chip-a-bg:rgba(233,186,132,.16);--chip-a-fg:#F2CFA4;
+ --side-bg:#14303A;--side-fg:#CFE0DF;--side-act-bg:linear-gradient(90deg,#9DC3C0,#E9BA84);--side-act-fg:#0F1C25;--tile-ic:rgba(157,195,192,.14);--tile-ic-fg:#9DC3C0;--glass:rgba(23,42,53,.94);
+ --shadow:0 20px 40px rgba(0,0,0,.22);--input-bg:#0F1C25;--input-line:#5E7783;--art-bg:#1E3542;--art-house:#264556;--art-floor:#2C4A57;
+ --w1:#9DC3C0;--w2:#E9BA84;--w3:#C7D8DA;--callout-bg:rgba(233,186,132,.12);--callout-fg:#F6DDBE;--cal-today-bg:linear-gradient(135deg,#9DC3C0,#E9BA84);--cal-today-fg:#0F1C25;--dot:#E9BA84;
+ --bar-track:rgba(199,216,218,.18);--bar-fill:linear-gradient(90deg,#9DC3C0,#E9BA84);--accent:#E9BA84}
+.scr,.hero-band.t-dark{background-color:var(--bg);background-image:var(--glow);color:var(--text)}
+.scr{position:relative}
+
+/* ---------- Type ---------- */
+.display{font-family:Nunito,Lexend,sans-serif;font-weight:900;color:var(--head);letter-spacing:-.02em;line-height:1.04}
+.h1{font-size:clamp(32px,3.4vw,48px)}
+.h2{font-size:clamp(30px,3vw,44px);text-align:center}
+.h2s{font-family:Nunito,sans-serif;font-weight:800;font-size:26px;color:var(--head);line-height:1.2}
+.h3{font-family:Nunito,sans-serif;font-weight:800;font-size:21px;color:var(--head);display:flex;gap:8px;align-items:center;line-height:1.25}
+.grad{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+@media (forced-colors:active){.grad{background:none;color:CanvasText}}
+.lede{font-size:18px;color:var(--muted);max-width:60ch}
+.muted{color:var(--muted)}
+.eyebrow{font-size:13px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--label);line-height:1.3}
+.hint{font-size:16px;color:var(--muted);margin-top:8px}
+.center{text-align:center}
+.flag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.03em;color:var(--label);border:1px dashed currentColor;border-radius:6px;padding:0 6px;vertical-align:middle;white-space:nowrap;line-height:1.6;text-transform:none}
+
+/* ---------- Controls ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 28px;border-radius:999px;font-weight:600;font-size:17px;text-decoration:none;border:2px solid transparent;cursor:pointer;white-space:nowrap}
+.btn-pri{background:var(--btn-bg);color:var(--btn-fg);box-shadow:var(--btn-sh)}
+.btn-sec{background:transparent;color:var(--btn2-fg);border-color:var(--sec-line)}
+.btn-tonal{background:var(--tonal-bg);color:var(--tonal-fg)}
+.btn-sm{min-height:44px;padding:0 18px;font-size:16px}
+.btn-block{width:100%}
+.link{color:var(--link);font-weight:600;text-decoration:underline;text-underline-offset:3px;display:inline-flex;align-items:center;gap:4px;min-height:44px}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.card{background:var(--surf);border:1px solid var(--line);border-radius:28px;padding:32px;box-shadow:var(--shadow)}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;border-radius:999px;padding:3px 12px;white-space:nowrap;line-height:1.5}
+.chip .ic{width:16px;height:16px}
+.chip-i{background:var(--chip-i-bg);color:var(--chip-i-fg)}
+.chip-a{background:var(--chip-a-bg);color:var(--chip-a-fg)}
+.tile-ic{width:52px;height:52px;border-radius:16px;background:var(--tile-ic);color:var(--tile-ic-fg);display:grid;place-items:center;flex:none}
+.tile-ic .ic{width:24px;height:24px}
+.input{width:100%;min-height:52px;border-radius:16px;border:1.5px solid var(--input-line);background:var(--input-bg);padding:0 16px;color:var(--text)}
+.t-dark select.input{color-scheme:dark}
+.field{border:0;margin-top:22px;min-width:0}
+.field>label,.field legend{display:block;font-weight:600;color:var(--head);margin-bottom:8px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tab{min-height:44px;padding:0 20px;border-radius:999px;border:1.5px solid var(--sec-line);background:transparent;font-weight:600;color:var(--text);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.tab.on{background:var(--btn-bg);color:var(--btn-fg);border-color:transparent}
+
+/* ---------- Public header / footer ---------- */
+.wrap{max-width:1320px;margin:0 auto;padding:0 40px}
+.hdr{border-bottom:1px solid var(--line)}
+.hdr-in{display:flex;align-items:center;gap:20px;min-height:84px}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none;flex:none}
+.logo{width:46px;height:46px}
+.wm{display:flex;flex-direction:column;line-height:1.1}
+.wm>span{font-family:Nunito,sans-serif;font-weight:900;font-size:22px;letter-spacing:-.01em}
+.w1{color:var(--w1)}.w2{color:var(--w2)}.w3{color:var(--w3)}
+.wm small{font-size:13px;color:var(--muted);font-weight:500;margin-top:2px}
+.hnav{margin-left:auto}
+.hnav ul{display:flex}
+.hnav a{display:flex;align-items:center;min-height:44px;padding:0 9px;text-decoration:none;font-weight:500;font-size:15px;color:var(--text)}
+.hact{display:flex;align-items:center;gap:10px;flex:none}
+.lnk-si{font-weight:600;text-decoration:none;min-height:44px;display:flex;align-items:center;padding:0 8px}
+.menu-btn{display:none}
+.foot{border-top:1px solid var(--line);padding:48px 0 28px}
+.foot-in{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:32px}
+.foot h2{font-size:16px;font-weight:700;color:var(--head);margin-bottom:8px}
+.foot p,.foot li{color:var(--muted)}
+.foot a{display:inline-flex;align-items:center;gap:8px;min-height:44px}
+.copy{margin-top:28px;padding-top:18px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+.mbar{display:none}
+
+/* ---------- Home ---------- */
+.hero{display:grid;grid-template-columns:1.05fr .95fr;gap:56px;align-items:center;padding-top:64px;padding-bottom:76px}
+.badge{display:inline-flex;align-items:center;gap:10px;border:1px solid var(--line);background:var(--surf);border-radius:999px;padding:8px 16px;font-size:14px;font-weight:600;color:var(--text)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--dot);flex:none}
+.hero h1{font-size:clamp(42px,5.4vw,80px);margin:22px 0 20px}
+.cta-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;margin-top:30px}
+.facts{display:grid;grid-template-columns:repeat(3,max-content);gap:20px 36px;margin-top:40px;padding-top:28px;border-top:1px solid var(--line)}
+.facts b{display:block;font-family:Nunito,sans-serif;font-weight:900;font-size:20px;color:var(--head);line-height:1.15}
+.facts .eyebrow{display:block;margin-top:8px}
+.hero-art{position:relative;min-width:0}
+/* Hero carousel (images only; heading and buttons stay outside it) */
+.car-view{overflow:hidden;border-radius:36px;box-shadow:var(--shadow);background:var(--surf);border:1px solid var(--line);touch-action:pan-y}
+.car-track{display:flex;transition:transform .45s ease}
+.slide{flex:0 0 100%;min-width:0;margin:0}
+.sl-img{position:relative}
+.sl-img>svg{width:100%;height:auto}
+.ph-tag{position:absolute;right:14px;bottom:14px;display:inline-flex;align-items:center;gap:6px;background:var(--surf);color:var(--label);border:1.5px dashed var(--label);border-radius:10px;padding:3px 10px;font-size:13px;font-weight:700;line-height:1.4}
+.ph-tag .ic{width:16px;height:16px}
+.slide figcaption{padding:14px 22px 16px;border-top:1px solid var(--line);font-weight:600;color:var(--head);line-height:1.4;min-height:84px}
+.slide figcaption .flag{margin-top:6px;white-space:normal}
+.car-ctl{display:flex;align-items:center;gap:8px;margin-top:14px;flex-wrap:wrap}
+.car-pause{margin-right:auto}
+.car-pause[hidden]{display:none}
+.car-count{margin-right:auto;font-size:15px;color:var(--muted)}
+.car-pause:not([hidden])+.car-count{margin-right:0;margin-left:4px}
+.car-btn{width:48px;height:48px;border-radius:50%;border:2px solid var(--sec-line);background:var(--surf);color:var(--btn2-fg);display:grid;place-items:center;cursor:pointer;flex:none}
+.car-btn .ic{width:22px;height:22px}
+.car-dots{display:flex}
+.car-dots button{width:44px;height:44px;border:0;background:none;display:grid;place-items:center;cursor:pointer;border-radius:12px}
+.car-dots button span{width:12px;height:12px;border-radius:99px;border:2px solid var(--input-line);transition:width .2s}
+.car-dots button[aria-current=true] span{width:28px;background:var(--accent);border-color:var(--accent)}
+@media (prefers-reduced-motion:reduce){.car-track,.car-dots button span{transition:none}}
+@media (forced-colors:active){.car-dots button[aria-current=true] span{background:CanvasText}}
+/* Parent stories (testimonials): only real, consented ones; hidden when none */
+.tst{border-top:1px solid var(--line)}
+.sample-note{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:16px auto 0;max-width:900px}
+.tgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:36px}
+.tcard{margin:0;padding:28px;display:flex;flex-direction:column;gap:18px}
+.tcard .q{width:40px;height:40px;color:var(--label)}
+.tcard blockquote p{font-size:18px;color:var(--text);line-height:1.55}
+.tcard blockquote em{font-style:normal;color:var(--muted)}
+.tcard figcaption{margin-top:auto;display:flex;align-items:center;gap:12px;padding-top:16px;border-top:1px solid var(--line)}
+.ini{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--tonal-bg);color:var(--tonal-fg);font-family:Nunito,sans-serif;font-weight:900;font-size:18px;flex:none}
+.tcard figcaption b{display:block;color:var(--head)}
+.tcard figcaption small{font-size:15px;color:var(--muted)}
+.tst-more{display:flex;justify-content:center;margin-top:24px}
+.glass{position:absolute;left:-28px;top:-24px;max-width:310px;background:var(--glass);border:1px solid var(--line);border-radius:22px;padding:18px 20px;display:flex;gap:14px;align-items:center;box-shadow:var(--shadow)}
+.ph{width:56px;height:56px;border-radius:50%;flex:none;background:repeating-linear-gradient(45deg,var(--chip-a-bg) 0 6px,transparent 6px 12px);border:2px dashed var(--label)}
+.glass b{display:block;color:var(--head);line-height:1.3}
+.sec{padding:56px 0 80px}
+.sec .lede{margin:14px auto 0;text-align:center}
+.svc{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:40px}
+.svc .card{padding:28px;display:flex;flex-direction:column}
+.svc h3{font-family:Nunito,sans-serif;font-weight:800;font-size:22px;color:var(--head);margin:18px 0 6px;line-height:1.2}
+.svc .link{margin-top:auto}
+
+/* ---------- Request form ---------- */
+.page-head{padding-top:52px;padding-bottom:34px;text-align:center}
+.page-head .lede{margin:14px auto 0}
+.book{display:grid;grid-template-columns:340px minmax(0,1fr);gap:32px;align-items:start;padding-bottom:80px}
+.prog{position:sticky;top:24px;padding:28px}
+.prog-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.prog-num{font-weight:600;font-size:15px;color:var(--text)}
+.bar{height:8px;border-radius:99px;background:var(--bar-track);margin:12px 0 22px;overflow:hidden}
+.bar span{display:block;height:100%;border-radius:99px;background:var(--bar-fill)}
+.steps li{display:flex;gap:14px;align-items:center;padding:12px;border-radius:18px;border:1px solid transparent}
+.steps li+li{margin-top:6px}
+.steps .cur{background:var(--surf2);border-color:var(--line)}
+.st-ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--surf2);color:var(--muted);flex:none}
+.steps .cur .st-ic{background:var(--btn-bg);color:var(--btn-fg)}
+.steps b{display:block;font-weight:600;color:var(--head)}
+.steps small{font-size:14px;color:var(--muted)}
+.note{margin-top:20px;padding:18px;border-radius:18px;background:var(--surf2)}
+.note p{display:flex;gap:10px;color:var(--muted)}
+.note p+p{margin-top:10px}
+.ph-only{display:none}
+.form{padding:36px}
+.callout{display:flex;gap:14px;padding:18px 20px;border-radius:18px;background:var(--callout-bg);color:var(--callout-fg);margin-bottom:26px}
+.callout p+p{margin-top:8px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 20px}
+.rcards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.rc{display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 16px;border:1.5px solid var(--input-line);border-radius:18px;background:var(--input-bg);cursor:pointer;font-weight:500;color:var(--text)}
+.rc input{width:22px;height:22px;accent-color:var(--accent);flex:none}
+.rc small{display:block;font-size:14px;color:var(--muted);font-weight:400}
+.rc:has(input:checked){border:2px solid var(--link);background:var(--surf2)}
+.rc:has(input:focus-visible){outline:3px solid var(--focus);outline-offset:2px}
+.form .btn-block{margin-top:32px}
+
+/* ---------- Sign-in ---------- */
+.signin{display:grid;grid-template-columns:minmax(0,500px);justify-content:center;padding-top:72px;padding-bottom:96px}
+.si{width:100%;max-width:500px;padding:40px}
+.si-head{display:flex;gap:16px;align-items:center}
+.si-head .display{font-size:34px}
+.pw{position:relative}
+.pw .input{padding-right:104px}
+.pw-btn{position:absolute;right:4px;top:4px;min-height:44px;padding:0 14px;border-radius:12px;border:0;background:transparent;color:var(--link);font-weight:600;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.si .btn-block{margin-top:28px}
+.si-links{display:flex;flex-direction:column;align-items:center;margin-top:10px}
+
+/* ---------- App shell (portal + staff) ---------- */
+.shell{display:grid;grid-template-columns:264px minmax(0,1fr);min-height:100vh}
+.side{background:var(--side-bg);color:var(--side-fg);padding:22px 14px;display:flex;flex-direction:column;--focus:#F2CFA4}
+.side-logo{display:flex;gap:12px;align-items:center;padding:4px 10px 22px}
+.side-logo .logo,.topbar .logo{background:#FBF7F2;border-radius:14px;padding:3px;width:44px;height:44px}
+.side-logo b{display:block;font-family:Nunito,sans-serif;font-weight:900;font-size:19px;color:#FFFFFF;line-height:1.1}
+.side-logo span{font-size:14px;color:var(--side-fg)}
+.side nav a{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 14px;border-radius:999px;text-decoration:none;font-weight:500}
+.side nav li+li{margin-top:2px}
+.side a.on{background:var(--side-act-bg);color:var(--side-act-fg);font-weight:600}
+.cnt{margin-left:auto;font-weight:600}
+.side-foot{margin-top:auto;padding:18px 10px 0;border-top:1px solid rgba(255,255,255,.2);font-size:15px}
+.side-foot a{display:flex;gap:10px;align-items:center;min-height:44px;margin-top:6px;text-decoration:none;font-weight:600}
+.topbar{display:none}
+.main{padding:40px 44px 56px;min-width:0}
+.phead{display:flex;justify-content:space-between;align-items:flex-start;gap:16px 20px;margin-bottom:28px;flex-wrap:wrap}
+.phead .lede{margin-top:6px;font-size:17px}
+
+/* tiles */
+.tiles{display:grid;gap:20px}
+.t4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.t3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tile{background:var(--surf);border:1px solid var(--line);border-radius:24px;padding:22px 24px;text-decoration:none;color:var(--text);display:flex;flex-direction:column;gap:4px;box-shadow:var(--shadow);min-width:0}
+a.tile:hover{border-color:var(--link)}
+.tile .tile-ic{margin-bottom:10px}
+.tv{font-family:Nunito,sans-serif;font-weight:900;font-size:40px;line-height:1.05;color:var(--head)}
+.tsub{color:var(--muted)}
+.tile-multi ul{margin-top:6px}
+.tile-multi a{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;border-top:1px solid var(--line);text-decoration:none;font-weight:500}
+.tile-multi a b{color:var(--head)}
+
+/* staff home */
+.sgrid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-areas:"tiles tiles" "cal next" "cal sched";gap:24px;align-items:start}
+.sgrid>.tiles{grid-area:tiles}.sgrid>.cal{grid-area:cal}.sgrid>.next{grid-area:next}.sgrid>.sched{grid-area:sched}
+.next{padding:22px 24px}
+.next-link{display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"t n c" "s s c";column-gap:14px;align-items:center;text-decoration:none;margin-top:6px;min-height:44px}
+.nt{grid-area:t;font-family:Nunito,sans-serif;font-weight:900;font-size:30px;color:var(--head)}
+.nn{grid-area:n;font-weight:600;font-size:21px;color:var(--head)}
+.ns{grid-area:s;color:var(--muted)}
+.next-link .ic{grid-area:c}
+.small-line{display:flex;gap:8px;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);color:var(--muted)}
+.cal{padding:28px}
+.cal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px}
+.cal-nav{display:flex;align-items:center;gap:6px}
+.icon-btn{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--sec-line);background:transparent;display:grid;place-items:center;cursor:pointer;color:var(--text)}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center}
+.dow{font-size:13px;font-weight:600;letter-spacing:.08em;color:var(--muted);padding:6px 0}
+.cal-grid button{min-height:66px;border-radius:16px;border:0;background:transparent;font-weight:600;color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer}
+.cal-grid button:hover{background:var(--surf2)}
+.cal-grid .today{background:var(--cal-today-bg);color:var(--cal-today-fg)}
+.cdot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--dot)}
+.today .cdot{background:currentColor}
+.sched{padding:24px}
+.card-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px;flex-wrap:wrap}
+.srows li{border-top:1px solid var(--line)}
+.srow{display:grid;grid-template-columns:84px minmax(0,1fr) 20px;gap:12px;align-items:center;padding:12px 4px;text-decoration:none;min-height:60px}
+.srow .tm{font-weight:600;color:var(--head)}
+.srow .nm{display:block;font-weight:600;color:var(--head)}
+.srow .sv{display:block;color:var(--muted)}
+.srow .chip{margin-top:6px}
+.now{display:flex;align-items:center;gap:10px;padding:8px 4px;font-size:14px;font-weight:600;color:var(--head)}
+.now::after{content:"";flex:1;height:2px;background:var(--head)}
+
+/* payments */
+.ptable{background:var(--surf);border:1px solid var(--line);border-radius:24px;overflow:hidden;box-shadow:var(--shadow)}
+.prow{display:grid;grid-template-columns:1fr 1.25fr 1.5fr 1.5fr auto;gap:16px;align-items:center;padding:16px 24px;border-top:1px solid var(--line)}
+.prow.hrow{border-top:0}
+.prow.hrow span{font-size:13px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--label)}
+.prow b{color:var(--head)}
+.prow .svc-l{display:flex;gap:8px;align-items:flex-start}
+.prow .svc-l .ic{margin-top:3px}
+.pgroup{padding:10px 24px;border-top:1px solid var(--line);background:var(--surf2);font-weight:600;color:var(--head)}
+.pay-tabs{margin:28px 0 16px}
+
+/* clients */
+.ctools{display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px 24px;margin-bottom:12px}
+.search{flex:1 1 320px;max-width:460px}
+.search label{display:block;font-weight:600;color:var(--head);margin-bottom:8px}
+.search .wi{position:relative}
+.search .ic{position:absolute;left:16px;top:16px;color:var(--muted)}
+.search .input{padding-left:46px}
+.count-line{margin:8px 0 18px}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px}
+.ccard{position:relative;background:var(--surf);border:1px solid var(--line);border-radius:24px;padding:22px 22px 6px;display:flex;flex-direction:column;box-shadow:var(--shadow)}
+.ccard:hover{border-color:var(--link)}
+.cc-top{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:30px;flex-wrap:wrap}
+.cc-name{font-family:Nunito,sans-serif;font-weight:800;font-size:22px;color:var(--head);margin-top:10px;line-height:1.2}
+.cc-name a{text-decoration:none}
+.cc-name a::after{content:"";position:absolute;inset:0;border-radius:24px}
+.cc-name a:focus-visible{outline:none}
+.ccard:has(.cc-name a:focus-visible){outline:3px solid var(--focus);outline-offset:3px}
+.cc-age{font-family:Lexend,sans-serif;font-weight:500;font-size:16px;color:var(--muted)}
+.cc-next{display:flex;gap:8px;align-items:center;margin-top:8px}
+.cc-foot{margin-top:14px;border-top:1px solid var(--line)}
+.cc-foot .link{position:relative;z-index:1}
+
+/* portal */
+.pgrid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px;align-items:start}
+.pside{display:grid;gap:24px}
+.appt .h2s{margin-top:12px}
+.when{display:grid;gap:8px;margin:18px 0;padding:16px 18px;border-radius:18px;background:var(--surf2)}
+.when p{display:flex;gap:10px;align-items:center}
+.track{display:flex;justify-content:space-between;margin:22px 0;position:relative}
+.track::before{content:"";position:absolute;left:16%;right:16%;top:19px;height:2px;background:var(--input-line)}
+.track li{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;flex:1;font-size:15px;font-weight:600;color:var(--muted)}
+.track li>span{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--surf);border:2px solid var(--input-line);color:var(--text)}
+.track .done>span{background:var(--btn-bg);color:var(--btn-fg);border-color:transparent}
+.track .cur>span{border:3px solid var(--link)}
+.track .cur{color:var(--head)}
+.dl>div{display:flex;justify-content:space-between;gap:4px 12px;padding:12px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.dl dt{color:var(--muted)}
+.dl dd{font-weight:600;color:var(--head);text-align:right;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pside .btn-block{margin-top:16px}
+
+.draft{padding:14px 20px;text-align:center;font-size:14px;color:var(--muted);border-top:1px dashed var(--line)}
+
+/* ---------- Phone ---------- */
+@media (max-width:1240px){.hnav{display:none}.hact{margin-left:auto}.menu-btn{display:inline-flex}}
+@media (max-width:900px){
+ .wrap{padding:0 16px}
+ .sec{padding-top:40px;padding-bottom:48px}
+ .hero{grid-template-columns:1fr;gap:32px;padding-top:28px;padding-bottom:40px}
+ .hero h1{margin:16px 0 14px}
+ .lede{font-size:17px}
+ .cta-row{margin-top:22px}
+ .facts{grid-template-columns:1fr;gap:12px;margin-top:24px;padding-top:18px}
+ .facts li{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+ .facts b{font-size:19px}.facts .eyebrow{margin-top:0;text-align:right}
+ .glass{position:static;max-width:none;margin-top:14px}
+ .car-view{border-radius:24px}
+ .slide figcaption{padding:12px 16px 14px;min-height:0}
+ .ph-tag{right:10px;bottom:10px;font-size:12px}
+ .car-ctl{gap:4px}
+ .car-dots button{width:44px}
+ .tgrid{grid-template-columns:minmax(0,1fr);gap:16px;margin-top:24px}
+ .tcard{padding:22px 18px}
+ .tcard blockquote p{font-size:17px}
+ .sample-note{justify-content:flex-start}
+ .svc{grid-template-columns:1fr;gap:16px;margin-top:28px}
+ .foot-in{grid-template-columns:1fr;gap:20px}
+ .book{grid-template-columns:1fr;gap:16px}
+ .prog{position:static;padding:18px 20px}
+ .prog .steps,.prog .note{display:none}
+ .prog .bar{margin-bottom:8px}
+ .ph-only{display:block}
+ .grid2,.rcards{grid-template-columns:1fr}
+ .form{padding:22px 18px}
+ .page-head{text-align:left;padding-top:28px;padding-bottom:20px}
+ .page-head .lede{margin-left:0}
+ .card{padding:22px 18px;border-radius:22px}
+ .signin{padding-top:28px;padding-bottom:48px}
+ .si{padding:26px 20px}
+ .shell{grid-template-columns:1fr}
+ .side{display:none}
+ .topbar{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:var(--side-bg);color:var(--side-fg);--focus:#F2CFA4}
+ .topbar .side-logo{padding:0}
+ .topbar .btn-sec{color:#FFFFFF;border-color:rgba(255,255,255,.7)}
+ .main{padding:24px 16px 40px}
+ .phead .btn{width:100%}
+ .sgrid{grid-template-columns:minmax(0,1fr);grid-template-areas:"next" "tiles" "sched" "cal"}
+ .t4{grid-template-columns:1fr 1fr;gap:12px}
+ .t4 .tile-ic{display:none}
+ .flag{white-space:normal}
+ .hero{grid-template-columns:minmax(0,1fr)}
+ .hact .btn-pri,.hact .lnk-si{display:none}
+ .wm>span{font-size:19px}.wm small{font-size:12px}.hact .btn-sm{padding:0 14px}.logo{width:40px;height:40px}
+ .t3{grid-template-columns:1fr;gap:12px}
+ .tile{padding:16px 18px;border-radius:20px}
+ .t3 .tile{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:12px}
+ .t3 .tile .tv{grid-row:1/3;grid-column:2}
+ .tv{font-size:32px}
+ .tile .tile-ic{width:44px;height:44px;margin-bottom:6px}
+ .cal{padding:18px}
+ .cal-grid{gap:2px}
+ .cal-grid button{min-height:46px;border-radius:12px}
+ .prow{grid-template-columns:1fr;gap:4px;padding:16px 18px}
+ .prow.hrow{display:none}
+ .prow .btn{margin-top:10px;width:100%}
+ .pgrid{grid-template-columns:1fr}
+ .mbar{display:flex;gap:10px;position:fixed;left:0;right:0;bottom:0;padding:12px 16px;background:var(--surf);border-top:1px solid var(--line);z-index:5}
+ .mbar .btn{flex:1;padding:0 12px}
+ .mbar .btn-pri+.btn-sec{flex:0 0 auto}
+ .pub{padding-bottom:80px}
+}
+
+/* ---------- Mockup chrome and capture (not product UI) ---------- */
+.mockbar{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 12px;background:#24282c;color:#fff;font-size:14px}
+.mockbar b{margin-right:6px}
+.mockbar button{min-height:36px;padding:0 12px;border-radius:8px;border:1px solid #737a80;background:#3a3f44;color:#fff;cursor:pointer}
+.mockbar button[aria-pressed=true]{background:#fff;color:#111}
+.mockbar .sep{width:1px;height:24px;background:#737a80;margin:0 6px}
+.capture .mockbar{display:none}
+.capture .shell{min-height:0}
+.capture .prog{position:static}
+.capture .mbar{position:static}
+.capture .pub{padding-bottom:0}
+.cmp{width:1440px;background:#EEF1F2;color:#1F2A30;padding:28px 32px 36px;font-size:15px}
+.cmp h2{font-family:Nunito,sans-serif;font-weight:900;font-size:28px}
+.cmp>p{margin:6px 0 18px;color:#36444c;max-width:130ch}
+.cmp-top,.cmp-row{display:grid;gap:20px}
+.cmp-top{grid-template-columns:1fr 1fr;margin-bottom:20px}
+.cmp-row{grid-template-columns:repeat(3,minmax(0,1fr))}
+.cmp figure{background:#fff;border-radius:14px;padding:12px;box-shadow:0 1px 3px rgba(0,0,0,.08);min-width:0}
+.cmp figcaption{margin-top:10px;font-size:14px;line-height:1.45;color:#36444c}
+.cmp figcaption b{display:block;font-size:15px;color:#1F2A30}
+.mini{height:300px;overflow:hidden;border-radius:10px;position:relative}
+.mini>.scr{width:1440px;transform:scale(.2925);transform-origin:0 0;position:absolute;left:0;top:0}
+.wf{height:300px;border-radius:10px;overflow:hidden;display:flex;font-size:11px;line-height:1.3}
+.wf.cur{background:#FBF7F2;color:#315166}
+.wf.emc{background:#1d2126;color:#c9ced4}
+.wf .sb{width:110px;padding:10px 8px;display:flex;flex-direction:column;gap:5px;flex:none}
+.wf.cur .sb{background:#fff;border-right:1px solid #e5ded3}
+.wf.emc .sb{background:#30343a}
+.wf .mn{flex:1;padding:12px;display:flex;flex-direction:column;gap:7px;min-width:0}
+.wf .b{border-radius:8px;padding:5px 8px}
+.wf.cur .b{background:#fff;border:1px solid #e5ded3}
+.wf.emc .b{background:#2a2e34;border:1px solid #444a52}
+.wf .r{display:flex;gap:7px}
+.wf .g{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.wf .pill{display:inline-block;padding:4px 10px;border-radius:99px;font-weight:600;align-self:flex-start}
+.wf.cur .pill{background:#4A6463;color:#fff}
+.wf.emc .pill{background:#6a7078;color:#fff}
+.wf .hd{font-weight:800;font-size:15px}
+.wf .k{font-weight:800;font-size:17px}
+.wf .on{font-weight:700;text-decoration:underline}
+.wf .mcal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:4px}
+.wf .mcal span{height:16px;border-radius:3px;background:rgba(255,255,255,.08)}
+</style>
+</head>
+<body>
+<div class="mockbar" role="navigation" aria-label="Mockup controls">
+ <b>Mockup</b>
+ <button type="button" data-opt="a">A. Close to EMC</button><button type="button" data-opt="b">B. EMC layouts, our brand</button><button type="button" data-opt="c">C. Hybrid</button>
+ <span class="sep"></span>
+ <button type="button" data-scr="home">Home</button><button type="button" data-scr="book">Request step 1</button><button type="button" data-scr="signin">Sign in</button><button type="button" data-scr="portal">Portal</button><button type="button" data-scr="staff">Staff: Today</button><button type="button" data-scr="pay">Payments</button><button type="button" data-scr="clients">Clients</button>
+ <span class="sep"></span>
+ <button type="button" data-tog="auto" aria-pressed="false">Hero auto-advance</button><button type="button" data-tog="tst" aria-pressed="true">Parent stories present</button>
+</div>
+<div id="stage"></div>
+
+<!-- ======================= HOME ======================= -->
+<template id="t-home">
+<div class="pub">
+ <div class="hero-band">
+  <header data-hdr="home"></header>
+  <div class="wrap hero">
+   <div class="hero-txt">
+    <p class="badge"><span class="dot"></span>In Binondo, Manila and online by Zoom</p>
+    <h1 class="display">Training Parents, <span class="grad">Empowering Families</span></h1>
+    <p class="lede">Speech therapy and communication support for children and adults. Face-to-face at our Binondo clinic, or online by Zoom.</p>
+    <div class="cta-row"><a class="btn btn-pri" href="#" data-go="book">Request an assessment</a><span class="muted">Not sure yet? <a class="link" href="#">Message us on Messenger</a></span></div>
+    <ul class="facts">
+     <li><b>Online or face-to-face</b><span class="eyebrow">How we meet</span></li>
+     <li><b>Binondo, Manila</b><span class="eyebrow">By appointment only</span></li>
+     <li><b>Fees by email</b><span class="eyebrow">After you send a request</span></li>
+    </ul>
+    <p class="hint"><span class="flag">NEEDS CLINIC APPROVAL: fees emailed after a request (SKILL 14.5)</span></p>
+   </div>
+   <div class="hero-art">
+    <section class="car" data-car aria-roledescription="carousel" aria-label="Pictures of the clinic and our services">
+     <div class="car-view" aria-live="polite">
+      <div class="car-track">
+       <figure class="slide" role="group" aria-roledescription="slide" aria-label="1 of 4">
+        <div class="sl-img">
+         <svg viewBox="0 0 520 400" role="img" aria-label="Placeholder drawing of a therapy room: a small table, two small chairs and a shelf of toys. A photo of the clinic room will replace it.">
+          <rect width="520" height="400" fill="var(--art-bg)"/>
+          <rect x="300" y="56" width="170" height="124" rx="12" fill="#FFFFFF" opacity=".75"/><path d="M385 56v124M300 118h170" stroke="var(--art-house)" stroke-width="6"/>
+          <rect x="0" y="318" width="520" height="82" fill="var(--art-floor)"/>
+          <rect x="44" y="104" width="176" height="214" rx="12" fill="var(--art-house)"/><path d="M44 174h176M44 244h176" stroke="#FFFFFF" stroke-width="6" opacity=".7"/>
+          <rect x="62" y="134" width="34" height="34" rx="6" fill="#E9BA84"/><rect x="104" y="140" width="28" height="28" rx="6" fill="#647E7D"/><circle cx="166" cy="152" r="17" fill="#F0DBD8"/>
+          <rect x="62" y="206" width="56" height="34" rx="6" fill="#7FA2A7"/><path d="M140 240l20-34 20 34z" fill="#E9BA84"/>
+          <rect x="70" y="272" width="44" height="42" rx="6" fill="#F0DBD8"/><rect x="128" y="282" width="70" height="32" rx="6" fill="#647E7D"/>
+          <rect x="250" y="252" width="200" height="16" rx="8" fill="#647E7D"/><rect x="266" y="266" width="10" height="56" fill="#647E7D"/><rect x="424" y="266" width="10" height="56" fill="#647E7D"/>
+          <rect x="226" y="276" width="44" height="10" rx="5" fill="#315166"/><rect x="232" y="286" width="8" height="34" fill="#315166"/><rect x="256" y="286" width="8" height="34" fill="#315166"/>
+          <rect x="430" y="276" width="44" height="10" rx="5" fill="#315166"/><rect x="436" y="286" width="8" height="34" fill="#315166"/><rect x="460" y="286" width="8" height="34" fill="#315166"/>
+          <circle cx="330" cy="240" r="12" fill="#C8473D"/><rect x="360" y="230" width="40" height="22" rx="4" fill="#E9BA84"/>
+         </svg>
+         <span class="ph-tag"><i data-ic="image"></i>Photo to be supplied</span>
+        </div>
+        <figcaption>Face-to-face sessions at our clinic in Binondo, Manila<br><span class="flag">NEEDS CLINIC APPROVAL: clinic-room photo, no clients in frame</span></figcaption>
+       </figure>
+       <figure class="slide" role="group" aria-roledescription="slide" aria-label="2 of 4">
+        <div class="sl-img">
+         <svg viewBox="0 0 520 400" role="img" aria-label="Placeholder drawing of a laptop showing a video call with two people. A photo of an online session will replace it.">
+          <rect width="520" height="400" fill="var(--art-bg)"/>
+          <rect x="0" y="318" width="520" height="82" fill="var(--art-floor)"/>
+          <rect x="100" y="70" width="320" height="210" rx="16" fill="#315166"/>
+          <rect x="116" y="86" width="288" height="178" rx="8" fill="#FBF7F2"/>
+          <rect x="128" y="98" width="128" height="154" rx="10" fill="#D3E1E1"/><circle cx="192" cy="160" r="24" fill="#8A5A3C"/><path d="M168 156a24 24 0 0 1 48 0z" fill="#1E1E1E"/><path d="M150 252c0-38 18-58 42-58s42 20 42 58z" fill="#647E7D"/>
+          <rect x="264" y="98" width="128" height="154" rx="10" fill="#EADBC6"/><circle cx="328" cy="164" r="22" fill="#A86B45"/><path d="M306 160a22 22 0 0 1 44 0z" fill="#2B2B2B"/><path d="M290 252c0-36 17-56 38-56s38 20 38 56z" fill="#E9BA84"/>
+          <path d="M70 280h380l26 30H44z" fill="#647E7D"/>
+          <circle cx="430" cy="110" r="30" fill="#E9BA84"/><path d="M418 110l8 8 16-16" stroke="#24404F" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+         </svg>
+         <span class="ph-tag"><i data-ic="image"></i>Photo to be supplied</span>
+        </div>
+        <figcaption>Online sessions by Zoom, from home<br><span class="flag">NEEDS CLINIC APPROVAL: photo staged with staff or consented adults, no child's face unless consented</span></figcaption>
+       </figure>
+       <figure class="slide" role="group" aria-roledescription="slide" aria-label="3 of 4">
+        <div class="sl-img">
+         <svg viewBox="0 0 520 400" role="img" aria-label="Placeholder drawing: a grandparent, a child and a parent talking about a ball at home. A consented photo of Parent Coaching may replace it.">
+          <rect width="520" height="400" fill="var(--art-bg)"/>
+     <path d="M50 210 L260 78 L470 210 V400 H50Z" fill="var(--art-house)"/>
+     <rect x="0" y="340" width="520" height="60" fill="var(--art-floor)"/>
+     <circle cx="140" cy="232" r="28" fill="#8A5A3C"/><path d="M112 226a28 28 0 0 1 56 0z" fill="#BFBFBF"/>
+     <path d="M88 360c0-52 22-84 52-84s52 32 52 84z" fill="#647E7D"/>
+     <circle cx="262" cy="270" r="21" fill="#A86B45"/><path d="M241 266a21 21 0 0 1 42 0z" fill="#2B2B2B"/>
+     <path d="M228 362c0-40 15-64 34-64s34 24 34 64z" fill="#E9BA84"/>
+     <circle cx="316" cy="346" r="15" fill="#C8473D"/>
+     <circle cx="384" cy="216" r="28" fill="#8A5A3C"/><path d="M356 214a28 28 0 0 1 56 0z" fill="#1E1E1E"/>
+     <path d="M330 362c0-62 24-98 54-98s54 36 54 98z" fill="#315166"/>
+     <rect x="296" y="56" width="200" height="56" rx="28" fill="#E9BA84"/><path d="M372 110l10 20 8-20z" fill="#E9BA84"/>
+     <text x="396" y="92" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="800" font-size="22" fill="#24404F">Malaking bola!</text>
+     <rect x="200" y="150" width="112" height="52" rx="26" fill="#F0DBD8"/><path d="M248 200l8 18 8-18z" fill="#F0DBD8"/>
+     <text x="256" y="184" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="800" font-size="22" fill="#24404F">Bola!</text>
+         </svg>
+         <span class="ph-tag"><i data-ic="image"></i>Drawing, or consented photo</span>
+        </div>
+        <figcaption>Parent Coaching: parents learn ways to help at home<br><span class="flag">NEEDS SLP APPROVAL (caption) + photo only with written consent (form 10)</span></figcaption>
+       </figure>
+       <figure class="slide" role="group" aria-roledescription="slide" aria-label="4 of 4">
+        <div class="sl-img">
+         <svg viewBox="0 0 520 400" role="img" aria-label="Placeholder drawing of a tablet showing a grid of picture buttons for communication. A photo of an AAC device will replace it.">
+          <rect width="520" height="400" fill="var(--art-bg)"/>
+          <rect x="0" y="318" width="520" height="82" fill="var(--art-floor)"/>
+          <rect x="136" y="52" width="248" height="300" rx="24" fill="#315166"/>
+          <rect x="152" y="70" width="216" height="252" rx="10" fill="#FBF7F2"/>
+          <rect x="164" y="82" width="92" height="70" rx="10" fill="#E6EEED"/><circle cx="210" cy="117" r="20" fill="#7FA2A7"/>
+          <rect x="264" y="82" width="92" height="70" rx="10" fill="#FBEBD8"/><path d="M310 134s-22-13-22-29a12 12 0 0 1 22-7 12 12 0 0 1 22 7c0 16-22 29-22 29z" fill="#C8473D"/>
+          <rect x="164" y="160" width="92" height="70" rx="10" fill="#FBEBD8"/><path d="M186 216l24-40 24 40z" fill="#E9BA84"/>
+          <rect x="264" y="160" width="92" height="70" rx="10" fill="#E6EEED"/><path d="M286 200l24-20 24 20v18h-48z" fill="#647E7D"/>
+          <rect x="164" y="238" width="92" height="70" rx="10" fill="#E6EEED"/><rect x="190" y="256" width="40" height="34" rx="6" fill="#647E7D"/>
+          <rect x="264" y="238" width="92" height="70" rx="10" fill="#FBEBD8"/><circle cx="310" cy="273" r="18" fill="#E9BA84"/>
+          <circle cx="260" cy="338" r="6" fill="#FBF7F2"/>
+         </svg>
+         <span class="ph-tag"><i data-ic="image"></i>Photo to be supplied</span>
+        </div>
+        <figcaption>AAC: other ways to communicate, for children and adults<br><span class="flag">NEEDS SLP APPROVAL (caption) + NEEDS CLINIC APPROVAL (photo)</span></figcaption>
+       </figure>
+      </div>
+     </div>
+     <div class="car-ctl">
+      <button class="btn btn-sec btn-sm car-pause" type="button" hidden><i data-ic="pause"></i><span>Pause slides</span></button>
+      <span class="car-count" aria-hidden="true">1 of 4</span>
+      <button class="car-btn car-prev" type="button" aria-label="Previous slide"><i data-ic="chevl"></i></button>
+      <div class="car-dots"></div>
+      <button class="car-btn car-next" type="button" aria-label="Next slide"><i data-ic="chev"></i></button>
+     </div>
+    </section>
+    <div class="glass"><span class="ph" aria-hidden="true"></span><div><b>Therapist photo and PRC license no.</b><span class="flag">NEEDS CLINIC APPROVAL</span></div></div>
+   </div>
+  </div>
+ </div>
+ <section class="wrap sec" aria-labelledby="svc-h">
+  <h2 class="display h2" id="svc-h">How we can <span class="grad">help</span></h2>
+  <p class="lede">Every service starts with an Initial Assessment. "Not sure yet" is fine: we help you choose.</p>
+  <div class="svc">
+   <article class="card"><span class="tile-ic"><i data-ic="heart"></i></span><h3>Parent Coaching Program</h3><p class="muted">Ages 0 to 5. Online or face-to-face.</p><a class="link" href="#">About Parent Coaching</a></article>
+   <article class="card"><span class="tile-ic"><i data-ic="chat"></i></span><h3>Speech Therapy</h3><p class="muted">Ages 3 to 12. Online or face-to-face.</p><a class="link" href="#">About Speech Therapy</a></article>
+   <article class="card"><span class="tile-ic"><i data-ic="doc"></i></span><h3>AAC Intervention</h3><p class="muted">All ages, children and adults. Starts with a screening. Online or face-to-face.</p><a class="link" href="#">About AAC</a></article>
+  </div>
+  <p class="hint center"><span class="flag">NEEDS SLP APPROVAL: ages and modes as in clinical/booking-rules.md (SKILL 14.13)</span></p>
+ </section>
+ <section class="wrap sec tst" aria-labelledby="tst-h" data-tst>
+  <p class="eyebrow center">Parent stories</p>
+  <h2 class="display h2" id="tst-h">In parents' <span class="grad">own words</span></h2>
+  <p class="sample-note"><span class="flag">SAMPLE LAYOUT: real, consented parent stories only</span><span class="flag">NEEDS CLINIC APPROVAL</span><span class="flag">NEEDS SLP APPROVAL (SKILL 14.17)</span><span class="flag">PRC ethics check and consent form first (SKILL 16.51)</span></p>
+  <div class="tgrid">
+   <figure class="card tcard"><svg class="q" viewBox="0 0 40 40" aria-hidden="true" focusable="false"><path d="M6 30V20c0-7 4-11 11-12v5c-3 1-5 3-5 6h5v11zM23 30V20c0-7 4-11 11-12v5c-3 1-5 3-5 6h5v11z" fill="currentColor"/></svg><blockquote><p><em>[Parent's own words, with written consent. Shown as they wrote them; shortened only with their OK.]</em></p></blockquote><figcaption><span class="ini" aria-hidden="true">?</span><span><b>[First name or initials]</b><small>Parent</small></span></figcaption></figure>
+   <figure class="card tcard"><svg class="q" viewBox="0 0 40 40" aria-hidden="true" focusable="false"><path d="M6 30V20c0-7 4-11 11-12v5c-3 1-5 3-5 6h5v11zM23 30V20c0-7 4-11 11-12v5c-3 1-5 3-5 6h5v11z" fill="currentColor"/></svg><blockquote><p><em>[Parent's own words, with written consent. No child's name, age, diagnosis or photo.]</em></p></blockquote><figcaption><span class="ini" aria-hidden="true">?</span><span><b>[First name or initials]</b><small>Parent</small></span></figcaption></figure>
+   <figure class="card tcard"><svg class="q" viewBox="0 0 40 40" aria-hidden="true" focusable="false"><path d="M6 30V20c0-7 4-11 11-12v5c-3 1-5 3-5 6h5v11zM23 30V20c0-7 4-11 11-12v5c-3 1-5 3-5 6h5v11z" fill="currentColor"/></svg><blockquote><p><em>[Parent's own words, with written consent. They can ask us to take it down at any time.]</em></p></blockquote><figcaption><span class="ini" aria-hidden="true">?</span><span><b>[First name or initials]</b><small>Parent</small></span></figcaption></figure>
+  </div>
+  <div class="tst-more"><a class="link" href="#">Read more parent stories<i data-ic="chev"></i></a></div>
+  <p class="hint center">The whole section, this link and the footer link are left out when there are no approved stories. No stars, scores or counts. <span class="flag">Links to the Testimonials page (FR-07a)</span></p>
+ </section>
+ <footer class="foot"><div class="wrap">
+  <div class="foot-in">
+   <div><h2>Love Faith Hope Speech Therapy e-Clinic</h2><p>Training Parents, Empowering Families</p><p>STP Building, Marquina St. cor. Dasmariñas St., Binondo, Manila. By appointment only.</p></div>
+   <div><h2>Talk to us</h2><ul><li><a class="link" href="tel:+639608423741"><i data-ic="phone"></i>+63 960 842 3741</a></li><li><a class="link" href="#"><i data-ic="chat"></i>Message us on Messenger</a></li></ul></div>
+   <div><h2>Pages</h2><ul><li><a class="link" href="#">How it works</a></li><li><a class="link" href="#">Fees &amp; FAQ</a></li><li data-tst><a class="link" href="#">Parent stories</a></li><li><a class="link" href="#">Privacy notice</a></li></ul></div>
+  </div>
+  <p class="copy">© 2026 Love Faith Hope Speech Therapy e-Clinic</p>
+ </div></footer>
+ <nav class="mbar" aria-label="Quick actions"><a class="btn btn-pri" href="#" data-go="book">Request an assessment</a><a class="btn btn-sec" href="tel:+639608423741"><i data-ic="phone"></i>Call</a></nav>
+</div>
+</template>
+
+<!-- ======================= REQUEST FORM, STEP 1 ======================= -->
+<template id="t-book">
+<div class="pub">
+ <header data-hdr="book"></header>
+ <div class="wrap page-head">
+  <h1 class="display h1">Request an <span class="grad">assessment</span></h1>
+  <p class="lede">Tell us who needs help. We'll reply by phone or email to set the first visit. No payment or documents needed now.</p>
+ </div>
+ <div class="wrap book">
+  <aside class="card prog" aria-label="Your progress">
+   <div class="prog-top"><span class="eyebrow">Your request</span><span class="prog-num">Step 1 of 3</span></div>
+   <div class="bar" role="progressbar" aria-label="Progress" aria-valuemin="1" aria-valuemax="3" aria-valuenow="1" aria-valuetext="Step 1 of 3, Who it's for"><span style="width:33%"></span></div>
+   <p class="ph-only muted">Now: <b>Who it's for</b>. Next: Your details.</p>
+   <ol class="steps">
+    <li class="cur" aria-current="step"><span class="st-ic"><i data-ic="users"></i></span><span><b>Who it's for</b><small>Now</small></span></li>
+    <li><span class="st-ic"><i data-ic="user"></i></span><span><b>Your details</b><small>Name, mobile, email</small></span></li>
+    <li><span class="st-ic"><i data-ic="check"></i></span><span><b>Review and send</b><small>Check, then send</small></span></li>
+   </ol>
+   <div class="note"><p><i data-ic="mail"></i><span>Sent by email to the clinic. Not stored on this website.</span></p><p><i data-ic="wallet"></i><span>Our fees follow by email after you send this. <span class="flag">NEEDS CLINIC APPROVAL</span></span></p></div>
+  </aside>
+  <form class="card form" action="#" onsubmit="return false">
+   <div class="callout" role="note" aria-label="Important safety information"><i data-ic="alert"></i><div><p><b data-safe="adult911"></b></p><p data-safe="regression"></p><p data-safe="meals"></p><p><span class="flag">NEEDS SLP APPROVAL</span></p></div></div>
+   <h2 class="h2s">Who it's for</h2>
+   <fieldset class="field"><legend>Who is the help for?</legend><div class="rcards">
+    <label class="rc"><input type="radio" name="who" checked><span>My child</span></label>
+    <label class="rc"><input type="radio" name="who"><span>Myself</span></label>
+    <label class="rc"><input type="radio" name="who"><span>An adult I care for</span></label>
+   </div></fieldset>
+   <div class="grid2">
+    <div class="field"><label for="age">Their age</label><select id="age" class="input"><option>Under 3</option><option selected>3 to 5</option><option>6 to 12</option><option>13 to 17</option></select></div>
+    <div class="field"><label for="svc">Which service are you asking about?</label><select id="svc" class="input" aria-describedby="svc-h1"><option>Not sure yet, please help me choose</option><option>Parent Coaching Program (ages 0 to 5)</option><option>Speech Therapy (ages 3 to 12)</option><option>AAC Intervention, screening first (all ages)</option></select><p class="hint" id="svc-h1">"Not sure yet" is fine. The therapist helps you choose after the first visit.</p></div>
+   </div>
+   <fieldset class="field"><legend>Online or face-to-face?</legend><div class="rcards">
+    <label class="rc"><input type="radio" name="mode"><span>Online<small>by Zoom</small></span></label>
+    <label class="rc"><input type="radio" name="mode" checked><span>Face-to-face<small>in Binondo</small></span></label>
+    <label class="rc"><input type="radio" name="mode"><span>Either is fine</span></label>
+   </div></fieldset>
+   <button class="btn btn-pri btn-block" type="submit">Continue to your details</button>
+   <p class="hint center">Next you add your name, mobile number and email. You check everything before sending.</p>
+   <p class="hint center ph-only">Sent by email to the clinic. Not stored on this website.</p>
+  </form>
+ </div>
+ <nav class="mbar" aria-label="Quick actions"><a class="btn btn-sec" href="#"><i data-ic="chat"></i>Message us</a><a class="btn btn-sec" href="tel:+639608423741"><i data-ic="phone"></i>Call</a></nav>
+</div>
+</template>
+
+<!-- ======================= SIGN-IN ======================= -->
+<template id="t-signin">
+<div class="pub">
+ <header data-hdr="signin"></header>
+ <div class="wrap signin">
+  <form class="card si" action="#" onsubmit="return false">
+   <div class="si-head"><span class="tile-ic"><i data-ic="signin"></i></span><div><h1 class="display">Sign in</h1><p class="muted">To your Love Faith Hope portal.</p></div></div>
+   <div class="field"><label for="em">Email</label><input id="em" class="input" type="email" autocomplete="username" inputmode="email" value="parent.a@example.invalid"></div>
+   <div class="field"><label for="pw">Password</label><div class="pw"><input id="pw" class="input" type="password" autocomplete="current-password" aria-describedby="pw-h" value="sample-pass-phrase-123"><button type="button" class="pw-btn" aria-pressed="false" aria-controls="pw" data-pw><i data-ic="eye"></i><span>Show</span></button></div><p class="hint" id="pw-h">You can paste your password or use a password manager.</p></div>
+   <button class="btn btn-pri btn-block" type="submit" data-go="portal">Sign in</button>
+   <div class="si-links"><a class="link" href="#">Forgot your password?</a><a class="link" href="#">New here? Create an account</a></div>
+  </form>
+ </div>
+</div>
+</template>
+
+<!-- ======================= PARENT PORTAL ======================= -->
+<template id="t-portal">
+<div data-shell="parent" data-active="appts"><main class="main">
+ <div class="phead"><div><h1 class="display h1">Hi, <span class="grad">Parent A</span></h1><p class="lede">One step left to confirm Child A1's booking.</p></div><a class="btn btn-sec btn-sm" href="#"><i data-ic="plus"></i>Book another session</a></div>
+ <div class="pgrid">
+  <section class="card appt" aria-labelledby="ap-h">
+   <div class="card-top"><span class="eyebrow">Your next appointment</span><span class="chip chip-i"><i data-ic="video"></i>Online</span></div>
+   <h2 class="h2s" id="ap-h">Initial Assessment</h2>
+   <p class="muted">for Child A1, with Therapist 1</p>
+   <p style="margin-top:10px"><span class="chip chip-a"><i data-ic="wallet"></i>Waiting for payment</span></p>
+   <div class="when"><p><i data-ic="cal"></i>Monday, 18 January 2027</p><p><i data-ic="clock"></i>10:00 to 11:00 AM</p></div>
+   <ol class="track" aria-label="Booking progress"><li class="done"><span><i data-ic="check"></i></span>Booked</li><li class="cur" aria-current="step"><span>2</span>Send proof</li><li><span>3</span>Confirmed</li></ol>
+   <p>To confirm this booking, pay the Initial Assessment fee by GCash or bank transfer, then upload a screenshot of your payment.</p>
+   <a class="btn btn-pri btn-block" href="#" style="margin-top:20px"><i data-ic="upload"></i>Upload payment proof</a>
+   <p class="hint center">Once we confirm it, a Join button for Zoom shows here shortly before the session.</p>
+  </section>
+  <div class="pside">
+   <section class="card" aria-labelledby="acc-h">
+    <h2 class="h3" id="acc-h">Account summary</h2>
+    <dl class="dl" style="margin-top:10px">
+     <div><dt>Signed in as</dt><dd>parent.a@example.invalid</dd></div>
+     <div><dt>Child</dt><dd>Child A1 <span class="chip chip-i"><i data-ic="check"></i>Linked</span></dd></div>
+     <div><dt>Emails from us</dt><dd>Always on</dd></div>
+     <div><dt>Phone notifications</dt><dd>Off</dd></div>
+    </dl>
+    <button class="btn btn-sec btn-block btn-sm" type="button"><i data-ic="bell"></i>Turn on phone notifications</button>
+    <p class="hint">Your phone asks for permission after you tap.</p>
+   </section>
+   <section class="card" aria-labelledby="q-h"><h2 class="h3" id="q-h"><i data-ic="chat"></i>Questions about paying?</h2><p class="muted" style="margin-top:6px">We reply on Messenger during clinic hours.</p><a class="link" href="#">Message us on Messenger</a></section>
+  </div>
+ </div>
+</main></div>
+</template>
+
+<!-- ======================= STAFF: TODAY ======================= -->
+<template id="t-staff">
+<div data-shell="staff" data-active="today"><main class="main">
+ <div class="phead"><div><h1 class="display h1"><span class="grad">Today</span></h1><p class="lede">Wednesday, 13 January</p></div><a class="btn btn-tonal btn-sm" href="#"><i data-ic="plus"></i>Book for a family</a></div>
+ <div class="sgrid">
+  <div class="tiles t4">
+   <a class="tile" href="#"><span class="tile-ic"><i data-ic="cal"></i></span><span class="tv">7</span><span class="eyebrow">Sessions today</span><span class="tsub">2 waiting for payment</span></a>
+   <a class="tile" href="#"><span class="tile-ic"><i data-ic="clock"></i></span><span class="tv">3</span><span class="eyebrow">Booking requests</span><span class="tsub">Waiting for you</span></a>
+   <a class="tile" href="#" data-go="pay"><span class="tile-ic"><i data-ic="wallet"></i></span><span class="tv">4</span><span class="eyebrow">Payment proofs</span><span class="tsub">To review</span></a>
+   <div class="tile tile-multi"><span class="eyebrow">Also waiting</span><ul><li><a href="#">AAC screening <b>2</b></a></li><li><a href="#">Child links <b>2</b></a></li><li><a href="#">Emails not sent <b>3</b></a></li></ul></div>
+  </div>
+  <section class="card next" aria-labelledby="nx-h">
+   <h2 class="eyebrow" id="nx-h">Next session, in 20 minutes</h2>
+   <a class="next-link" href="#"><span class="nt">11:00 AM</span><span class="nn">Child C1</span><span class="ns">AAC Screening, online</span><i data-ic="chev"></i></a>
+   <p class="small-line"><i data-ic="video"></i>Open Zoom shows here at 10:45 AM.</p>
+  </section>
+  <section class="card cal" aria-labelledby="cal-h">
+   <div class="cal-head"><h2 class="h3" id="cal-h">January 2027</h2><div class="cal-nav"><button class="icon-btn" type="button" aria-label="Previous month"><i data-ic="chevl"></i></button><button class="icon-btn" type="button" aria-label="Next month"><i data-ic="chev"></i></button><a class="link" href="#">Open my calendar</a></div></div>
+   <div class="cal-grid" data-cal></div>
+   <p class="hint"><span class="cdot" aria-hidden="true"></span> A dot means you have sessions that day.</p>
+  </section>
+  <section class="card sched" aria-labelledby="sc-h">
+   <div class="card-top"><h2 class="h3" id="sc-h">Today's schedule</h2></div>
+   <ul class="srows" data-srows></ul>
+   <p class="hint">7 sessions, 2 waiting for payment. Nothing is cancelled automatically. <span class="flag">OPEN §16.58</span></p>
+  </section>
+ </div>
+</main></div>
+</template>
+
+<!-- ======================= STAFF: PAYMENTS ======================= -->
+<template id="t-pay">
+<div data-shell="staff" data-active="pay"><main class="main">
+ <div class="phead"><div><h1 class="display h1">Payment <span class="grad">proofs</span></h1><p class="lede">Soonest appointment first. Today is Wednesday, 13 January.</p></div></div>
+ <div class="tiles t3">
+  <div class="tile"><span class="eyebrow">To review</span><span class="tv">4</span><span class="tsub">Proofs sent by families</span></div>
+  <div class="tile"><span class="eyebrow">Waiting for payment</span><span class="tv">6</span><span class="tsub">Booked, no proof sent yet</span></div>
+  <div class="tile"><span class="eyebrow">Approved this month</span><span class="tv">9</span><span class="tsub">Sessions confirmed after a proof</span></div>
+ </div>
+ <p class="hint">Counts only: the site stores no payment amounts, so it shows no peso totals. <span class="flag">OWNER + CLINIC QUESTION</span></p>
+ <div class="tabs pay-tabs" role="tablist" aria-label="Proofs"><button class="tab on" role="tab" aria-selected="true" type="button">Waiting <b>4</b></button><button class="tab" role="tab" aria-selected="false" type="button">Approved</button><button class="tab" role="tab" aria-selected="false" type="button">Rejected</button></div>
+ <div class="ptable" data-pay></div>
+ <p class="hint">Nothing is cancelled automatically if a proof doesn't come. <span class="flag">OPEN §16.58</span></p>
+</main></div>
+</template>
+
+<!-- ======================= STAFF: CLIENTS ======================= -->
+<template id="t-clients">
+<div data-shell="staff" data-active="clients"><main class="main">
+ <div class="phead"><div><h1 class="display h1"><span class="grad">Clients</span></h1><p class="lede">Search by the client's or a parent's name.</p></div></div>
+ <div class="ctools">
+  <div class="search"><label for="cs">Find a client</label><div class="wi"><i data-ic="search"></i><input id="cs" class="input" type="search" autocomplete="off"></div></div>
+  <div class="tabs" role="tablist" aria-label="Client status"><button class="tab on" role="tab" aria-selected="true" type="button">Active <b>13</b></button><button class="tab" role="tab" aria-selected="false" type="button">Inactive</button></div>
+ </div>
+ <p class="muted count-line">13 active clients, A to Z. Showing the first 8.</p>
+ <div class="cgrid" data-cards></div>
+ <p class="hint">"Session N of 24": program length <span class="flag">NEEDS SLP APPROVAL (§5.28, §16.46)</span>. A child whose parent asked to link them shows here once you confirm the link in Child links.</p>
+</main></div>
+</template>
+
+<script>
+(function(){
+var IC={home:'<path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',chat:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',wallet:'<rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M16 15h2"/>',link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>',history:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',plus:'<path d="M12 5v14M5 12h14"/>',chev:'<path d="M9 6l6 6-6 6"/>',chevl:'<path d="M15 6l-6 6 6 6"/>',check:'<path d="M5 12.5l4.5 4.5L19 7"/>',phone:'<path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2z"/>',pin:'<path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>',video:'<rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3"/>',search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',eye:'<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',alert:'<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>',upload:'<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>',signin:'<path d="M10 17l5-5-5-5M15 12H3M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5"/>',signout:'<path d="M14 17l5-5-5-5M19 12H8M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5"/>',menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',heart:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',doc:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>',pause:'<path d="M9 5v14M15 5v14"/>',play:'<path d="M7 5l12 7-12 7z"/>',image:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 8"/>'};
+var AUTO=false,TST=true,TIMERS=[];
+/* Hero carousel: buttons and dots are required, swipe is extra. Live region is polite only after a user action (WCAG 4.1.3); auto-advance is off by default (see notes.md) and never runs with reduced motion. */
+function car(el){var view=el.querySelector('.car-view'),track=el.querySelector('.car-track'),slides=[].slice.call(el.querySelectorAll('.slide')),n=slides.length,i=0;
+ var dots=el.querySelector('.car-dots'),count=el.querySelector('.car-count'),pb=el.querySelector('.car-pause');
+ var rm=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ var auto=AUTO&&!rm,stopped=false,hover=false,focus=false;
+ dots.innerHTML=slides.map(function(s,j){return '<button type="button" aria-label="Slide '+(j+1)+' of '+n+'"><span></span></button>';}).join('');
+ var db=[].slice.call(dots.querySelectorAll('button'));
+ function go(k,user){view.setAttribute('aria-live',user?'polite':'off');i=(k+n)%n;track.style.transform='translateX('+(-100*i)+'%)';
+  slides.forEach(function(s,j){var off=j!==i;s.setAttribute('aria-hidden',String(off));if(off)s.setAttribute('inert','');else s.removeAttribute('inert');});
+  db.forEach(function(b,j){b.setAttribute('aria-current',String(j===i));});count.textContent=(i+1)+' of '+n;}
+ function setPb(){pb.querySelector('span').textContent=stopped?'Play slides':'Pause slides';pb.querySelector('svg').outerHTML=ic(stopped?'play':'pause');}
+ function user(k){if(auto&&!stopped){stopped=true;setPb();}go(k,true);}
+ el.querySelector('.car-prev').addEventListener('click',function(){user(i-1);});
+ el.querySelector('.car-next').addEventListener('click',function(){user(i+1);});
+ db.forEach(function(b,j){b.addEventListener('click',function(){user(j);});});
+ var x0=null;view.addEventListener('pointerdown',function(e){x0=e.clientX;});
+ view.addEventListener('pointerup',function(e){if(x0===null)return;var dx=e.clientX-x0;x0=null;if(Math.abs(dx)>40)user(dx<0?i+1:i-1);});
+ view.addEventListener('pointercancel',function(){x0=null;});
+ if(auto){pb.hidden=false;view.setAttribute('aria-live','off');
+  pb.addEventListener('click',function(){stopped=!stopped;setPb();});
+  el.addEventListener('mouseenter',function(){hover=true;});el.addEventListener('mouseleave',function(){hover=false;});
+  el.addEventListener('focusin',function(){focus=true;});el.addEventListener('focusout',function(e){if(!el.contains(e.relatedTarget))focus=false;});
+  TIMERS.push(setInterval(function(){if(!stopped&&!hover&&!focus&&!document.hidden)go(i+1,false);},7000));}
+ go(0,false);if(!auto)view.setAttribute('aria-live','polite');}
+function ic(n){return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false">'+IC[n]+'</svg>';}
+var LOGO='<svg class="logo" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><circle cx="15" cy="9" r="7" fill="#F0DBD8"/><ellipse cx="31" cy="10" rx="8" ry="6" fill="#E9BA84"/><path d="M4 26L24 13l20 13v19H4z" fill="#647E7D"/><circle cx="17" cy="28" r="3.2" fill="#fff"/><circle cx="31" cy="28" r="3.2" fill="#fff"/><path d="M12 45v-7a5 5 0 0 1 10 0v7zM26 45v-7a5 5 0 0 1 10 0v7z" fill="#fff"/><circle cx="24" cy="35" r="2.4" fill="#F0DBD8"/><path d="M21 45v-4a3 3 0 0 1 6 0v4z" fill="#F0DBD8"/></svg>';
+var SAFE={adult911:'If an adult suddenly cannot speak, has slurred speech, a drooping face, or weakness in an arm or leg, call 911 or go to the nearest emergency room now. Do not wait for an appointment.',regression:'If a child is losing words or skills they already had, please contact us or your pediatrician promptly.',meals:'If your child or family member chokes or coughs during most meals, please see a doctor promptly.'};
+var OPT={a:'Option A: Close to EMC (dark, our colours)',b:'Option B: EMC layouts, our light brand',c:'Option C: Hybrid (light site, dark hero and staff)'};
+var SCR=['home','book','signin','portal','staff','pay','clients'];
+var LBL={home:'Home',book:'Request an assessment, step 1',signin:'Sign in',portal:'Parent portal home',staff:'Staff: Today',pay:'Staff: Payment proofs',clients:'Staff: Clients'};
+function theme(o,s){if(o==='a')return 't-dark';if(o==='b')return 't-light';return (s==='staff'||s==='pay'||s==='clients')?'t-dark':'t-light';}
+var MENU={staff:[['today','home','Today','staff'],['cal','cal','My calendar'],['req','clock','Booking requests','',3],['aac','chat','AAC screening','',2],['pay','wallet','Payment proofs','pay',4],['links','link','Child links','',2],['emails','mail','Emails not sent','',3],['clients','users','Clients','clients'],['hist','history','Session history'],['avail','sun','Availability']],parent:[['appts','cal','Appointments','portal',1],['book','plus','Book a session'],['kids','users','My children'],['acct','user','Account']]};
+function shell(el){var type=el.getAttribute('data-shell'),act=el.getAttribute('data-active'),main=el.innerHTML;
+ var items=MENU[type].map(function(m){return '<li><a href="#"'+(m[3]?' data-go="'+m[3]+'"':'')+(m[0]===act?' aria-current="page" class="on"':'')+'>'+ic(m[1])+'<span>'+m[2]+'</span>'+(m[4]?'<b class="cnt">'+m[4]+'</b>':'')+'</a></li>';}).join('');
+ var sub=type==='staff'?'Staff':'Parent portal';
+ var who=type==='staff'?'<b>Therapist 1 (sample)</b><br>Clinic owner and therapist':'<b>Parent A (sample)</b><br>Parent account';
+ var lg='<div class="side-logo">'+LOGO+'<div><b>Love Faith Hope</b><span>'+sub+'</span></div></div>';
+ el.className='shell';el.removeAttribute('data-shell');
+ el.innerHTML='<aside class="side">'+lg+'<nav aria-label="Main"><ul>'+items+'</ul></nav><div class="side-foot"><p>Signed in as '+who+'</p><a href="#" data-go="signin">'+ic('signout')+'Sign out</a></div></aside><div class="topbar">'+lg+'<button class="btn btn-sec btn-sm" type="button">'+ic('menu')+'Menu</button></div>'+main;}
+function hdr(el){var p=el.getAttribute('data-hdr');var nav=['Services','About us','How it works','Fees &amp; FAQ','Learning Center','Contact'];
+ var act=p==='signin'?'<a class="btn btn-sec btn-sm" href="#" data-go="home">'+ic('home')+'Home</a>':(p==='book'?'<a class="lnk-si" href="#" data-go="signin">Sign in</a>':'<a class="lnk-si" href="#" data-go="signin">Sign in</a><a class="btn btn-pri btn-sm" href="#" data-go="book">Request an assessment</a>');
+ el.className='hdr';el.removeAttribute('data-hdr');
+ el.innerHTML='<div class="wrap hdr-in"><a class="brand" href="#" data-go="home" aria-label="Love Faith Hope Speech Therapy e-Clinic, home">'+LOGO+'<span class="wm"><span><span class="w1">Love</span> <span class="w2">Faith</span> <span class="w3">Hope</span></span><small>Speech Therapy e-Clinic</small></span></a><nav class="hnav" aria-label="Main"><ul>'+nav.map(function(n){return '<li><a href="#">'+n+'</a></li>';}).join('')+'</ul></nav><div class="hact">'+act+(p==='signin'?'':'<button class="btn btn-sec btn-sm menu-btn" type="button">'+ic('menu')+'Menu</button>')+'</div></div>';}
+function cal(el){var h=['S','M','T','W','T','F','S'].map(function(d){return '<span class="dow" aria-hidden="true">'+d+'</span>';}).join('');
+ for(var i=0;i<5;i++)h+='<span></span>';
+ for(var d=1;d<=31;d++){var w=(d+4)%7;var b=d>=4&&((w>=1&&w<=5)||d===9||d===23);var t=d===13;
+  h+='<button type="button"'+(t?' class="today" aria-current="date"':'')+' aria-label="'+d+' January'+(t?', today':'')+(b?', has sessions':'')+'">'+d+'<span class="cdot" aria-hidden="true"'+(b?'':' style="visibility:hidden"')+'></span></button>';}
+ el.innerHTML=h;}
+function chip(k){if(k==='pay')return '<span class="chip chip-a">'+ic('wallet')+'Waiting for payment</span>';if(k==='clinic')return '<span class="chip chip-i">'+ic('clock')+'Waiting for clinic</span>';return '';}
+var ROWS=[['9:00 AM','Child E1','Speech Therapy, face-to-face',''],['10:00 AM','Child B1','Initial Assessment, face-to-face','pay'],['now'],['11:00 AM','Child C1','AAC Screening, online',''],['1:00 PM','Child H1','Initial Assessment, online','pay'],['2:00 PM','Child F1','Speech Therapy, online',''],['3:00 PM','Child G1','Speech Therapy, online','clinic'],['5:00 PM','Child D1','Parent Coaching, online','']];
+function srows(el){el.innerHTML=ROWS.map(function(r){if(r[0]==='now')return '<li class="now" aria-label="Now, 10:40 AM"><span aria-hidden="true">Now, 10:40 AM</span></li>';return '<li><a class="srow" href="#"><span class="tm">'+r[0]+'</span><span><span class="nm">'+r[1]+'</span><span class="sv">'+r[2]+'</span>'+chip(r[3])+'</span>'+ic('chev')+'</a></li>';}).join('');}
+var PAY=[['Today, Wed 13 Jan',[['10:00 AM','Child B1','Parent B','Initial Assessment, face-to-face','GCash, sent 1 h ago'],['1:00 PM','Child H1','Parent H','Initial Assessment, online','Bank transfer, 2nd screenshot']]],['Fri 15 Jan',[['9:00 AM','Child J1','Parent J','Initial Assessment, online','GCash, reference given, sent 20 min ago']]],['Mon 18 Jan',[['3:00 PM','Child K1','Parent K','Initial Assessment, online','Bank transfer, no reference']]]];
+function pay(el){var h='<div class="prow hrow" aria-hidden="true"><span>Appointment</span><span>Client</span><span>Service</span><span>Proof</span><span></span></div>';
+ PAY.forEach(function(g){h+='<div class="pgroup">'+g[0]+'</div>';g[1].forEach(function(r){var on=r[3].indexOf('online')>-1;h+='<div class="prow"><span><b>'+r[0]+'</b></span><span><b>'+r[1]+'</b> (parent: '+r[2]+')</span><span class="svc-l">'+ic(on?'video':'pin')+r[3]+'</span><span class="muted">'+r[4]+'</span><a class="btn btn-pri btn-sm" href="#">Review<span class="sr"> proof for '+r[1]+'</span></a></div>';});});
+ el.innerHTML=h;}
+var CARDS=[['Child A1','4 y 9 m','Parent A','No sessions yet','Mon 18 Jan, 10:00 AM','pay'],['Child B1','2 y 11 m','Parent B','No sessions yet','Today, 10:00 AM','pay'],['Child C1','7 y 2 m','Parent C','No sessions yet','Today, 11:00 AM',''],['Child D1','3 y 4 m','Parent D','Session 8 of 24','Today, 5:00 PM',''],['Child E1','6 y 3 m','Parent E','Session 12 of 24','Today, 9:00 AM',''],['Child F1','5 y 2 m','Parent F','Session 3 of 24','Today, 2:00 PM',''],['Child G1','5 y 7 m','Parent G','Session 20 of 24','Today, 3:00 PM','clinic'],['Child H1','4 y 1 m','Parent H','No sessions yet','Today, 1:00 PM','pay']];
+function cards(el){el.innerHTML=CARDS.map(function(c){return '<article class="ccard"><div class="cc-top"><span class="eyebrow">'+c[3]+'</span>'+chip(c[5])+'</div><h2 class="cc-name"><a href="#">'+c[0]+'</a> <span class="cc-age">'+c[1]+'</span></h2><p class="muted">Parent: '+c[2]+'</p><p class="cc-next">'+ic('cal')+'Next: '+c[4]+'</p><div class="cc-foot"><a class="link" href="#">View history<span class="sr"> of '+c[0]+'</span>'+ic('chev')+'</a></div></article>';}).join('');}
+function fill(r){
+ r.querySelectorAll('[data-shell]').forEach(shell);
+ r.querySelectorAll('[data-hdr]').forEach(hdr);
+ r.querySelectorAll('[data-cal]').forEach(cal);
+ r.querySelectorAll('[data-srows]').forEach(srows);
+ r.querySelectorAll('[data-pay]').forEach(pay);
+ r.querySelectorAll('[data-cards]').forEach(cards);
+ r.querySelectorAll('[data-safe]').forEach(function(e){e.textContent=SAFE[e.getAttribute('data-safe')];});
+ r.querySelectorAll('i[data-ic]').forEach(function(e){e.outerHTML=ic(e.getAttribute('data-ic'));});
+ if(!TST)r.querySelectorAll('[data-tst]').forEach(function(e){e.remove();});
+ r.querySelectorAll('[data-car]').forEach(car);}
+function render(o,s){var sec=document.createElement('section');sec.className='scr '+theme(o,s);sec.setAttribute('data-o',o);sec.setAttribute('data-s',s);sec.setAttribute('aria-label',OPT[o]+', '+LBL[s]);
+ sec.innerHTML=document.getElementById('t-'+s).innerHTML+'<p class="draft">Mockup. '+OPT[o]+'. '+LBL[s]+'. Made-up names (Parent A, Child A1, Therapist 1). Not approved; nothing here is built.</p>';
+ if(o==='c'&&s==='home')sec.querySelector('.hero-band').classList.add('t-dark');
+ fill(sec);return sec;}
+var cur={o:'a',s:'home'};
+function show(o,s){TIMERS.forEach(clearInterval);TIMERS=[];cur={o:o,s:s};var st=document.getElementById('stage');st.innerHTML='';
+ document.querySelectorAll('[data-tog]').forEach(function(b){b.setAttribute('aria-pressed',String(b.getAttribute('data-tog')==='auto'?AUTO:TST));});st.appendChild(render(o,s));
+ document.querySelectorAll('[data-opt]').forEach(function(b){b.setAttribute('aria-pressed',String(b.getAttribute('data-opt')===o));});
+ document.querySelectorAll('[data-scr]').forEach(function(b){b.setAttribute('aria-pressed',String(b.getAttribute('data-scr')===s));});
+ window.scrollTo(0,0);try{if(location.protocol!=='about:')history.replaceState(null,'','#'+o+'-'+s);}catch(e){}}
+document.addEventListener('click',function(e){var t=e.target.closest('[data-opt],[data-scr],[data-go],[data-pw],[data-tog],a[href="#"]');if(!t)return;
+ if(t.hasAttribute('data-tog')){if(t.getAttribute('data-tog')==='auto')AUTO=!AUTO;else TST=!TST;show(cur.o,cur.s);return;}
+ if(t.hasAttribute('data-opt')){show(t.getAttribute('data-opt'),cur.s);return;}
+ if(t.hasAttribute('data-scr')){show(cur.o,t.getAttribute('data-scr'));return;}
+ if(t.hasAttribute('data-pw')){var f=document.getElementById(t.getAttribute('aria-controls'));var on=f.type==='password';f.type=on?'text':'password';t.setAttribute('aria-pressed',String(on));t.querySelector('span').textContent=on?'Hide':'Show';return;}
+ e.preventDefault();if(t.hasAttribute('data-go'))show(cur.o,t.getAttribute('data-go'));});
+/* Compare boards: our current and EMC are redrawn as wireframes (no EMC text, colours or photos, SKILL 13.13) */
+var cells='';for(var i=0;i<35;i++)cells+='<span></span>';
+var SB_CUR='<div class="sb"><b>Love Faith Hope, Staff</b><span>Today</span><span>My calendar</span><span>Booking requests 3</span><span>AAC screening 2</span><span>Payment proofs 4</span><span>Child links 2</span><span>Emails not sent 3</span><span>Clients</span><span>Session history</span><span>Availability</span></div>';
+var SB_EMC='<div class="sb"><b>Logo</b><span>Dashboard</span><span>Appointments</span><span>Calendar</span><span>Payment</span><span>Patients</span><span>Areas</span><span>Back to site</span></div>';
+function on(sb,label){return sb.replace('<span>'+label+'</span>','<span class="on">'+label+'</span>');}
+var CUR={
+ book:'<div class="wf cur"><div class="mn"><div class="hd">Request an assessment (one long page)</div><div class="r"><div class="g" style="flex:2.2"><div class="b" style="background:#FBEBD8">Safety box: 911, losing skills, meals</div><div class="b">Who is the help for? ( ) My child ( ) Myself ( ) Adult</div><div class="b">Their age [select]</div><div class="b">Which service? [select]</div><div class="b">Online / Face-to-face / Either</div><div class="b">Your name</div><div class="b">Mobile number</div><div class="b">Email</div><div class="b">Message (optional, no medical details)</div><span class="pill">Send request</span></div><div class="g"><div class="b">Questions first? Messenger / Call</div></div></div></div></div>',
+ staff:'<div class="wf cur">'+on(SB_CUR,'Today')+'<div class="mn"><div class="r"><div class="hd g">Today</div><span class="pill" style="background:#E6EEED;color:#3B5150">Book for a family</span></div><div class="r"><div class="g" style="flex:1.7"><div class="b"><b>Next session, in 20 minutes</b><div class="k">11:00 AM  Nico</div></div><div class="b"><b>Morning</b><br>9:00 / 10:00 waiting for payment / Now line / 11:00</div><div class="b"><b>Afternoon</b><br>1:00 / 2:00 / 3:00 / 4:00 cancelled / 5:00</div></div><div class="g"><div class="b"><b>Needs you</b><br>Booking requests 3<br>Payment proofs 4<br>Child link requests 2<br>AAC screening 2<br>Emails not sent 3</div></div></div></div></div>',
+ pay:'<div class="wf cur">'+on(SB_CUR,'Payment proofs 4')+'<div class="mn"><div class="hd">Payment proofs</div><div class="r"><span class="pill">Waiting 4</span><span class="pill" style="background:#fff;color:#315166;border:1px solid #4A6463">Approved</span><span class="pill" style="background:#fff;color:#315166;border:1px solid #4A6463">Rejected</span></div><b>Tomorrow</b><div class="b">9:00 AM  Leo (parent)  Initial Assessment  GCash, sent 1 h ago  [Review]</div><b>Mon 7 Dec</b><div class="b">10:00 AM  Mika  Initial Assessment  GCash, ref given  [Review]</div><div class="b">2:00 PM  Sofia  ...  Bank transfer  [Review]</div><b>Wed 9 Dec</b><div class="b">3:00 PM  Paolo  ...  Bank transfer, no ref  [Review]</div></div></div>',
+ clients:'<div class="wf cur">'+on(SB_CUR,'Clients')+'<div class="mn"><div class="hd">Clients</div><div class="b" style="width:60%">[search] Find a client</div><div class="r"><span class="pill">Active</span><span class="pill" style="background:#fff;color:#315166;border:1px solid #4A6463">Inactive</span></div><div class="b"><b>Client</b> | <b>Parents</b> | <b>Next session</b></div><div class="b">Bea A. 6 y | Tin A. | Thu 14 Jan, 4:00 PM</div><div class="b">Ella B. 3 y | Nora B. | Today, 5:00 PM</div><div class="b">Gab T. 3 y | Lou T. | Fri 15 Jan [Waiting for clinic]</div><div class="b">Kai L. 4 y | Jo L. | Tue 19 Jan</div><div class="b">Leo A. 5 y | Ben A. | Thu 14 Jan [Waiting for payment]</div></div></div>'};
+var EMC={
+ book:'<div class="wf emc"><div class="mn"><div class="hd" style="text-align:center">Large heading, last words in a gradient</div><div class="r" style="flex:1"><div class="g b" style="flex:0 0 32%"><div>SMALL CAPS LABEL <b style="float:right">33%</b></div><div style="height:5px;border-radius:3px;background:#6a7078;width:33%"></div><div class="b on">[icon] Step 1 (current)</div><div class="b">[icon] Step 2</div><div class="b">[icon] Step 3</div><div class="b">Info note</div></div><div class="g b"><div class="hd">Form card title</div><div class="r"><div class="g b">First name</div><div class="g b">Last name</div></div><div class="r"><div class="g b">Email</div><div class="g b">Phone</div></div><div class="b" style="width:50%">Concern [select]</div><div class="b" style="height:44px">Medical history (free text)</div><span class="pill" style="align-self:stretch;text-align:center">Continue</span></div></div></div></div>',
+ staff:'<div class="wf emc">'+on(SB_EMC,'Dashboard')+'<div class="mn"><div class="hd">Page title</div><div class="r"><div class="g b"><span class="k">#</span>Tile 1</div><div class="g b"><span class="k">#</span>Tile 2</div><div class="g b"><span class="k">P#</span>Tile 3 (money)</div><div class="g b"><span class="k">#</span>Tile 4</div></div><div class="r" style="flex:1"><div class="g b" style="flex:1.7"><b>Month calendar</b><div class="mcal">'+cells+'</div></div><div class="g b"><b>Today&#39;s schedule</b><span>Empty state: icon and one line</span></div></div></div></div>',
+ pay:'<div class="wf emc">'+on(SB_EMC,'Payment')+'<div class="mn"><div class="hd">Page title</div><div class="r"><div class="g b">COLLECTED<span class="k">P amount</span>n paid</div><div class="g b">OUTSTANDING<span class="k">P amount</span>n unpaid</div><div class="g b">SESSIONS BILLED<span class="k">#</span>confirmed only</div></div><div class="b"><b>DATE | PATIENT | SERVICE | AMOUNT (editable) | PAYMENT</b></div><div class="b">date | name | condition | [ amount ] | (Unpaid)</div></div></div>',
+ clients:'<div class="wf emc">'+on(SB_EMC,'Patients')+'<div class="mn"><div class="hd">Page title</div><div class="r"><div class="b" style="width:45%">Search patients</div><span style="margin-left:auto">Click a card to view history</span></div><div class="r"><div class="b" style="width:34%"><div>(Status pill)  <b style="float:right">n VISITS</b></div><div class="k">Patient name</div><div>Condition</div><div>Phone number</div><div style="border-top:1px solid #444a52;margin-top:6px;padding-top:4px">ID: PAT-0000  |  VIEW HISTORY</div></div></div></div></div>'};
+var CMP={
+ book:{t:'Pattern 1: request form with a progress panel',d:'EMC puts the steps and a progress bar in a left panel, with the form in a big card on the right. We keep that layout, split our current fields into 3 steps, and add no new fields: no medical-history box and no concern list (SKILL 14.12, 14.15). On phones the panel shrinks to "Step 1 of 3" and a bar above the form.',cur:'One long page: safety box, 9 fields, consent, Send. No steps.',emc:'Left: label, % bar, 3 steps, note. Right: 2-column form with a concern list and a free-text medical history box.'},
+ staff:{t:'Pattern 2: staff home with tiles, month calendar and today&#39;s schedule',d:'Four tiles on top, the month on the left, the next session and the day on the right. Our tiles are the queues she acts on, with no money tile, and every queue from the chosen "Needs you" list stays one tap away (the 4th tile holds the three smaller queues). Phone order keeps the owner&#39;s choice: next session first.',cur:'Chosen Home A: next-session card, Morning and Afternoon lists, "Needs you" queue list on the right. No month view.',emc:'Coloured sidebar, 4 tiles (one is revenue), big month calendar, today&#39;s schedule card.'},
+ pay:{t:'Pattern 3: payment summary tiles above the list',d:'EMC shows peso totals (Collected, Outstanding). We show counts only, because the site stores no payment amounts (SKILL 5.24) and fees are not public (14.5). Status is icon plus word in neutral colours, never green or orange (13.5 to 13.7). The list keeps our soonest-first groups and the Review button.',cur:'Tabs Waiting / Approved / Rejected, then rows grouped by appointment day, each with Review.',emc:'3 tiles with money totals, then a table with an editable amount and an Unpaid tag.'},
+ clients:{t:'Pattern 4: client cards with "View history"',d:'EMC&#39;s cards show a condition and a phone number. Ours show name, age, parent, session count, next session and "View history". No diagnosis (SKILL 10.10, 14.12) and no phone on the card: the phone stays behind "Show phone number" on the client page, which writes an access-log row.',cur:'One row per client: name and age, parents, next session, status only when not confirmed.',emc:'Card grid: status pill, visit count, name, condition, phone, patient ID, View history.'}};
+function compare(p){var c=document.createElement('section');c.className='cmp';c.id='cmp-'+p;
+ c.innerHTML='<h2>'+CMP[p].t+'</h2><p>'+CMP[p].d+'</p><div class="cmp-top"><figure>'+CUR[p]+'<figcaption><b>Our current screen (redrawn as a wireframe)</b>'+CMP[p].cur+'</figcaption></figure><figure>'+EMC[p]+'<figcaption><b>EMC layout (wireframe in grey: no EMC text, colours, photos or personal data)</b>'+CMP[p].emc+'</figcaption></figure></div><div class="cmp-row"></div>';
+ var row=c.querySelector('.cmp-row');['a','b','c'].forEach(function(o){var f=document.createElement('figure');var m=document.createElement('div');m.className='mini';var s=render(o,p);s.removeAttribute('aria-label');m.appendChild(s);f.appendChild(m);f.insertAdjacentHTML('beforeend','<figcaption><b>'+OPT[o]+'</b></figcaption>');row.appendChild(f);});
+ return c;}
+window.capture=function(){document.body.classList.add('capture');var st=document.getElementById('stage');st.innerHTML='';
+ ['a','b','c'].forEach(function(o){SCR.forEach(function(s){var x=render(o,s);x.id='cap-'+o+'-'+s;st.appendChild(x);});});
+ ['book','staff','pay','clients'].forEach(function(p){st.appendChild(compare(p));});
+ return st.children.length;};
+window.show=show;
+var m=(location.hash||'').match(/^#([abc])-([a-z]+)$/);
+show(m?m[1]:'b',m&&SCR.indexOf(m[2])>-1?m[2]:'home');
+})();
+</script>
+</body>
+</html>

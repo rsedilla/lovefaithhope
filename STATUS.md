@@ -1,6 +1,6 @@
 # Status
 
-Owner: Chief AI · Last updated: 2026-12-08 · Phase: **1, Plan and decisions** (see `02 Roadmap.md`)
+Owner: Chief AI · Last updated: 2026-12-09 · Phase: **1, Plan and decisions** (see `02 Roadmap.md`)
 
 ## Done
 - [x] ~~Phase 0: brief, 10 agents + skills, GitHub repo, roadmap, PWA requirement~~ (2026-12-02)
@@ -15,6 +15,7 @@ Owner: Chief AI · Last updated: 2026-12-08 · Phase: **1, Plan and decisions** 
 - [x] ~~GitHub: Ranee Nicole (`@raneenicole`) accepted as approver; `main` needs her approval on every PR (owner keeps admin bypass)~~ (2026-12-02)
 
 ## In progress
+- [ ] **EMC-style redesign, Option B (owner, 2026-12-09)**, branch `design/emc-patterns`, folder `design/emc-style/`. The clinic preferred the UI of a reference site the owner showed (a home-visit physio booking site); the owner chose **Option B: its layouts in our light brand** over A (dark, close to the reference) and C (hybrid). Brings over: booking progress panel, staff home with 4 tiles + month calendar + today's schedule, payments summary (counts only), client cards with "View history". Owner also asked for a **hero image carousel** (auto-advance off, placeholders until the clinic sends photos) and a **parent stories (testimonials) section** (sample layout only; real, consented stories after the §16.51 PRC ethics check; hidden when there are none, FR-06). Spec for the developer: `design/emc-style/spec-option-b.md`. Open: month calendar reverses the Home A "no month view" choice (F2, owner confirm); peso totals on payments (F3, owner + clinic); heading font Nunito 800/900 to note in `design/brand/brand.md` (F1); "Parent of a 4-year-old" left out of story cards (child's age, §16.51); `design/launch-1` request form still lists Play Group and Dyad (ADR 0019).
 - [ ] **PR #1 (Phase 1 docs)** waiting for Ranee Nicole's review: https://github.com/rsedilla/lovefaithhope/pull/1
 - [ ] **PR #2 (rule book + Architecture Guardian, from the DREAMS app)** waiting for Ranee's review: https://github.com/rsedilla/lovefaithhope/pull/2 (built on PR #1; guardian PASS after 3 passes)
 - [ ] **PR #4: Rule book approved (ADR 0009)** waiting for Ranee's review: https://github.com/rsedilla/lovefaithhope/pull/4, branch `docs/rule-book-approval`, built on PR #3: `SKILL.md` Version 1, §12.13 never drop history, §15.17 required CI checks; scope of §12.13 open (§16.44)
