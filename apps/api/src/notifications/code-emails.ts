@@ -5,8 +5,9 @@ import type { OutgoingMail } from '../mail/mailer.js';
 // The five code and change-of-email emails (ADR 0038 Decision 2; SKILL.md §3.5, §3.17, §8.9, §8.14).
 //
 // WORDING NOT APPROVED: every sentence here is a plain first draft written by the developer, because no text
-// exists in design/ or content/ yet (design/first-staff-sign-in/notes.md Q11). NEEDS CLINIC APPROVAL
-// (SKILL.md §16.32). The designer and the clinic replace it.
+// exists in design/ or content/ yet (design/first-staff-sign-in/notes.md Q11). NEEDS CLINIC / SLP APPROVAL
+// (SKILL.md §16.32) before any production release (infra/README.md section 3). The designer writes the text;
+// the clinic / SLP approves it.
 //
 // Rules the text keeps whatever the wording becomes:
 //   - the subject and the preview line are generic and never hold the code (§8.9);

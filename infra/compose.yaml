@@ -40,6 +40,9 @@ services:
     # A new setting needs a line here and in
     # infra/test/compose-check.sh (API_ENV), which checks this list is exact. ${X:?} = required by the
     # API; ${X:-} = optional (the API has a default, or needs it only for MAIL_TRANSPORT=smtp).
+    # One exception: DB_WORKER_PASSWORD is needed by the API only for smtp, yet is ${X:?} here, because
+    # .env always holds it (db-bootstrap below requires it) and a missing one should stop compose, not
+    # the API at start-up.
     environment:
       APP_ENV: ${APP_ENV:?}
       PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:?}

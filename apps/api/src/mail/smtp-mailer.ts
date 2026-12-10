@@ -6,11 +6,12 @@ import { MailSendError, type Mailer, type OutgoingMail } from './mailer.js';
 // SMTP key come from the server env only (§1.11). TLS is required: port 465 uses TLS from
 // the start, other ports must upgrade with STARTTLS.
 /**
- * For tests only: trust one extra certificate, so a fake SMTP server on the test machine can offer STARTTLS
- * with a throwaway certificate (ADR 0038 Decision 8). Certificate checking stays on. No setting reaches this:
- * the API never passes it (app.ts mailerFor).
+ * For tests only: trust this certificate and no other, so a fake SMTP server on the test machine can offer
+ * STARTTLS with a throwaway certificate (ADR 0038 Decision 8). Node's `tls.ca` replaces the default list of
+ * authorities, it does not add to it: a mailer made with this could not reach a real mail server. Certificate
+ * checking stays on. No setting reaches this: the API never passes it (app.ts mailerFor).
  */
-export interface ExtraTrust {
+export interface OnlyTrust {
   readonly ca: string;
   readonly servername: string;
 }
@@ -21,7 +22,7 @@ export class SmtpMailer implements Mailer {
   constructor(
     settings: SmtpSettings,
     private readonly from: string,
-    extraTrust?: ExtraTrust,
+    onlyTrust?: OnlyTrust,
   ) {
     this.transporter = nodemailer.createTransport({
       host: settings.host,
@@ -29,7 +30,7 @@ export class SmtpMailer implements Mailer {
       secure: settings.port === 465,
       requireTLS: settings.port !== 465,
       auth: { user: settings.user, pass: settings.pass },
-      ...(extraTrust ? { tls: { ca: extraTrust.ca, servername: extraTrust.servername } } : {}),
+      ...(onlyTrust ? { tls: { ca: onlyTrust.ca, servername: onlyTrust.servername } } : {}),
       connectionTimeout: 10_000,
       greetingTimeout: 10_000,
       socketTimeout: 20_000,
