@@ -70,11 +70,11 @@
   - Option B: the body has only an "Open in portal" button; the Join-session button lives in the portal (active ~15 min before start).
   - Trade-off: emails get forwarded, and family mailboxes are often shared, so a link in the body can reach people other than the linked parent. Brevo may also wrap the link in a tracking URL and keeps a copy in its logs. The therapist's Zoom **waiting room + passcode** reduce the risk, because the therapist admits each person.
   - **Recommendation: Option B** (portal only), because the portal already gives one-tap access for signed-in parents and it keeps the link where access is checked and logged. Owner decides; the build supports both behind a setting.
-- **Owner:** Brevo Free (with footer) or Starter (about ₱567/month) for Launch 2?
+- ~~**Owner:** Brevo Free (with footer) or Starter (about ₱567/month) for Launch 2?~~ Decided 2026-12-11 (ADR 0037): Free.
 - **Owner (follow-up, not a decision):** a second email provider as standby is **not** recommended now; outbox retries cover short outages. Revisit if Brevo has an outage longer than a day or if deliverability is poor.
 - **Clinic / counsel (NEEDS COUNSEL REVIEW):** Brevo's DPA (Appendix 3 of its Terms of Use), its sub-processors (including any US ones), how long Brevo keeps email logs and content, and the cross-border note in ADR 0004.
 - **Clinic (NEEDS CLINIC APPROVAL):** email wording, form warning text, reminder timing.
-- **Clinic:** who owns the Brevo account (recommend clinic-owned, owner as admin, 2FA on).
+- ~~**Clinic:** who owns the Brevo account (recommend clinic-owned, owner as admin, 2FA on).~~ Decided 2026-12-11 (ADR 0037): the clinic, with two-step sign-in on. How the project owner helps with setup is still open (`SKILL.md` §16.2).
 - Architect/DevOps: ask Brevo support to disable click and open tracking; check whether Brevo can restrict the SMTP key or API by IP address.
 - DevOps: DNS records (Brevo code, DKIM, SPF, DMARC). Developer: outbox, worker, bounce webhook.
 
@@ -85,6 +85,7 @@
 | 2026-12-02 | Owner removed SMS, chose Brevo. Retitled "Email provider (no SMS)", status Accepted | Owner / System Architect |
 | 2026-12-02 | Zoom link in email body moved to an owner question (brief unchanged) | Chief AI / System Architect |
 | 2026-12-02 | Section 8: outbox unique key adds appointment revision, reminder offset and recipient; link for Option A fetched at send time, never stored. Accepted from data model review (`db/data-model-review.md`) | System Architect |
+| 2026-12-11 | Status note: the Launch 2 plan (Free) and the account owner (the clinic) decided by ADR 0037 | Owner / Chief AI |
 
 ## Sources (checked 2026-12-02)
 - Brevo SMTP relay (host, ports, SMTP key vs API key, designed for transactional): https://developers.brevo.com/docs/smtp-integration
