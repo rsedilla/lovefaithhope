@@ -31,9 +31,9 @@ These rules apply to every route:
 | `POST /auth/sign-out-everywhere` | Signed in | Ends all of the account's sessions (§3.10) | 204 |
 | `GET /auth/session` | Step 1, Enrol or signed in | Who is signed in, and the stage | 200 |
 | `POST /auth/sign-up` | Public (IP) | Parent sign-up; invite-only (ADR 0027). The code is checked, not used up, before the account is made (§3.20, §3.21) | 202 for a live code, the same answer whether or not the email exists (§3.15); 400 `invite_invalid` otherwise |
-| `POST /auth/verify-email` | Public (IP) | Confirms the email with its code (§3.5, §3.6) | 204 |
-| `POST /auth/verify-email/resend` | Public (IP) | Sends a new code; the old code stops working | 202, the same answer for any email |
-| `POST /auth/forgot-password` | Public (IP) | Sends a reset code | 202, the same answer for any email |
+| `POST /auth/verify-email` | Public (IP) | Confirms the email with its code (§3.5, §3.6). Acts only on an account that has a password; for one that has none (an unclaimed staff account) the answer is `code_invalid` | 204 |
+| `POST /auth/verify-email/resend` | Public (IP) | Sends a new code; the old code stops working. Sends nothing to an account that has no password | 202, the same answer for any email |
+| `POST /auth/forgot-password` | Public (IP) | Sends a reset code to an active account. For a staff account that has never had a password it sends the first-password (`set_password`) code instead (§3.15, ADR 0035 Decision 2). Anything else gets nothing | 202, the same answer in every case: no account, parent, staff with or without a password, disabled, erased, over the send limit, or the account row busy |
 | `POST /auth/reset-password` | Public (IP) | New password with the code. Staff also need the authenticator or a recovery code (§3.16). Ends all sessions | 204 |
 | `POST /auth/email` | Signed in (IP) | Change of email: needs the current password. The code goes to the new address, a notice to the old one (§3.17) | 202 |
 | `POST /auth/email/confirm` | Signed in (IP) | Confirms the new email with its code | 204 |
@@ -122,7 +122,7 @@ All are **Staff** routes under `/staff`. `:therapistId` is `me` or a therapist's
 | 400 | `invite_invalid` | Invite code wrong, used, expired, voided, or recorded for another email. One answer for every reason. On sign-up the field error is on `inviteCode` |
 | 429 | `invite_locked` | Too many wrong invite codes |
 | 409 | `invite_needs_staff` | The invite must be finished by the clinic (for example, a duplicate check, §3.21) |
-| 429 | `too_many_attempts` | Cool-down after 5 wrong tries (ADR 0015) or the per-IP limit. One answer for both, so it doesn't say which. The code-send limit (5 per hour) never answers 429: the route still answers 202 and sends nothing, so it can't reveal an account (§3.15). `Retry-After` gives the wait in seconds when it is known; the screen shows "Try again at HH:MM" in Manila time |
+| 429 | `too_many_attempts` | Cool-down after 5 wrong tries (ADR 0015) or the per-IP limit. One answer for both, so it doesn't say which. The code-send limit (5 per hour) never answers 429: the route still answers 202 and sends nothing, so it can't reveal an account (§3.15). On `POST /auth/forgot-password` a busy account row (the short lock wait) also answers 202 and sends nothing, never 429 (ADR 0035 Decision 2). `Retry-After` gives the wait in seconds when it is known; the screen shows "Try again at HH:MM" in Manila time |
 
 ### Availability, time off, links and calendar
 | Status | `code` | Meaning |

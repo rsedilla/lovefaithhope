@@ -56,3 +56,4 @@ Elsewhere:
 | 2026-12-11 | Guardian run 2: the undo is a separate named step; unknown environment refuses | Chief AI |
 | 2026-12-11 | Guardian run 3: the undo scoped to Launch 2 (§4.23) | Chief AI |
 | 2026-12-11 | Status note: how the first code is asked for decided by ADR 0035 | Chief AI |
+| 2026-12-11 | Build note (Chief AI; no rule changed): as built, the "already exists, changes nothing" answer for an unclaimed account with the same email applies on staging too, and the undo step also refuses an unknown environment. Both are the stricter reading of Decision 5 | Chief AI |
