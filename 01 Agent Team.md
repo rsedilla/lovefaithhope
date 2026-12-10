@@ -12,7 +12,7 @@ Last updated: 2026-12-03 · Rule book: `SKILL.md` · Agent files: `.claude/agent
 | 1 | **Chief AI** | Main chat | Release plan/PRD, task briefs, status, architecture and decision records, `SKILL.md`, releases and server | `SKILL.md`, `decisions/`, `architecture/`, `RELEASE.md`, `STATUS.md`, PRD, `CLAUDE.md`, `.claude/`, `.github/` | – | agile-2-create-prd, agile-4-create-adr, task-management, think-before-coding, boring-by-default, auth-and-authorization, **lfh-deploy** |
 | 2 | **Full-Stack Developer** | Builder agent | Database (schema, migrations, RLS, seeds, retention), API, web client, PWA, notifications, teleconsult links, all tests incl. the API permission suite | `apps/`, `db/`, `infra/`, tests, `qa/dev-screens/` | ✅ | auth-and-authorization, security-discipline, error-handling-as-design, idempotency-and-side-effects, testing-with-discernment, data-modeling-discipline, migration-safety, review-migration, query-discipline |
 | 3 | **UI/UX & Content Designer** | Builder agent | Site map, mobile-first screens (2–3 options, owner picks), mockups, specs, on-screen text, final page copy, local SEO, Google Business Profile, Learning Center, Facebook drafts | `design/`, `content/` | ✅ | agile-3-design-brief, frontend-design, ui-review, ui-compare, slp-content-check |
-| 4 | **Architecture Guardian** | Reviewer agent (read-only) | Review of **every PR** against `SKILL.md`, before human review and again on the fixes | nothing | – | – |
+| 4 | **Architecture Guardian** | Reviewer agent (read-only) | Review of **every PR** against `SKILL.md`, before human review, and again on fixes as CLAUDE.md "Mandatory review" requires | nothing | – | – |
 | 5 | **QA & Privacy Reviewer** | Reviewer agent | Release gate: functional, OWASP 2025, Data Privacy Act, WCAG 2.2, PWA, phone speed, the API permission suite | `qa/` reports | ✅ | security-discipline, audit, testing-with-discernment, security-review, slp-content-check |
 | 6 | **Parent Persona Tester** | Reviewer agent | 8 parent personas × 10 goal tasks before each launch, evidence-based findings | `qa/` reports | ✅ | ui-review |
 | 7 | **Speech Therapist Advisor** | Advisor agent | Booking rules, clinical content, intake, red flags, RA 11249 | `clinical/` | – | slp-content-check |
@@ -25,7 +25,7 @@ Last updated: 2026-12-03 · Rule book: `SKILL.md` · Agent files: `.claude/agent
 1. **Chief AI** writes the plan and task briefs and checks the design against `SKILL.md`.
 2. **Designer** makes 2–3 options → **owner picks** → Designer writes the spec and copy · **Speech Therapist** sets the clinic rules.
 3. **Developer** builds the whole feature on a branch (database, API, web, tests) and tests it locally.
-4. **Architecture Guardian** reviews the PR against `SKILL.md`; fixes; re-run → then Ranee Nicole reviews and it merges to `main` (staging).
+4. **Architecture Guardian** reviews the PR against `SKILL.md`; fixes; re-run where CLAUDE.md "Mandatory review" requires → then Ranee Nicole reviews and it merges to `main` (staging).
 5. **QA** and the **Parent Tester** test staging · **Designer** finalizes copy and SEO.
 6. **Clinic approves** → **Chief AI** publishes with `lfh-deploy` → smoke checks → automatic rollback if they fail.
 

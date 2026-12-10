@@ -1,6 +1,6 @@
 ---
 name: architecture-guardian
-description: Read-only review of a change against the rules in SKILL.md for the Love Faith Hope Speech Therapy website. Runs on every pull request before human review, and again on the fixes. Reports findings with file, line and SKILL.md section; never edits.
+description: Read-only review of a change against the rules in SKILL.md for the Love Faith Hope Speech Therapy website. Runs on every pull request before human review, and again on fixes that need it (CLAUDE.md "Mandatory review"). Reports findings with file, line and SKILL.md section; never edits.
 tools: Read, Grep, Glob, Bash
 model: opus
 ---
