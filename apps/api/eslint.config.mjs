@@ -1,8 +1,27 @@
 // ESLint flat config for the API. SQL safety (SKILL.md §2.2, §15.2): a query's text is never built from pieces.
-// Login separation (§4.9, §15.5): the lfh_auth pool is imported only inside src/auth, and pg only by the two
-// pool modules.
+// Login separation (§4.9, §15.5): the lfh_auth pool is imported only inside src/auth, the lfh_worker pool only
+// inside src/notifications, and pg only by the pool modules.
 import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
+
+const PG = {
+  name: 'pg',
+  message: 'Database connections come from src/db or src/auth/auth-db only (SKILL.md §4.9).',
+  allowTypeImports: true,
+};
+const AUTH_ONLY = {
+  group: ['**/auth/auth-db', '**/auth/auth-db.js', '**/auth/sql', '**/auth/sql.js'],
+  message: 'The lfh_auth login is used only inside the auth module (SKILL.md §4.9, §15.5).',
+};
+const WORKER_ONLY = {
+  group: [
+    '**/notifications/worker-db',
+    '**/notifications/worker-db.js',
+    '**/notifications/outbox.sql',
+    '**/notifications/outbox.sql.js',
+  ],
+  message: 'The lfh_worker login is used only inside the notifications module (SKILL.md §4.9, §15.5).',
+};
 
 export default tseslint.config(
   { ignores: ['dist/**', 'dist-test/**', 'dist-scripts/**', 'node_modules/**'] },
@@ -32,52 +51,29 @@ export default tseslint.config(
       ],
     },
   },
+  // Which file may import what (flat config: for one file, the last matching block sets the rule, so the five
+  // blocks below never overlap).
   {
     files: ['src/**/*.ts'],
-    ignores: ['src/auth/**'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              group: ['**/auth/auth-db', '**/auth/auth-db.js', '**/auth/sql', '**/auth/sql.js'],
-              message: 'The lfh_auth login is used only inside the auth module (SKILL.md §4.9, §15.5).',
-            },
-          ],
-        },
-      ],
-    },
+    ignores: ['src/auth/**', 'src/db/**', 'src/notifications/**'],
+    rules: { 'no-restricted-imports': ['error', { paths: [PG], patterns: [AUTH_ONLY, WORKER_ONLY] }] },
   },
   {
-    files: ['src/**/*.ts'],
-    ignores: ['src/auth/auth-db.ts', 'src/db/**'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          paths: [{ name: 'pg', message: 'Database connections come from src/db or src/auth/auth-db only (SKILL.md §4.9).', allowTypeImports: true }],
-          patterns: [
-            {
-              group: ['**/auth/auth-db', '**/auth/auth-db.js', '**/auth/sql', '**/auth/sql.js'],
-              message: 'The lfh_auth login is used only inside the auth module (SKILL.md §4.9, §15.5).',
-            },
-          ],
-        },
-      ],
-    },
+    files: ['src/db/**/*.ts'],
+    rules: { 'no-restricted-imports': ['error', { patterns: [AUTH_ONLY, WORKER_ONLY] }] },
   },
   {
     files: ['src/auth/**/*.ts'],
     ignores: ['src/auth/auth-db.ts'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          paths: [{ name: 'pg', message: 'Database connections come from src/db or src/auth/auth-db only (SKILL.md §4.9).', allowTypeImports: true }],
-        },
-      ],
-    },
+    rules: { 'no-restricted-imports': ['error', { paths: [PG], patterns: [WORKER_ONLY] }] },
+  },
+  {
+    files: ['src/auth/auth-db.ts'],
+    rules: { 'no-restricted-imports': ['error', { patterns: [WORKER_ONLY] }] },
+  },
+  {
+    files: ['src/notifications/**/*.ts'],
+    rules: { 'no-restricted-imports': ['error', { paths: [PG], patterns: [AUTH_ONLY] }] },
   },
   {
     files: ['test/**/*.ts'],

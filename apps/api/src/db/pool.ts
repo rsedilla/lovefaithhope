@@ -5,7 +5,10 @@ import type { DbSettings } from '../config/config.js';
 // One small pg pool per database login (SKILL.md §4.7-4.9, ADR 0001 §4.4). The login name is fixed in code;
 // only its password comes from the server env. Parameterized SQL only (§2.2, §15.2; lint enforces it).
 
-export type Login = 'lfh_app' | 'lfh_auth';
+export type Login = 'lfh_app' | 'lfh_auth' | 'lfh_worker';
+
+/** The pool type, for a module that holds a pool without importing pg itself. */
+export type Pool = pg.Pool;
 
 /** What a query function needs: a pool or a client inside a transaction. */
 export interface Queryable {
@@ -15,13 +18,27 @@ export interface Queryable {
   ): Promise<pg.QueryResult<R>>;
 }
 
+function passwordFor(settings: DbSettings, login: Login): string {
+  if (login === 'lfh_app') {
+    return settings.appPassword;
+  }
+  if (login === 'lfh_auth') {
+    return settings.authPassword;
+  }
+  if (settings.workerPassword === null) {
+    // Names the variable, never a value (config.ts rule).
+    throw new Error('DB_WORKER_PASSWORD is not set');
+  }
+  return settings.workerPassword;
+}
+
 export function createPool(settings: DbSettings, login: Login, max: number): pg.Pool {
   const pool = new pg.Pool({
     host: settings.host,
     port: settings.port,
     database: settings.database,
     user: login,
-    password: login === 'lfh_app' ? settings.appPassword : settings.authPassword,
+    password: passwordFor(settings, login),
     max,
     idleTimeoutMillis: 30_000,
     connectionTimeoutMillis: 5_000,
