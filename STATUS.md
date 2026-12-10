@@ -15,6 +15,12 @@ Owner: Chief AI · Last updated: 2026-12-10 · Phase: **1, Plan and decisions** 
 - [x] ~~GitHub: Ranee Nicole (`@raneenicole`) accepted as approver; `main` needs her approval on every PR (owner keeps admin bypass)~~ (2026-12-02)
 
 ## In progress
+- [ ] **Launch 2 Increment 2 built (2026-12-10): availability, time off, Zoom links, staff calendar**, branch `feat/availability-calendar`, in the Option B style (build plan row 2; FR-33, FR-34).
+  - Built by the developer: 15 staff routes (`architecture/api-contracts.md`), the Availability screen (screens 47-50), one session's own link (54), and the day, week and month calendar. No migration. Staging build only (§3.1).
+  - Checks (developer's run): API 201 tests pass with the permission suite (cases 3, 5, 10, 14 for the new routes); database 785 checks pass; web unit 46 pass; both builds; Playwright + axe 204 passed / 20 skipped. After a last small CSS change only the two affected spec files were re-run (31 passed); CI runs the full suite.
+  - Built narrow, waiting on open points: a therapist sees only their own appointments (§16.23); a link on a host that is not Zoom's is saved with a warning (§16.16); weekly hours cannot start before today (the rule book is silent).
+  - Not in it: Move / Cancel from the time-off warning and booking itself (Increment 3); the parent Join window (Increment 5); permission case 5's "adding a seat" clause has no HTTP test until a seat-writing route exists (the database test covers it).
+  - Known gap for a later migration: the access-log row for "Test link" does not say whose link was opened (`audit.access_log` has no therapist column).
 - [x] **Option B look built (build plan step 1b): PR #21 merged 2026-12-10 (3e4dfca)** after Ranee approved. PR #20 (the Option B design) merged the same day (1dbec76).
   - Built by the developer: Nunito headings, new tokens, public home with the hero carousel (no auto-advance, placeholders), parent stories section (hidden while `stories.json` is empty, FR-06), 3-step request form with the progress panel, sign-in, staff shell and a staff "Today" preview with synthetic data.
   - **Two builds in one web image (ADR 0029, accepted by the owner 2026-12-10; `SKILL.md` §2.7):** staging build and production build; `LFH_ENV` picks one and fails closed. Sample content and account pages are only in the staging build (§3.1). Approval flags show in both.

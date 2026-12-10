@@ -41,6 +41,31 @@ These rules apply to every route:
 | `GET /staff/today` | Staff | "Today" home (placeholder in Increment 1) | 200 |
 | `GET /portal/me` | Parent | The parent's own portal summary | 200 |
 
+## Routes (Launch 2, Increment 2: availability, time off, Zoom links, calendar)
+
+All are **Staff** routes under `/staff`. `:therapistId` is `me` or a therapist's id.
+- A therapist reaches only their own rows; another therapist's id answers 404 `not_on_calendar`, the same as an id that does not exist (`SKILL.md` §4.2, §4.4, permission case 5).
+- A coordinator or admin reaches any therapist.
+- No response and no log holds a full meeting link: reads give the host and when it was saved; only the two `open` routes return the link, to someone in the appointment or the office, and each use is written to the access log (§7.4–7.8, §10.5, cases 3 and 14).
+
+| Route | Access | Does | Answers |
+|---|---|---|---|
+| `GET /staff/therapists` | Staff | The therapists the caller may pick: a therapist gets only their own row | 200 |
+| `GET /staff/therapists/:therapistId/weekly-hours` | Staff | Weekly working hours | 200 |
+| `PUT /staff/therapists/:therapistId/weekly-hours/:isoWeekday` | Staff | Replaces one weekday's hours from a start date, never before today. Never moves a booked session (§6.13) | 200; 409 `hours_overlap` |
+| `GET /staff/therapists/:therapistId/time-off` | Staff | Time off from today on | 200 |
+| `GET /staff/therapists/:therapistId/time-off/conflicts?start&end` | Staff | The booked sessions a period would cover, to warn before saving | 200 |
+| `POST /staff/therapists/:therapistId/time-off` | Staff | Adds time off. Allowed over booked sessions; nothing is moved or cancelled (§6.13) | 201; 409 `time_off_overlaps` |
+| `DELETE /staff/therapists/:therapistId/time-off/:timeOffId` | Staff | Removes time off | 204 |
+| `GET /staff/therapists/:therapistId/zoom-link` | Staff | The default link's host and save time, and whether the host is a Zoom one | 200 |
+| `PUT /staff/therapists/:therapistId/zoom-link` | Staff | Saves the default link: `https` only, 500 characters at most (§7.2). A host that is not Zoom's is saved with a warning (§16.16) | 200 |
+| `POST /staff/therapists/:therapistId/zoom-link/open` | Staff | "Test link": returns the link to open; written to the access log | 200 |
+| `GET /staff/therapists/:therapistId/calendar?view&date` | Staff | Day, week or month: the therapist's appointments, time off and clinic closures. Seats not confirmed yet are marked apart (FR-34). Written to the access log | 200 |
+| `GET /staff/appointments/:appointmentId/zoom-link` | Staff | Whether the session has its own link, and its host | 200 |
+| `PUT /staff/appointments/:appointmentId/zoom-link` | Staff | Sets a link for this one online session (§7.6, §7.12) | 200; 409 `appointment_not_online`, `appointment_closed` |
+| `DELETE /staff/appointments/:appointmentId/zoom-link` | Staff | Back to the therapist's default link | 204; 409 `appointment_closed` |
+| `POST /staff/appointments/:appointmentId/zoom-link/open` | Staff | Returns the link for a confirmed online session, to its therapist or the office; written to the access log. No join window on the staff side | 200 |
+
 ## Error codes
 
 ### Every route
@@ -71,6 +96,17 @@ These rules apply to every route:
 | 429 | `invite_locked` | Too many wrong invite codes |
 | 409 | `invite_needs_staff` | The invite must be finished by the clinic (for example, a duplicate check, §3.21) |
 | 429 | `too_many_attempts` | Cool-down after 5 wrong tries (ADR 0015) or the per-IP limit. One answer for both, so it doesn't say which. The code-send limit (5 per hour) never answers 429: the route still answers 202 and sends nothing, so it can't reveal an account (§3.15). `Retry-After` gives the wait in seconds when it is known; the screen shows "Try again at HH:MM" in Manila time |
+
+### Availability, time off, links and calendar
+| Status | `code` | Meaning |
+|---|---|---|
+| 404 | `not_on_calendar` | The therapist, time off or appointment does not exist, or is not the caller's to see. One answer for both (§4.4, case 5) |
+| 409 | `hours_overlap` | The day's hours overlap each other or hours already set (database `WITHOUT OVERLAPS`, `23P01`) |
+| 409 | `time_off_overlaps` | The time off overlaps time off already saved (`23P01`) |
+| 409 | `appointment_not_online` | A link was set on a face-to-face session (§7.12) |
+| 409 | `appointment_closed` | The session is cancelled or over, so its link can't change |
+
+Field codes inside `validation_failed`: `not_https`, `too_long`, `not_a_link` (links); `in_the_past`, `not_after_start`, `order`, `mode`, `overlap` (hours and time off).
 
 ### From the database (later increments)
 The `LFxxx` and `23P01` codes are listed in `db/data-model.md` §3.10. Each one gets a row here when the increment that can raise it is built.
