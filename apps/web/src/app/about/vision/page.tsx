@@ -5,8 +5,14 @@ import { pageMetadata } from '@/content/seo';
 
 export const metadata = pageMetadata('/about/vision');
 
-// Vision and mission: drafts for the clinic owner (SKILL.md §14.17, NEEDS SLP APPROVAL).
-// "Across the Philippines" is NEEDS CLINIC APPROVAL (§16.52). The value texts are hers.
+// Vision and mission: the clinic owner's own text, received 2026-12-10, shown as she sent it with one missing
+// space added and nothing else changed. Do not edit, shorten or reword it here. It stays NEEDS SLP APPROVAL until
+// she signs it off (SKILL.md §14.1, §14.17). The value texts are still to come from her.
+const VISION =
+  'A leading Speech Therapy Clinic and Expert in Parent Coaching, Training, and Empowerment, delivering services remotely to Families of Children with Complex Communication Needs';
+const MISSION =
+  'To deliver high-quality and accessible Online and Face-to-Face Speech Therapy services to parents and families of children with complex communication needs that is based on the Parent Coaching Model';
+
 const VALUES = [
   { name: 'Love', cls: 'value' },
   { name: 'Faith', cls: 'value v2' },
@@ -26,22 +32,19 @@ export default function VisionPage() {
           <Icon name="alert" />
           <div>
             <p>
-              <b>Draft for the clinic owner.</b> She replaces or approves every line on this page. <Flag kind="slp" />
+              <b>The clinic owner&apos;s own text.</b> Shown as she sent it, and waiting for her final sign-off.{' '}
+              <Flag kind="slp" />
             </p>
           </div>
         </div>
         <div className="cols2 mt-6">
           <div className="prose">
             <h2>Our vision</h2>
-            <p className="pull">Families across the Philippines who feel confident helping their loved ones communicate.</p>
-            <p>
-              <Flag kind="clinic" /> (&quot;across the Philippines&quot;)
+            <p className="pull" data-owner-text="vision">
+              {VISION}
             </p>
             <h2>Our mission</h2>
-            <p>
-              To coach parents and caregivers, and to give individualized speech therapy for children, and communication
-              support for children and adults, face-to-face in Binondo and online by Zoom.
-            </p>
+            <p data-owner-text="mission">{MISSION}</p>
           </div>
         </div>
         <h2 className="sec-title">What our name means to us</h2>
