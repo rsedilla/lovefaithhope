@@ -41,3 +41,4 @@ The rule text is in `CLAUDE.md` "Mandatory review"; this is the decision behind 
 | 2026-12-10 | Guardian run 1: `SKILL.md` §15.14 edited; the exception defined by what it allows; the last-run commit named in the PR; a merge from `main` needs a re-run | Chief AI |
 | 2026-12-10 | Guardian run 2: a decision status or approval state is never a Low document fix | Chief AI |
 | 2026-12-10 | Owner confirmed the narrowed rule; Decision 7 added (a re-run is a delta review) | Project owner / Chief AI |
+| 2026-12-10 | Guardian run 4: Decision 7 wording (whole-change review; a migration in the delta still gets a full review); Guardian step 5 matches | Chief AI |
