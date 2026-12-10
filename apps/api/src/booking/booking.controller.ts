@@ -3,7 +3,6 @@ import { ApiCookieAuth, ApiCreatedResponse, ApiHeader, ApiOkResponse, ApiTags } 
 import type { Response } from 'express';
 import { OFFICE_ROLES, type Principal, Roles, STAFF_ROLES } from '../common/access.js';
 import { ApiProblems } from '../common/openapi.js';
-import { ProblemException } from '../common/problem.js';
 import { SESSION_COOKIE } from '../auth/cookie.js';
 import { CurrentPrincipal } from '../auth/session.guard.js';
 import { AppointmentParams, TherapistParams } from '../schedule/schedule.dto.js';
@@ -16,6 +15,7 @@ import {
   MoveDto,
   PortalAppointment,
   PortalBookDto,
+  PortalCancelDto,
   PortalServices,
   PortalSlotsQuery,
   ServicesQuery,
@@ -250,15 +250,11 @@ export class PortalBookingController {
   @ApiProblems(400, 401, 403, 404, 409, 422, 503)
   async cancel(
     @Param() params: AppointmentParams,
-    @Body() body: unknown,
+    @Body() _body: PortalCancelDto, // no field is taken; the pipe refuses anything sent (§11.6)
     @Headers('idempotency-key') key: string | undefined,
     @CurrentPrincipal() principal: Principal,
     @Res({ passthrough: true }) res: Response,
   ): Promise<PortalAppointment> {
-    // No field is taken: the reason is always the parent's own request (§5.15). Anything sent is refused (§11.6).
-    if (body === null || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).length > 0) {
-      throw new ProblemException(400, 'validation_failed', 'Some answers need checking.');
-    }
     const idem = { key: idempotencyKey(key), route: `POST /portal/appointments/${params.appointmentId}/cancel`, body: {} };
     return answer(res, await this.booking.portalCancel(principal, reqIdOf(res), params.appointmentId, idem));
   }

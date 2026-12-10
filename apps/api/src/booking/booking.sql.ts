@@ -1,8 +1,18 @@
 // SQL for the booking routes, on the lfh_app login as the signed-in actor (SKILL.md §4.7, §4.11). Fixed text
 // with $n placeholders only (§2.2, §15.2). No booking rule is written here: lengths, windows, who may book and
 // what a seat starts as are read from the database rows and functions (§5.11, §5.13), and the triggers and
-// exclusion constraints decide (§6.4). Every statement names its scope; row-level security checks it again
-// (§1.1, §4.4). No statement here selects a meeting link (§7.4, §7.8).
+// exclusion constraints decide (§6.4). No statement here selects a meeting link (§7.4, §7.8).
+//
+// Scope (§1.1, §4.2, §4.4): every statement that reads or changes a row about a family, a client or a session
+// names whose it is in its own WHERE: the actor (lfh.actor_id()), lfh.can_see_client(), lfh.can_see_appointment(),
+// or the office / own-calendar test. Row-level security then checks it a second time; it is never the only check.
+// What is left has no such row to scope:
+// - clinic set-up rows (booking types, rooms, settings, consent wording) and lfh.free_slots() /
+//   lfh.bookable_types() / lfh.create_invite(), which check the actor themselves (§4.16);
+// - ROOMS_TO_TRY, which returns room IDs only (see its comment);
+// - the two inserts (APPOINTMENT_INSERT, SEAT_INSERT), written as the actor for a client the service has just
+//   checked with FAMILY_PAIR or CAN_SEE_CLIENT in the same transaction; the guard triggers and the WITH CHECK
+//   policies refuse any other (§5.15, §6.10).
 
 // ---- Idempotency-Key (SKILL.md §11.5, DM 1.1): the key row is written in the transaction it protects ----
 
@@ -47,11 +57,12 @@ export const CONSENT_TEXT = `
   FROM lfh.clinic_setting s
   LEFT JOIN lfh.telepractice_consent_text t ON t.version = s.current_consent_version AND t.approved_at IS NOT NULL`;
 
-/** $1 = client, $2 = booking type. An in-force consent at the current wording the actor may see. */
+/** $1 = client, $2 = booking type. An in-force consent at the current wording, for a client the actor may see. */
 export const CONSENT_IN_FORCE = `
   SELECT tc.id
   FROM lfh.telepractice_consent tc
   WHERE tc.client_id = $1 AND tc.booking_type_id = $2 AND tc.withdrawn_at IS NULL
+    AND lfh.can_see_client(tc.client_id)
     AND tc.consent_version = (SELECT s.current_consent_version FROM lfh.clinic_setting s)
   ORDER BY tc.consented_at
   LIMIT 1`;
@@ -64,7 +75,7 @@ export const CONSENT_INSERT = `
   INSERT INTO lfh.telepractice_consent (client_id, booking_type_id, guardian_id, consent_version, method, recorded_by_user_id)
   SELECT $1::uuid, $2::uuid, $3::uuid, s.current_consent_version, $4::lfh.consent_method, lfh.actor_id()
   FROM lfh.clinic_setting s
-  WHERE s.current_consent_version IS NOT NULL
+  WHERE s.current_consent_version IS NOT NULL AND lfh.can_see_client($1::uuid)
   ON CONFLICT (client_id, booking_type_id, consent_version) WHERE withdrawn_at IS NULL DO NOTHING
   RETURNING id`;
 
@@ -78,6 +89,9 @@ export const TYPE_FOR_BOOKING = `
            AND CASE $2::lfh.session_mode WHEN 'online' THEN b.duration_online_min
                                          ELSE b.duration_face_to_face_min END IS NOT NULL AS mode_ok,
          CASE WHEN b.requires_payment THEN 'pending' ELSE 'confirmed' END AS staff_seat_status,
+         -- Accepted copy of the participant_rules trigger's test (db/migrations/0005_appointments_payments.sql,
+         -- "what a parent's seat starts as"; SKILL.md §5.13, DM 4.9). The trigger is the source and refuses a
+         -- seat that disagrees. Kept in step by the test "predicted status = stored status" (booking.test.ts).
          CASE WHEN b.booking_mode = 'parent_self_book' AND NOT b.requires_payment
                    AND (SELECT s.parent_bookings_start_pending FROM lfh.clinic_setting s) IS FALSE
               THEN 'confirmed' ELSE 'pending' END AS parent_seat_status,
@@ -142,7 +156,8 @@ const AGE_MONTHS = `
 
 /**
  * Families the actor may book for, with their confirmed-linked clients. $1 = lowercased search text or ''.
- * Row-level security limits a therapist to the caseload (§4.2). No email or phone is read (§1.1).
+ * lfh.can_see_client() keeps a therapist to the caseload (§4.2); row-level security checks it again. No email
+ * or phone is read (§1.1).
  */
 export const FAMILIES = `
   SELECT g.id, g.full_name, g.user_id IS NOT NULL AS has_account,
@@ -154,12 +169,14 @@ export const FAMILIES = `
                   ORDER BY c.given_name, c.id)
           FROM lfh.guardian_client_link l
           JOIN lfh.client c ON c.id = l.client_id
-          WHERE l.guardian_id = g.id AND l.status = 'confirmed' AND c.status = 'active' AND c.anonymised_at IS NULL) AS clients
+          WHERE l.guardian_id = g.id AND l.status = 'confirmed' AND c.status = 'active' AND c.anonymised_at IS NULL
+            AND lfh.can_see_client(c.id)) AS clients
   FROM lfh.guardian g
   WHERE g.anonymised_at IS NULL
     AND EXISTS (SELECT 1 FROM lfh.guardian_client_link l
                 JOIN lfh.client c ON c.id = l.client_id
                 WHERE l.guardian_id = g.id AND l.status = 'confirmed' AND c.status = 'active' AND c.anonymised_at IS NULL
+                  AND lfh.can_see_client(c.id)
                   AND ($1 = '' OR position($1 IN lower(g.full_name)) > 0
                        OR position($1 IN lower(c.given_name || ' ' || c.family_name)) > 0
                        OR position($1 IN lower(coalesce(c.preferred_name, ''))) > 0))
@@ -174,7 +191,7 @@ export const FAMILY_PAIR = `
   FROM lfh.client c
   JOIN lfh.guardian_client_link l ON l.client_id = c.id AND l.status = 'confirmed'
   JOIN lfh.guardian g ON g.id = l.guardian_id
-  WHERE c.id = $1::uuid AND g.id = $2::uuid
+  WHERE c.id = $1::uuid AND g.id = $2::uuid AND lfh.can_see_client(c.id)
     AND c.status = 'active' AND c.anonymised_at IS NULL AND g.anonymised_at IS NULL`;
 
 /**
@@ -191,7 +208,7 @@ export const STAFF_SERVICES = `
                    AND tc.consent_version = (SELECT s.current_consent_version FROM lfh.clinic_setting s)) AS consent_on_file
   FROM lfh.booking_type b
   JOIN lfh.therapist_booking_type tb ON tb.booking_type_id = b.id AND tb.therapist_id = $1::uuid AND tb.is_active
-  WHERE b.is_active AND NOT b.is_class AND b.max_clients = 1
+  WHERE b.is_active AND NOT b.is_class AND b.max_clients = 1 AND lfh.can_see_client($2::uuid)
   ORDER BY b.name, b.id`;
 
 /** $1 = therapist, $2 = type, $3 = mode, $4 and $5 = first and last day. Times only (§6.12, §6.14). */
@@ -243,8 +260,9 @@ export const STAFF_CANCEL = `
 export const CREATE_INVITE = `
   SELECT lfh.create_invite($1::uuid, $2, now() + make_interval(hours => $3::int)) AS id`;
 
+/** $1 = the invite lfh.create_invite() just made. Office only, as the function is. */
 export const INVITE_EXPIRY = `
-  SELECT v.expires_at FROM lfh.link_invite v WHERE v.id = $1::uuid`;
+  SELECT v.expires_at FROM lfh.link_invite v WHERE v.id = $1::uuid AND lfh.is_office()`;
 
 // ---- parent ----
 
@@ -258,6 +276,8 @@ export const PORTAL_SERVICES = `
   SELECT b.id, b.name, b.online_allowed AND b.duration_online_min IS NOT NULL AS online,
          b.face_to_face_allowed AND b.duration_face_to_face_min IS NOT NULL AS face_to_face,
          b.requires_payment,
+         -- The same accepted copy of the participant_rules trigger's test as in TYPE_FOR_BOOKING (SKILL.md §5.13,
+         -- DM 4.9): the trigger is the source; the "predicted status = stored status" test fails if they drift.
          CASE WHEN b.booking_mode = 'parent_self_book' AND NOT b.requires_payment
                    AND (SELECT s.parent_bookings_start_pending FROM lfh.clinic_setting s) IS FALSE
               THEN 'confirmed' ELSE 'pending' END AS starts,
@@ -266,7 +286,7 @@ export const PORTAL_SERVICES = `
                    AND tc.consent_version = (SELECT s.current_consent_version FROM lfh.clinic_setting s)) AS consent_on_file
   FROM lfh.bookable_types($1::uuid) x
   JOIN lfh.booking_type b ON b.id = x.booking_type_id
-  WHERE NOT b.is_class AND b.max_clients = 1
+  WHERE NOT b.is_class AND b.max_clients = 1 AND lfh.can_see_client($1::uuid)
     AND EXISTS (SELECT 1 FROM lfh.therapist t
                 JOIN lfh.therapist_booking_type tb ON tb.therapist_id = t.id AND tb.is_active
                 WHERE t.is_active AND tb.booking_type_id = b.id)
@@ -276,7 +296,8 @@ export const PORTAL_SERVICES = `
 export const PORTAL_BOOKABLE = `
   SELECT EXISTS (SELECT 1 FROM lfh.bookable_types($1::uuid) x
                  JOIN lfh.booking_type b ON b.id = x.booking_type_id
-                 WHERE x.booking_type_id = $2::uuid AND NOT b.is_class AND b.max_clients = 1) AS ok`;
+                 WHERE x.booking_type_id = $2::uuid AND NOT b.is_class AND b.max_clients = 1
+                   AND lfh.can_see_client($1::uuid)) AS ok`;
 
 /** Free times of every active therapist who delivers the type; times only, no therapist (§4.23). */
 export const PORTAL_SLOTS = `
@@ -307,9 +328,12 @@ export const PORTAL_SLOT_FREE = `
                  CROSS JOIN LATERAL lfh.free_slots(a.therapist_id, a.booking_type_id, a.mode,
                                                    ($2::timestamptz AT TIME ZONE 'Asia/Manila')::date,
                                                    ($2::timestamptz AT TIME ZONE 'Asia/Manila')::date) AS r
-                 WHERE a.id = $1::uuid AND lower(r) = $2::timestamptz) AS ok`;
+                 WHERE a.id = $1::uuid AND lfh.can_see_appointment(a.id) AND lower(r) = $2::timestamptz) AS ok`;
 
-/** One appointment as its parent sees it: row-level security shows only the family's own seat (§4.6, case 2). */
+/**
+ * One appointment as its parent sees it: only a session the family has a seat in, and only the family's own
+ * seat (§1.1, §4.4; case 2). Row-level security checks both again (§4.6).
+ */
 export const PORTAL_APPOINTMENT = `
   SELECT a.id, lower(a.slot) AS start_at, upper(a.slot) AS end_at, a.mode::text AS mode, a.status::text AS status,
          b.name AS service,
@@ -319,18 +343,19 @@ export const PORTAL_APPOINTMENT = `
                              'status', p.status::text,
                              'paymentRequired', p.payment_required)
                            ORDER BY p.created_at, p.id)
-                   FROM lfh.appointment_participant p WHERE p.appointment_id = a.id), '[]'::jsonb) AS seats
+                   FROM lfh.appointment_participant p
+                   WHERE p.appointment_id = a.id AND lfh.can_see_client(p.client_id)), '[]'::jsonb) AS seats
   FROM lfh.appointment a
   JOIN lfh.booking_type b ON b.id = a.booking_type_id
-  WHERE a.id = $1::uuid`;
+  WHERE a.id = $1::uuid AND lfh.can_see_appointment(a.id)`;
 
 /** A parent changes only the time (§5.15); the guard, the window and the working hours are the database's. */
 export const PORTAL_MOVE = `
   UPDATE lfh.appointment a
   SET slot = tstzrange($2::timestamptz, $2::timestamptz + (upper(a.slot) - lower(a.slot)), '[)')
-  WHERE a.id = $1::uuid`;
+  WHERE a.id = $1::uuid AND lfh.can_see_appointment(a.id)`;
 
 export const PORTAL_CANCEL = `
   UPDATE lfh.appointment a
   SET status = 'cancelled', cancellation_reason = 'parent_request'
-  WHERE a.id = $1::uuid`;
+  WHERE a.id = $1::uuid AND lfh.can_see_appointment(a.id)`;

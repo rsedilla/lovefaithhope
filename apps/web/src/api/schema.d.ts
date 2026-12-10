@@ -1241,6 +1241,7 @@ export interface components {
             /** @description The family’s own seat only (§4.6). */
             seats: components["schemas"]["PortalSeat"][];
         };
+        PortalCancelDto: Record<string, never>;
     };
     responses: never;
     parameters: never;
@@ -4057,7 +4058,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalCancelDto"];
+            };
+        };
         responses: {
             200: {
                 headers: {

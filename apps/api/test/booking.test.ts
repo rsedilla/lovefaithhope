@@ -9,6 +9,7 @@ import {
   type MadeType,
   NIL,
   appointmentRow,
+  deliver,
   giveConsent,
   grantEligibility,
   makeFamily,
@@ -20,7 +21,8 @@ import {
   seatRows,
   send,
 } from './booking-kit.js';
-import { type TestServer, ownerPool, startServer } from './helpers.js';
+import * as SQL from '../src/booking/booking.sql.js';
+import { type TestServer, loginPool, ownerPool, startServer } from './helpers.js';
 import { type CalendarStaff, at, manilaDate, signedIn } from './schedule-kit.js';
 
 // Booking, moving and cancelling through HTTP (build plan Increment 3; PRD FR-23 to FR-27, FR-30, FR-30a).
@@ -641,6 +643,79 @@ describe('parent: booking the own child (PRD FR-23 to FR-27)', () => {
     } finally {
       await owner.query('UPDATE lfh.clinic_setting SET parent_bookings_start_pending = true');
     }
+  });
+
+  // SKILL.md §5.13, §15.6; DM 4.9. What a parent's seat starts as is decided by the participant_rules trigger.
+  // TYPE_FOR_BOOKING and PORTAL_SERVICES hold an accepted copy of its test, to say it before the booking. This
+  // fails if the copy and the trigger drift, either way: the trigger takes a parent's 'confirmed' seat exactly
+  // when the API predicts 'confirmed', and the seat the API then books is stored as predicted.
+  it('predicted status = stored status: for each kind of service and clinic setting, what the API says a seat starts as is what the database takes and stores', async () => {
+    const kinds: [string, MadeType, boolean][] = [
+      ['self-book, no payment', await makeType(owner), false],
+      ['self-book, payment', await makeType(owner, { pay: true }), true],
+      ['request, no payment', await makeType(owner, { mode: 'parent_request' }), false],
+      ['request, payment', await makeType(owner, { mode: 'parent_request', pay: true }), true],
+    ];
+    await deliver(owner, admin.therapistId, kinds.map(([, t]) => t));
+    for (const [, t] of kinds) {
+      await giveConsent(owner, fam, t);
+    }
+    const app = loginPool('lfh_app');
+    /**
+     * A parent's own 'confirmed' seat, written straight to the database and rolled back: taken, or refused by the
+     * participant_rules trigger (LF018) or, only for a service that needs payment, by the payment gate (LF031).
+     */
+    const databaseTakesConfirmed = async (type: MadeType, pays: boolean, start: string): Promise<boolean> => {
+      const consent = await owner.query<{ id: string }>('SELECT id FROM lfh.telepractice_consent WHERE client_id = $1 AND booking_type_id = $2', [
+        fam.clientId,
+        type.id,
+      ]);
+      const c = await app.connect();
+      try {
+        await c.query('BEGIN');
+        await c.query("SELECT set_config('app.user_id', $1, true), set_config('app.role', 'parent', true), set_config('app.request_id', 'test', true)", [
+          fam.parent!.id,
+        ]);
+        const id = randomUUID();
+        await c.query(SQL.APPOINTMENT_INSERT, [id, type.id, admin.therapistId, 'online', start, null]);
+        try {
+          await c.query(SQL.SEAT_INSERT, [id, fam.clientId, fam.guardianId, 'confirmed', consent.rows[0]!.id, [], null]);
+          return true;
+        } catch (error) {
+          const code = (error as { code?: string }).code;
+          assert.ok(code === 'LF018' || (pays && code === 'LF031'), `refused for another reason: ${code} ${String(error)}`);
+          return false;
+        }
+      } finally {
+        await c.query('ROLLBACK').catch(() => undefined);
+        c.release();
+      }
+    };
+    const seen = new Set<string>();
+    try {
+      for (const setting of [true, false]) {
+        await owner.query('UPDATE lfh.clinic_setting SET parent_bookings_start_pending = $1', [setting]);
+        const services = (await parent.get(`/portal/clients/${fam.clientId}/services`)).body as Json;
+        const starts = Object.fromEntries(services.services.map((s: Json) => [s.bookingTypeId, s.starts]));
+        for (const [kind, type, pays] of kinds) {
+          const what = `${kind}, parent bookings start pending = ${setting}`;
+          const predicted = starts[type.id] as string;
+          assert.ok(predicted === 'pending' || predicted === 'confirmed', `${what}: ${predicted}`);
+          const start = nextStart();
+          assert.equal(await databaseTakesConfirmed(type, pays, start), predicted === 'confirmed', `${what}: the trigger and PORTAL_SERVICES disagree`);
+          const r = await send(parent, '/portal/appointments', { clientId: fam.clientId, bookingTypeId: type.id, mode: 'online', start });
+          assert.equal(r.status, 201, `${what}: ${JSON.stringify(r.body)}`);
+          const seat = (await seatRows(owner, (r.body as Json).id))[0]!;
+          assert.equal(seat.status, predicted, `${what}: TYPE_FOR_BOOKING stored another status than PORTAL_SERVICES said`);
+          assert.equal((r.body as Json).seats[0].state === 'confirmed', predicted === 'confirmed', what);
+          seen.add(predicted);
+        }
+      }
+    } finally {
+      await owner.query('UPDATE lfh.clinic_setting SET parent_bookings_start_pending = true');
+      await app.end();
+    }
+    assert.deepEqual([...seen].sort(), ['confirmed', 'pending'], 'both answers were exercised');
   });
 
   it('moves the own session to another free time and cancels it, before the cancel window (§5.15)', async () => {

@@ -24,7 +24,8 @@ import {
   send,
   startSlotsAt,
 } from './booking-kit.js';
-import { type TestServer, ownerPool, startServer } from './helpers.js';
+import * as SQL from '../src/booking/booking.sql.js';
+import { type TestServer, loginPool, ownerPool, startServer } from './helpers.js';
 import { type CalendarStaff, at, manilaDate, setUsualLink, signedIn } from './schedule-kit.js';
 
 // API permission test suite (CLAUDE.md), the cases Increment 3 touches, through HTTP: 1, 2, 4 (a parent reaches
@@ -193,6 +194,91 @@ describe('case 2: in the shared Dyad a parent sees and changes only their own se
     const row = (await appointmentRow(owner, dyadId))!;
     assert.equal(row.revision, 1);
     assert.deepEqual((await seatRows(owner, dyadId)).map((s) => s.status), ['pending', 'pending']);
+  });
+});
+
+describe('case 1, 2 and 5: the booking statements name their own scope (SKILL.md §1.1, §4.2, §4.4)', () => {
+  // Row-level security refuses these reads and writes as well, so through HTTP a missing scope in the statement
+  // would not show (cases 1, 2 and 5 above and below prove the answer). This keeps the first of the two checks
+  // in the statement itself, so access never rests on row-level security alone.
+  const count = (sql: string, part: string): number => sql.split(part).length - 1;
+
+  it('case 1 and 2: a parent’s read, move and cancel ask lfh.can_see_appointment(); the seats ask lfh.can_see_client()', () => {
+    for (const [name, sql] of [
+      ['PORTAL_APPOINTMENT', SQL.PORTAL_APPOINTMENT],
+      ['PORTAL_MOVE', SQL.PORTAL_MOVE],
+      ['PORTAL_CANCEL', SQL.PORTAL_CANCEL],
+      ['PORTAL_SLOT_FREE', SQL.PORTAL_SLOT_FREE],
+    ] as const) {
+      assert.match(sql, /WHERE a\.id = \$1::uuid AND lfh\.can_see_appointment\(a\.id\)/, name);
+    }
+    assert.match(SQL.PORTAL_APPOINTMENT, /WHERE p\.appointment_id = a\.id AND lfh\.can_see_client\(p\.client_id\)/, 'only the family’s own seat');
+    for (const [name, sql] of [
+      ['PORTAL_SERVICES', SQL.PORTAL_SERVICES],
+      ['PORTAL_BOOKABLE', SQL.PORTAL_BOOKABLE],
+      ['CONSENT_INSERT', SQL.CONSENT_INSERT],
+    ] as const) {
+      assert.equal(count(sql, 'lfh.can_see_client($1::uuid)'), 1, name);
+    }
+    assert.equal(count(SQL.CONSENT_IN_FORCE, 'lfh.can_see_client(tc.client_id)'), 1, 'CONSENT_IN_FORCE');
+  });
+
+  it('case 5: the family list, the family pair and the services of a client ask lfh.can_see_client()', () => {
+    assert.equal(count(SQL.FAMILIES, 'lfh.can_see_client(c.id)'), 2, 'both sub-queries of FAMILIES');
+    assert.equal(count(SQL.FAMILY_PAIR, 'lfh.can_see_client(c.id)'), 1, 'FAMILY_PAIR');
+    assert.equal(count(SQL.STAFF_SERVICES, 'lfh.can_see_client($2::uuid)'), 1, 'STAFF_SERVICES');
+    for (const [name, sql] of [
+      ['STAFF_APPOINTMENT', SQL.STAFF_APPOINTMENT],
+      ['STAFF_MOVE', SQL.STAFF_MOVE],
+      ['STAFF_CANCEL', SQL.STAFF_CANCEL],
+    ] as const) {
+      assert.match(sql, /WHERE a\.id = \$1::uuid AND \(lfh\.is_office\(\) OR a\.therapist_id = lfh\.actor_therapist_id\(\)\)/, name);
+    }
+    assert.match(SQL.INVITE_EXPIRY, /AND lfh\.is_office\(\)/);
+  });
+
+  it('case 1, 2 and 5: lfh_app may run both helpers, and they answer false for no actor and for an unknown ID', async () => {
+    const app = loginPool('lfh_app');
+    try {
+      const granted = await app.query<{ a: boolean; c: boolean }>(
+        `SELECT has_function_privilege('lfh.can_see_appointment(uuid)', 'EXECUTE') AS a,
+                has_function_privilege('lfh.can_see_client(uuid)', 'EXECUTE') AS c`,
+      );
+      assert.deepEqual(granted.rows[0], { a: true, c: true });
+      const none = await app.query<{ a: boolean; c: boolean }>('SELECT lfh.can_see_appointment($1::uuid) AS a, lfh.can_see_client($2::uuid) AS c', [
+        dyadId,
+        famA.clientId,
+      ]);
+      assert.deepEqual(none.rows[0], { a: false, c: false }, 'no actor: nothing');
+      // As Parent A, directly on the app login: the own child and the shared Dyad, never Parent B’s child or session.
+      const made = await send(parentB, '/portal/appointments', portalBody(famB, plain));
+      assert.equal(made.status, 201, JSON.stringify(made.body));
+      const c = await app.connect();
+      try {
+        await c.query('BEGIN');
+        await c.query("SELECT set_config('app.user_id', $1, true), set_config('app.role', 'parent', true), set_config('app.request_id', 'test', true)", [
+          famA.parent!.id,
+        ]);
+        const seen = await c.query<{ own: boolean; other: boolean; dyad: boolean; theirs: boolean; missing: boolean }>(
+          `SELECT lfh.can_see_client($1::uuid) AS own, lfh.can_see_client($2::uuid) AS other, lfh.can_see_appointment($3::uuid) AS dyad,
+                  lfh.can_see_appointment($4::uuid) AS theirs, lfh.can_see_appointment($5::uuid) AS missing`,
+          [famA.clientId, famB.clientId, dyadId, (made.body as Json).id, NIL],
+        );
+        assert.deepEqual(seen.rows[0], { own: true, other: false, dyad: true, theirs: false, missing: false });
+        // The statement itself, in the Dyad: one seat, Parent A’s own (case 2).
+        const dyad = await c.query<{ seats: Json[] }>(SQL.PORTAL_APPOINTMENT, [dyadId]);
+        assert.deepEqual(dyad.rows[0]!.seats.map((x) => x.clientId), [famA.clientId]);
+        assert.equal((await c.query(SQL.PORTAL_APPOINTMENT, [(made.body as Json).id])).rowCount, 0);
+        assert.equal((await c.query(SQL.PORTAL_CANCEL, [(made.body as Json).id])).rowCount, 0);
+        assert.equal((await c.query(SQL.PORTAL_MOVE, [(made.body as Json).id, at(manilaDate(9), '10:00')])).rowCount, 0);
+      } finally {
+        await c.query('ROLLBACK').catch(() => undefined);
+        c.release();
+      }
+      assert.equal((await appointmentRow(owner, (made.body as Json).id))!.status, 'pending');
+    } finally {
+      await app.end();
+    }
   });
 });
 
@@ -420,6 +506,12 @@ describe('case 9: what a parent can never write (SKILL.md §5.15, §5.17, §11.6
     for (const extra of [{ status: 'completed' }, { reason: 'other' }, { cancellation_reason: 'clinic_declined' }, { cancelled_by_user_id: admin.id }]) {
       const c = await send(parentA, `/portal/appointments/${id}/cancel`, extra);
       assert.equal(c.status, 400, JSON.stringify(extra));
+    }
+    // The cancel body is a DTO with no field (PortalCancelDto, §11.6): a reason of any kind, or a list, is a 400 too.
+    for (const extra of [{ reason: 'parent_request' }, { reason: null }, { reason: '' }, [], [{}]]) {
+      const c = await send(parentA, `/portal/appointments/${id}/cancel`, extra);
+      assert.equal(c.status, 400, JSON.stringify(extra));
+      assert.equal(c.body?.code, 'validation_failed', JSON.stringify(extra));
     }
     const still = (await appointmentRow(owner, id))!;
     assert.equal(still.status, 'pending');
@@ -670,5 +762,40 @@ describe('case 14: booking leaves no personal data, code or link in the logs (SK
     for (const c of changes.rows) {
       assert.ok(!c.row.includes('example.invalid') && !c.row.includes(f.firstName) && !c.row.includes(f.guardianName));
     }
+  });
+});
+
+describe('case 16: a seat that needs payment is never confirmed by an override (SKILL.md §5.18, §5.23)', () => {
+  it('case 16: a staff booking with an exception leaves the paid seat and its session pending, logs no override and sends no confirmation', async () => {
+    for (const [who, browser] of [
+      ['admin', boss],
+      ['coordinator', desk],
+    ] as const) {
+      const f = await makeFamily(owner);
+      const r = await bookFor(browser, t1.therapistId, staffBody(f, paid, { exception: { reason: 'clinic_decision' } }));
+      assert.equal(r.status, 201, `${who}: ${JSON.stringify(r.body)}`);
+      const b = r.body as Json;
+      assert.equal(b.status, 'pending', who);
+      assert.equal(b.seats[0].state, 'waiting_for_payment', who);
+      assert.deepEqual(b.exceptions, [], `${who}: no rule was set aside`);
+      const seat = (await seatRows(owner, b.id))[0]!;
+      assert.equal(seat.status, 'pending', who);
+      assert.equal(seat.payment_required, true, who);
+      assert.equal(seat.override_rules, '{}', who);
+      assert.equal(seat.rule_override_reason, null, who);
+      assert.equal((await appointmentRow(owner, b.id))!.status, 'pending', who);
+      assert.equal((await owner.query('SELECT 1 FROM lfh.booking_override WHERE participant_id = $1', [seat.id])).rowCount, 0, who);
+      assert.equal((await notices(owner, b.id)).booking_confirmed, undefined, `${who}: no confirmation before payment`);
+    }
+  });
+
+  it('case 16: no field of the staff booking body confirms it: a status or an override sent with it is a 400 and nothing is saved', async () => {
+    const f = await makeFamily(owner);
+    const start = at(manilaDate(9), '10:00'); // refused before any time is looked at
+    for (const extra of [{ status: 'confirmed' }, { override_rules: ['payment'] }, { overrideRules: ['payment'], ruleOverrideReason: 'clinic_decision' }, { paymentRequired: false }]) {
+      const r = await bookFor(boss, t1.therapistId, { clientId: f.clientId, guardianId: f.guardianId, bookingTypeId: paid.id, mode: 'face_to_face', start, exception: { reason: 'clinic_decision' }, ...extra });
+      assert.equal(r.status, 400, JSON.stringify(extra));
+    }
+    assert.equal((await owner.query('SELECT 1 FROM lfh.appointment_participant WHERE client_id = $1', [f.clientId])).rowCount, 0);
   });
 });

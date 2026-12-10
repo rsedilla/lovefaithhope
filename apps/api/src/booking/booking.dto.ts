@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
+  Equals,
   IsBoolean,
   IsIn,
   IsOptional,
@@ -163,6 +164,18 @@ export class StaffCancelDto {
   @ApiProperty({ enum: STAFF_CANCEL_REASONS })
   @IsIn(STAFF_CANCEL_REASONS)
   reason!: StaffCancelReason;
+}
+
+/**
+ * The body of a parent's cancel: no field. The reason is always the parent's own request (SKILL.md §5.15), so
+ * the global pipe refuses anything sent (§11.6; permission case 9).
+ */
+export class PortalCancelDto {
+  // Not a field of the API (so not in OpenAPI): class-validator knows a class only by a rule on it, and the
+  // pipe refuses a class it doesn't know (forbidUnknownValues). JSON can't send `undefined`, so a `reason` in
+  // the body is refused like any other field.
+  @Equals(undefined)
+  readonly reason?: undefined;
 }
 
 export class PortalBookDto {

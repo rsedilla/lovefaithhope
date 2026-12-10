@@ -3756,6 +3756,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalCancelDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "",
@@ -5668,6 +5678,10 @@
           "status",
           "seats"
         ]
+      },
+      "PortalCancelDto": {
+        "type": "object",
+        "properties": {}
       }
     }
   }

@@ -2956,6 +2956,8 @@ Tests (synthetic): `meeting_link_for_notification()` and `run_retention()` calle
 
 The API calls `lfh.bookable_types(client_id)` and `lfh.free_slots(...)` for what the UI offers and maps `LFxxx` SQLSTATEs to RFC 9457 codes; it does not re-implement the rules in TypeScript. Inside the database, the age, eligibility, prerequisite and booking-mode tests are small internal functions (`lfh.rule_age_ok(client_id, booking_type_id, session_date)`, `lfh.rule_eligible(...)`, `lfh.rule_prerequisite_done(...)`, `lfh.rule_parent_may_book(...)`) used by **both** `bookable_types()` and the participant rules trigger (3.4), so the list and the backstop can't drift. The triggers stay as the race-proof backstop.
 
+**Accepted duplication (Increment 3, Guardian finding 5):** what a parent's seat starts as (`pending` or `confirmed`) is decided by the participant rules trigger (3.4; migration 0005). The API repeats that one test in `TYPE_FOR_BOOKING` and `PORTAL_SERVICES` (`apps/api/src/booking/booking.sql.ts`) to say it before the booking; the trigger stays the source. The test "predicted status = stored status" in `apps/api/test/booking.test.ts` fails if the two drift. A later migration can replace both copies with one internal function.
+
 ### 4.10 `lfh_backup`; reports deferred
 
 - **`lfh_backup`:** everything in `lfh` and `audit`, read-only, `BYPASSRLS` (a backup must be complete). Dumps encrypted by restic before leaving the VPS (ADR 0003).
