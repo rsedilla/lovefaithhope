@@ -87,11 +87,24 @@ describe('OpenAPI contract (§11.7)', () => {
       '/api/v1/auth/verify-email',
       '/api/v1/auth/verify-email/resend',
       '/api/v1/health',
+      '/api/v1/portal/appointments',
+      '/api/v1/portal/appointments/{appointmentId}/cancel',
+      '/api/v1/portal/appointments/{appointmentId}/move',
+      '/api/v1/portal/booking/slots',
+      '/api/v1/portal/clients/{clientId}/services',
       '/api/v1/portal/me',
+      '/api/v1/staff/appointments/{appointmentId}',
+      '/api/v1/staff/appointments/{appointmentId}/cancel',
+      '/api/v1/staff/appointments/{appointmentId}/move',
       '/api/v1/staff/appointments/{appointmentId}/zoom-link',
       '/api/v1/staff/appointments/{appointmentId}/zoom-link/open',
+      '/api/v1/staff/booking/families',
+      '/api/v1/staff/guardians/{guardianId}/invite',
       '/api/v1/staff/therapists',
+      '/api/v1/staff/therapists/{therapistId}/appointments',
       '/api/v1/staff/therapists/{therapistId}/calendar',
+      '/api/v1/staff/therapists/{therapistId}/clients/{clientId}/services',
+      '/api/v1/staff/therapists/{therapistId}/free-slots',
       '/api/v1/staff/therapists/{therapistId}/time-off',
       '/api/v1/staff/therapists/{therapistId}/time-off/conflicts',
       '/api/v1/staff/therapists/{therapistId}/time-off/{timeOffId}',
@@ -105,6 +118,18 @@ describe('OpenAPI contract (§11.7)', () => {
       (p) => 'name' in p && p.name === 'Idempotency-Key',
     );
     assert.ok(header && 'required' in header && header.required === true);
+    // Booking, move and cancel need the key too (§11.5).
+    for (const path of [
+      '/api/v1/portal/appointments',
+      '/api/v1/portal/appointments/{appointmentId}/cancel',
+      '/api/v1/portal/appointments/{appointmentId}/move',
+      '/api/v1/staff/appointments/{appointmentId}/cancel',
+      '/api/v1/staff/appointments/{appointmentId}/move',
+      '/api/v1/staff/therapists/{therapistId}/appointments',
+    ]) {
+      const key = doc.paths[path]?.post?.parameters?.find((p) => 'name' in p && p.name === 'Idempotency-Key');
+      assert.ok(key && 'required' in key && key.required === true, path);
+    }
   });
 
   it('the API serves no Swagger UI or JSON document', async () => {

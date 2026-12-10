@@ -762,6 +762,16 @@ function SessionDialog({
         </div>
       ) : null}
       <div className="dlg-actions">
+        {cancelled || a.status === 'completed' ? null : (
+          <>
+            <a className="btn btn-tonal" href={`/staff/move?id=${a.id}`}>
+              Move
+            </a>
+            <a className="btn btn-ghost" href={`/staff/cancel?id=${a.id}`}>
+              Cancel session
+            </a>
+          </>
+        )}
         <button className="btn btn-ghost" type="button" onClick={onClose}>
           Close
         </button>

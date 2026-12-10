@@ -158,6 +158,16 @@ export function hourLabel(hour: number): string {
   return `${hour % 12 === 0 ? 12 : hour % 12} ${hour < 12 ? 'AM' : 'PM'}`;
 }
 
+/** "Mon 18 Jan, 2:00 PM" */
+export function whenText(start: string): string {
+  return `${shortDay(dateOf(start))}, ${time12(clockOf(start))}`;
+}
+
+/** "Mon 18 Jan, 1:00–2:00 PM" */
+export function whenRange(start: string, end: string): string {
+  return `${shortDay(dateOf(start))}, ${timeRange(clockOf(start), clockOf(end))}`;
+}
+
 /** An instant for the API: clinic wall clock with the Philippines' fixed offset (§11.1). */
 export function instant(ymd: string, hhmm: string): string {
   return `${ymd}T${hhmm}:00+08:00`;
