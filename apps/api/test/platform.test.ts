@@ -88,6 +88,17 @@ describe('OpenAPI contract (§11.7)', () => {
       '/api/v1/auth/verify-email/resend',
       '/api/v1/health',
       '/api/v1/portal/me',
+      '/api/v1/staff/appointments/{appointmentId}/zoom-link',
+      '/api/v1/staff/appointments/{appointmentId}/zoom-link/open',
+      '/api/v1/staff/therapists',
+      '/api/v1/staff/therapists/{therapistId}/calendar',
+      '/api/v1/staff/therapists/{therapistId}/time-off',
+      '/api/v1/staff/therapists/{therapistId}/time-off/conflicts',
+      '/api/v1/staff/therapists/{therapistId}/time-off/{timeOffId}',
+      '/api/v1/staff/therapists/{therapistId}/weekly-hours',
+      '/api/v1/staff/therapists/{therapistId}/weekly-hours/{isoWeekday}',
+      '/api/v1/staff/therapists/{therapistId}/zoom-link',
+      '/api/v1/staff/therapists/{therapistId}/zoom-link/open',
       '/api/v1/staff/today',
     ]);
     const header = doc.paths['/api/v1/assessment-requests']?.post?.parameters?.find(

@@ -17,6 +17,8 @@ import { AuthModule } from './auth/auth.module.js';
 import { AppDbModule } from './db/app-db.js';
 import { PortalController } from './portal/portal.controller.js';
 import { StaffController } from './staff/staff.controller.js';
+import { ScheduleController } from './schedule/schedule.controller.js';
+import { ScheduleService } from './schedule/schedule.service.js';
 import { bodyParserErrors, requestContext, sameOriginJsonOnly } from './common/http.js';
 import { JsonLogger } from './common/logger.js';
 import { type FieldError, ProblemException, ProblemFilter } from './common/problem.js';
@@ -42,6 +44,7 @@ export const CONTROLLERS: readonly Type<unknown>[] = [
   AssessmentRequestsController,
   AuthController,
   StaffController,
+  ScheduleController,
   PortalController,
 ];
 
@@ -84,6 +87,7 @@ class AppModule {
         { provide: IDEMPOTENCY_STORE, useValue: new IdempotencyStore() },
         AssessmentRequestsService,
         SubmissionRateLimitGuard,
+        ScheduleService,
       ],
     };
   }

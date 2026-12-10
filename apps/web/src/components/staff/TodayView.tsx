@@ -185,8 +185,8 @@ export function TodayView({ data, sampleNote }: { data: TodayData; sampleNote?: 
           start={{ year: data.today.year, month: data.today.month }}
           today={data.today}
           hasSessions={(d) => days.has(dayKey(d))}
-          onSelect={(d) => router.push(`${SOON('mycal')}&date=${dayKey(d)}`)}
-          openHref={SOON('mycal')}
+          onSelect={(d) => router.push(`/staff/calendar?view=day&date=${dayKey(d)}`)}
+          openHref="/staff/calendar"
         />
 
         <section className="card next" aria-labelledby="next-h">

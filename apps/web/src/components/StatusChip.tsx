@@ -4,7 +4,7 @@ import { Icon, type IconName } from './Icon';
 // (SKILL.md §1.7, §13.5–13.6). Two neutral tokens only: "attention" (peach) for something that needs an action,
 // "info" (mist) for everything else. No red or green.
 
-export type ChipKind = 'payment' | 'clinic' | 'linked' | 'online' | 'f2f' | 'cancelled';
+export type ChipKind = 'payment' | 'clinic' | 'linked' | 'online' | 'f2f' | 'cancelled' | 'confirmed' | 'waitlisted' | 'attended' | 'noshow';
 
 const CHIPS: Record<ChipKind, { icon: IconName; label: string; tone: 'a' | 'i' }> = {
   payment: { icon: 'wallet', label: 'Waiting for payment', tone: 'a' },
@@ -13,6 +13,10 @@ const CHIPS: Record<ChipKind, { icon: IconName; label: string; tone: 'a' | 'i' }
   online: { icon: 'video', label: 'Online', tone: 'i' },
   f2f: { icon: 'pin', label: 'Face-to-face', tone: 'i' },
   cancelled: { icon: 'x', label: 'Cancelled', tone: 'i' },
+  confirmed: { icon: 'check', label: 'Confirmed', tone: 'i' },
+  waitlisted: { icon: 'clock', label: 'On the waitlist', tone: 'i' },
+  attended: { icon: 'check', label: 'Attended', tone: 'i' },
+  noshow: { icon: 'x', label: 'Didn’t attend', tone: 'i' },
 };
 
 export function StatusChip({ kind }: { kind: ChipKind }) {
