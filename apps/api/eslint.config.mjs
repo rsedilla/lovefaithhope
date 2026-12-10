@@ -23,6 +23,32 @@ const WORKER_ONLY = {
   message: 'The lfh_worker login is used only inside the notifications module (SKILL.md §4.9, §15.5).',
 };
 
+// SQL safety (§15.2): a query's text is never built from pieces.
+const SQL_TEXT = [
+  {
+    selector: "CallExpression[callee.property.name='query'] > TemplateLiteral[expressions.length>0]",
+    message: 'SQL text must not be built from pieces: use $1 placeholders (SKILL.md §15.2).',
+  },
+  {
+    selector: "CallExpression[callee.property.name='query'] > BinaryExpression[operator='+']",
+    message: 'SQL text must not be built by joining strings: use $1 placeholders (SKILL.md §15.2).',
+  },
+];
+// Which module may open a pool on which login (§4.9, §15.5): createPool names its login as a plain string,
+// 'lfh_worker' only in notifications/worker-db.ts and 'lfh_auth' only in auth/auth-db.ts.
+const LOGIN_IS_A_LITERAL = {
+  selector: "CallExpression[callee.name='createPool'][arguments.1.type!='Literal']",
+  message: 'createPool names its login as a plain string, so lint can check who opens which pool (SKILL.md §4.9).',
+};
+const NO_WORKER_POOL = {
+  selector: "CallExpression[callee.name='createPool'] > Literal[value='lfh_worker']",
+  message: 'Only src/notifications/worker-db.ts opens a pool on lfh_worker (SKILL.md §4.9, §15.5).',
+};
+const NO_AUTH_POOL = {
+  selector: "CallExpression[callee.name='createPool'] > Literal[value='lfh_auth']",
+  message: 'Only src/auth/auth-db.ts opens a pool on lfh_auth (SKILL.md §4.9, §15.5).',
+};
+
 export default tseslint.config(
   { ignores: ['dist/**', 'dist-test/**', 'dist-scripts/**', 'node_modules/**'] },
   js.configs.recommended,
@@ -38,18 +64,22 @@ export default tseslint.config(
   {
     files: ['src/**/*.ts', 'scripts/**/*.ts', 'test/**/*.ts'],
     rules: {
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector: "CallExpression[callee.property.name='query'] > TemplateLiteral[expressions.length>0]",
-          message: 'SQL text must not be built from pieces: use $1 placeholders (SKILL.md §15.2).',
-        },
-        {
-          selector: "CallExpression[callee.property.name='query'] > BinaryExpression[operator='+']",
-          message: 'SQL text must not be built by joining strings: use $1 placeholders (SKILL.md §15.2).',
-        },
-      ],
+      'no-restricted-syntax': ['error', ...SQL_TEXT],
     },
+  },
+  // The same rule again for src, with the pool-login checks added (the last matching block sets the rule).
+  {
+    files: ['src/**/*.ts'],
+    ignores: ['src/notifications/worker-db.ts', 'src/auth/auth-db.ts'],
+    rules: { 'no-restricted-syntax': ['error', ...SQL_TEXT, LOGIN_IS_A_LITERAL, NO_WORKER_POOL, NO_AUTH_POOL] },
+  },
+  {
+    files: ['src/notifications/worker-db.ts'],
+    rules: { 'no-restricted-syntax': ['error', ...SQL_TEXT, LOGIN_IS_A_LITERAL, NO_AUTH_POOL] },
+  },
+  {
+    files: ['src/auth/auth-db.ts'],
+    rules: { 'no-restricted-syntax': ['error', ...SQL_TEXT, LOGIN_IS_A_LITERAL, NO_WORKER_POOL] },
   },
   // Which file may import what (flat config: for one file, the last matching block sets the rule, so the five
   // blocks below never overlap).
