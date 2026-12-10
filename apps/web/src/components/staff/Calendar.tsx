@@ -52,18 +52,20 @@ import { LinkForm } from './LinkForm';
 import {
   Dialog,
   LoadError,
+  NotATherapist,
   OPEN_MESSAGES,
+  OWN,
   Skeleton,
-  TherapistPicker,
   leaveIfSignedOut,
   openLink,
   setQuery,
+  useOwnSchedule,
   useQuery,
-  useTherapist,
 } from './ScheduleParts';
 
-// The staff calendar: day, week and month of one therapist (design/therapist-calendar, month option A chosen by
-// the owner 2026-12-05; PRD FR-34). The API sends only what this person may see (SKILL.md §4.2): first names,
+// The staff calendar: day, week and month of the signed-in therapist, and nobody else's (SKILL.md §4.23;
+// design/therapist-calendar, month option A chosen by the owner 2026-12-05; PRD FR-34). The API sends only what
+// this person may see (§4.2): first names,
 // seat states, time off. No fee, note, contact detail or payment image, and never a Zoom link: "Open Zoom" asks
 // the API at the moment of the click (§7.4, §7.8). Nothing is cached or stored on the device (§9.9).
 
@@ -99,7 +101,7 @@ type Selected = { kind: 'session'; id: string } | { kind: 'block'; block: Calend
 
 export function StaffCalendar() {
   const session = usePrivatePage('staff');
-  const who = useTherapist(session);
+  const who = useOwnSchedule(session);
   const query = useQuery();
   const wide = useWide();
   const [data, setData] = useState<{ key: string; value: CalendarData } | null>(null);
@@ -112,7 +114,7 @@ export function StaffCalendar() {
   const view: CalendarView = VIEWS.includes(viewParam as CalendarView) ? (viewParam as CalendarView) : 'day';
   const dateParam = query?.get('date');
   const date = isYmd(dateParam) ? dateParam : manilaToday();
-  const therapistId = who.state.kind === 'ready' ? who.state.id : null;
+  const therapistId = who.state === 'ready' ? OWN : null;
   const key = `${therapistId}|${view}|${date}`;
 
   useEffect(() => {
@@ -143,10 +145,9 @@ export function StaffCalendar() {
 
   if (!session) return <ShellLoading />;
 
-  const mine = who.state.kind === 'ready' ? who.state.mine : true;
   const current = data && data.key === key ? data.value : null;
-  const isError = who.state.kind === 'error' || failed === key;
-  const loading = !isError && who.state.kind !== 'none' && !current;
+  const isError = who.state === 'error' || failed === key;
+  const loading = !isError && who.state !== 'none' && !current;
   const today = current?.today ?? manilaToday();
 
   const go = (values: { view?: CalendarView; date?: string }) => {
@@ -167,17 +168,13 @@ export function StaffCalendar() {
     <AppShell kind="staff" active="mycal" session={session}>
       <div className="phead cal-phead">
         <div>
-          <h1 tabIndex={-1}>{mine ? 'My calendar' : 'Calendar'}</h1>
-          <p>{mine ? 'You see only your own sessions.' : who.state.kind === 'ready' ? `Sessions of ${who.state.choice.displayName}.` : 'Sessions of one therapist.'}</p>
+          <h1 tabIndex={-1}>My calendar</h1>
+          {who.state === 'none' ? null : <p>You see only your own sessions.</p>}
         </div>
-        {who.state.kind === 'ready' ? <TherapistPicker state={who.state} /> : null}
       </div>
 
-      {who.state.kind === 'none' ? (
-        <section className="card panel empty-card" aria-labelledby="none-h">
-          <h2 id="none-h">No therapist is set up yet</h2>
-          <p>A calendar belongs to a therapist. This account is not a therapist, and the clinic has no therapist to choose yet.</p>
-        </section>
+      {who.state === 'none' ? (
+        <NotATherapist text="A calendar belongs to a therapist. This account is not set up as a therapist, so there is no calendar to show here." />
       ) : (
         <>
           <div className="cal-bar">
@@ -204,12 +201,12 @@ export function StaffCalendar() {
             </div>
           </div>
 
-          {loading ? <Skeleton label={mine ? 'Loading your calendar…' : 'Loading the calendar…'} /> : null}
+          {loading ? <Skeleton label="Loading your calendar…" /> : null}
           {isError ? (
             <LoadError
-              title={mine ? 'Your calendar didn’t load' : 'The calendar didn’t load'}
+              title="Your calendar didn’t load"
               text="Check your signal or Wi-Fi, then try again. Nothing was changed."
-              onRetry={() => (who.state.kind === 'error' ? who.reload() : retry())}
+              onRetry={() => (who.state === 'error' ? who.reload() : retry())}
             />
           ) : null}
 
@@ -224,7 +221,7 @@ export function StaffCalendar() {
               {view === 'month' ? <MonthGrid data={current} date={date} today={today} onOpenDay={openDay} /> : null}
               {view === 'week' && wide ? <WeekGrid data={current} date={date} today={today} onSelect={setSelected} onOpenDay={openDay} /> : null}
               {view === 'week' && !wide ? <WeekList data={current} date={date} today={today} onSelect={setSelected} onOpenDay={openDay} /> : null}
-              {view === 'day' ? <DayList data={current} date={date} today={today} mine={mine} onSelect={setSelected} /> : null}
+              {view === 'day' ? <DayList data={current} date={date} today={today} onSelect={setSelected} /> : null}
               {view === 'month' && current.appointments.every((a) => a.status === 'cancelled') ? (
                 <div className="card panel empty-card">
                   <h3>No sessions in {monthTitle(date).split(' ')[0]} yet</h3>
@@ -242,9 +239,9 @@ export function StaffCalendar() {
       )}
 
       {selectedSession && therapistId ? (
-        <SessionDialog appointment={selectedSession} mine={mine} onClose={() => setSelected(null)} onChanged={refresh} />
+        <SessionDialog appointment={selectedSession} onClose={() => setSelected(null)} onChanged={refresh} />
       ) : null}
-      {selected?.kind === 'block' ? <BlockDialog block={selected.block} mine={mine} therapistId={therapistId} onClose={() => setSelected(null)} /> : null}
+      {selected?.kind === 'block' ? <BlockDialog block={selected.block} onClose={() => setSelected(null)} /> : null}
     </AppShell>
   );
 }
@@ -373,13 +370,11 @@ function DayList({
   data,
   date,
   today,
-  mine,
   onSelect,
 }: {
   data: CalendarData;
   date: string;
   today: string;
-  mine: boolean;
   onSelect: (s: Selected) => void;
 }) {
   const sessions = data.appointments.filter((a) => dateOf(a.start) === date);
@@ -391,7 +386,7 @@ function DayList({
       {empty ? (
         <div className="card panel empty-card">
           <h3>Nothing booked on {longDay(date)}</h3>
-          <p>{mine ? 'Families can book the times you opened in Availability.' : 'Families can book the times opened in Availability.'}</p>
+          <p>Families can book the times you opened in Availability.</p>
         </div>
       ) : null}
       <ol className="card day-grid" aria-label={`Sessions on ${longDay(date)}`}>
@@ -653,12 +648,10 @@ function Seats({ title, seats }: { title: string; seats: readonly CalendarSeat[]
 
 function SessionDialog({
   appointment: a,
-  mine,
   onClose,
   onChanged,
 }: {
   appointment: CalendarAppointment;
-  mine: boolean;
   onClose: () => void;
   onChanged: () => void;
 }) {
@@ -690,7 +683,6 @@ function SessionDialog({
       <SessionLinkDialog
         appointmentId={a.id}
         names={sessionNames(a)}
-        mine={mine}
         onClose={onClose}
         onBack={() => setPane('details')}
         onSaved={(text) => {
@@ -752,7 +744,7 @@ function SessionDialog({
                 <Icon name="video" />
                 Open Zoom
               </button>
-              <p className="hint center">Opens {mine ? 'your' : 'the'} Zoom meeting for this session. Opening it is recorded in the access log.</p>
+              <p className="hint center">Opens your Zoom meeting for this session. Opening it is recorded in the access log.</p>
             </>
           ) : (
             <p className="hint">Open Zoom shows here once the session is confirmed.</p>
@@ -763,7 +755,7 @@ function SessionDialog({
               <span>{note}</span>
             </p>
           ) : null}
-          <p className="hint">{a.ownLink ? 'This session has its own Zoom link.' : `This session uses ${mine ? 'your' : 'the therapist’s'} usual Zoom link.`}</p>
+          <p className="hint">{a.ownLink ? 'This session has its own Zoom link.' : 'This session uses your usual Zoom link.'}</p>
           <button className="link-btn" type="button" onClick={() => setPane('link')}>
             {a.ownLink ? 'Change this session’s link' : 'Use a different link for this session'}
           </button>
@@ -783,14 +775,12 @@ function SessionDialog({
 function SessionLinkDialog({
   appointmentId,
   names,
-  mine,
   onClose,
   onBack,
   onSaved,
 }: {
   appointmentId: string;
   names: string;
-  mine: boolean;
   onClose: () => void;
   onBack: () => void;
   onSaved: (text: string) => void;
@@ -823,7 +813,7 @@ function SessionLinkDialog({
         headers: JSON_HEADERS,
       });
       if (leaveIfSignedOut(response.status)) return;
-      if (data) onSaved(`This session uses ${mine ? 'your' : 'the'} usual link again.`);
+      if (data) onSaved('This session uses your usual link again.');
       else setError('The link wasn’t changed. Check your signal or Wi-Fi, then try again.');
     } catch {
       setError('The link wasn’t changed. Check your signal or Wi-Fi, then try again.');
@@ -832,7 +822,6 @@ function SessionLinkDialog({
     }
   }
 
-  const usual = mine ? 'your usual link' : 'the therapist’s usual link';
   return (
     <Dialog title={`Zoom link for ${names}’s session`} onClose={onClose}>
       {info === 'loading' ? (
@@ -866,8 +855,8 @@ function SessionLinkDialog({
             {info.source === 'own'
               ? 'This session has its own link. Only the site name is shown.'
               : info.source === 'usual'
-                ? `Uses ${usual}. Only the site name is shown.`
-                : `No Zoom link is saved yet. Add ${usual} in Availability, or give this session its own.`}
+                ? 'Uses your usual link. Only the site name is shown.'
+                : 'No Zoom link is saved yet. Add your usual link in Availability, or give this session its own.'}
           </p>
           {info.canChange ? (
             <LinkForm
@@ -879,7 +868,7 @@ function SessionLinkDialog({
               extra={
                 info.source === 'own' ? (
                   <button className="btn btn-tonal" type="button" disabled={busy} onClick={() => void backToUsual()}>
-                    Use {mine ? 'your' : 'the'} usual link again
+                    Use your usual link again
                   </button>
                 ) : null
               }
@@ -900,7 +889,7 @@ function SessionLinkDialog({
               <div className="info-box">
                 <Icon name="info" />
                 <p>
-                  For this one session, the family’s Join button opens this link instead of {usual}. If the session changes to
+                  For this one session, the family’s Join button opens this link instead of your usual link. If the session changes to
                   face-to-face, this link is removed. In Zoom, keep the waiting room and passcode on.
                 </p>
               </div>
@@ -927,7 +916,7 @@ function SessionLinkDialog({
   );
 }
 
-function BlockDialog({ block, mine, therapistId, onClose }: { block: CalendarBlock; mine: boolean; therapistId: string | null; onClose: () => void }) {
+function BlockDialog({ block, onClose }: { block: CalendarBlock; onClose: () => void }) {
   const closure = block.kind === 'clinic_closed';
   return (
     <Dialog title={closure ? 'Clinic closed' : 'Time off'} onClose={onClose}>
@@ -944,8 +933,8 @@ function BlockDialog({ block, mine, therapistId, onClose }: { block: CalendarBlo
       <p>Families can’t book this time. Sessions already booked in it stay as they are.</p>
       <div className="dlg-actions">
         {!closure ? (
-          <a className="btn btn-tonal" href={mine || !therapistId ? '/staff/availability' : `/staff/availability?therapist=${therapistId}`}>
-            {mine ? 'Change in Availability' : 'Open Availability'}
+          <a className="btn btn-tonal" href="/staff/availability">
+            Change in Availability
           </a>
         ) : null}
         <button className="btn btn-ghost" type="button" onClick={onClose}>

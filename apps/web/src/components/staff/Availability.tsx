@@ -35,17 +35,19 @@ import { LinkForm } from './LinkForm';
 import {
   Dialog,
   LoadError,
+  NotATherapist,
   OPEN_MESSAGES,
+  OWN,
   Skeleton,
-  TherapistPicker,
   leaveIfSignedOut,
   openLink,
-  useTherapist,
+  useOwnSchedule,
 } from './ScheduleParts';
 
 // Availability and time off, with the therapist's Zoom link (design/staff-dashboard screens 47, 47b–e, 48, 49,
-// 50, 50b–c; PRD FR-33). The API decides who may see and change what (SKILL.md §4.2); this screen only shows its
-// answers. The Zoom link itself is never shown or kept here: only the site name (§7.8).
+// 50, 50b–c; PRD FR-33). The screen shows the signed-in therapist's own schedule and nobody else's (SKILL.md
+// §4.23); the API decides who may see and change what (§4.2). The Zoom link itself is never shown or kept here:
+// only the site name (§7.8).
 
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
 const TIMES = clockOptions();
@@ -64,7 +66,7 @@ type Open =
 
 export function Availability() {
   const session = usePrivatePage('staff');
-  const who = useTherapist(session);
+  const who = useOwnSchedule(session);
   const [data, setData] = useState<Loaded | 'loading' | 'error'>('loading');
   const [tick, setTick] = useState(0);
   const [open, setOpen] = useState<Open>(null);
@@ -72,7 +74,7 @@ export function Availability() {
   const [linkNote, setLinkNote] = useState<string | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
   const [removeError, setRemoveError] = useState<string | null>(null);
-  const therapistId = who.state.kind === 'ready' ? who.state.id : null;
+  const therapistId = who.state === 'ready' ? OWN : null;
 
   useEffect(() => {
     if (!therapistId) return;
@@ -101,9 +103,6 @@ export function Availability() {
 
   if (!session) return <ShellLoading />;
 
-  const mine = who.state.kind === 'ready' ? who.state.mine : true;
-  const name = who.state.kind === 'ready' ? who.state.choice.displayName : '';
-
   async function testLink() {
     if (!therapistId) return;
     setLinkNote(null);
@@ -128,7 +127,7 @@ export function Availability() {
       });
       if (leaveIfSignedOut(response.status)) return;
       if (response.status === 204 || response.status === 404) {
-        setNotice({ title: 'Time off removed.', text: `${periodText(item.start, item.end)} is open for booking again inside ${mine ? 'your' : 'the'} hours.` });
+        setNotice({ title: 'Time off removed.', text: `${periodText(item.start, item.end)} is open for booking again inside your hours.` });
         reload(true);
       } else {
         setRemoveError('The time off wasn’t removed. Check your signal or Wi-Fi, then try again.');
@@ -140,9 +139,9 @@ export function Availability() {
     }
   }
 
-  const ready = who.state.kind === 'ready' && typeof data === 'object' ? data : null;
-  const loading = who.state.kind === 'loading' || (who.state.kind === 'ready' && data === 'loading');
-  const failed = who.state.kind === 'error' || (who.state.kind === 'ready' && data === 'error');
+  const ready = who.state === 'ready' && typeof data === 'object' ? data : null;
+  const loading = who.state === 'loading' || (who.state === 'ready' && data === 'loading');
+  const failed = who.state === 'error' || (who.state === 'ready' && data === 'error');
   const noHours = ready ? ready.hours.days.every((d) => d.blocks.length === 0 && !d.next) : false;
 
   return (
@@ -150,13 +149,8 @@ export function Availability() {
       <div className="phead">
         <div>
           <h1 tabIndex={-1}>Availability and time off</h1>
-          <p>
-            {mine
-              ? 'Families can book only inside your hours. You can still book outside them.'
-              : `Families can book only inside ${name}’s hours. The clinic can still book outside them.`}
-          </p>
+          {who.state === 'none' ? null : <p>Families can book only inside your hours. You can still book outside them.</p>}
         </div>
-        {who.state.kind === 'ready' ? <TherapistPicker state={who.state} /> : null}
       </div>
 
       <div aria-live="polite">
@@ -178,19 +172,16 @@ export function Availability() {
         ) : null}
       </div>
 
-      {loading ? <Skeleton label={mine ? 'Loading your hours…' : 'Loading the hours…'} /> : null}
+      {loading ? <Skeleton label="Loading your hours…" /> : null}
       {failed ? (
         <LoadError
-          title={mine ? 'Your hours didn’t load' : 'The hours didn’t load'}
+          title="Your hours didn’t load"
           text="Check the connection, then try again. Nothing was changed. Families can still book the usual hours."
-          onRetry={() => (who.state.kind === 'error' ? who.reload() : reload())}
+          onRetry={() => (who.state === 'error' ? who.reload() : reload())}
         />
       ) : null}
-      {who.state.kind === 'none' ? (
-        <section className="card panel empty-card" aria-labelledby="none-h">
-          <h2 id="none-h">No therapist is set up yet</h2>
-          <p>Hours, time off and Zoom links belong to a therapist. This account is not a therapist, and the clinic has no therapist to choose yet.</p>
-        </section>
+      {who.state === 'none' ? (
+        <NotATherapist text="Weekly hours, time off and the Zoom link belong to a therapist. This account is not set up as a therapist, so there is nothing to show here." />
       ) : null}
 
       {ready ? (
@@ -204,7 +195,7 @@ export function Availability() {
                 <span className="tile-ic" aria-hidden="true">
                   <Icon name="sun" />
                 </span>
-                <h3>{mine ? 'Set your weekly hours' : 'Set the weekly hours'}</h3>
+                <h3>Set your weekly hours</h3>
                 <p>Families can book only inside them. Start with one day.</p>
                 <p>
                   <button className="btn btn-primary" type="button" onClick={() => setOpen({ kind: 'day', day: ready.hours.days[0]! })}>
@@ -275,7 +266,7 @@ export function Availability() {
 
           <section aria-labelledby="zoom-h">
             <h2 className="sect-h" id="zoom-h">
-              {mine ? 'Your Zoom link' : `${name}’s Zoom link`}
+              Your Zoom link
             </h2>
             <div className="card panel zoom-card">
               {ready.link.set ? (
@@ -371,11 +362,11 @@ export function Availability() {
         />
       ) : null}
       {open?.kind === 'link' && therapistId && ready ? (
-        <Dialog title={ready.link.set ? (mine ? 'Change your Zoom link' : 'Change the Zoom link') : mine ? 'Add your Zoom link' : 'Add the Zoom link'} onClose={() => setOpen(null)}>
+        <Dialog title={ready.link.set ? 'Change your Zoom link' : 'Add your Zoom link'} onClose={() => setOpen(null)}>
           <LinkForm
             id="zurl"
             label="New Zoom link"
-            hint={`Paste the whole link from Zoom. It starts with https://. ${ready.link.set ? (mine ? 'Your current link is not shown here.' : 'The current link is not shown here.') : ''}`}
+            hint={`Paste the whole link from Zoom. It starts with https://. ${ready.link.set ? 'Your current link is not shown here.' : ''}`}
             saveLabel="Save link"
             onCancel={() => setOpen(null)}
             save={async (url) => {
@@ -401,7 +392,7 @@ export function Availability() {
               <p>In Zoom, keep the waiting room and passcode on for this link.</p>
             </div>
             <p className="hint">
-              Saving changes the link for all {mine ? 'your' : 'this therapist’s'} online sessions, except a session that has its own link. The
+              Saving changes the link for all your online sessions, except a session that has its own link. The
               change log keeps only the site name and a fingerprint, never the whole link.
             </p>
           </LinkForm>
@@ -797,7 +788,7 @@ function TimeOffDialog({
                 <ul className="conf-list">
                   {shown.map((c) => (
                     <li key={c.appointmentId}>
-                      <a className="link-btn" href={`/staff/calendar?view=day&date=${dateOf(c.start)}${therapistId === 'me' ? '' : `&therapist=${therapistId}`}`}>
+                      <a className="link-btn" href={`/staff/calendar?view=day&date=${dateOf(c.start)}`}>
                         {shortDay(dateOf(c.start))}, {timeRange(clockOf(c.start), clockOf(c.end))}
                       </a>
                       <span>

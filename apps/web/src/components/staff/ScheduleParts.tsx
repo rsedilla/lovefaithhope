@@ -3,12 +3,11 @@
 import { type ReactNode, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { api } from '@/api/client';
 import { type SessionInfo, currentSession, homeFor } from '@/lib/auth';
-import type { TherapistChoice } from '@/lib/schedule';
 import { Icon } from '../Icon';
 
 // Shared pieces of the staff schedule screens (availability, time off, Zoom links, calendar): the modal dialog,
-// the choice of therapist for coordinators and admins, the URL state, and opening a Zoom link. Nothing here is
-// stored on the device (SKILL.md §9.9): state lives in memory and, for view/date/therapist ID, in the URL.
+// whether the account has a schedule of its own, the URL state, and opening a Zoom link. Nothing here is stored
+// on the device (SKILL.md §9.9): state lives in memory and, for the calendar's view and date, in the URL.
 
 /** The session ended or lost its second step: send the person where they belong (the API decides, §4). */
 export function leaveIfSignedOut(status: number): boolean {
@@ -62,7 +61,7 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
   );
 }
 
-// ---- URL state: ?view=…&date=…&therapist=… (never a name, design/therapist-calendar/notes.md) ----
+// ---- URL state: ?view=…&date=… (design/therapist-calendar/notes.md) ----
 
 function subscribeUrl(notify: () => void): () => void {
   window.addEventListener('popstate', notify);
@@ -96,22 +95,20 @@ export function setQuery(values: Record<string, string | null>, replace = false)
   window.dispatchEvent(new Event('lfh:url'));
 }
 
-// ---- whose schedule ----
+// ---- the account's own schedule ----
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** The API's name for the signed-in person's own therapist row. These screens ask for no other (SKILL.md §4.23). */
+export const OWN = 'me';
 
-export type TherapistState =
-  | { kind: 'loading' }
-  | { kind: 'error' }
-  | { kind: 'none' }
-  | { kind: 'ready'; id: string; choice: TherapistChoice; choices: readonly TherapistChoice[]; mine: boolean };
+export type OwnScheduleState = 'loading' | 'error' | 'none' | 'ready';
 
 /**
- * Whose schedule the screen shows. A therapist gets their own (the API lists nothing else, §4.2). A coordinator
- * or admin picks from the clinic's therapists; the pick is kept in the URL as an ID.
+ * Whether the signed-in account is on the calendar. These screens show a therapist's own schedule only: no
+ * choice of therapist is built until the multi-therapist feature (SKILL.md §4.23). An account with no therapist
+ * row (`none`) gets an empty state.
  */
-export function useTherapist(session: SessionInfo | null): { state: TherapistState; reload: () => void } {
-  const [choices, setChoices] = useState<readonly TherapistChoice[] | 'loading' | 'error'>('loading');
+export function useOwnSchedule(session: SessionInfo | null): { state: OwnScheduleState; reload: () => void } {
+  const [state, setState] = useState<OwnScheduleState>('loading');
   const [tick, setTick] = useState(0);
   const query = useQuery();
   useEffect(() => {
@@ -121,41 +118,27 @@ export function useTherapist(session: SessionInfo | null): { state: TherapistSta
       .GET('/api/v1/staff/therapists')
       .then(({ data, response }) => {
         if (!live || leaveIfSignedOut(response.status)) return;
-        setChoices(data ? data.therapists : 'error');
+        setState(!data ? 'error' : data.therapists.some((t) => t.mine) ? 'ready' : 'none');
       })
-      .catch(() => live && setChoices('error'));
+      .catch(() => live && setState('error'));
     return () => {
       live = false;
     };
   }, [session, tick]);
   const reload = useCallback(() => {
-    setChoices('loading');
+    setState('loading');
     setTick((t) => t + 1);
   }, []);
-  if (choices === 'loading' || query === null) return { state: { kind: 'loading' }, reload };
-  if (choices === 'error') return { state: { kind: 'error' }, reload };
-  const wanted = query.get('therapist');
-  const choice =
-    (wanted && UUID.test(wanted) ? choices.find((c) => c.id === wanted) : undefined) ?? choices.find((c) => c.mine) ?? choices[0];
-  if (!choice) return { state: { kind: 'none' }, reload };
-  return { state: { kind: 'ready', id: choice.id, choice, choices, mine: choice.mine }, reload };
+  return { state: query === null ? 'loading' : state, reload };
 }
 
-/** Shown only when there is more than one therapist to choose from (coordinators and admins). */
-export function TherapistPicker({ state }: { state: Extract<TherapistState, { kind: 'ready' }> }) {
-  if (state.choices.length < 2) return null;
+/** Shown to a signed-in account that has no therapist row. It offers no way to open someone else's schedule. */
+export function NotATherapist({ text }: { text: string }) {
   return (
-    <div className="field who">
-      <label htmlFor="who">Therapist</label>
-      <select className="input" id="who" value={state.id} onChange={(e) => setQuery({ therapist: e.target.value })}>
-        {state.choices.map((c) => (
-          <option key={c.id} value={c.id}>
-            {c.displayName}
-            {c.mine ? ' (you)' : ''}
-          </option>
-        ))}
-      </select>
-    </div>
+    <section className="card panel empty-card" aria-labelledby="none-h">
+      <h2 id="none-h">This page is for a therapist’s own schedule</h2>
+      <p>{text}</p>
+    </section>
   );
 }
 

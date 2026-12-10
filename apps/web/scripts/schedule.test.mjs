@@ -90,6 +90,47 @@ describe('Zoom link field (SKILL.md §7.2, §16.16)', () => {
     assert.equal(linkProblem(`https://example.invalid/${'a'.repeat(500)}`), 'too_long');
   });
 
+  it('refuses a backslash or an "@" anywhere, and any host a browser would read differently', () => {
+    // Browsers read "\" as "/": the first link opens evil.example while its text shows a zoom.us host.
+    for (const link of [
+      'https://evil.example\\.zoom.us/j/1',
+      'https://evil.example\\@zoom.us/j/1',
+      'https://zoom.us\\@evil.example/j/1',
+      'https://zoom.us/j/1\\..\\x',
+      'https://zoom.us/j/1?pwd=a\\b',
+      'https://zoom.us/j/1?email=a@example.invalid',
+      'https://zoom.us/j/1#@x',
+      'https://zoom.us/@room',
+      'https://evil.example%2f.zoom.us/j/1',
+      'https://zoom%2eus/j/1',
+      'https://[::1]/j/1',
+      'https://0x7f.1/j/1',
+      'https://zoom。us/j/1',
+      'https://zoom.us\u0000.example.invalid/j/1',
+      'https://:443/j/1',
+    ]) {
+      assert.equal(linkProblem(link), 'not_a_link', JSON.stringify(link));
+      assert.equal(looksLikeZoom(link), false, JSON.stringify(link));
+    }
+  });
+
+  it('for every link that passes, the host in its text is the host the link opens', () => {
+    for (const link of [
+      'https://zoom.us/j/1',
+      'https://US02WEB.Zoom.US/j/1?pwd=abc',
+      'https://us02web.zoom.us:443/j/1',
+      'https://zoom.us?pwd=abc',
+      'https://zoom.us#start',
+      'https://zoom.us./j/1',
+      'https://xn--bcher-kva.example.invalid/j/1',
+      'https://127.0.0.1/j/1',
+      'https://meet.example.invalid/room/a:b;c,d',
+    ]) {
+      assert.equal(linkProblem(link), null, link);
+      assert.equal(/^https:\/\/([^/:?#]+)/.exec(link)?.[1].toLowerCase(), new URL(link).hostname, link);
+    }
+  });
+
   it('warns for a host that is not zoom.us, without refusing it', () => {
     assert.equal(looksLikeZoom('https://us02web.zoom.us/j/1'), true);
     assert.equal(looksLikeZoom('https://zoom.us/j/1'), true);

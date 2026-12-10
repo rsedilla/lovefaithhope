@@ -78,7 +78,7 @@ test.describe('Availability and time off (screens 47-50)', () => {
     await expect(page.getByText('No time off coming up.')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'No Zoom link yet' })).toBeVisible();
     await expect(page.locator('.flag[data-flag="open"]')).toContainText('§16.1');
-    await expect(page.getByLabel('Therapist')).toHaveCount(0);
+    await expect(page.getByLabel('Therapist', { exact: true })).toHaveCount(0);
     await expectNoAxeViolations(page);
     await expectTargets(page);
     await noSidewaysScroll(page, '47b');
@@ -526,41 +526,65 @@ test.describe('Staff calendar (day, week, month; details; screen 54)', () => {
     await expect(page.locator('.cal-sum')).toBeVisible();
   });
 
-  test('a coordinator picks a therapist; a therapist has no picker and can’t open another one by ID', async ({ page }, info) => {
+  test('a coordinator has no schedule: the empty state, and no way to choose a therapist (SKILL.md §4.23)', async ({ page }, info) => {
     const problems = watchConsole(page);
     const t = await createTherapist('therapist', `Mara S. ${info.project.name} (synthetic)`);
     setUsualHours(t);
     setUsualLink(t, USUAL);
     const day = dayFor(info, 7);
     addSession(t, { child: 'B1', date: day, time: '10:00', seat: 'confirmed' });
+    // Every schedule request the pages make by a therapist's ID. There must be none: they ask for "me" only.
+    const byId: string[] = [];
+    page.on('request', (r) => {
+      if (/\/api\/v1\/staff\/therapists\/[0-9a-f]{8}-/.test(r.url())) byId.push(r.url());
+    });
+    const noChoice = async (): Promise<void> => {
+      await expect(page.getByRole('heading', { name: 'This page is for a therapist’s own schedule' })).toBeVisible();
+      await expect(page.getByLabel('Therapist', { exact: true })).toHaveCount(0);
+      await expect(page.locator('main select, main [role="combobox"], main [role="listbox"]')).toHaveCount(0);
+      await expect(page.locator('main')).not.toContainText(t.displayName);
+      await expect(page.locator('main')).not.toContainText('Child');
+      await expect(page.locator('main a[href*="therapist="]')).toHaveCount(0);
+    };
+
     const coordinator = await createStaff('coordinator');
     await signInStaff(page, coordinator);
-    await openPage(page, `/staff/calendar?view=day&date=${day}`, 'Calendar');
-    const picker = page.getByLabel('Therapist');
-    await expect(picker).toBeVisible();
-    await picker.selectOption(t.therapistId);
-    await expect(page).toHaveURL(new RegExp(`therapist=${t.therapistId}`));
-    await expect(page.getByText(`Sessions of ${t.displayName}.`)).toBeVisible();
-    await expect(page.locator('.day-grid button.sess')).toHaveCount(1);
+    // The old address with a therapist's ID in it changes nothing.
+    await openPage(page, `/staff/calendar?view=day&date=${day}&therapist=${t.therapistId}`, 'My calendar');
+    await noChoice();
+    await expect(page.getByText('A calendar belongs to a therapist. This account is not set up as a therapist')).toBeVisible();
+    await expect(page.locator('.cal-bar, .day-grid, button.sess')).toHaveCount(0);
     await expectNoAxeViolations(page);
     await expectTargets(page);
-    await noSidewaysScroll(page, 'coordinator calendar');
-    await shot(page, info, 'cal-30-coordinator-picks-therapist', true, SHOTS);
+    await noSidewaysScroll(page, 'calendar, not a therapist');
+    await shot(page, info, 'cal-30-calendar-not-a-therapist', true, SHOTS);
 
     await openPage(page, `/staff/availability?therapist=${t.therapistId}`, 'Availability and time off');
-    await expect(page.getByRole('heading', { name: `${t.displayName}’s Zoom link` })).toBeVisible();
-    await expect(page.locator('.hours-list li')).toHaveCount(7);
+    await noChoice();
+    await expect(page.getByText('Weekly hours, time off and the Zoom link belong to a therapist.')).toBeVisible();
+    await expect(page.locator('.hours-list, .zoom-card')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Zoom link|time off|Edit/i })).toHaveCount(0);
     await expectNoAxeViolations(page);
-    await shot(page, info, '47h-availability-coordinator', true, SHOTS);
+    await expectTargets(page);
+    await noSidewaysScroll(page, 'availability, not a therapist');
+    await shot(page, info, '47h-availability-not-a-therapist', true, SHOTS);
 
-    // A therapist who puts another therapist's ID in the URL still gets only their own calendar (case 5).
+    // A therapist who puts another therapist's ID in the URL still gets only their own schedule (case 5).
     await page.context().clearCookies();
     const other = await createTherapist('therapist', `Noel R. ${info.project.name} (synthetic)`);
     await signInStaff(page, other);
     await openPage(page, `/staff/calendar?view=day&date=${day}&therapist=${t.therapistId}`, 'My calendar');
-    await expect(page.getByLabel('Therapist')).toHaveCount(0);
+    await expect(page.getByText('You see only your own sessions.')).toBeVisible();
+    await expect(page.getByLabel('Therapist', { exact: true })).toHaveCount(0);
+    await expect(page.locator('main select')).toHaveCount(0);
     await expect(page.locator('.day-grid button.sess')).toHaveCount(0);
     await expect(page.getByText(/^Nothing booked on /)).toBeVisible();
+    await openPage(page, `/staff/availability?therapist=${t.therapistId}`, 'Availability and time off');
+    await expect(page.getByRole('heading', { name: 'Your Zoom link' })).toBeVisible();
+    await expect(page.locator('main select')).toHaveCount(0);
+    await expect(page.locator('main')).not.toContainText(t.displayName);
+    await expect(page.locator('.zoom-card')).toContainText('No Zoom link');
+    expect(byId, 'requests by a therapist ID').toEqual([]);
     expect(problems).toEqual([]);
   });
 });

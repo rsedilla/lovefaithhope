@@ -982,7 +982,6 @@
   .zoom-card .zoom-host { margin-top: 0; }
   .zoom-host b { font-weight: 600; color: var(--head); overflow-wrap: anywhere; }
   .row-actions { display: flex; flex-wrap: wrap; gap: 10px; }
-  .who { max-width: 340px; width: 100%; }
 
   /* Calendar (design/therapist-calendar): toolbar, legend, session blocks, day, week, month. */
   .cal-bar { display: grid; gap: 12px; margin-bottom: 12px; }

@@ -17,7 +17,6 @@ export type CalendarData = S['Calendar'];
 export type CalendarAppointment = S['CalendarAppointment'];
 export type CalendarBlock = S['CalendarBlock'];
 export type CalendarSeat = S['CalendarSeat'];
-export type TherapistChoice = S['TherapistChoice'];
 export type CalendarView = 'day' | 'week' | 'month';
 export type TimeOffKind = TimeOffItem['kind'];
 
@@ -189,13 +188,20 @@ export function periodText(start: string, end: string): string {
   return `${shortDay(d1)}, ${time12(t1)} – ${shortDay(d2)}, ${time12(t2)}`;
 }
 
-/** Why a link can't be saved, as the API will say too (§7.2). The API checks again. */
+/**
+ * Why a link can't be saved, as the API will say too (§7.2; the same checks as apps/api/src/schedule/time.ts,
+ * and the API checks again). A backslash or an "@" anywhere is refused, and so is any link whose host as the
+ * screens show it is not the host a browser opens: "https://other.example\.zoom.us/" opens other.example.
+ */
 export function linkProblem(value: string): 'not_https' | 'too_long' | 'not_a_link' | null {
   if (value.length > 500) return 'too_long';
   if (!value.startsWith('https://')) return 'not_https';
+  if (/[\s\p{Cc}\\@]/u.test(value)) return 'not_a_link';
   try {
     const u = new URL(value);
-    if (/\s/.test(value) || u.hostname === '' || u.username !== '' || u.password !== '') return 'not_a_link';
+    if (u.protocol !== 'https:' || u.hostname === '' || u.username !== '' || u.password !== '') return 'not_a_link';
+    const shown = /^https:\/\/([^/:?#]+)/.exec(value)?.[1];
+    if (shown?.toLowerCase() !== u.hostname) return 'not_a_link';
   } catch {
     return 'not_a_link';
   }
@@ -204,6 +210,7 @@ export function linkProblem(value: string): 'not_https' | 'too_long' | 'not_a_li
 
 /** False for a link that isn't on zoom.us: the screen warns, the link can still be saved (§16.16). */
 export function looksLikeZoom(value: string): boolean {
+  if (linkProblem(value) !== null) return false;
   try {
     const host = new URL(value).hostname.toLowerCase();
     return host === 'zoom.us' || host.endsWith('.zoom.us');
