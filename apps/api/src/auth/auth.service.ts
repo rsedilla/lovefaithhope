@@ -482,15 +482,22 @@ export class AuthService {
     log('info', 'auth.signup', { reqId, userId, outcome: userId ? 'created' : 'exists' });
   }
 
+  /**
+   * The caller always answers "accepted" (§3.15): also over the send limit, and when the account row stayed
+   * locked (BUSY), which only an email with an account can cause. Nothing is sent then, and nothing retried.
+   */
   async resendVerification(email: string, reqId: string): Promise<void> {
-    await this.db.tx(async (c) => {
+    const outcome = await this.db.txOrBusy(async (c): Promise<'sent' | 'limited' | 'none'> => {
       const user = (await c.query<UserRow>(SQL.LOCK_USER_BY_EMAIL, [email])).rows[0];
       // Only an account this code can activate: one that has a password (a parent after sign-up). A staff
       // account with no password yet gets its first code through "Forgot password" instead (§3.15, ADR 0035).
       if (user?.status === 'pending_verification' && user.password_hash !== null) {
-        await this.sendCode(c, user.id, 'verify_email', 'verify_email_code', reqId);
+        return (await this.sendCode(c, user.id, 'verify_email', 'verify_email_code', reqId)) ? 'sent' : 'limited';
       }
+      return 'none';
     });
+    // The outcome alone, with no email and no user ID (§10.8).
+    log('info', 'auth.resend_verification', { reqId, outcome: outcome === BUSY ? 'busy' : outcome });
   }
 
   async verifyEmail(email: string, code: string, reqId: string): Promise<void> {

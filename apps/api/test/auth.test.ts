@@ -786,6 +786,33 @@ describe('forgot password: the first-password code, and one answer for every cas
     assert.deepEqual(await codes(staff.id), [{ purpose: 'set_password', live: true }], 'the code was not used up or counted');
   });
 
+  it('"send the code again" for email verification: a locked account row answers like an email with no account and writes nothing (§3.15)', async () => {
+    const invite = await createInvite(owner);
+    const email = syntheticEmail('resendbusy');
+    await new Browser(server).post('/auth/sign-up', { inviteCode: invite, displayName: 'Synthetic Resend Busy', email, password: PASSWORD });
+    const id = (await owner.query<{ id: string }>('SELECT id FROM lfh.app_user WHERE email = $1', [email])).rows[0]!.id;
+    assert.equal(await queued(id, 'verify_email_code'), 1, 'setup: the sign-up queued one code');
+    const eventsBefore = (await owner.query('SELECT 1 FROM audit.auth_event WHERE user_id = $1', [id])).rowCount;
+    const nobody = await new Browser(server).post('/auth/verify-email/resend', { email: syntheticEmail('nobody') });
+    const holder = await owner.connect();
+    try {
+      await holder.query('BEGIN');
+      await holder.query('SELECT 1 FROM lfh.app_user WHERE id = $1 FOR UPDATE', [id]);
+      const res = await new Browser(server).post('/auth/verify-email/resend', { email });
+      assert.equal(res.status, 202);
+      assert.equal(res.headers.get('retry-after'), null);
+      assert.deepEqual(seen(res), seen(nobody), 'same status, body and headers as "no account"');
+    } finally {
+      await holder.query('ROLLBACK');
+      holder.release();
+    }
+    assert.equal(await queued(id, 'verify_email_code'), 1, 'no second code was queued');
+    assert.equal((await owner.query('SELECT 1 FROM audit.auth_event WHERE user_id = $1', [id])).rowCount, eventsBefore, 'no auth event');
+    // Control: with the row free, the same request does send a new code.
+    assert.deepEqual(seen(await new Browser(server).post('/auth/verify-email/resend', { email })), seen(nobody));
+    assert.equal(await queued(id, 'verify_email_code'), 2);
+  });
+
   it('the API cannot issue a first-password code the database would refuse: a claimed account never gets one, whatever the request', async () => {
     // The direct-database half is db/tests/19_set_password_code.sql; here, through HTTP, for every seeded account.
     const seeded = await owner.query<{ email: string }>(`SELECT email FROM lfh.app_user WHERE email LIKE '%@example.invalid' ORDER BY email`);

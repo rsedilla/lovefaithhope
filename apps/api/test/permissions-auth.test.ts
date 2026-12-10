@@ -422,6 +422,19 @@ describe('case 14: no secret, code, session ID or personal data in logs or audit
     const firstCodeOld = await latestCode(owner, firstTimer.id, 'set_password_code');
     await new Browser(server).post('/auth/forgot-password', { email: firstTimer.email });
     const firstCode = await latestCode(owner, firstTimer.id, 'set_password_code');
+    const holder = await owner.connect();
+    try {
+      await holder.query('BEGIN');
+      await holder.query('SELECT 1 FROM lfh.app_user WHERE id = $1 FOR UPDATE', [firstTimer.id]);
+      const busy = await new Browser(server).post('/auth/forgot-password', { email: firstTimer.email });
+      assert.equal(busy.status, 202);
+      const busyResend = await new Browser(server).post('/auth/verify-email/resend', { email: firstTimer.email });
+      assert.equal(busyResend.status, 202);
+    } finally {
+      await holder.query('ROLLBACK');
+      holder.release();
+    }
+    assert.equal(await latestCode(owner, firstTimer.id, 'set_password_code'), firstCode, 'the locked-row request queued nothing');
     await new Browser(server).post('/auth/verify-email', { email: firstTimer.email, code: firstCode });
     await new Browser(server).post('/auth/reset-password', { email: firstTimer.email, code: firstCode, newPassword: NEW_PASSWORD });
 
@@ -449,6 +462,10 @@ describe('case 14: no secret, code, session ID or personal data in logs or audit
     ];
     const logText = server.logs.slice(start).join('\n');
     assert.ok(logText.length > 0, 'the flows were logged');
+    // The busy path's own lines are among the logs searched below (ADR 0035: the locked-row case).
+    assert.match(logText, /"event":"auth\.busy"/);
+    assert.match(logText, /"event":"auth\.forgot_password"[^\n]*"outcome":"busy"/);
+    assert.match(logText, /"event":"auth\.resend_verification"[^\n]*"outcome":"busy"/);
     for (const value of secrets) {
       assert.ok(!logText.includes(value), `API logs hold ${value.slice(0, 3)}…`);
     }
