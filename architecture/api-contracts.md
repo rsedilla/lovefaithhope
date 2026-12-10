@@ -52,7 +52,7 @@ All are **Staff** routes under `/staff`. `:therapistId` is `me` or a therapist's
 
 | Route | Access | Does | Answers |
 |---|---|---|---|
-| `GET /staff/therapists` | Staff | The therapists the caller may pick: a therapist gets only their own row | 200 |
+| `GET /staff/therapists` | Staff | The therapists the caller may act for (a therapist gets only their own row). The screens use it only to tell whether the account has its own schedule | 200 |
 | `GET /staff/therapists/:therapistId/weekly-hours` | Staff | Weekly working hours | 200 |
 | `PUT /staff/therapists/:therapistId/weekly-hours/:isoWeekday` | Staff | Replaces one weekday's hours from a start date, never before today. Never moves a booked session (§6.13) | 200; 409 `hours_overlap` |
 | `GET /staff/therapists/:therapistId/time-off` | Staff | Time off that has not ended yet | 200 |
