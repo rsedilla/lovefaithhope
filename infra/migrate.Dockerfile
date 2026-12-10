@@ -18,6 +18,8 @@ ADD --checksum=sha256:4c6059e4e52558605d39e8c8075f3b15f96cac293043c0c71bb464d895
 COPY --chown=root:root db/migrations/ /db/migrations/
 COPY --chown=root:root db/seeds/ /db/seeds/
 COPY --chown=root:root --chmod=644 infra/bootstrap.sql /db/bootstrap.sql
+# Started only by the operator from the console, `lfh-db staff-therapist` (infra/README.md section 9); the default command never reads it.
+COPY --chown=root:root --chmod=644 infra/staff-therapist.sql /db/staff-therapist.sql
 COPY --chown=root:root --chmod=755 infra/db/lfh-db.sh /usr/local/bin/lfh-db
 
 # Never the server: this image only runs short client commands (no healthcheck, no data volume).

@@ -1,6 +1,6 @@
 # infra: how the site runs on the VPS
 
-Launch 1 runs three containers behind one Caddy: `web` (the static site), `api` (the request form) and the edge `caddy`. Launch 2 adds `postgres` and the one-shot `migrate` job (section 7). The `backup` job is not built yet (`SKILL.md` §2.9, §2.18); production gets no database until it is. The rules are in `SKILL.md` §2 and the order of work is the `lfh-deploy` runbook (`.claude/skills/lfh-deploy`); this file only gives the commands.
+Launch 1 runs three containers behind one Caddy: `web` (the static site), `api` (the request form) and the edge `caddy`. Launch 2 adds `postgres` and the one-shot `migrate` job (section 7), and the one-time step for the staff account's therapist record (section 9). The `backup` job is not built yet (`SKILL.md` §2.9, §2.18); production gets no database until it is. The rules are in `SKILL.md` §2 and the order of work is the `lfh-deploy` runbook (`.claude/skills/lfh-deploy`); this file only gives the commands.
 
 ## Files
 
@@ -13,8 +13,9 @@ Launch 1 runs three containers behind one Caddy: `web` (the static site), `api` 
 | `compose.staging.yaml` | `/opt/lfh/staging/` | Staging CPU and memory limits; turns on the synthetic seeds for `migrate`. |
 | `env/prod.env.example`, `env/staging.env.example` | `/opt/lfh/prod/.env`, `/opt/lfh/staging/.env` | Image tag and API settings. |
 | `web.Dockerfile`, `api.Dockerfile`, `web/Caddyfile` | none | Image recipes. CI builds them, never the VPS or a workstation. |
-| `migrate.Dockerfile`, `db/lfh-db.sh` | none | The database job image: dbmate (pinned, checksum-checked), psql 18, `db/migrations`, `db/seeds` and `bootstrap.sql`. |
+| `migrate.Dockerfile`, `db/lfh-db.sh` | none | The database job image: dbmate (pinned, checksum-checked), psql 18, `db/migrations`, `db/seeds`, `bootstrap.sql` and `staff-therapist.sql`. |
 | `bootstrap.sql` | inside the `lfh-migrate` image | Database logins and the database, once per environment (section 7). |
+| `staff-therapist.sql` | inside the `lfh-migrate` image | The one staff account's therapist record, once per environment, started by the operator from the console (section 9; ADR 0033). |
 | `deploy/lfh-staging-deploy.sh`, `.service`, `.timer` | `/usr/local/bin/lfh-staging-deploy`, `/etc/systemd/system/` | Staging updates itself (section 6). |
 
 Every `.env` is `chmod 600`, holds the real values and is never committed (§1.11, §2.17). The examples hold placeholders only.
@@ -542,6 +543,66 @@ Staging has no backups (`SKILL.md` §2.18). If its database breaks (for example 
 ## 8. Production database and backups (not yet)
 
 Production gets its database only after the backup job exists, because production data needs the nightly encrypted backup, the extra dump before each deploy and the monthly restore test (`SKILL.md` §2.18, §2.19), and none of that is built yet. When it is, production uses section 7 with `/opt/lfh/prod`: its own passwords (and a master copy in the password manager), no seeds (they run only with `LFH_ENV=staging` and `compose.staging.yaml`), and deploys by hand in quiet hours (section 5).
+
+## 9. The staff account's therapist record (once per environment)
+
+Launch 2 has one staff account, and it needs a `therapist` record to be on the calendar (`SKILL.md` §4.1, §4.23). Until it has one, Availability, My calendar and Book for a family show "This page is for a therapist's own schedule". No screen creates the record, so this step does, once on staging and once on production. It is a named one-time setup step, run through the database job as `lfh_owner` (`SKILL.md` §4.7, ADR 0033); nothing is typed into a database prompt.
+
+**Before you run it:**
+
+- The staff account already exists and its role is `admin` (`SKILL.md` §4.23). This step creates no account and sets no password.
+- Staging runs an image that has the step. If the command below answers `usage: lfh-db [migrate|bootstrap]`, staging is on an older image: wait for the self-update (section 6) and try again.
+
+Same rules as section 6: the hPanel web console, signed in as the admin user, one box at a time.
+
+1. Run it (on production: `/opt/lfh/prod`, in quiet hours). **Keep `--rm`**: while the step runs, Docker's log of that one container holds what you type at the questions, and `--rm` deletes the container and its log when the step ends.
+   ```
+   cd /opt/lfh/staging && docker compose run --rm migrate staff-therapist
+   ```
+2. It asks three things. Type each answer and press Enter:
+   - `Email of the staff account:` the email she signs in with.
+   - `Name that families will see:` the name shown to parents on a booking (`SKILL.md` §4.22).
+   - `Give this account its therapist record? Type yes to go on:` type `yes`. Anything else stops with `stopped; nothing changed`.
+
+   The two values go straight to the database. They are in no file in the repository or the server folders, no command line and no shell history, and the step never prints them back. The only copy outside the database is that container's log, which lives until the container is removed (step 4). If the console changes the email as you type it, stop (type `no` at the third question) and tell the Chief AI.
+3. Read the last line. Good results:
+   - `lfh-db: staff-therapist: therapist record created: yes; services linked now: 5; services linked in total: 5` (the numbers depend on the booking types in that database): done.
+   - `... created: no (already there); services linked now: 0; ...`: it was done before, and nothing changed. Running it twice is safe.
+   - An extra line `no booking type to link yet; run this again once booking types exist`: the record was made, but the database has no booking types (a new production database). Run the same command again after they are entered.
+4. Check that no job container of **this environment** is left. A container stays behind only if the console dropped or the browser tab closed in the middle of the step. The commands name the Compose project (`COMPOSE_PROJECT_NAME` in that environment's `.env`), so they never match the other environment's jobs. On staging this must print nothing:
+   ```
+   docker ps -aq --filter label=com.docker.compose.project=lfh-staging --filter label=com.docker.compose.oneoff=True --filter label=com.docker.compose.service=migrate
+   ```
+   On production, use `lfh-prod` in place of `lfh-staging`, here and in the next command.
+
+   If it prints an ID on staging, first check that the self-update is not busy with its own `migrate` (section 7.1 step 3 must print `inactive` or `failed`); production has no self-update. Then remove the leftover, which also deletes its log, and run the check again:
+   ```
+   docker ps -aq --filter label=com.docker.compose.project=lfh-staging --filter label=com.docker.compose.oneoff=True --filter label=com.docker.compose.service=migrate | xargs -r docker rm -f
+   ```
+   Then run step 1 again if the step did not reach its last line; a second run is safe.
+5. Write the date, the environment and the step name (`staff-therapist`) in `RELEASE.md` (ADR 0033 Decision 2 and 3).
+6. She then signs in, sets her weekly hours and her meeting link on Availability. This step sets neither.
+
+**What it does.** For that one admin account: one `lfh.therapist` row, and one `lfh.therapist_booking_type` row for every active booking type that seats one client and is not a class (`SKILL.md` §5.30). It never changes a row that is already there: not the display name, and not a service link that was switched off. A later run only adds links for booking types added since. The change log records each new row (§10.2), labelled with the job's login.
+
+**Refusals.** Each ends with `lfh-db: staff-therapist: refused or failed; nothing changed`, and the line above it says why. Nothing is saved in any of these cases:
+
+| The line says | What to do |
+|---|---|
+| `no account has that email` | Check the email for a typing mistake, or create the account first. |
+| `that account is disabled or erased` | Tell the Chief AI. |
+| `that account is a parent account, not staff` | Wrong account. A parent account never gets a therapist record. |
+| `that account is not an admin account` | Wrong account. Only the one staff account, an admin, gets its record this way (`SKILL.md` §4.23). |
+| `more than one account has that email` | Tell the Chief AI (the database should not allow this). |
+| `the display name must be 1 to 120 characters` | Run it again with a shorter name. |
+| `no terminal to ask at; set STAFF_EMAIL and STAFF_DISPLAY_NAME` | Run it from the console, not from a script. |
+
+**Without a terminal** (tests, CI), the two values come from the job's environment instead: `STAFF_EMAIL` and `STAFF_DISPLAY_NAME`. Do not use that on the server: a value typed on a command line stays in the shell history.
+
+**Undo.** There is no undo command, and the record is not deleted by hand: appointments, weekly hours and the change log point to it. A record nobody uses does nothing on its own.
+
+- Staging, wrong account or wrong name: recreate the database (7.6) and run the step again.
+- Production: tell the Chief AI. The fix is a reviewed change, never a hand edit of the database.
 
 ## Notes
 
