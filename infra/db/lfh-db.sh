@@ -6,10 +6,15 @@
 #   lfh-db bootstrap   infra/bootstrap.sql as the postgres superuser, once per environment (§12.10).
 #   lfh-db staff-therapist   infra/staff-therapist.sql as lfh_owner: the one staff account's therapist
 #                      record (§4.23, §4.7, ADR 0033), once per environment and safe to run again. Never run by a deploy.
+#   lfh-db first-staff-account        infra/first-staff-account.sql as lfh_owner: the first staff account, with no
+#                      password and no code (§4.23, ADR 0034), once per environment and safe to run again.
+#   lfh-db first-staff-account-undo   infra/first-staff-account-undo.sql as lfh_owner: disables every staff
+#                      account nobody has claimed yet, after a wrong address (ADR 0034 Decision 5). Deletes nothing.
+#                      Neither is ever run by a deploy.
 #
 # Run by `docker compose run --rm migrate` / `docker compose run --rm db-bootstrap` (infra/compose.yaml);
-# the third is started by the operator from the console, `docker compose run --rm migrate staff-therapist`
-# (infra/README.md section 9; ADR 0033).
+# the setup steps are started by the operator from the console, `docker compose run --rm migrate <step>`
+# (infra/README.md sections 9 and 10; ADR 0033).
 # Settings come only from the environment that compose passes from the server .env (§1.11, §2.17).
 # Messages name a variable, never its value. Passwords never go on a command line except psql's -v for
 # bootstrap.sql (inside this short-lived container only); dbmate reads its URL from DATABASE_URL.
@@ -22,6 +27,8 @@ MIGRATIONS_DIR="${LFH_MIGRATIONS_DIR:-/db/migrations}"
 SEEDS_DIR="${LFH_SEEDS_DIR:-/db/seeds}"
 BOOTSTRAP_SQL="${LFH_BOOTSTRAP_SQL:-/db/bootstrap.sql}"
 STAFF_THERAPIST_SQL="${LFH_STAFF_THERAPIST_SQL:-/db/staff-therapist.sql}"
+FIRST_STAFF_ACCOUNT_SQL="${LFH_FIRST_STAFF_ACCOUNT_SQL:-/db/first-staff-account.sql}"
+FIRST_STAFF_ACCOUNT_UNDO_SQL="${LFH_FIRST_STAFF_ACCOUNT_UNDO_SQL:-/db/first-staff-account-undo.sql}"
 DBMATE="${LFH_DBMATE:-dbmate}"
 PSQL="${LFH_PSQL:-psql}"
 
@@ -126,9 +133,73 @@ staff_therapist() {
   [[ "$out" != *"in total: 0" ]] || log "staff-therapist: no booking type to link yet; run this again once booking types exist"
 }
 
+# The environment a setup step runs in, said in words. Anything but prod or staging is refused before a
+# question is asked (ADR 0034 Decision 5); the SQL files refuse it again.
+setup_env() {
+  case "${LFH_ENV:-}" in
+    prod) printf 'production' ;;
+    staging) printf 'staging' ;;
+    *) die "$1: LFH_ENV is not prod or staging; nothing changed" ;;
+  esac
+}
+
+# The first staff account (SKILL.md §4.23, ADR 0034): role admin, waiting for its first password, no password
+# and no code. The email is asked for twice because it is never printed back. The values are asked for at the
+# terminal, so they are in no file, no command line and no shell history; without a terminal (tests) they come
+# from STAFF_EMAIL, STAFF_EMAIL_AGAIN and STAFF_DISPLAY_NAME. No message here, and none in the SQL file,
+# repeats a value.
+first_staff_account() {
+  password DB_OWNER_PASSWORD
+  local where email="${STAFF_EMAIL:-}" again="${STAFF_EMAIL_AGAIN:-}" name="${STAFF_DISPLAY_NAME:-}" answer out
+  where="$(setup_env first-staff-account)" || exit 1
+  if [[ -z "$email" && -z "$again" && -z "$name" ]]; then
+    [[ -t 0 ]] || die "first-staff-account: no terminal to ask at; set STAFF_EMAIL, STAFF_EMAIL_AGAIN and STAFF_DISPLAY_NAME"
+    read -r -p 'Email the staff account will sign in with: ' email
+    read -r -p 'The same email again: ' again
+    read -r -p 'Her name on the account: ' name
+    read -r -p "Create the first staff account on $where? Type yes to go on: " answer
+    [[ "$answer" == "yes" ]] || die "first-staff-account: stopped; nothing changed"
+  fi
+  [[ -n "$email" ]] || die "first-staff-account: the email is empty; nothing changed"
+  [[ -n "$again" ]] || die "first-staff-account: the email was not given a second time; nothing changed"
+  [[ -n "$name" ]] || die "first-staff-account: the display name is empty; nothing changed"
+  [[ "$email" != *[[:cntrl:]]* && "$again" != *[[:cntrl:]]* && "$name" != *[[:cntrl:]]* ]] \
+    || die "first-staff-account: the email or the display name holds a control character; nothing changed"
+  export PGPASSWORD="$DB_OWNER_PASSWORD" PGCONNECT_TIMEOUT=10
+  # psql reads the values from its environment (\getenv in the SQL file), not from -v.
+  out="$(LFH_ENV="${LFH_ENV:-}" STAFF_EMAIL="$email" STAFF_EMAIL_AGAIN="$again" STAFF_DISPLAY_NAME="$name" \
+    "$PSQL" -X -q -At -v ON_ERROR_STOP=1 -h "$DB_HOST" -p "$DB_PORT" -U lfh_owner -d "$DB_NAME" -f "$FIRST_STAFF_ACCOUNT_SQL")" \
+    || die "first-staff-account: refused or failed; nothing changed (the line above says why)"
+  [[ "$out" == "first staff account created: yes" || "$out" == "first staff account created: no (already there)" ]] \
+    || die "first-staff-account: unexpected answer from the database; check before running again"
+  log "first-staff-account: $out"
+}
+
+# The undo for a wrong address (ADR 0034 Decision 5): a step of its own, with its own typed confirmation. It
+# asks for no email. Without a terminal (tests) the confirmation comes from FIRST_STAFF_UNDO_CONFIRM.
+first_staff_account_undo() {
+  password DB_OWNER_PASSWORD
+  local where confirm="${FIRST_STAFF_UNDO_CONFIRM:-}" out
+  where="$(setup_env first-staff-account-undo)" || exit 1
+  if [[ -z "$confirm" ]]; then
+    [[ -t 0 ]] || die "first-staff-account-undo: no terminal to ask at; set FIRST_STAFF_UNDO_CONFIRM"
+    read -r -p "Disable every staff account on $where that nobody has claimed yet? Type disable to go on: " confirm
+  fi
+  [[ "$confirm" == "disable" ]] || die "first-staff-account-undo: stopped; nothing changed"
+  export PGPASSWORD="$DB_OWNER_PASSWORD" PGCONNECT_TIMEOUT=10
+  out="$(LFH_ENV="${LFH_ENV:-}" FIRST_STAFF_UNDO_CONFIRM="$confirm" \
+    "$PSQL" -X -q -At -v ON_ERROR_STOP=1 -h "$DB_HOST" -p "$DB_PORT" -U lfh_owner -d "$DB_NAME" -f "$FIRST_STAFF_ACCOUNT_UNDO_SQL")" \
+    || die "first-staff-account-undo: refused or failed; nothing changed (the line above says why)"
+  [[ "$out" =~ ^"unclaimed staff accounts disabled: "[0-9]+$ ]] \
+    || die "first-staff-account-undo: unexpected answer from the database; check before running again"
+  log "first-staff-account-undo: $out"
+}
+
 case "${1:-migrate}" in
   migrate) migrate ;;
   bootstrap) bootstrap ;;
   staff-therapist) staff_therapist ;;
-  *) die "usage: lfh-db [migrate|bootstrap|staff-therapist]" ;;
+  first-staff-account) first_staff_account ;;
+  first-staff-account-undo) first_staff_account_undo ;;
+  *) die "usage: lfh-db [migrate|bootstrap|staff-therapist|first-staff-account|first-staff-account-undo]" ;;
 esac

@@ -13,9 +13,10 @@ Launch 1 runs three containers behind one Caddy: `web` (the static site), `api` 
 | `compose.staging.yaml` | `/opt/lfh/staging/` | Staging CPU and memory limits; turns on the synthetic seeds for `migrate`. |
 | `env/prod.env.example`, `env/staging.env.example` | `/opt/lfh/prod/.env`, `/opt/lfh/staging/.env` | Image tag and API settings. |
 | `web.Dockerfile`, `api.Dockerfile`, `web/Caddyfile` | none | Image recipes. CI builds them, never the VPS or a workstation. |
-| `migrate.Dockerfile`, `db/lfh-db.sh` | none | The database job image: dbmate (pinned, checksum-checked), psql 18, `db/migrations`, `db/seeds`, `bootstrap.sql` and `staff-therapist.sql`. |
+| `migrate.Dockerfile`, `db/lfh-db.sh` | none | The database job image: dbmate (pinned, checksum-checked), psql 18, `db/migrations`, `db/seeds`, `bootstrap.sql`, `staff-therapist.sql`, `first-staff-account.sql` and `first-staff-account-undo.sql`. |
 | `bootstrap.sql` | inside the `lfh-migrate` image | Database logins and the database, once per environment (section 7). |
 | `staff-therapist.sql` | inside the `lfh-migrate` image | The one staff account's therapist record, once per environment, started by the operator from the console (section 9; ADR 0033). |
+| `first-staff-account.sql`, `first-staff-account-undo.sql` | inside the `lfh-migrate` image | The first staff account, with no password and no code, and the undo for a wrong address; each started by the operator from the console (section 10; ADR 0034). |
 | `deploy/lfh-staging-deploy.sh`, `.service`, `.timer` | `/usr/local/bin/lfh-staging-deploy`, `/etc/systemd/system/` | Staging updates itself (section 6). |
 
 Every `.env` is `chmod 600`, holds the real values and is never committed (§1.11, §2.17). The examples hold placeholders only.
@@ -550,7 +551,7 @@ Launch 2 has one staff account, and it needs a `therapist` record to be on the c
 
 **Before you run it:**
 
-- The staff account already exists and its role is `admin` (`SKILL.md` §4.23). This step creates no account and sets no password.
+- The staff account already exists and its role is `admin` (`SKILL.md` §4.23); section 10 creates it. This step creates no account and sets no password.
 - Staging runs an image that has the step. If the command below answers `usage: lfh-db [migrate|bootstrap]`, staging is on an older image: wait for the self-update (section 6) and try again.
 
 Same rules as section 6: the hPanel web console, signed in as the admin user, one box at a time.
@@ -603,6 +604,77 @@ Same rules as section 6: the hPanel web console, signed in as the admin user, on
 
 - Staging, wrong account or wrong name: recreate the database (7.6) and run the step again.
 - Production: tell the Chief AI. The fix is a reviewed change, never a hand edit of the database.
+
+## 10. The first staff account (once per environment)
+
+Launch 2 has one staff account: the clinic owner's, with role `admin` (`SKILL.md` §4.23). Only an admin can create a staff account in the app, and a new database has no admin, so this step creates that one account. It is a named one-time setup step, run through the database job as `lfh_owner` (`SKILL.md` §4.7, ADR 0033, ADR 0034); nothing is typed into a database prompt. Section 9 (her therapist record) comes after it.
+
+**What it does not do.** It sets no password and it creates, shows and stores no code. She sets her first password herself, with a 6-digit code that goes only to her email: she opens the site, chooses "Forgot your password?" and types her email (`SKILL.md` §3.15, ADR 0035). Nobody at the server ever sees a code.
+
+**Before you run it:**
+
+- **Staging: do not run it yet.** Which inbox a staging staff account uses is not decided (`SKILL.md` §16.75b), and until it is, no staging staff account is created.
+- **The first code cannot arrive yet.** Code emails are not sent until the outbox worker and the clinic's Brevo account exist, and the screens for the first password and the authenticator app are not built. Until then the account can be created but not used.
+- You have her email address exactly, from her, in writing. The step never shows what you typed, so it asks for the email twice.
+- The environment runs an image that has the step. If the command below answers `usage: lfh-db [migrate|bootstrap|staff-therapist]`, it is on an older image.
+
+Same rules as section 6: the hPanel web console, signed in as the admin user, one box at a time.
+
+1. Run it (production: `/opt/lfh/prod`, in quiet hours). **Keep `--rm`**: while the step runs, Docker's log of that one container holds what you type at the questions, and `--rm` deletes the container and its log when the step ends.
+   ```
+   cd /opt/lfh/prod && docker compose run --rm migrate first-staff-account
+   ```
+2. It asks four things. Type each answer and press Enter:
+   - `Email the staff account will sign in with:` her email.
+   - `The same email again:` the same email, typed again, not pasted from the line above.
+   - `Her name on the account:` her name, 1 to 120 characters.
+   - `Create the first staff account on production? Type yes to go on:` check that it names the environment you mean, then type `yes`. Anything else stops with `stopped; nothing changed`.
+
+   The values go straight to the database. They are in no file in the repository or the server folders, no command line and no shell history, and the step never prints them back. The only copy outside the database is that container's log, which lives until the container is removed (step 4).
+3. Read the last line. Good results:
+   - `lfh-db: first-staff-account: first staff account created: yes`: done.
+   - `lfh-db: first-staff-account: first staff account created: no (already there)`: an account with that email, still waiting for its first password, was already there, and nothing changed. Running it twice is safe.
+4. Check that no job container of this environment is left, exactly as in section 9 step 4.
+5. Write the date, the environment and the step name (`first-staff-account`) in `RELEASE.md` (ADR 0033 Decision 2 and 3). Do not write the email there.
+6. Then run section 9 (`staff-therapist`) for the same email.
+
+**What it does.** One `lfh.app_user` row: role `admin`, status `pending_verification`, the email (stored trimmed, in lower case) and the name, no password. Nothing else: no code, no session, no therapist record. The change log records the new row (§10.2), labelled with the job's login.
+
+**Refusals.** Each ends with `lfh-db: first-staff-account: refused or failed; nothing changed`, and the line above it says why. Nothing is saved in any of these cases:
+
+| The line says | What to do |
+|---|---|
+| `LFH_ENV is not prod or staging` | The environment's `.env` has no `LFH_ENV`, or another value. Tell the Chief AI; do not set it by hand on the command line. |
+| `the two emails are not the same` | A typing mistake in one of them. Run it again. |
+| `the email is empty`, `the email was not given a second time`, `the display name is empty` or `holds a control character` (these end with `nothing changed` only) | An answer was left empty, or the console added a stray key. Run it again. |
+| `that does not look like an email address` | Run it again with the full address. |
+| `the display name must be 1 to 120 characters` | Run it again with a shorter name. |
+| `that email is already in use by another account` | The email belongs to an account that is not a waiting admin account: a parent, a staff account that already has a password, or one that was disabled (also by the undo below). The step never switches an account back on. Tell the Chief AI. |
+| `a staff account already exists` | Production only: there is already a staff account, whatever its email. Production has one (`SKILL.md` §4.23). If it was made with a wrong address and nobody has set its password, use the undo below first. Otherwise tell the Chief AI. |
+| `no terminal to ask at; set STAFF_EMAIL, STAFF_EMAIL_AGAIN and STAFF_DISPLAY_NAME` | Run it from the console, not from a script. |
+
+On production an account does not count as "a staff account already exists" when it is erased, or when it is disabled and never had a password. On staging the seeded staff accounts are synthetic and cannot sign in, so only an email in use is refused.
+
+**Without a terminal** (tests, CI), the values come from the job's environment instead: `STAFF_EMAIL`, `STAFF_EMAIL_AGAIN` and `STAFF_DISPLAY_NAME`. Do not use that on the server: a value typed on a command line stays in the shell history.
+
+### 10.1 Undo: a wrong address
+
+If the account was created with a wrong email, somebody else could receive its first code. The undo is a separate step. It asks for no email: it disables **every** staff account that nobody has claimed yet (still waiting for its first password, none set), so none of them can be claimed. On production that is at most one account. It never touches an account that has a password, a parent account, or one already disabled or erased, and it deletes nothing: the row stays (`SKILL.md` §12.13).
+
+1. Run it (production: `/opt/lfh/prod`). Keep `--rm`.
+   ```
+   cd /opt/lfh/prod && docker compose run --rm migrate first-staff-account-undo
+   ```
+2. It asks one thing: `Disable every staff account on production that nobody has claimed yet? Type disable to go on:` Check the environment it names, then type `disable`. Anything else stops with `lfh-db: first-staff-account-undo: stopped; nothing changed`.
+3. Read the last line:
+   - `lfh-db: first-staff-account-undo: unclaimed staff accounts disabled: 1`: done.
+   - `... disabled: 0`: there was nothing to disable (it was done before, or she has already set her password). Running it twice is safe.
+4. Check that no job container is left (section 9 step 4), and write the date, the environment and the step name (`first-staff-account-undo`) in `RELEASE.md`.
+5. Run `first-staff-account` again with the right email. The wrong address stays taken by its disabled account, so the same wrong address cannot be used again.
+
+A refusal ends with `lfh-db: first-staff-account-undo: refused or failed; nothing changed` or `stopped; nothing changed`. `LFH_ENV is not prod or staging` and `no terminal to ask at; set FIRST_STAFF_UNDO_CONFIRM` mean the same as above. Without a terminal (tests), the confirmation comes from `FIRST_STAFF_UNDO_CONFIRM=disable`.
+
+**What the undo cannot do.** It does not take back a code email that was already sent to the wrong address; that code is useless once the account is disabled, because no first password can be set on a disabled account. It is not a way to remove an account that has a password: that is a reviewed change, never a hand edit of the database. There is no undo of the undo: a disabled account is not switched back on by any step here.
 
 ## Notes
 
