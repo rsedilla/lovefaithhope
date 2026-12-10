@@ -9,7 +9,8 @@ import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SECURITY_HEADERS, cacheControl } from './headers.mjs';
 
-const OUT = fileURLToPath(new URL('../out', import.meta.url));
+// LFH_OUT=out-production serves the production check build (scripts/build-production-check.mjs).
+const OUT = fileURLToPath(new URL(`../${process.env.LFH_OUT === 'out-production' ? 'out-production' : 'out'}`, import.meta.url));
 const PORT = Number(process.env.PORT ?? 8080);
 const API = new URL(process.env.API_ORIGIN ?? 'http://127.0.0.1:3000');
 
