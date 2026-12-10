@@ -460,3 +460,6 @@ Where the sources are silent or disagree. Do not build a guess. Build behind a s
 
 ### Two web builds (ADR 0029, 2026-12-10)
 - **16.73** How QA opens the production build on the server before a production release (§2.16), for example a second, password-protected web container in the staging project. Until decided, there is no production release. [ADR 0029 Follow-ups] **Chief AI proposes (lfh-deploy), owner decides.**
+
+### Clinic owner's own content (ADR 0030, 2026-12-10)
+- **16.74** The clinic owner confirms ADR 0030 in writing: her photo, first name and text may be published on the site and kept in the public repository, whose history is permanent (clinic Q60). Production is not released with them until she confirms; if she declines, her pages go back to placeholders. [ADR 0030 Follow-ups; §14.18] **Clinic owner.**

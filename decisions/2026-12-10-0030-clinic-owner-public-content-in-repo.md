@@ -1,7 +1,7 @@
 # ADR 0030: The clinic owner's own public content may be in the repository
 
 - **Status:** Accepted (project owner, 2026-12-10: "Yes, publish").
-- **Changes:** `SKILL.md` new §14.18; §1.3 gets a pointer to it.
+- **Changes:** `SKILL.md` new §14.18; §1.3 gets a pointer to it; new Stop Condition §16.74.
 - **Date:** 2026-12-10
 - **Deciders:** Project owner. The clinic owner confirms (follow-up below).
 
@@ -38,7 +38,7 @@
 ₱0.
 
 ## Follow-ups / open questions
-- The project owner asks the clinic owner to confirm in writing that her photo, first name and text may be published on the site and kept in the public repository, and tells her the history is permanent (`clinic-questions.md` Q60). If she says no before the production release, the pages go back to placeholders and the owner decides what to do about the history.
+- The project owner asks the clinic owner to confirm in writing that her photo, first name and text may be published on the site and kept in the public repository, and tells her the history is permanent (`clinic-questions.md` Q60; `SKILL.md` §16.74: production is not released with her content until she confirms). If she says no before the production release, the pages go back to placeholders and the owner decides what to do about the history.
 - Her PRC licence number and her check of the ADR 0010 summary (§16.57).
 
 ## Sources
@@ -50,3 +50,4 @@
 | Date | Change | By |
 |---|---|---|
 | 2026-12-10 | First version | Chief AI / project owner |
+| 2026-12-10 | Guardian run 2: her confirmation is Stop Condition §16.74 and gates production | Chief AI |
