@@ -22,7 +22,7 @@ Assumptions made:
 2. Sample family: Ana R. with Mika R. (4, new, no assessment yet), Paolo R. (7) and Lia R. (link still waiting for the clinic, so she cannot be booked, §1.1). The flow shown is Mika's first visit.
 3. For a new client the only bookable service is the Initial Assessment (FR-30a, booking rules §2.4). The list comes from the API (`lfh.bookable_types()`, §5.13); the screens draw whatever it returns.
 4. Sample "today" is Wed 13 Jan 2027, as in the staff mockup. Sample free times are on the hour.
-5. Sample policy values, all flagged on screen: book from 24 hours to 4 weeks ahead (booking rules Q15), move or cancel up to 24 hours before (FR-27, Q16), The Join line says "shortly before the session", not "15 minutes": no value is typed in (§7.4).
+5. Sample policy values, all flagged on screen: book from 24 hours to 4 weeks ahead (booking rules Q15), move or cancel up to 24 hours before (FR-27, Q16). The Join line says "shortly before the session", not "15 minutes": no value is typed in (§7.4).
 6. The Initial Assessment needs payment (§5.23 default), so the booking ends on "Waiting for payment" and hands over to the approved upload screen (`design/payment-proof/`, option A).
 7. One therapist: no therapist step and no picker (§4.23). The therapist is shown as "the clinic's therapist" until the clinic gives a display name and title (§4.22, §14.2–14.3). The clinic owner's name appears nowhere.
 8. Phone layout follows the Option B spec (top bar with Menu), not the older bottom tabs in `design/payment-proof/notes.md`. Decided by the owner on 2026-12-10 (P6).
@@ -105,7 +105,7 @@ Why A is the fallback: it is the safest for reading load and accessibility, and 
 - C2. The "Just taken" wording (§16.19) and the past-the-cut-off wording, including the Taglish line "Paki-message o tawagan po kami."
 - C3. Consent text for online sessions, and whether it is asked once per child or once per service (§16.26). `NEEDS SLP APPROVAL`.
 - C4. The Initial Assessment description, "Other services open after this first visit", and whether both online and face-to-face are offered for it (booking rules §1A, §2). `NEEDS SLP APPROVAL`.
-- C5. May a parent move a booking that is still waiting for payment, and does a proof already sent stay with the moved booking? Drawn as "yes, the status is kept", following staff screen 27. If a booking is cancelled after payment, what does the family read about refunds? `NEEDS CLINIC APPROVAL`.
+- C5. May a parent move a booking that is still waiting for payment, and does a proof already sent stay with the moved booking? Drawn as "yes, the status is kept": a move changes the time of the same appointment and seat (`db/data-model.md` line 812, lines 1733–1755), and payment belongs to the seat (`SKILL.md` §5.23). If a booking is cancelled after payment, what does the family read about refunds? `NEEDS CLINIC APPROVAL`.
 - C6. Bookings that need no payment: confirmed at once, or "Waiting for clinic" (§16.24)? Drawn as the default, waiting.
 - C7. Unpaid bookings at the start time (§16.58): until decided, the screens show no deadline.
 - C8. The therapist's display name and title on the review and appointment (§14.2–14.3), the clinic phone and the Messenger link.
