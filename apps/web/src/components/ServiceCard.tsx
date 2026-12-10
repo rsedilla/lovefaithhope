@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import type { Service } from '@/content/services';
+import { type Service, agesModesLine } from '@/content/services';
 import { Icon } from './Icon';
 
 export function ModeTags({ service }: { service: Service }) {
@@ -41,27 +41,34 @@ export function AgeScale({ service, className }: { service: Service; className?:
   );
 }
 
+/**
+ * Service card (design/emc-style/spec-option-b.md §3.1): icon, name, the ages + modes line (one source, F6) and an
+ * "About …" link. `detail` adds the short description, for the Services page.
+ */
 export function ServiceCard({
   service,
   hidden,
   match,
+  detail,
 }: {
   service: Service;
   hidden?: boolean;
   match?: boolean;
+  detail?: boolean;
 }) {
   const href = `/services/${service.slug}`;
   return (
     <article className={`svc${match ? ' match' : ''}`} data-svc={service.key} hidden={hidden}>
+      <span className="tile-ic">
+        <Icon name={service.icon} />
+      </span>
       <h3>
         <Link href={href}>{service.name}</Link>
       </h3>
-      <div className="ages">{service.ages}</div>
-      <AgeScale service={service} />
-      <p>{service.short}</p>
-      <ModeTags service={service} />
+      <p className="ages">{agesModesLine(service)}</p>
+      {detail ? <p>{service.short}</p> : null}
       <Link className="more" href={href}>
-        About {service.shortName}
+        About {service.key === 'aac' ? 'AAC' : service.shortName}
       </Link>
     </article>
   );

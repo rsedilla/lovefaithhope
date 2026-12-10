@@ -10,10 +10,11 @@
   },
   "scripts": {
     "dev": "next dev --port 3001",
-    "build": "next build && node scripts/postbuild-segments.mjs && node scripts/postbuild-csp.mjs && node scripts/build-sw.mjs",
+    "build": "next build && node scripts/postbuild-gating.mjs && node scripts/postbuild-segments.mjs && node scripts/postbuild-csp.mjs && node scripts/build-sw.mjs",
     "typecheck": "tsc --noEmit && tsc -p sw/tsconfig.json --noEmit",
     "lint": "eslint .",
     "test": "node --test scripts/*.test.mjs",
+    "build:all": "node scripts/build-production-check.mjs && npm run build",
     "serve": "node scripts/serve.mjs",
     "e2e": "playwright test",
     "icons": "node scripts/make-icons.mjs",

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { expectNoAxeViolations, shot, watchConsole } from './helpers';
 
-// Every Launch 1 page from design/launch-1, at phone and laptop size: one h1, no console
+// Every public page (Option B look; the testimonials page is absent while there are no stories, option-b.spec.ts), at phone and laptop size: one h1, no console
 // errors or CSP violations, WCAG 2.2 AA axe checks, and a full-page screenshot.
 const PAGES: readonly (readonly [string, string, string])[] = [
   ['01-home', '/', 'Training Parents, Empowering Families'],
@@ -19,7 +19,6 @@ const PAGES: readonly (readonly [string, string, string])[] = [
   ['15-our-story', '/about/story', 'Our story'],
   ['16-learning-center', '/learn', 'Learning Center'],
   ['17-article-what-is-aac', '/learn/what-is-aac', 'What is AAC? A short guide for families'],
-  ['18-testimonials-empty', '/testimonials', 'Family stories'],
   ['19-join-our-team', '/careers', 'Join our team'],
   ['20-request-form', '/request', 'Request an assessment'],
   ['21-404', '/this-page-does-not-exist', "We can't find this page"],
@@ -73,7 +72,7 @@ test('home picker in use (FR-02)', async ({ page }, info) => {
 });
 
 test('phone menu opens and closes with Escape', async ({ page }, info) => {
-  test.skip(info.project.name !== 'phone', 'The menu button shows below 1200 px');
+  test.skip(info.project.name !== 'phone', 'The menu button shows below 1240 px');
   await page.goto('/', { waitUntil: 'networkidle' });
   const btn = page.getByRole('button', { name: 'Menu' });
   await btn.click();
@@ -85,7 +84,7 @@ test('phone menu opens and closes with Escape', async ({ page }, info) => {
 });
 
 test('laptop About us menu', async ({ page }, info) => {
-  test.skip(info.project.name !== 'laptop', 'The desktop nav shows from 1200 px');
+  test.skip(info.project.name !== 'laptop', 'The desktop nav shows from 1240 px');
   await page.goto('/', { waitUntil: 'networkidle' });
   await page.getByRole('button', { name: 'About us' }).click();
   await expect(page.locator('#dd-about')).toBeVisible();

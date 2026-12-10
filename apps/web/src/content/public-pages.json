@@ -1,5 +1,5 @@
 {
-  "$comment": "The one list of public pages (SKILL.md §9.5). It feeds the sitemap, the service worker's page cache and the offline page's saved-pages list. Add a new public page here only. Private paths (/portal, /staff, /account, /sign-in, /sign-up) must never appear (SKILL.md §9.6-9.7).",
+  "$comment": "The one list of public pages (SKILL.md §9.5). It feeds the sitemap, the service worker's page cache and the offline page's saved-pages list. Add a new public page here only. Private paths (/portal, /staff, /account, /sign-in, /sign-up) must never appear (SKILL.md §9.6-9.7). needsStories: built only when content/stories.json has an approved story (spec-option-b §3.1).",
   "pages": [
     { "path": "/", "sitemap": true, "priority": 1.0, "offlineLabel": "Home" },
     { "path": "/services", "sitemap": true, "priority": 0.9, "offlineLabel": "Services" },
@@ -16,7 +16,7 @@
     { "path": "/about/story", "sitemap": true, "priority": 0.5 },
     { "path": "/learn", "sitemap": true, "priority": 0.6 },
     { "path": "/learn/what-is-aac", "sitemap": true, "priority": 0.5 },
-    { "path": "/testimonials", "sitemap": false, "priority": 0.3 },
+    { "path": "/testimonials", "sitemap": true, "priority": 0.3, "needsStories": true },
     { "path": "/careers", "sitemap": true, "priority": 0.4 },
     { "path": "/request", "sitemap": true, "priority": 0.9 }
   ]

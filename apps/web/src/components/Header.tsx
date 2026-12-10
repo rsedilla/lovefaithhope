@@ -7,6 +7,12 @@ import { Icon } from './Icon';
 import { HeaderLogo } from './Logo';
 import { ABOUT_LINKS, DESK_LINKS, MENU_HELP, MENU_SERVICES, cleanPath, isCurrent, type NavLink } from './nav';
 
+// Launch 1 has no logins (SKILL.md §3.1): no Sign in link unless the build has accounts (src/lib/site.ts
+// ACCOUNTS_ON, written out here so the bundler folds it).
+const ACCOUNTS = process.env.NEXT_PUBLIC_LFH_ACCOUNTS
+  ? process.env.NEXT_PUBLIC_LFH_ACCOUNTS === 'on'
+  : process.env.NEXT_PUBLIC_LFH_SITE !== 'production';
+
 function MenuList({ links, path }: { links: readonly NavLink[]; path: string }) {
   return (
     <ul>
@@ -70,6 +76,9 @@ export function Header() {
 
   const aboutCurrent = ABOUT_LINKS.some((l) => l.href === path);
 
+  // One primary per screen (spec §2): the request form has its own primary, so the header leaves its button out.
+  const showRequest = path !== '/request';
+
   return (
     <header className="topbar">
       <div className="wrap bar">
@@ -107,21 +116,30 @@ export function Header() {
                   {l.label}
                 </Link>
               ))}
-              <Link className="btn btn-primary" href="/request">
-                Request an assessment
-              </Link>
             </nav>
-            <button
-              ref={menuBtn}
-              className="icon-btn menu-btn"
-              type="button"
-              aria-expanded={menuOpen}
-              aria-controls="m-menu"
-              onClick={() => setMenuOpen((o) => !o)}
-            >
-              <Icon name={menuOpen ? 'x' : 'menu'} />
-              <span>{menuOpen ? 'Close' : 'Menu'}</span>
-            </button>
+            <div className="hact">
+              {ACCOUNTS ? (
+                <Link className="lnk-si" href="/sign-in">
+                  Sign in
+                </Link>
+              ) : null}
+              {showRequest ? (
+                <Link className="btn btn-primary btn-hdr" href="/request">
+                  Request an assessment
+                </Link>
+              ) : null}
+              <button
+                ref={menuBtn}
+                className="icon-btn menu-btn"
+                type="button"
+                aria-expanded={menuOpen}
+                aria-controls="m-menu"
+                onClick={() => setMenuOpen((o) => !o)}
+              >
+                <Icon name={menuOpen ? 'x' : 'menu'} />
+                <span>{menuOpen ? 'Close' : 'Menu'}</span>
+              </button>
+            </div>
           </>
         )}
       </div>
@@ -134,9 +152,17 @@ export function Header() {
             <MenuList links={ABOUT_LINKS} path={path} />
             <h2>Help</h2>
             <MenuList links={MENU_HELP} path={path} />
-            <Link className="btn btn-primary btn-block" href="/request">
-              Request an assessment
-            </Link>
+            {ACCOUNTS ? (
+              <>
+                <h2>Families and staff</h2>
+                <MenuList links={[{ href: '/sign-in', label: 'Sign in' }]} path={path} />
+              </>
+            ) : null}
+            {showRequest ? (
+              <Link className="btn btn-primary btn-block" href="/request">
+                Request an assessment
+              </Link>
+            ) : null}
           </div>
         </nav>
       )}

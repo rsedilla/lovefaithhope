@@ -3,8 +3,8 @@ import AxeBuilder from '@axe-core/playwright';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// Screenshots for the owner and QA go to qa/dev-screens/launch-1 (SKILL.md §15.12).
-export const SHOTS = fileURLToPath(new URL('../../../qa/dev-screens/launch-1', import.meta.url));
+// Screenshots for the owner and QA go to qa/dev-screens/option-b (SKILL.md §15.12).
+export const SHOTS = fileURLToPath(new URL('../../../qa/dev-screens/option-b', import.meta.url));
 
 /** Collects console errors, page errors and CSP violations; call before page.goto. */
 export function watchConsole(page: Page): string[] {

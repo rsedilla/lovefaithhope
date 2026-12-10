@@ -1,5 +1,9 @@
 # Caddy inside the web image: serves the static export on :8080.
 # TLS, security headers and /api routing are done by the edge Caddy.
+# The image holds two builds (web.Dockerfile): /srv/prod and /srv/staging. They differ in sample content and
+# account pages only; approval flags show in both (ADR 0029). LFH_ENV (set by compose.yaml from the
+# environment's .env) picks one. Without LFH_ENV the root is /srv/unset, which does not exist: every page is a 404
+# and the health check fails, so a missing setting never serves the wrong build.
 {
 	admin off
 	persist_config off
@@ -7,7 +11,7 @@
 }
 
 :8080 {
-	root * /srv
+	root * /srv/{$LFH_ENV:unset}
 
 	@hashed path /_next/static/*
 	header @hashed Cache-Control "public, max-age=31536000, immutable"

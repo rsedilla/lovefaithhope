@@ -6,7 +6,7 @@ import { api } from '@/api/client';
 import { clockTime, currentSession, homeFor, problemOf, rememberEmailToConfirm, retryAt, signOut } from '@/lib/auth';
 import { Flag } from '../Flag';
 import { Icon } from '../Icon';
-import { AuthFrame } from './AuthFrame';
+import { AuthFrame, AuthHead } from './AuthFrame';
 import { PasswordField, TextField } from './Fields';
 
 // Screen 01 (design/staff-dashboard): one sign-in for families and clinic staff. The API answers the same for
@@ -137,7 +137,8 @@ export function SignInForm() {
         setFieldErrors({ email: 'Check that this is a full email address.' });
         document.getElementById('email')?.focus();
       } else if (response.status === 401) {
-        setAlert('That email and password don’t match an account. Check both, or reset your password.');
+        // One answer for a wrong password and an unknown email; it never says which field is wrong (§3.15, spec §3.3).
+        setAlert('That email and password don’t match. Check them, or reset your password.');
       } else {
         setAlert('Something went wrong on our side. Please try again in a moment.');
       }
@@ -150,8 +151,7 @@ export function SignInForm() {
 
   return (
     <AuthFrame foot="Clinic staff confirm with a code from their authenticator app after this step.">
-      <h1>Sign in</h1>
-      <p className="sub">For families and clinic staff.</p>
+      <AuthHead icon="signin" title="Sign in" sub="For families and clinic staff." />
       {notice === 'verified' ? (
         <div className="alert-box ok" role="status">
           <Icon name="check" />
@@ -185,17 +185,24 @@ export function SignInForm() {
           value={password}
           onChange={setPassword}
           error={fieldErrors.password}
-          hint="You can paste it or use your password manager."
+          hint="You can paste your password or use a password manager."
         />
         <button className="btn btn-primary btn-block" type="submit" disabled={busy}>
-          {busy ? 'Signing in…' : 'Sign in'}
+          {busy ? (
+            <>
+              <span className="spinner" aria-hidden="true" />
+              Signing in…
+            </>
+          ) : (
+            'Sign in'
+          )}
         </button>
         <div className="auth-links">
           <Link className="link-btn" href="/forgot-password">
-            Forgot password?
+            Forgot your password?
           </Link>
           <Link className="link-btn" href="/sign-up">
-            Create a parent account
+            New here? Create an account
           </Link>
         </div>
       </form>
@@ -316,7 +323,7 @@ export function SecondStepForm() {
         <Icon name="shield" />
         Step 2 of 2
       </span>
-      <h1>{useRecovery ? 'Enter a recovery code' : 'Enter your 6-digit code'}</h1>
+      <AuthHead icon="shield" title={useRecovery ? 'Enter a recovery code' : 'Enter your 6-digit code'} />
       <p className="sub">
         {useRecovery
           ? 'Type one of the recovery codes you saved when you set up your authenticator. Each code works once.'
@@ -355,7 +362,14 @@ export function SecondStepForm() {
             if (isPaused) e.preventDefault();
           }}
         >
-          {busy ? 'Checking…' : 'Continue'}
+          {busy ? (
+            <>
+              <span className="spinner" aria-hidden="true" />
+              Checking…
+            </>
+          ) : (
+            'Continue'
+          )}
         </button>
         <div className="auth-links stack">
           {isPaused ? null : (

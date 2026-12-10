@@ -13,7 +13,7 @@ const REMOVED_ROUTES = ['/services/play-group', '/services/socialization-dyad'] 
 const REMOVED_HREF = /play-?group|dyad/i;
 const REMOVED_TEXT = /dyad|play ?group/i;
 const OWN_404 = 'error: Failed to load resource: the server responded with a status of 404 (Not Found)';
-const SHOTS = fileURLToPath(new URL('../../../qa/dev-screens/launch-1-one-patient', import.meta.url));
+const SHOTS = fileURLToPath(new URL('../../../qa/dev-screens/option-b/one-patient', import.meta.url));
 
 interface PublicPage {
   readonly path: string;

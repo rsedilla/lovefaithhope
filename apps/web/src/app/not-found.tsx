@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { BubbleArt } from '@/components/HeroArt';
+import { BubbleArt } from '@/components/BubbleArt';
 import { Icon } from '@/components/Icon';
 import { MessengerLink } from '@/components/Messenger';
 import { pageMetadata } from '@/content/seo';

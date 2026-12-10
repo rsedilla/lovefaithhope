@@ -71,7 +71,7 @@ Never red or green for status (§13.5–13.7). Status is always icon + word.
 |---|---|
 | Button | Primary (deep sage, white), Secondary (outlined), Tonal. One primary per screen (§13 rule 1). Icon + word, never icon only, except the carousel arrows and calendar arrows, which carry `aria-label`. |
 | Status chip | `Waiting for payment` (wallet icon, `chip-a`), `Waiting for clinic` (clock, `chip-i`), `Linked` (check, `chip-i`), `Online` (video), `Face-to-face` (pin). Never colour alone. |
-| Flag | Dashed outline, `--label`. **Staging only**: hide the flags in production builds; the tagged item itself stays out of production until approved. |
+| Flag | Dashed outline, `--label`. Flags show in **every build**, staging and production, until the text is approved (`SKILL.md` §2.7, §14.1; ADR 0029 Decision 3). Production is not released while a flag remains (§2.7). |
 | Public header | Logo + "Love Faith Hope / Speech Therapy e-Clinic". Nav: Services, About us, How it works, Fees & FAQ, Learning Center, Contact. Right: Sign in, Request an assessment. Under 1240 px: Menu button. Under 900 px: logo + Menu only (Request moves to the phone bar). |
 | Phone bar | Fixed bottom bar under 900 px: **Request an assessment** (primary) + **Call** (secondary). On the request form: **Message us** + **Call** (the form has its own primary). Pages add bottom padding so the bar never hides content. |
 | Footer | Clinic name, tagline, address (identical to the Google profile and Facebook, NAP rule), phone, Messenger, Pages (How it works, Fees & FAQ, Parent stories *only when stories exist*, Privacy notice). |

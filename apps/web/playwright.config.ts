@@ -1,7 +1,7 @@
 import { defineConfig } from '@playwright/test';
 
 // Browser tests for the site (SKILL.md §13.1, §15.10, §15.12). They run against the exported site in
-// out/ (run `npm run build` first), served by scripts/serve.mjs the way Caddy serves it, with the real API
+// out/ and out-production/ (run `npm run build:all` first), served by scripts/serve.mjs the way Caddy serves it, with the real API
 // behind /api on the same origin, using the memory mailer: no email leaves the machine. The API runs on a
 // throwaway database built for the run (scripts/e2e-api.mjs); all data is synthetic (§1.3).
 const WEB = 'http://localhost:8080';
@@ -42,6 +42,14 @@ export default defineConfig({
       // SW_TEST_HOOK: lets e2e/pwa.spec.ts serve a "new release" of /sw.js (see serve.mjs).
       // E2E_CLIENT_IP: a synthetic client address per test, so the per-IP sign-in limit isn't shared (serve.mjs).
       env: { PORT: '8080', API_ORIGIN: `http://127.0.0.1:${API_PORT}`, SW_TEST_HOOK: '1', E2E_CLIENT_IP: '1' },
+    },
+    {
+      // The production check build (npm run build:all): e2e/option-b.spec.ts proves it has no sample content and no
+      // account pages, and that the approval flags still show (ADR 0029 Decision 3).
+      command: 'node scripts/serve.mjs',
+      url: 'http://localhost:8081',
+      reuseExistingServer: false,
+      env: { PORT: '8081', LFH_OUT: 'out-production', API_ORIGIN: `http://127.0.0.1:${API_PORT}` },
     },
   ],
 });

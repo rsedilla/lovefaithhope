@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import { ACCOUNT_ROUTES, accountsOn, filesToRemove, isProductionBuild, pageIsBuilt } from './gating.mjs';
+import { precachePagePaths } from './precache.mjs';
+import { hasStories } from './gating.mjs';
+
+describe('build gating (spec-option-b §3.1, PRD FR-06)', () => {
+  it('removes the testimonials page when there are no stories', () => {
+    assert.deepEqual(filesToRemove({ stories: false, production: false }), ['testimonials.html', 'testimonials.txt', 'testimonials']);
+    assert.deepEqual(filesToRemove({ stories: true, production: false }), []);
+  });
+  it('removes staging-only pages from a production build that has accounts', () => {
+    const list = filesToRemove({ stories: true, production: true, accounts: true });
+    assert.ok(list.includes('staff/preview.html'));
+    assert.ok(!list.includes('sign-in.html'));
+    assert.ok(!list.includes('testimonials.html'));
+  });
+  it('removes every account route when accounts are off (SKILL.md §3.1)', () => {
+    const list = filesToRemove({ stories: true, production: true, accounts: false });
+    for (const r of ACCOUNT_ROUTES) for (const f of [`${r}.html`, `${r}.txt`, r]) assert.ok(list.includes(f), f);
+    assert.deepEqual(filesToRemove({ stories: true, production: false, accounts: true }), []);
+  });
+  it('accounts: off by default in production, on by default in staging, NEXT_PUBLIC_LFH_ACCOUNTS decides', () => {
+    assert.equal(accountsOn({ NEXT_PUBLIC_LFH_SITE: 'production' }), false);
+    assert.equal(accountsOn({}), true);
+    assert.equal(accountsOn({ NEXT_PUBLIC_LFH_SITE: 'production', NEXT_PUBLIC_LFH_ACCOUNTS: 'on' }), true);
+    assert.equal(accountsOn({ NEXT_PUBLIC_LFH_ACCOUNTS: 'off' }), false);
+    assert.equal(accountsOn({ NEXT_PUBLIC_LFH_SITE: 'production', NEXT_PUBLIC_LFH_ACCOUNTS: 'yes' }), false);
+  });
+  it('reads the production flag only from NEXT_PUBLIC_LFH_SITE=production', () => {
+    assert.equal(isProductionBuild({ NEXT_PUBLIC_LFH_SITE: 'production' }), true);
+    assert.equal(isProductionBuild({ NEXT_PUBLIC_LFH_SITE: 'staging' }), false);
+    assert.equal(isProductionBuild({}), false);
+  });
+  it('a needsStories page is built only with stories', () => {
+    assert.equal(pageIsBuilt({ path: '/testimonials', needsStories: true }, false), false);
+    assert.equal(pageIsBuilt({ path: '/testimonials', needsStories: true }, true), true);
+    assert.equal(pageIsBuilt({ path: '/fees' }, false), true);
+  });
+  it('the precache list follows the stories file', () => {
+    assert.equal(precachePagePaths().includes('/testimonials'), hasStories());
+  });
+});

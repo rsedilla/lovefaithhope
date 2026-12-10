@@ -16,11 +16,3 @@ export function HeaderLogo() {
     </Link>
   );
 }
-
-export function FooterLogo() {
-  return (
-    <Link className="logo-full" href="/" aria-label="Love Faith Hope Speech Therapy e-Clinic, home">
-      <img src="/images/logo.png" alt="" width={389} height={315} />
-    </Link>
-  );
-}

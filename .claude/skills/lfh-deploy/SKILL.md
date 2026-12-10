@@ -31,7 +31,7 @@ Staging updates itself (§2.24, ADR 0020). The steps below are for production.
 3. Pull the new images by SHA tag.
 4. One-shot `migrate` container as `lfh_owner` (dbmate).
 5. `up -d api web`.
-6. Playwright smoke checks: home, services, booking, sign-in, staff dashboard, `/api/v1/health`, no console errors.
+6. Playwright smoke checks: home, services, the request form, `/api/v1/health`, no console errors. While the production build has no account pages (§3.1, ADR 0029): `/sign-in` answers 404. Once accounts are on in production: also sign-in, booking and the staff dashboard.
 7. **If a smoke check fails: roll back** to the previous SHA tag and alert. Rolling back code does not undo a migration: follow that migration's recovery note (§12.2, §12.4).
 
 ## 4. Backups and restore

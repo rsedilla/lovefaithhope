@@ -1,12 +1,13 @@
 // What the service worker precaches (SKILL.md §9.4–9.7). Shared by build-sw.mjs and its test.
 import { readFileSync } from 'node:fs';
+import { pageIsBuilt } from './gating.mjs';
 
 const pagesFile = new URL('../src/content/public-pages.json', import.meta.url);
 
-/** The one public-page list (§9.5) plus the offline page. */
+/** The one public-page list (§9.5) plus the offline page, without pages this build leaves out (gating.mjs). */
 export function precachePagePaths() {
   const { pages } = JSON.parse(readFileSync(pagesFile, 'utf8'));
-  return [...pages.map((p) => p.path), '/offline'];
+  return [...pages.filter((p) => pageIsBuilt(p)).map((p) => p.path), '/offline'];
 }
 
 /** "/" -> "index.html", "/about/story" -> "about/story.html" (next export, trailingSlash false). */

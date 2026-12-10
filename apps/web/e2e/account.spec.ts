@@ -16,9 +16,9 @@ import { expectNoAxeViolations, shot, watchConsole } from './helpers';
 
 // Launch 2 Increment 1 in the browser: staff sign-in screens 01-03 and the staff shell (design/staff-dashboard),
 // parent sign-up with an invite, password reset, and sign-out clearing the device (SKILL.md §3, §9.11, FR-41).
-// Synthetic accounts only. Screenshots go to qa/dev-screens/launch-2-auth (§15.12).
+// Synthetic accounts only. Screenshots go to qa/dev-screens/option-b/auth (§15.12).
 
-const SHOTS = fileURLToPath(new URL('../../../qa/dev-screens/launch-2-auth', import.meta.url));
+const SHOTS = fileURLToPath(new URL('../../../qa/dev-screens/option-b/auth', import.meta.url));
 
 test.beforeEach(async ({ context }) => {
   await ownClientIp(context);
@@ -70,7 +70,9 @@ test('01 sign-in: autocomplete set, paste allowed, keyboard only with visible fo
   await expect(page.locator('h1')).toHaveText('Sign in');
   await expect(page.getByLabel('Email')).toHaveAttribute('autocomplete', 'username');
   await expect(page.getByLabel('Password', { exact: true })).toHaveAttribute('autocomplete', 'current-password');
-  await expect(page.locator('header.topbar, footer')).toHaveCount(0); // no public chrome on sign-in
+  // No public nav, footer or phone bar on sign-in: only the logo and Home (spec-option-b §3.3).
+  await expect(page.locator('header.topbar, footer, .actionbar')).toHaveCount(0);
+  await expect(page.locator('header.auth-top').getByRole('link', { name: 'Home', exact: true })).toBeVisible();
   await expectNoAxeViolations(page);
   await shot(page, info, '01-sign-in', true, SHOTS);
 
@@ -84,10 +86,11 @@ test('01 sign-in: autocomplete set, paste allowed, keyboard only with visible fo
   });
   expect(pasteBlocked).toBe(false);
 
-  // Keyboard only: skip link order is logo, email, password, Show, Sign in.
+  // Keyboard only: skip link order is logo, Home, email, password, Show, Sign in.
   await page.locator('body').focus();
   await page.keyboard.press('Tab'); // skip link
   await page.keyboard.press('Tab'); // logo
+  await page.keyboard.press('Tab'); // Home
   await page.keyboard.press('Tab');
   await expect(page.getByLabel('Email')).toBeFocused();
   await expectVisibleFocus(page);
@@ -108,12 +111,24 @@ test('01 sign-in: autocomplete set, paste allowed, keyboard only with visible fo
   expect(problems, 'console errors').toEqual([]);
 });
 
-test('01 sign-in: a wrong password says so, without saying whether the email exists', async ({ page }) => {
+test('01 sign-in: a wrong password says so, without saying whether the email exists', async ({ page }, info) => {
   const problems = watchConsole(page);
-  await signInPassword(page, syntheticEmail('nobody'), 'synthetic wrong password 0000');
-  const alert = page.locator('.alert-box[role="alert"]');
-  await expect(alert).toContainText('don’t match an account');
-  await expect(alert).toBeFocused();
+  // Unknown email and wrong password for a real account get the very same answer, and no field is singled out
+  // (SKILL.md §3.15, spec-option-b §3.3).
+  const staff = await createStaff();
+  const texts: string[] = [];
+  for (const email of [syntheticEmail('nobody'), staff.email]) {
+    await signInPassword(page, email, 'synthetic wrong password 0000');
+    const alert = page.locator('.alert-box[role="alert"]');
+    await expect(alert).toContainText('That email and password don’t match. Check them, or reset your password.');
+    await expect(alert).toBeFocused();
+    await expect(alert).not.toContainText(/no account|not registered|wrong password|password is|email is/i);
+    await expect(page.getByLabel('Email')).not.toHaveAttribute('aria-invalid', 'true');
+    await expect(page.getByLabel('Password', { exact: true })).not.toHaveAttribute('aria-invalid', 'true');
+    texts.push(await alert.innerText());
+  }
+  expect(texts[0]).toBe(texts[1]);
+  await shot(page, info, '01c-sign-in-error', true, SHOTS);
   await expectNoAxeViolations(page);
   expect(problems.filter((p) => !p.includes('401')), 'console errors').toEqual([]);
 });
@@ -143,7 +158,10 @@ test('02 second step, then the staff shell with Menu A and an empty Today; sign-
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.waitForURL('**/staff');
   await expect(page.locator('h1')).toHaveText('Today');
-  await expect(page.getByRole('heading', { name: 'Coming in the next increment' })).toBeVisible();
+  // Honest empty frame: no sessions, queue counts not available yet (never a made-up number).
+  await expect(page.getByText('No sessions today').first()).toBeVisible();
+  await expect(page.getByText('Comes in a later update').first()).toBeVisible();
+  await expect(page.getByRole('button', { name: /today$/ })).toHaveAttribute('aria-current', 'date');
   await expect(page.getByText(staff.displayName).first()).toBeAttached();
   await expectNoAxeViolations(page);
   await shot(page, info, '04-staff-today-empty', true, SHOTS);
@@ -164,9 +182,18 @@ test('02 second step, then the staff shell with Menu A and an empty Today; sign-
   } else {
     const side = page.getByRole('navigation', { name: 'Staff menu' });
     await expect(side.getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page');
-    for (const item of ['My calendar', 'Booking requests', 'AAC screening', 'Payment proofs', 'Child links', 'Clients', 'Session history', 'Availability and time off']) {
-      await expect(side.getByText(item)).toBeVisible();
+    for (const item of ['My calendar', 'Booking requests', 'AAC screening', 'Payment proofs', 'Child links', 'Emails not sent', 'Clients', 'Session history', 'Availability']) {
+      await expect(side.getByRole('link', { name: item, exact: true })).toBeVisible();
     }
+    // Items without a screen yet open the one "coming in a later update" page, inside the shell.
+    await side.getByRole('link', { name: 'Payment proofs', exact: true }).click();
+    await page.waitForURL('**/staff/soon?page=proofs');
+    await expect(page.locator('h1')).toHaveText('Payment proofs');
+    await expect(side.getByRole('link', { name: 'Payment proofs', exact: true })).toHaveAttribute('aria-current', 'page');
+    await expectNoAxeViolations(page);
+    await shot(page, info, '04b-staff-coming-soon', true, SHOTS);
+    await side.getByRole('link', { name: 'Today', exact: true }).click();
+    await page.waitForURL('**/staff');
   }
 
   // Sign-out (FR-41): the session ends on the server, storage and private caches are cleared, home page.
@@ -317,13 +344,13 @@ test('parent sign-up with an invite: details, code, linked portal', async ({ pag
   await page.waitForURL('**/portal');
   await expect(page.getByText('Your account is linked to your family’s record.')).toBeVisible();
   await expect(page.getByText('later update')).toBeVisible();
-  await expectClinicContact(page, '.auth-card');
-  await expect(page.locator('.auth-card').getByRole('button', { name: 'Sign out on all devices' })).toHaveCount(0);
-  await expect(page.locator('.auth-foot').getByRole('button', { name: 'Sign out on all devices' })).toBeVisible();
+  await expectClinicContact(page, '.portal-card');
+  await expect(page.locator('.portal-card').getByRole('button', { name: 'Sign out on all devices' })).toHaveCount(0);
+  await expect(page.locator('.portal-foot').getByRole('button', { name: 'Sign out on all devices' })).toBeVisible();
   await expectNoAxeViolations(page);
   await shot(page, info, '08-portal-linked', true, SHOTS);
 
-  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+  await page.locator('main').getByRole('button', { name: 'Sign out', exact: true }).click();
   await page.waitForURL((url) => url.pathname === '/');
   expect(problems.filter((p) => !p.includes('status of 400')), 'console errors').toEqual([]);
 });
@@ -378,9 +405,9 @@ test('forgot password: code by email, new password, sign in with it', async ({ p
   await expect(page.locator('.status-line')).toHaveText('Not linked yet');
   await expect(page.locator('.status-line .ic')).toBeAttached();
   await expect(page.getByText('links your account to your family’s record')).toBeVisible();
-  await expectClinicContact(page, '.auth-card');
-  await expect(page.locator('.auth-card').getByRole('button', { name: 'Sign out on all devices' })).toHaveCount(0);
-  await expect(page.locator('.auth-foot').getByRole('button', { name: 'Sign out on all devices' })).toBeVisible();
+  await expectClinicContact(page, '.portal-card');
+  await expect(page.locator('.portal-card').getByRole('button', { name: 'Sign out on all devices' })).toHaveCount(0);
+  await expect(page.locator('.portal-foot').getByRole('button', { name: 'Sign out on all devices' })).toBeVisible();
   await expectNoAxeViolations(page);
   await shot(page, info, '11-portal-not-linked', true, SHOTS);
 

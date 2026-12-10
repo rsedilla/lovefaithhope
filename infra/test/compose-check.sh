@@ -29,6 +29,12 @@ API_ENV=(APP_ENV PUBLIC_ORIGIN TRUST_PROXY_HOPS MAIL_TRANSPORT MAIL_FROM CLINIC_
 api_want="$(printf '%s\n' "${API_ENV[@]}" | LC_ALL=C sort | paste -sd, -)"
 
 echo "source"
+# The production site root must be the production build (out-production -> /srv/prod), never the staging one.
+check "web image copies the production build to /srv/prod" 'grep -qxF "COPY --from=build /app/out-production /srv/prod" web.Dockerfile'
+check "web image copies the staging build to /srv/staging" 'grep -qxF "COPY --from=build /app/out /srv/staging" web.Dockerfile'
+check "web image builds both (npm run build:all)" 'grep -qxF "RUN npm run build:all" web.Dockerfile'
+check "web image copies nothing else into /srv" '[[ "$(grep -cE "^COPY .* /srv" web.Dockerfile)" == 2 ]]'
+check "web Caddyfile root follows LFH_ENV, unset fails closed" '[[ "$(grep -cE "^[[:space:]]*root " web/Caddyfile)" == 1 ]] && grep -qF "root * /srv/{\$LFH_ENV:unset}" web/Caddyfile'
 # config resolves env_file into environment, so this check reads the files themselves.
 check "no service uses env_file (each lists its names)" '! grep -qE "^[[:space:]]*env_file:" compose.yaml compose.staging.yaml'
 
@@ -44,6 +50,9 @@ for envname in prod staging; do
   check "the db network is internal" '[[ "$(q ".networks.db.internal")" == true ]]'
   check "postgres volume at /var/lib/postgresql" '[[ "$(q ".services.postgres.volumes[] | select(.type == \"volume\") | .target")" == /var/lib/postgresql ]]'
   check "postgres image is the exact 18.x tag" '[[ "$(q ".services.postgres.image")" =~ ^postgres:18\.[0-9]+$ ]]'
+  # One web image, two builds (web.Dockerfile, web/Caddyfile): prod must serve /srv/prod, the production build.
+  check "web gets only LFH_ENV" '[[ "$(q ".services.web.environment | keys | join(\",\")")" == LFH_ENV ]]'
+  check "web serves the $envname build" '[[ "$(q ".services.web.environment.LFH_ENV")" == "$envname" ]]'
   check "web is not on the db network" '[[ "$(q ".services.web.networks | has(\"db\")")" == false ]]'
   for v in POSTGRES_PASSWORD DB_OWNER_PASSWORD DB_BACKUP_PASSWORD; do
     check "api holds no $v" '[[ -z "$(q ".services.api.environment.$v // empty")" ]]'
