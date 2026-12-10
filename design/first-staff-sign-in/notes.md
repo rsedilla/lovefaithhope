@@ -1,6 +1,6 @@
 # First staff sign-in: design notes
 
-Status: **Option A chosen by the project owner on 2026-12-11 ("Yes, Option A"). §16.75(a) decided by the Chief AI as way 1 (ADR 0035).** Options B and C are kept below as the options not chosen. Chosen is not approved: every open question in section 4 except Q1 and Q10 (both decided by ADR 0035), and every wording flag in section 5, stays as it is. 2026-12-11, UI/UX & Content Designer. Launch 2.
+Status: **Option A chosen by the project owner on 2026-12-11 ("Yes, Option A"). §16.75(a) decided by the Chief AI as way 1 (ADR 0035).** Options B and C are kept below as the options not chosen. Chosen is not approved: every open question in section 4 except Q1 and Q10 (both decided by ADR 0035) and Q18 (decided by ADR 0036), and every wording flag in section 5, stays as it is. 2026-12-11, UI/UX & Content Designer. Launch 2.
 
 - Mockup: `mockup.html` (one file; Option A, B, C buttons at the top, a screen list, and "Next screen"). `mockup.html?view=all&o=a` shows every screen of one option on one page.
 - Research: `research-comparison.md`. Build spec for Option A: `spec.md`.
@@ -88,7 +88,7 @@ Three things answer 1 needs from the API (for the Chief AI's contract):
 | Q15 | May the recovery codes screen ask the browser for its "Leave this page?" prompt? | Chief AI | The spec asks for it. |
 | Q16 | A walk-through on a real budget Android phone: switch to the email app and to the authenticator app, come back, and see whether the browser reloads the page and drops the email or the key from memory. The parent-account research flagged the same risk. | Persona Tester / QA after the build | The "Welcome back" state and the route rules in the spec are the answer if it does. |
 | Q17 | **An active staff account that has a password but no authenticator app yet, and forgets the password, has no way in.** This is her state if she stops after A-03, or after a lost-phone reset. §3.16 says a staff password reset also needs the second-step code, and she has none to give. Now `SKILL.md` §16.76. | Chief AI | Nothing: the spec follows §3.16 as written and draws no screen for this case. |
-| Q18 | How the QR code on A-05 is made. The web app has no QR library, and a new library needs an ADR (§1.10, §15.3). A QR library with its own ADR, or a hand-written encoder? Needed before the build. | Chief AI | The mockup shows a drawing, not a real QR code. |
+| Q18 | How the QR code on A-05 is made. The web app has no QR library, and a new library needs an ADR (§1.10, §15.3). A QR library with its own ADR, or a hand-written encoder? Needed before the build. **Decided 2026-12-11, ADR 0036: `qrcode.react`, drawn in the browser.** | Chief AI | The mockup shows a drawing, not a real QR code. |
 
 ## 5. Wording that needs approval
 
@@ -184,5 +184,5 @@ Saved in the main checkout's `.playwright-mcp\first-staff-sign-in\` for the Chie
 59 files. Error states not drawn (they reuse built boxes and are listed in `spec.md` §3): "new code sent", "wait before asking for another code", wrong password at the re-check, copy refused, loading.
 
 ## 9. Next
-1. Done 2026-12-11: the owner picked A, and the Chief AI settled §16.75(a) as way 1 (ADR 0035). Q10 is decided too (ADR 0035 Decision 2). Still open: Q2 to Q9 and Q11 to Q18, with Q2, Q3, Q4, Q5, Q7, Q17 and Q18 needed before or during the build.
+1. Done 2026-12-11: the owner picked A, and the Chief AI settled §16.75(a) as way 1 (ADR 0035). Q10 is decided too (ADR 0035 Decision 2). Q18 is decided by ADR 0036 (`qrcode.react`, drawn in the browser). Still open: Q2 to Q9 and Q11 to Q17, with Q2, Q3, Q4, Q5 and Q7 needed before or during the build. Q17 stays open but does not block the build: it is `SKILL.md` §16.76, to be decided with the lost-phone reset, and until then the reset call keeps asking every staff account for the second factor.
 2. On the next brief: a `ui-design-review:review` pass on the chosen option, fixes, the final spec, and the first-password email text (Q11).

@@ -3,7 +3,7 @@
 Status: **Build spec for Option A.** The project owner picked Option A on 2026-12-11. It follows ADR 0034 (the first staff account is made by a setup step, with no password; its first password code goes by email) and ADR 0035 (`SKILL.md` §16.75(a): the "Forgot your password?" page also serves a staff account with no password yet). Chosen is not approved: nothing here is approved by the clinic, the open questions in `notes.md` stay open (Q2, Q3, Q4, Q5 and Q7 in particular), and every flag below stays visible in every build (§2.7, §14.1).
 
 - Mockup: `design/first-staff-sign-in/mockup.html?o=a`. Screens: `screens/a-*.png`.
-- Background: `research-comparison.md` (R1–R8, X1–X7), `notes.md` (open questions Q2–Q9 and Q11–Q18; Q1 and Q10 are decided by ADR 0035; wording flags W1–W16).
+- Background: `research-comparison.md` (R1–R8, X1–X7), `notes.md` (open questions Q2–Q9 and Q11–Q17; Q1 and Q10 are decided by ADR 0035, Q18 by ADR 0036; wording flags W1–W16).
 - Look: `design/emc-style/spec-option-b.md` §1–§2 and §3.3. No new tokens or colours.
 - This spec decides no rule. Where a rule is missing it says "open" and points to `notes.md`.
 - The API calls are named in words. The Chief AI writes the contracts.
@@ -104,7 +104,7 @@ Status: **Build spec for Option A.** The project owner picked Option A on 2026-1
   2. "**Open your authenticator app** on this phone. Tap + or Add account, then Enter a setup key."
   3. "**Paste the key.** For the account name, type "Love Faith Hope". Keep "Time based"." Then the link "Or try opening my authenticator app" (an `otpauth://` link) with the hint "This works on some phones. If nothing opens, use the setup key above." **The link is open (Q7): leave it out until it is tested on real phones.**
 - Fold-out 1, "The app is on another phone or tablet? Scan a QR code": instructions, the QR code (`role="img"`, `alt` "QR code to scan with your authenticator app"), and "Can't scan it? Type the setup key on this page into the app." The key is the QR code's text alternative.
-  - The QR code is drawn in the browser from the key. No request to any outside service, ever. **Open, Q18: the web app has no QR library, and a new one needs an ADR (§1.10, §15.3). The Chief AI decides between a library with its own ADR and a hand-written encoder before the build. The build of A-05 waits for Q18: the screen ships with its QR code as described here, not without it.**
+  - The QR code is drawn in the browser from the key. No request to any outside service, ever. Decided by ADR 0036 (Q18): it is drawn with `qrcode.react`'s SVG component, with an accessible title.
   - **From 900 px wide** (probably a computer): the fold-out is open and comes first, and step 2 reads "on your phone" (W11).
 - Fold-out 2, "No authenticator app yet?": what the app is, "search for 'authenticator'", the two app names (W5), "Install one, then come back to this page." No store links.
 - Primary: **Next: type the code** → `step=confirm`, key kept in memory. Link: "Stop for now and sign out" (*sign out on this device*, which an unconfirmed staff session may do, DM 1.1).

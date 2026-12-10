@@ -39,6 +39,7 @@ Each record explains one hard-to-reverse choice: the options, what we picked, wh
 | 0033 | The owner database login may run named, reviewed one-time setup steps, as well as migrations (first step: the staff account's therapist record) (amends 0003) | **Accepted** (project owner, 2026-12-10) | 2026-12-10 | [2026-12-10-0033-owner-login-runs-setup-steps.md](2026-12-10-0033-owner-login-runs-setup-steps.md) |
 | 0034 | The first staff account is created by a one-time setup step with no password; its first password code goes by email, never shown at the server | **Accepted** (project owner, 2026-12-11) | 2026-12-11 | [2026-12-11-0034-first-staff-account.md](2026-12-11-0034-first-staff-account.md) |
 | 0035 | First staff sign-in is built one step per screen (design Option A); "Forgot password" is the only way to ask for the first password code, with the same answer in every case | **Accepted** (project owner for the screens, Chief AI for the code request, 2026-12-11) | 2026-12-11 | [2026-12-11-0035-first-staff-sign-in-flow.md](2026-12-11-0035-first-staff-sign-in-flow.md) |
+| 0036 | The authenticator setup QR code is drawn in the browser with `qrcode.react`, a new web library used for nothing else | **Accepted** (Chief AI, 2026-12-11) | 2026-12-11 | [2026-12-11-0036-qr-code-library.md](2026-12-11-0036-qr-code-library.md) |
 
 ## Estimated monthly cost (from ADR 0003 and 0005, checked 2026-12-02)
 - **Launch 1:** about **₱1,250/month** (VPS ₱529 promo, domain about ₱85, uptime monitor about ₱630, Brevo Free and backups ₱0).

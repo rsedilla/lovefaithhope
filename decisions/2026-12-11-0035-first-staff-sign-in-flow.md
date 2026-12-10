@@ -38,7 +38,7 @@
 ## Not decided
 - The open questions in `design/first-staff-sign-in/notes.md` §4, among them: whether saving the first password signs her in; the password asked again at authenticator set-up (DM 1.1 requires it today); where the setup key waits before the first code is confirmed; a screen to make new recovery codes; the "open in authenticator app" link.
 - **A staff account with a password but no authenticator app yet, whose password is forgotten** (she stopped after setting the password, or after a lost-phone reset). A staff reset needs the authenticator code (§3.16), which she does not have. `SKILL.md` §16.76. Chief AI; project owner if it needs a new login.
-- **How the QR code is drawn:** the web app has no QR library, and a new library needs its own decision record (§1.10, §15.3). Chief AI, before the build.
+- **How the QR code is drawn:** the web app has no QR library, and a new library needs its own decision record (§1.10, §15.3). Chief AI, before the build. **Decided 2026-12-11 by ADR 0036:** `qrcode.react`, drawn in the browser.
 - `SKILL.md` §16.75(b): which inbox a staging staff account uses. Project owner.
 - The Brevo account and plan (§16.2). The lost-phone reset (§16.71).
 
@@ -58,3 +58,4 @@
 |---|---|---|
 | 2026-12-11 | First version | Chief AI / project owner |
 | 2026-12-11 | Guardian run 1: the `auth_code` policy is not built and needs a migration; the row-lock case; two more open points (§16.76, the QR code) | Chief AI |
+| 2026-12-11 | Status note: how the QR code is drawn decided by ADR 0036 | Chief AI |
