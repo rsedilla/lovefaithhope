@@ -29,6 +29,9 @@ BEGIN;
 
 -- The two values travel in a temporary table, so the block below needs no dynamic SQL and no setting (§4.13).
 -- The table is made empty and filled by an INSERT, so the values are in no DDL statement.
+-- The values are sent as bind parameters (\bind, psql 16 or later; the migrate image has psql 18), never as
+-- literals in the statement: PostgreSQL writes the text of a statement that fails to the server log, and that
+-- text must not hold a typed value (ADR 0033 Decision 2). `:name` without quotes hands \bind the value as it is.
 CREATE TEMP TABLE staff_therapist_run (
   email             text NOT NULL,
   display_name      text NOT NULL,
@@ -37,7 +40,8 @@ CREATE TEMP TABLE staff_therapist_run (
   types_total       integer NOT NULL DEFAULT 0
 ) ON COMMIT DROP;
 INSERT INTO pg_temp.staff_therapist_run (email, display_name)
-VALUES (lower(btrim(:'email')), btrim(:'display_name'));
+VALUES (lower(btrim($1)), btrim($2))
+\bind :email :display_name \g
 
 DO $$
 DECLARE

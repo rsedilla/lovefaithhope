@@ -4,4 +4,6 @@
 !db/seeds/
 !infra/bootstrap.sql
 !infra/staff-therapist.sql
+!infra/first-staff-account.sql
+!infra/first-staff-account-undo.sql
 !infra/db/lfh-db.sh

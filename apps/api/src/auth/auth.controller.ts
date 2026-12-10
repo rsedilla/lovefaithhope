@@ -151,7 +151,10 @@ export class AuthController {
     return { status: 'accepted' };
   }
 
-  /** Sends a reset code if the email has an active account. Same answer either way (§3.15). */
+  /**
+   * Sends a reset code to an active account, or the first-password code to a staff account that has no
+   * password yet (§4.23, ADR 0035). The same answer in every case, also when nothing is sent (§3.15).
+   */
   @Public()
   @Post('forgot-password')
   @HttpCode(202)

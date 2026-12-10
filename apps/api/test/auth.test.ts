@@ -3,16 +3,19 @@ import { after, before, describe, it } from 'node:test';
 import type pg from 'pg';
 import {
   type Account,
+  type Answer,
   Browser,
   NEW_PASSWORD,
   PASSWORD,
   createAccount,
   createInvite,
+  createUnclaimedStaff,
   currentTotp,
   latestCode,
   syntheticEmail,
 } from './auth-kit.js';
-import { ORIGIN, type TestServer, ownerPool, startServer } from './helpers.js';
+import { ORIGIN, TEST_KEYS, type TestServer, ownerPool, startServer } from './helpers.js';
+import { hmac } from '../src/auth/crypto.js';
 
 // Sign-in, second factor, sessions, codes, reset, change of email and invites, through HTTP to /api/v1
 // (SKILL.md §3; DM 1.1). Synthetic accounts only. The permission suite cases are in permissions-auth.test.ts.
@@ -541,6 +544,287 @@ describe('forgot and reset password (§3.15, §3.16)', () => {
       assert.equal(res.status, 202);
     }
     assert.equal(await queued(parent.id, 'reset_password_code'), 5);
+  });
+});
+
+// ADR 0035 Decision 2 (SKILL.md §3.15, §4.23): "Forgot password" is the only way a staff account with no
+// password asks for its first code, and the answer is the same in every case. Each test names its case.
+describe('forgot password: the first-password code, and one answer for every case (ADR 0035 Decision 2)', () => {
+  /** Everything a caller can see of an answer, minus what changes on every request. */
+  function seen(a: Answer): unknown {
+    const volatile = new Set(['date', 'x-request-id', 'keep-alive', 'connection']);
+    const headers = [...a.headers.entries()].filter(([name]) => !volatile.has(name)).sort(([x], [y]) => x.localeCompare(y));
+    return { status: a.status, body: a.body, headers, cookies: a.setCookies };
+  }
+
+  let baseline: unknown;
+  /** Asks for the email and checks the answer is, byte for byte, the answer for an email with no account. */
+  async function forgot(email: string, label: string): Promise<void> {
+    baseline ??= seen(await new Browser(server).post('/auth/forgot-password', { email: syntheticEmail('nobody') }));
+    const res = await new Browser(server).post('/auth/forgot-password', { email });
+    assert.equal(res.status, 202, label);
+    assert.deepEqual(res.body, { status: 'accepted' }, label);
+    assert.equal(res.headers.get('retry-after'), null, label);
+    assert.deepEqual(seen(res), baseline, `${label}: same status, body and headers as "no account"`);
+  }
+
+  async function codes(userId: string): Promise<{ purpose: string; live: boolean }[]> {
+    const r = await owner.query<{ purpose: string; live: boolean }>(
+      `SELECT purpose::text, consumed_at IS NULL AS live FROM lfh.auth_code WHERE user_id = $1 ORDER BY created_at, id`,
+      [userId],
+    );
+    return r.rows;
+  }
+  async function account(userId: string): Promise<{ status: string; has_password: boolean; verified: boolean }> {
+    const r = await owner.query<{ status: string; has_password: boolean; verified: boolean }>(
+      `SELECT status::text, password_hash IS NOT NULL AS has_password, email_verified_at IS NOT NULL AS verified
+       FROM lfh.app_user WHERE id = $1`,
+      [userId],
+    );
+    return r.rows[0]!;
+  }
+  async function nothingSent(userId: string, label: string): Promise<void> {
+    assert.deepEqual(await codes(userId), [], `${label}: no code row`);
+    const n = await owner.query('SELECT 1 FROM lfh.notification WHERE recipient_user_id = $1', [userId]);
+    assert.equal(n.rowCount, 0, `${label}: nothing queued`);
+    assert.equal(await events(userId, 'code_sent'), 0, `${label}: no code_sent event`);
+  }
+
+  it('ADR 0035 case "no account": accepted, and nothing is written anywhere', async () => {
+    const before = await owner.query<{ c: number; n: number; e: number }>(
+      `SELECT (SELECT count(*)::int FROM lfh.auth_code) AS c, (SELECT count(*)::int FROM lfh.notification) AS n,
+              (SELECT count(*)::int FROM audit.auth_event) AS e`,
+    );
+    await forgot(syntheticEmail('nobody'), 'no account');
+    const after = await owner.query<{ c: number; n: number; e: number }>(
+      `SELECT (SELECT count(*)::int FROM lfh.auth_code) AS c, (SELECT count(*)::int FROM lfh.notification) AS n,
+              (SELECT count(*)::int FROM audit.auth_event) AS e`,
+    );
+    assert.deepEqual(after.rows[0], before.rows[0]);
+  });
+
+  it('ADR 0035 case "a parent account": an active parent gets a reset code, never a first-password code', async () => {
+    const parent = await createAccount(owner, 'parent');
+    await forgot(parent.email, 'active parent');
+    assert.deepEqual(await codes(parent.id), [{ purpose: 'reset_password', live: true }]);
+    assert.equal(await queued(parent.id, 'reset_password_code'), 1);
+    assert.equal(await queued(parent.id, 'set_password_code'), 0);
+  });
+
+  it('ADR 0035 case "a parent account": a parent who has not verified yet gets nothing', async () => {
+    const parent = await createAccount(owner, 'parent');
+    await owner.query(
+      `UPDATE lfh.app_user SET status = 'pending_verification', email_verified_at = NULL WHERE id = $1`,
+      [parent.id],
+    );
+    await forgot(parent.email, 'pending parent');
+    await nothingSent(parent.id, 'pending parent');
+  });
+
+  it('ADR 0035 case "a staff account with a password": a reset code, and the reset still needs the second factor (§3.16)', async () => {
+    const staff = await createAccount(owner, 'admin');
+    await forgot(staff.email, 'staff with a password');
+    assert.deepEqual(await codes(staff.id), [{ purpose: 'reset_password', live: true }]);
+    assert.equal(await queued(staff.id, 'set_password_code'), 0);
+    const code = await latestCode(owner, staff.id, 'reset_password_code');
+    const without = await new Browser(server).post('/auth/reset-password', { email: staff.email, code, newPassword: NEW_PASSWORD });
+    assert.equal(without.status, 400);
+    assert.equal(without.body!.code, 'second_factor_required');
+    assert.equal((await new Browser(server).signIn(staff.email, NEW_PASSWORD)).status, 401, 'the password was not changed');
+  });
+
+  it('§16.76 (undecided, today’s behaviour kept): staff with a password but no authenticator get a reset code, and the reset still asks for the second factor', async () => {
+    const staff = await createAccount(owner, 'admin', { totp: false });
+    await forgot(staff.email, 'staff with a password, no authenticator');
+    assert.deepEqual(await codes(staff.id), [{ purpose: 'reset_password', live: true }]);
+    assert.equal(await queued(staff.id, 'set_password_code'), 0);
+    const code = await latestCode(owner, staff.id, 'reset_password_code');
+    const without = await new Browser(server).post('/auth/reset-password', { email: staff.email, code, newPassword: NEW_PASSWORD });
+    assert.equal(without.status, 400);
+    assert.equal(without.body!.code, 'second_factor_required');
+    assert.equal((await new Browser(server).signIn(staff.email, NEW_PASSWORD)).status, 401, 'the password was not changed');
+  });
+
+  it('ADR 0035 case "a staff account without a password": the first set_password code is queued to the outbox, on lfh_auth', async () => {
+    const staff = await createUnclaimedStaff(owner, 'admin');
+    const mailsBefore = server.mailer.sent.length;
+    await forgot(staff.email, 'unclaimed staff');
+    assert.deepEqual(await codes(staff.id), [{ purpose: 'set_password', live: true }]);
+    assert.equal(await queued(staff.id, 'set_password_code'), 1);
+    assert.equal(await queued(staff.id, 'reset_password_code'), 0);
+    assert.equal(await queued(staff.id, 'verify_email_code'), 0);
+    assert.equal(await events(staff.id, 'code_sent'), 1);
+
+    const row = await owner.query<{ payload: Record<string, unknown>; channel: string; status: string; code_hash: Buffer; minutes: number; login: string }>(
+      `SELECT n.payload, n.channel::text, n.status::text, c.code_hash,
+              round(extract(epoch FROM c.expires_at - c.created_at) / 60)::int AS minutes,
+              (SELECT l.db_user FROM audit.change_log l WHERE l.table_name = 'notification' AND l.row_id = n.id LIMIT 1) AS login
+       FROM lfh.notification n JOIN lfh.auth_code c ON c.id = n.auth_code_id
+       WHERE n.recipient_user_id = $1 AND n.kind = 'set_password_code'`,
+      [staff.id],
+    );
+    const n = row.rows[0]!;
+    assert.deepEqual(Object.keys(n.payload), ['code'], 'the payload holds the code only (§8.8)');
+    assert.match(String(n.payload.code), /^\d{6}$/);
+    assert.equal(n.channel, 'email');
+    assert.equal(n.status, 'pending');
+    assert.equal(n.minutes, 15, 'valid 15 minutes (§3.6)');
+    assert.ok(
+      n.code_hash.equals(hmac(Buffer.from(TEST_KEYS.CODE_HMAC_KEY, 'base64'), String(n.payload.code))),
+      'the stored hash is the HMAC of the queued code (§3.6)',
+    );
+    // Asking does not claim the account: still waiting, still no password, email not verified.
+    assert.deepEqual(await account(staff.id), { status: 'pending_verification', has_password: false, verified: false });
+    assert.equal(server.mailer.sent.length, mailsBefore, 'no email is sent by the request itself (the outbox worker is not built)');
+  });
+
+  it('ADR 0035 case "a staff account without a password": any staff role, and asking again replaces the live code', async () => {
+    for (const role of ['therapist', 'coordinator'] as const) {
+      const staff = await createUnclaimedStaff(owner, role);
+      await forgot(staff.email, `unclaimed ${role}`);
+      await forgot(staff.email, `unclaimed ${role}, again`);
+      assert.deepEqual(await codes(staff.id), [
+        { purpose: 'set_password', live: false },
+        { purpose: 'set_password', live: true },
+      ]);
+      assert.equal(await queued(staff.id, 'set_password_code'), 2);
+    }
+  });
+
+  it('ADR 0035 case "a disabled account": claimed or never claimed, and an erased one, get nothing', async () => {
+    const claimed = await createAccount(owner, 'coordinator', { status: 'disabled' });
+    await forgot(claimed.email, 'disabled staff with a password');
+    await nothingSent(claimed.id, 'disabled staff with a password');
+
+    const parent = await createAccount(owner, 'parent', { status: 'disabled' });
+    await forgot(parent.email, 'disabled parent');
+    await nothingSent(parent.id, 'disabled parent');
+
+    // What the undo step leaves after a wrong address (ADR 0034 Decision 5).
+    const unclaimed = await createUnclaimedStaff(owner, 'admin');
+    await owner.query(`UPDATE lfh.app_user SET status = 'disabled' WHERE id = $1`, [unclaimed.id]);
+    await forgot(unclaimed.email, 'disabled unclaimed staff');
+    await nothingSent(unclaimed.id, 'disabled unclaimed staff');
+    assert.deepEqual(await account(unclaimed.id), { status: 'disabled', has_password: false, verified: false });
+
+    const erased = await createUnclaimedStaff(owner, 'therapist');
+    await owner.query(`UPDATE lfh.app_user SET status = 'erased', erased_at = now() WHERE id = $1`, [erased.id]);
+    await forgot(erased.email, 'erased staff');
+    await nothingSent(erased.id, 'erased staff');
+  });
+
+  it('ADR 0035 case "over the send limit": the first code too is limited to 5 an hour, and the answer stays the same (§3.18)', async () => {
+    const staff = await createUnclaimedStaff(owner, 'admin');
+    for (let i = 0; i < 7; i += 1) {
+      await forgot(staff.email, `unclaimed staff, request ${i + 1}`);
+    }
+    assert.equal(await queued(staff.id, 'set_password_code'), 5);
+    assert.equal((await codes(staff.id)).filter((c) => c.live).length, 1, 'one live code');
+    assert.equal(await events(staff.id, 'code_sent'), 5);
+  });
+
+  it('ADR 0035 case "the row-lock timeout": a locked account row answers like every other case and writes nothing', async () => {
+    const cases: [string, Account][] = [
+      ['unclaimed staff', await createUnclaimedStaff(owner, 'admin')],
+      ['active parent', await createAccount(owner, 'parent')],
+      ['active staff', await createAccount(owner, 'therapist')],
+    ];
+    for (const [label, who] of cases) {
+      const holder = await owner.connect();
+      try {
+        await holder.query('BEGIN');
+        await holder.query('SELECT 1 FROM lfh.app_user WHERE id = $1 FOR UPDATE', [who.id]);
+        await forgot(who.email, `${label}, row locked`);
+      } finally {
+        await holder.query('ROLLBACK');
+        holder.release();
+      }
+      await nothingSent(who.id, `${label}, row locked`);
+      const any = await owner.query('SELECT 1 FROM audit.auth_event WHERE user_id = $1', [who.id]);
+      assert.equal(any.rowCount, 0, `${label}, row locked: no auth event at all`);
+    }
+  });
+
+  it('a pending staff account that somehow has a password is not "unclaimed": nothing is sent (DM 1.1)', async () => {
+    const staff = await createAccount(owner, 'therapist', { totp: false });
+    await owner.query(`UPDATE lfh.app_user SET status = 'pending_verification', email_verified_at = NULL WHERE id = $1`, [staff.id]);
+    await forgot(staff.email, 'pending staff with a password');
+    await nothingSent(staff.id, 'pending staff with a password');
+  });
+
+  it('the other signed-out routes give an unclaimed staff account the same answer as no account (ADR 0035 Decision 3)', async () => {
+    const staff = await createUnclaimedStaff(owner, 'admin');
+    const nobody = syntheticEmail('nobody');
+
+    // "Send the code again" for email verification: accepted, and no verify_email code for a staff account.
+    const resendStaff = await new Browser(server).post('/auth/verify-email/resend', { email: staff.email });
+    const resendNobody = await new Browser(server).post('/auth/verify-email/resend', { email: nobody });
+    assert.deepEqual(seen(resendStaff), seen(resendNobody));
+    await nothingSent(staff.id, 'resend verification');
+
+    await forgot(staff.email, 'unclaimed staff');
+    const code = await latestCode(owner, staff.id, 'set_password_code');
+
+    // The first-password code is not an email-verification code and not a reset code, even when it is right.
+    const verifyStaff = await new Browser(server).post('/auth/verify-email', { email: staff.email, code });
+    const verifyNobody = await new Browser(server).post('/auth/verify-email', { email: nobody, code });
+    assert.equal(verifyStaff.status, 400);
+    assert.equal(verifyStaff.body!.code, 'code_invalid');
+    assert.deepEqual(seen(verifyStaff), seen(verifyNobody));
+    const resetStaff = await new Browser(server).post('/auth/reset-password', { email: staff.email, code, newPassword: NEW_PASSWORD });
+    const resetNobody = await new Browser(server).post('/auth/reset-password', { email: nobody, code, newPassword: NEW_PASSWORD });
+    assert.equal(resetStaff.status, 400);
+    assert.equal(resetStaff.body!.code, 'code_invalid');
+    assert.deepEqual(seen(resetStaff), seen(resetNobody));
+    // Sign-in with any password: the same answer as an email with no account.
+    const signInStaff = await new Browser(server).signIn(staff.email);
+    const signInNobody = await new Browser(server).signIn(nobody);
+    assert.equal(signInStaff.status, 401);
+    assert.deepEqual(seen(signInStaff), seen(signInNobody));
+
+    assert.deepEqual(await account(staff.id), { status: 'pending_verification', has_password: false, verified: false });
+    assert.deepEqual(await codes(staff.id), [{ purpose: 'set_password', live: true }], 'the code was not used up or counted');
+  });
+
+  it('"send the code again" for email verification: a locked account row answers like an email with no account and writes nothing (§3.15)', async () => {
+    const invite = await createInvite(owner);
+    const email = syntheticEmail('resendbusy');
+    await new Browser(server).post('/auth/sign-up', { inviteCode: invite, displayName: 'Synthetic Resend Busy', email, password: PASSWORD });
+    const id = (await owner.query<{ id: string }>('SELECT id FROM lfh.app_user WHERE email = $1', [email])).rows[0]!.id;
+    assert.equal(await queued(id, 'verify_email_code'), 1, 'setup: the sign-up queued one code');
+    const eventsBefore = (await owner.query('SELECT 1 FROM audit.auth_event WHERE user_id = $1', [id])).rowCount;
+    const nobody = await new Browser(server).post('/auth/verify-email/resend', { email: syntheticEmail('nobody') });
+    const holder = await owner.connect();
+    try {
+      await holder.query('BEGIN');
+      await holder.query('SELECT 1 FROM lfh.app_user WHERE id = $1 FOR UPDATE', [id]);
+      const res = await new Browser(server).post('/auth/verify-email/resend', { email });
+      assert.equal(res.status, 202);
+      assert.equal(res.headers.get('retry-after'), null);
+      assert.deepEqual(seen(res), seen(nobody), 'same status, body and headers as "no account"');
+    } finally {
+      await holder.query('ROLLBACK');
+      holder.release();
+    }
+    assert.equal(await queued(id, 'verify_email_code'), 1, 'no second code was queued');
+    assert.equal((await owner.query('SELECT 1 FROM audit.auth_event WHERE user_id = $1', [id])).rowCount, eventsBefore, 'no auth event');
+    // Control: with the row free, the same request does send a new code.
+    assert.deepEqual(seen(await new Browser(server).post('/auth/verify-email/resend', { email })), seen(nobody));
+    assert.equal(await queued(id, 'verify_email_code'), 2);
+  });
+
+  it('the API cannot issue a first-password code the database would refuse: a claimed account never gets one, whatever the request', async () => {
+    // The direct-database half is db/tests/19_set_password_code.sql; here, through HTTP, for every seeded account.
+    const seeded = await owner.query<{ email: string }>(`SELECT email FROM lfh.app_user WHERE email LIKE '%@example.invalid' ORDER BY email`);
+    assert.ok(seeded.rowCount! >= 9);
+    for (const { email } of seeded.rows.slice(0, 9)) {
+      await new Browser(server).post('/auth/forgot-password', { email });
+    }
+    const r = await owner.query(
+      `SELECT 1 FROM lfh.auth_code c JOIN lfh.app_user u ON u.id = c.user_id
+       WHERE c.purpose = 'set_password' AND NOT (u.status = 'pending_verification' AND u.password_hash IS NULL AND u.role <> 'parent')`,
+    );
+    assert.equal(r.rowCount, 0);
   });
 });
 

@@ -20,6 +20,10 @@ COPY --chown=root:root db/seeds/ /db/seeds/
 COPY --chown=root:root --chmod=644 infra/bootstrap.sql /db/bootstrap.sql
 # Started only by the operator from the console, `lfh-db staff-therapist` (infra/README.md section 9); the default command never reads it.
 COPY --chown=root:root --chmod=644 infra/staff-therapist.sql /db/staff-therapist.sql
+# The first staff account and its undo (ADR 0034): also started only by the operator from the console,
+# `lfh-db first-staff-account` and `lfh-db first-staff-account-undo` (infra/README.md section 10).
+COPY --chown=root:root --chmod=644 infra/first-staff-account.sql /db/first-staff-account.sql
+COPY --chown=root:root --chmod=644 infra/first-staff-account-undo.sql /db/first-staff-account-undo.sql
 COPY --chown=root:root --chmod=755 infra/db/lfh-db.sh /usr/local/bin/lfh-db
 
 # Never the server: this image only runs short client commands (no healthcheck, no data volume).

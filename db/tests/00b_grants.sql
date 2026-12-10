@@ -114,7 +114,7 @@ INSERT INTO expected_grants VALUES
   ('lfh_auth', 'lfh.auth_code', 'DELETE', NULL),
   ('lfh_auth', 'lfh.auth_code', 'INSERT', NULL),
   ('lfh_auth', 'lfh.auth_code', 'SELECT', NULL),
-  ('lfh_auth', 'lfh.auth_code', 'UPDATE', NULL),
+  ('lfh_auth', 'lfh.auth_code', 'UPDATE', 'attempts,consumed_at'),
   ('lfh_auth', 'lfh.mfa_recovery_code', 'DELETE', NULL),
   ('lfh_auth', 'lfh.mfa_recovery_code', 'INSERT', NULL),
   ('lfh_auth', 'lfh.mfa_recovery_code', 'SELECT', NULL),

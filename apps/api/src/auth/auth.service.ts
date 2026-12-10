@@ -7,7 +7,7 @@ import { APP_CONFIG, type AppConfig } from '../config/config.js';
 import { AppDb, type HumanRole } from '../db/app-db.js';
 import { sqlState } from '../db/pool.js';
 import { tooManyAttempts } from './answers.js';
-import { AuthDb } from './auth-db.js';
+import { AuthDb, BUSY } from './auth-db.js';
 import {
   INVITE_CODE_LENGTH,
   decryptSecret,
@@ -44,8 +44,13 @@ type AuthEventKind =
   | 'recheck_failed'
   | 'cooldown_refused';
 
-type CodePurpose = 'verify_email' | 'reset_password' | 'change_email';
-type CodeKind = 'verify_email_code' | 'reset_password_code' | 'change_email_code' | 'change_email_notice';
+type CodePurpose = 'verify_email' | 'reset_password' | 'set_password' | 'change_email';
+type CodeKind =
+  | 'verify_email_code'
+  | 'reset_password_code'
+  | 'set_password_code'
+  | 'change_email_code'
+  | 'change_email_notice';
 
 export interface SignedIn {
   readonly sessionId: string;
@@ -477,19 +482,28 @@ export class AuthService {
     log('info', 'auth.signup', { reqId, userId, outcome: userId ? 'created' : 'exists' });
   }
 
+  /**
+   * The caller always answers "accepted" (§3.15): also over the send limit, and when the account row stayed
+   * locked (BUSY), which only an email with an account can cause. Nothing is sent then, and nothing retried.
+   */
   async resendVerification(email: string, reqId: string): Promise<void> {
-    await this.db.tx(async (c) => {
+    const outcome = await this.db.txOrBusy(async (c): Promise<'sent' | 'limited' | 'none'> => {
       const user = (await c.query<UserRow>(SQL.LOCK_USER_BY_EMAIL, [email])).rows[0];
-      if (user?.status === 'pending_verification') {
-        await this.sendCode(c, user.id, 'verify_email', 'verify_email_code', reqId);
+      // Only an account this code can activate: one that has a password (a parent after sign-up). A staff
+      // account with no password yet gets its first code through "Forgot password" instead (§3.15, ADR 0035).
+      if (user?.status === 'pending_verification' && user.password_hash !== null) {
+        return (await this.sendCode(c, user.id, 'verify_email', 'verify_email_code', reqId)) ? 'sent' : 'limited';
       }
+      return 'none';
     });
+    // The outcome alone, with no email and no user ID (§10.8).
+    log('info', 'auth.resend_verification', { reqId, outcome: outcome === BUSY ? 'busy' : outcome });
   }
 
   async verifyEmail(email: string, code: string, reqId: string): Promise<void> {
     const userId = await this.db.tx(async (c) => {
       const user = (await c.query<UserRow>(SQL.LOCK_USER_BY_EMAIL, [email])).rows[0];
-      if (!user || user.status !== 'pending_verification') {
+      if (!user || user.status !== 'pending_verification' || user.password_hash === null) {
         return null;
       }
       const ok = await this.checkCode(c, user.id, 'verify_email', code, reqId);
@@ -511,13 +525,32 @@ export class AuthService {
   }
 
   // ---- forgot and reset password (§3.15, §3.16) --------------------------------------------------------------
+  /**
+   * One request, two outcomes behind one answer (§3.15, ADR 0035 Decision 2):
+   *   - an active account gets a reset code, as before;
+   *   - a staff account nobody has claimed yet (waiting for its first password, none set) gets its first
+   *     `set_password` code. This is the only way to ask for it (§4.23). The database refuses that code for
+   *     any other account (migration 0009), so this check is not the only one (§15.1);
+   *   - anything else gets nothing: no account, a parent who has not verified, a disabled or erased account.
+   * The caller always answers "accepted": also over the send limit (§3.18, inside sendCode) and when the
+   * account row stayed locked (BUSY), which only an email with an account can cause. Nothing is retried.
+   */
   async forgotPassword(email: string, reqId: string): Promise<void> {
-    await this.db.tx(async (c) => {
-      const user = (await c.query<{ id: string }>(SQL.LOCK_ACTIVE_USER_BY_EMAIL, [email])).rows[0];
-      if (user) {
-        await this.sendCode(c, user.id, 'reset_password', 'reset_password_code', reqId);
+    const outcome = await this.db.txOrBusy(async (c): Promise<'reset' | 'first' | 'limited' | 'none'> => {
+      const user = (await c.query<UserRow>(SQL.LOCK_USER_BY_EMAIL, [email])).rows[0];
+      if (!user) {
+        return 'none';
       }
+      if (user.status === 'active') {
+        return (await this.sendCode(c, user.id, 'reset_password', 'reset_password_code', reqId)) ? 'reset' : 'limited';
+      }
+      if (user.status === 'pending_verification' && user.role !== 'parent' && user.password_hash === null) {
+        return (await this.sendCode(c, user.id, 'set_password', 'set_password_code', reqId)) ? 'first' : 'limited';
+      }
+      return 'none';
     });
+    // No email and no user ID here: the outcome alone, for the operator (§10.8).
+    log('info', 'auth.forgot_password', { reqId, outcome: outcome === BUSY ? 'busy' : outcome });
   }
 
   async resetPassword(
