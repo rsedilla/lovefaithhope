@@ -90,6 +90,7 @@ describe('OpenAPI contract (§11.7)', () => {
       '/api/v1/portal/me',
       '/api/v1/staff/appointments/{appointmentId}/zoom-link',
       '/api/v1/staff/appointments/{appointmentId}/zoom-link/open',
+      '/api/v1/staff/therapists',
       '/api/v1/staff/therapists/{therapistId}/calendar',
       '/api/v1/staff/therapists/{therapistId}/time-off',
       '/api/v1/staff/therapists/{therapistId}/time-off/conflicts',

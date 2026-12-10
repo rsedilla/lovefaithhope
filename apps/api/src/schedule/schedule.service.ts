@@ -15,6 +15,7 @@ import type {
   LinkInfo,
   SeatState,
   SessionMode,
+  TherapistChoice,
   TherapistLink,
   TherapistRef,
   TimeOffAdded,
@@ -179,6 +180,14 @@ export class ScheduleService {
         : notFound();
     }
     return t;
+  }
+
+  /** Whose schedule the actor may open (§4.2): the own row for a therapist, every active therapist for the office. */
+  therapists(principal: Principal, reqId: string): Promise<TherapistChoice[]> {
+    return this.run(principal, reqId, async (c) => {
+      const r = await c.query<TherapistRow & { mine: boolean }>(SQL.THERAPISTS_IN_SCOPE);
+      return r.rows.map((t) => ({ id: t.id, displayName: t.display_name, mine: t.mine }));
+    });
   }
 
   // ---- weekly hours ----

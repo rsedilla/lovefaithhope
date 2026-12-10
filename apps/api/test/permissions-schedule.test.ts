@@ -268,6 +268,17 @@ describe('case 5: Therapist 2 never reaches Therapist 1’s schedule, links or c
     assert.ok(!JSON.stringify(r.body).includes('Child'));
   });
 
+  it('case 5: the list of therapists holds only one’s own row for a therapist, every therapist for the office', async () => {
+    const mine = await b2.get('/staff/therapists');
+    assert.equal(mine.status, 200);
+    assert.deepEqual((mine.body as Json).therapists, [{ id: t2.therapistId, displayName: t2.displayName, mine: true }]);
+    const all = ((await office.get('/staff/therapists')).body as Json).therapists as Json[];
+    assert.ok(all.some((t) => t.id === t1.therapistId) && all.some((t) => t.id === t2.therapistId));
+    assert.ok(all.every((t) => t.mine === false));
+    assert.deepEqual(Object.keys(all[0]!).sort(), ['displayName', 'id', 'mine'], 'no email, no user ID');
+    assert.equal((await family.get('/staff/therapists')).status, 403);
+  });
+
   it('case 5: a coordinator and an admin reach any therapist’s schedule by ID', async () => {
     const r = await office.get(`/staff/therapists/${t1.therapistId}/calendar?view=day&date=${day()}`);
     assert.equal(r.status, 200);
@@ -287,6 +298,7 @@ describe('case 10: the schedule routes are staff routes (SKILL.md §3.13, §4.3)
       .filter((r) => r.path.startsWith('/staff/'))
       .map((r) => `${RequestMethod[r.method]} ${r.path}`);
     for (const route of [
+      'GET /staff/therapists',
       'GET /staff/therapists/:therapistId/weekly-hours',
       'PUT /staff/therapists/:therapistId/weekly-hours/:isoWeekday',
       'GET /staff/therapists/:therapistId/time-off',

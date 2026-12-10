@@ -141,6 +141,16 @@ export class TherapistRef {
   displayName!: string;
 }
 
+export class TherapistChoice extends TherapistRef {
+  @ApiProperty({ description: 'True for the signed-in person’s own therapist row.' })
+  mine!: boolean;
+}
+
+export class TherapistChoices {
+  @ApiProperty({ type: [TherapistChoice], description: 'The therapists this account may open: one’s own, or all for the office.' })
+  therapists!: TherapistChoice[];
+}
+
 export class HoursChange {
   @ApiProperty({ format: 'date' })
   startingOn!: string;

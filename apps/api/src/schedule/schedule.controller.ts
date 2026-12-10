@@ -23,6 +23,7 @@ import {
   LinkToOpen,
   PeriodQuery,
   ReplaceDayDto,
+  TherapistChoices,
   TherapistLink,
   TherapistParams,
   TimeOffAdded,
@@ -47,6 +48,17 @@ const reqIdOf = (res: Response): string => res.locals.reqId as string;
 @Controller('staff')
 export class ScheduleController {
   constructor(private readonly schedule: ScheduleService) {}
+
+  /** Whose schedule this account may open: a therapist gets only their own row, the office every therapist. */
+  @Get('therapists')
+  @ApiOkResponse({ type: TherapistChoices })
+  @ApiProblems(401, 403)
+  async therapists(
+    @CurrentPrincipal() principal: Principal,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<TherapistChoices> {
+    return { therapists: await this.schedule.therapists(principal, reqIdOf(res)) };
+  }
 
   @Get('therapists/:therapistId/weekly-hours')
   @ApiOkResponse({ type: WeeklyHours })

@@ -11,6 +11,14 @@ export const THERAPIST_IN_SCOPE = `
   WHERE t.id = coalesce($1::uuid, lfh.actor_therapist_id())
     AND (lfh.is_office() OR t.id = lfh.actor_therapist_id())`;
 
+/** The therapists the actor may act for: every active one for the office, only the own row for a therapist. */
+export const THERAPISTS_IN_SCOPE = `
+  SELECT t.id, t.display_name, t.id IS NOT DISTINCT FROM lfh.actor_therapist_id() AS mine
+  FROM lfh.therapist t
+  WHERE (lfh.is_office() AND t.is_active) OR t.id = lfh.actor_therapist_id()
+  ORDER BY t.display_name, t.id
+  LIMIT 200`;
+
 export const CLINIC_NOW = `
   SELECT (now() AT TIME ZONE 'Asia/Manila')::date::text AS today, now() AS now`;
 

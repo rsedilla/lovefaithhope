@@ -260,6 +260,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/staff/therapists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ScheduleController_therapists"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/staff/therapists/{therapistId}/weekly-hours": {
         parameters: {
             query?: never;
@@ -582,6 +598,17 @@ export interface components {
             appointments: Record<string, never>[];
             /** @enum {string} */
             note: "coming_next_increment";
+        };
+        TherapistChoice: {
+            /** Format: uuid */
+            id: string;
+            displayName: string;
+            /** @description True for the signed-in person’s own therapist row. */
+            mine: boolean;
+        };
+        TherapistChoices: {
+            /** @description The therapists this account may open: one’s own, or all for the office. */
+            therapists: components["schemas"]["TherapistChoice"][];
         };
         TherapistRef: {
             /** Format: uuid */
@@ -1718,6 +1745,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StaffToday"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    ScheduleController_therapists: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TherapistChoices"];
                 };
             };
             /** @description Problem Details (RFC 9457) */
