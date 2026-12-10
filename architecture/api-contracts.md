@@ -68,6 +68,31 @@ All are **Staff** routes under `/staff`. `:therapistId` is `me` or a therapist's
 | `DELETE /staff/appointments/:appointmentId/zoom-link` | Staff | Back to the therapist's default link | 200 |
 | `POST /staff/appointments/:appointmentId/zoom-link/open` | Staff | Returns the link for a confirmed online session, to its therapist or the office; written to the access log. No join window on the staff side | 200 |
 
+## Routes (Launch 2, Increment 3: booking)
+
+- The six book, move and cancel routes need an `Idempotency-Key` header (a UUID). A repeat with the same key and body gives the first answer again, with `Idempotent-Replayed: true` (`SKILL.md` §11.5, permission case 12).
+- `:therapistId` is `me` or a therapist's id, with the same access as Increment 2. No screen offers a choice of therapist (§4.23); a parent's booking goes to an active therapist who offers the time.
+- A parent reaches only clients they have a confirmed link to, and only their own appointments; anything else answers 404 `not_found` (§4, cases 1, 2 and 4).
+- A parent may only book, move the time, or cancel, inside the booking rules and the cut-off (§5.15, case 9). Staff are not bound by hours or the booking window (§5.14, §5.19). Only a coordinator or admin may book an exception, with a reason (§5.17); the rules in §5.18 are never set aside.
+- A taken time answers `409 slot_taken` from the database constraint, never from a check in the app alone (§6.11, cases 6 and 7).
+- Confirmations and cancellations are queued in the outbox; nothing is sent until Increment 7.
+
+| Route | Access | Does | Answers |
+|---|---|---|---|
+| `GET /staff/booking/families?q=` | Staff | Families on record with a confirmed link, by search | 200 |
+| `GET /staff/therapists/:therapistId/clients/:clientId/services?guardianId=` | Staff | The services this client can be booked for, and whether each meets the rules | 200; 404 `not_found`, `not_on_calendar` |
+| `GET /staff/therapists/:therapistId/free-slots?bookingTypeId&mode&from&to` | Staff | Free times for a service and mode | 200; 404 |
+| `POST /staff/therapists/:therapistId/appointments` | Staff | Books for a family (§5.19). Online needs the consent recorded | 201; codes below |
+| `GET /staff/appointments/:appointmentId` | Staff | One session, for Move and Cancel | 200; 404 |
+| `POST /staff/appointments/:appointmentId/move` | Staff | Changes the time only | 200; 404; 409 `slot_taken`, `child_already_booked`, `appointment_closed` |
+| `POST /staff/appointments/:appointmentId/cancel` | Staff | Cancels, with a reason from the list | 200; 404; 409 `appointment_closed` |
+| `POST /staff/guardians/:guardianId/invite` | Office | A one-time invite code for a family with no portal account (§3.21) | 201; 403; 409 `invite_not_possible` |
+| `GET /portal/clients/:clientId/services` | Parent | The services the parent can book for this client | 200; 404 |
+| `GET /portal/booking/slots?clientId&bookingTypeId&mode&from&to` | Parent | Free times inside the booking window | 200; 404 |
+| `POST /portal/appointments` | Parent | Books; the status follows the service and the clinic setting (§5.16) | 201; codes below |
+| `POST /portal/appointments/:appointmentId/move` | Parent | Changes the time only, before the cut-off (§5.15) | 200; 404; 409 |
+| `POST /portal/appointments/:appointmentId/cancel` | Parent | Cancels before the cut-off; the body is `{}` and the reason is recorded as the parent's request | 200; 404; 409 `too_late_to_change`, `appointment_closed` |
+
 ## Error codes
 
 ### Every route
@@ -110,6 +135,28 @@ All are **Staff** routes under `/staff`. `:therapistId` is `me` or a therapist's
 | 409 | `appointment_closed` | The session is cancelled or over, so its link can't change |
 
 Field codes inside `validation_failed`: `not_https`, `too_long`, `not_a_link` (links); `in_the_past`, `not_after_start`, `order`, `mode`, `overlap` (hours and time off).
+
+### Booking
+| Status | `code` | Meaning |
+|---|---|---|
+| 400 | `idempotency_key_required` | A book, move or cancel request came without an `Idempotency-Key` |
+| 403 | `exception_office_only` | Only a coordinator or admin may book an exception (§5.17) |
+| 404 | `not_found` | Not there, or not the caller's. A parent also gets it for another family's client and for a full or closed session |
+| 409 | `slot_taken` | The time was taken a moment ago (database constraint; FR-24) |
+| 409 | `child_already_booked` | The client already has a session that overlaps (§6.3) |
+| 409 | `rule_not_met` | A booking rule is not met; the fields list which (`age`, `prerequisite`, `eligibility`, `duration`). Only an exception sets these aside |
+| 409 | `consent_required`, `online_closed` | An online session needs the consent; or online booking is closed because no consent wording is approved |
+| 409 | `mode_not_allowed`, `service_not_offered`, `not_open_for_booking` | The service is not offered that way, can't be booked here, or can't be booked online yet |
+| 409 | `payment_needed` | The seat waits for an approved payment proof; nothing sets this aside (§5.23) |
+| 409 | `appointment_full` | Staff only: the session can't take that client |
+| 409 | `appointment_closed` | The session is cancelled or over |
+| 409 | `outside_booking_window`, `outside_working_hours` | Parent: the time is too soon, too far ahead, or outside the hours |
+| 409 | `too_late_to_change` | Parent: past the cut-off for moving or cancelling (§5.15) |
+| 409 | `first_session_by_clinic`, `contact_clinic` | Parent: the clinic books this one; the screen says to contact the clinic |
+| 409 | `invite_not_possible` | The family already has a portal account |
+| 503 | `try_again` | The database refused after one retry (deadlock) |
+
+`request_in_progress` and `idempotency_key_reused` are under "Every route".
 
 ### From the database (later increments)
 The `LFxxx` and `23P01` codes are listed in `db/data-model.md` §3.10. Each one gets a row here when the increment that can raise it is built.
