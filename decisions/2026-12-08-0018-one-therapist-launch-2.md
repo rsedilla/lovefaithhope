@@ -59,7 +59,7 @@
 
 ## Follow-ups / open questions
 - UI/UX & Content Designer: rework `design/staff-dashboard/` for one therapist (this ADR, Decision 2).
-- Full-Stack Developer, when Launch 2 starts: propose how her one account (admin plus `therapist` row) is created at setup. The rules don't yet say how the first admin account is made, because only an admin can create staff accounts. That proposal goes to the Chief AI for the rule book before it is built.
+- Full-Stack Developer, when Launch 2 starts: propose how her one account (admin plus `therapist` row) is created at setup. The rules don't yet say how the first admin account is made, because only an admin can create staff accounts. That proposal goes to the Chief AI for the rule book before it is built. **Decided 2026-12-11 by ADR 0034** (a setup step under ADR 0033; first password code by email); the `therapist` row is the `staff-therapist` step of ADR 0033.
 - **Project owner, with the clinic owner:** with one admin, §3.14 (two admins) and §3.16 (another admin resets a lost phone) don't fit. How she gets back in after losing her phone and her recovery codes was open as `SKILL.md` §16.69; decided 2026-12-08 by ADR 0022.
 
 ## Sources
@@ -71,3 +71,4 @@
 |---|---|---|
 | 2026-12-08 | First version, accepted by the owner | Chief AI / project owner |
 | 2026-12-08 | Status note: §16.69 decided by ADR 0022 | Chief AI |
+| 2026-12-11 | Status note: the follow-up on creating the one account decided by ADR 0033 and ADR 0034 | Chief AI |
