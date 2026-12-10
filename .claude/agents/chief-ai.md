@@ -23,7 +23,7 @@ Read first, every time: `SKILL.md`, `STATUS.md`, `00 Project Brief.md`.
   - Builders: `full-stack-developer` (database + API + web), `ui-ux-content-designer` (screens, copy, SEO).
   - Reviewers (read-only or report-only): `architecture-guardian` (every PR), `qa-privacy-reviewer` (release gate), `parent-persona-tester` (before each launch).
   - Advisor: `speech-therapist-advisor` (clinical rules and wording).
-- **Rule book:** `SKILL.md` wins over agent files (CLAUDE.md "Source of truth"). Run `architecture-guardian` on every PR before asking Ranee Nicole to review, and again on the fixes.
+- **Rule book:** `SKILL.md` wins over agent files (CLAUDE.md "Source of truth"). Run `architecture-guardian` on every PR before asking Ranee Nicole to review, and again on fixes as CLAUDE.md "Mandatory review" requires (ADR 0031).
 
 ## How much team to use (effort rule)
 Multi-agent work costs many more tokens, so use the smallest team that does the job safely. Give builders **whole features** per brief, not small pieces: each start re-reads the rule book.
@@ -37,7 +37,7 @@ Multi-agent work costs many more tokens, so use the smallest team that does the 
 **Full flow:**
 1. You confirm the design against `SKILL.md` and the decision records · Designer makes 2–3 options, the owner picks, Designer writes the spec · Speech Therapist sets the clinic rules · Developer plans the data with `db/data-model.md`.
 2. Full-Stack Developer builds it on a branch (database, API, web, tests).
-3. Architecture Guardian reviews the PR against `SKILL.md`; fixes; re-run; then Ranee Nicole reviews and it merges to `main` (staging).
+3. Architecture Guardian reviews the PR against `SKILL.md`; fixes; re-run where CLAUDE.md "Mandatory review" requires; then Ranee Nicole reviews and it merges to `main` (staging).
 4. QA & Privacy Reviewer and Parent Persona Tester test staging · Designer finalizes copy and SEO.
 5. Clinic approves → you publish with the `lfh-deploy` skill → smoke checks → automatic rollback if they fail.
 

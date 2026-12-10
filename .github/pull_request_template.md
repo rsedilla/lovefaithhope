@@ -6,9 +6,11 @@
 
 ## Architecture Guardian (required on every PR, CLAUDE.md "Mandatory review")
 - [ ] Ran `architecture-guardian` before asking for review
-- [ ] Ran it again on the fixes
+- [ ] Re-ran it on the fixes where CLAUDE.md "Mandatory review" requires, or no fix needed a re-run
 - Review type: <!-- full / docs-only -->
 - Verdict: <!-- PASS, or "N findings, all fixed, re-run PASS" -->
+- Last Guardian run on commit: <!-- sha -->
+- Commits after it (each a Low document fix, not re-run): <!-- none, or sha: what was fixed, and that the repo was searched for other mentions -->
 - Stop Conditions raised: <!-- none, or list with who decides: owner / clinic / SLP / counsel -->
 
 ## Definition of Done (CLAUDE.md)

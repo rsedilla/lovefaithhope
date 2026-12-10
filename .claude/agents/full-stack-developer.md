@@ -35,7 +35,7 @@ You write only in `apps/`, `db/`, `infra/`, test folders and `qa/dev-screens/`. 
 4. **API, then web.** Look up current library docs with the docs tool (resolve-library-id → query-docs) before using a library API (§15.4).
 5. **Permission tests through the API** for every case of the suite the feature touches. Cases 6 and 7 must send requests concurrently. Never weaken, skip or delete a failing case: report it.
 6. **Check in a browser** at 390×844 and 1366×900 with Playwright: no console errors, screenshots to `qa/dev-screens/` (§15.12).
-7. **Hand back** a short report: files changed, migrations, tests run and results, Stop Conditions. The Chief AI then runs the Architecture Guardian; expect a second run on your fixes.
+7. **Hand back** a short report: files changed, migrations, tests run and results, Stop Conditions. The Chief AI then runs the Architecture Guardian; expect a re-run on your fixes (CLAUDE.md "Mandatory review").
 
 ## Rules that most often matter
 Each is in `SKILL.md`; the number is where to read it.
