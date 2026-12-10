@@ -20,7 +20,7 @@ Short answers are fine; "not sure yet" is a fine answer too. Items marked 🔴 b
 
 ## C. Schedule and booking rules
 11. 🔴 Clinic days and hours, face-to-face and online.
-12. Length of each session type (assessment, therapy, parent coaching, Play Group, AAC screening).
+12. Length of each session type (assessment, therapy, parent coaching, Play Group, AAC screening). **Answered 2026-12-10 (through the project owner): every session is 1 hour, the Initial Assessment included.** Please tell us if any type should differ.
 13. Must every new child have an assessment before regular sessions?
 14. Should online bookings be **confirmed right away**, or wait for the coordinator to approve?
 15. How far ahead can parents book, and how close to the session can they still book?
@@ -61,7 +61,7 @@ Short answers are fine; "not sure yet" is a fine answer too. Items marked 🔴 b
 ## I. From your list of needs (added 2026-12-04, ADR 0010)
 Thank you for the list. These answers let us build it right.
 39. 🔴 **Adults:** besides AAC, which services can adults book (for example speech therapy after a stroke)? Does an adult start with the Initial Assessment or the AAC Screening?
-40. 🔴 **The 24 sessions** (we first wrote 4; corrected 2026-12-04): which services are a program of 24 sessions? Are all sessions 60 minutes (also Parent Coaching, Play Group, AAC)? Do you set each next date yourself, or does the family book it? What happens with a missed session, and after session 24? Is there a time limit?
+40. 🔴 **The 24 sessions** (we first wrote 4; corrected 2026-12-04): which services are a program of 24 sessions? ~~Are all sessions 60 minutes (also Parent Coaching, Play Group, AAC)?~~ (Answered 2026-12-10: yes, all 1 hour.) Is the Initial Assessment one of the 24 sessions, or before them? Do you set each next date yourself, or does the family book it? What happens with a missed session, and after session 24? Is there a time limit?
 41. 🔴 **Payment:** clients will upload a GCash or bank-transfer screenshot and you approve it on the website before the Zoom link is given (decided 2026-12-04). Is the 24-session program paid per session, monthly, or all at once, and how much? Does the AAC Screening also need payment first? How long should we keep the screenshots?
     - **Answered 2026-12-04 (ADR 0012):** payment is strictly online, also for face-to-face visits (no cash); in a Dyad the session goes ahead for the family who paid.
     - **Please tell us what you meant** by "kapag di sila dumating sa sched nila automatic cancelled":

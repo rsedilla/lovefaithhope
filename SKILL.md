@@ -143,7 +143,7 @@ Brief = `00 Project Brief.md` · PRD = `03 Release Plan (PRD).md` · ADR 000N = 
 - **5.7** Play Group classes, cut-off, under-minimum handling, waitlist. [BR §4]
 - **5.8** AAC screening request form, gate and safety wording. [BR §5]
 - **5.9** Online-session rules and telepractice consent outline. [BR §6]
-- **5.10** Open questions for the SLP, S1 to S22 (S11–S22 from the clinic owner's input). [BR §7; ADR 0010]
+- **5.10** Open questions for the SLP, S1 to S24 (S11–S24 from the clinic owner's input); S2 and S12 (session length) are answered. [BR §7; ADR 0010; ADR 0032]
 
 ### 5B. Binding mechanics (structure only, no values)
 
@@ -166,7 +166,7 @@ Brief = `00 Project Brief.md` · PRD = `03 Release Plan (PRD).md` · ADR 000N = 
 - **5.27** Image bytes, file names and payment reference numbers never appear in API logs, change-log values, the outbox payload, email or push. The image is deleted by `lfh.run_retention()` after a set period (§16.59); the payment record (method, reference, status, who approved, when) stays. `lfh.anonymise_family()` removes images and reference numbers (§10.14). [ADR 0011 Decisions 6-7; §10.8, §10.11]
 - **5.28** A client's program has a set number of sessions: a setting value (§5.11), default 24 (BR F3). The therapist records each session (number, date, attended or not), and the portal shows "session N of [program length]". Details: §16.46. [ADR 0011 Decision 8]
 - **5.29** `payment` and `payment_proof` are history tables: `lfh_app` has no DELETE (§4.20); a parent withdraws an unapproved proof by status. `lfh_auth` and `lfh_worker` have no grant on them (§4.10). [ADR 0011 Decision 2]
-- **5.30** Every session is **one patient: one client per appointment**. Launch 1 and Launch 2 offer no Dyad and no Play Group: no page, form choice, screen or booking flow creates a second seat. Session length follows `clinical/booking-rules.md` (§5.3; open in §16.46 and §16.31), not this rule. The database and API keep their multi-seat rules (§5.6, §5.7, §6.8, §7.14, §8.12) and every API permission test case unchanged, for a separate paid group feature later. Waits on the clinic owner's confirmation (§16.70). [ADR 0019]
+- **5.30** Every session is **one patient: one client per appointment**. Launch 1 and Launch 2 offer no Dyad and no Play Group: no page, form choice, screen or booking flow creates a second seat. Session length follows `clinical/booking-rules.md` (§5.3; settled for every booking type by ADR 0032), not this rule. The database and API keep their multi-seat rules (§5.6, §5.7, §6.8, §7.14, §8.12) and every API permission test case unchanged, for a separate paid group feature later. Waits on the clinic owner's confirmation (§16.70). [ADR 0019]
 - **5.31** Closing an AAC request without booking needs one reason from a short list (`NEEDS SLP APPROVAL`). The parent sees only a neutral closing message, never the reason. [ADR 0023]
 
 ## §6 Double booking and capacity
@@ -394,7 +394,7 @@ Where the sources are silent or disagree. Do not build a guess. Build behind a s
 - **16.21** Review A3 says bootstrap creates "6 logins"; DM 3.0 creates 5 (plus `postgres`). DM wins. **Chief AI (wording only).**
 
 ### Clinic and SLP
-- **16.22** Every value in `clinical/booking-rules.md` and questions S1–S22 (§5A; S11–S20 also feed §16.45–16.47 and §16.55). **Licensed SLP.**
+- **16.22** Every value in `clinical/booking-rules.md` and questions S1–S24 (§5A; S11–S20 also feed §16.45–16.47 and §16.55). **Licensed SLP.**
 - **16.23** Therapist visibility: PRD FR-20 says own appointments only; ADR 0002 says schedule/caseload; DM `can_see_client` adds eligibility granted, with no time limit (C6, N3); and whether therapists see guardian phone numbers. Also (ADR 0010): does a therapist see a client's sessions with other therapists? Until decided, a therapist's session history shows only appointments they delivered (API permission case 5), and a cancelled seat alone doesn't put a client on a therapist's caseload (ADR 0014 Decision 8). Still open here too: whether revoked eligibility still gives visibility, and whether a therapist who can still see a client may grant fresh eligibility. **Clinic.**
 - **16.24** Parent bookings instant or pending until a coordinator confirms (Q14, C1). Default pending (§5.16). **Clinic.**
 - **16.25** May a child hold two overlapping seats (C10)? DM forbids it (§6.3). **Clinic / SLP.**
@@ -403,7 +403,7 @@ Where the sources are silent or disagree. Do not build a guess. Build behind a s
 - **16.28** Guardianship proof before confirming a link, custody disputes, and who acts as coordinator. For Launch 2, ADR 0018 proposes that the clinic owner acts as coordinator; she confirms it in §16.70. [ADR 0002 Linking] **Clinic.**
 - **16.29** Rooms and Play Group room (C2), prerequisites and whether AAC Screening replaces the Initial Assessment (C3, S5), seat notice recipients (C5). [DM 11] **Clinic / SLP.**
 - **16.30** Dyad first names and weekly series (C7), buffers (C8), waitlist and cut-off (C9), clock-aligned start times (C11). [DM 11] **Clinic / SLP.**
-- **16.31** Staff who are also parents (C13), reminder offsets (C14), Initial Assessment "main concern" field on the booking form (C15; the Launch 1 inquiry form's concern field is §16.56), online session length (C16). [DM 11] **Clinic / SLP.**
+- **16.31** Staff who are also parents (C13), reminder offsets (C14), Initial Assessment "main concern" field on the booking form (C15; the Launch 1 inquiry form's concern field is §16.56). ~~Online session length (C16).~~ Settled 2026-12-10: the same as face-to-face, read from the clinic owner's "all" and confirmed when she signs the booking rules (ADR 0032 Decision 1). [DM 11] **Clinic / SLP.**
 - **16.32** Wording approvals: emails, form warning, offline page, notification text, telepractice consent, AAC safety text. [ADR 0005, 0006 Follow-ups; BR] **Clinic / SLP.**
 - **16.33** Logo as SVG or high-resolution PNG; PWA icons are blocked until it arrives. [ADR 0006 Manifest; Brand] **Clinic.**
 
@@ -424,7 +424,7 @@ Where the sources are silent or disagree. Do not build a guess. Build behind a s
 
 ### Clinic owner's needs (ADR 0010, 2026-12-04)
 - **16.45** Adults: which services adults may book besides AAC, and whether an adult starts with the Initial Assessment or the AAC Screening. Until decided, adults book only the AAC path (BR §5). [ADR 0010 #1; BR S17–S18] **Clinic / SLP.**
-- **16.46** The program (§5.28; default length 24): which services it covers, whether 60 minutes applies to every type, who sets each next date (the therapist, or the family books), how it is paid (per session, monthly, all at once), what happens with missed sessions and after the last session, and any time limit. The data model has no program yet. [ADR 0010 #12; ADR 0011; BR S11–S16, S23–S24] **Clinic / SLP; then the Full-Stack Developer changes DM.**
+- **16.46** The program (§5.28; default length 24): which services it covers, whether the Initial Assessment is one of its sessions or comes before them, who sets each next date (the therapist, or the family books), how it is paid (per session, monthly, all at once), what happens with missed sessions and after the last session, and any time limit. The data model has no program yet. Session length is no longer part of this point (settled by ADR 0032; the value is in BR §1B). [ADR 0010 #12; ADR 0011; BR S11, S13–S16, S23–S24] **Clinic / SLP; then the Full-Stack Developer changes DM.**
 - **16.47** Decided 2026-12-04 (ADR 0011): the client uploads a payment screenshot and staff approve it (§5.24–5.27). How the assessment fee (Brief) reaches families follows §14.5 (ADR 0013) and §16.64.
 - **16.48** Sign-up and booking order: ~~keep open sign-up (§3.20–3.22) or invite-only from the clinic's email~~ (decided: invite-only, ADR 0027); and "see free times without signing in → sign up → confirm" instead of account first (PRD J4–J5). [ADR 0010 #9, #10] **Owner; Designer mocks both.**
 - **16.49** Patient records: today the site keeps session history only (dates, attended, sessions used) and no clinical notes (§10.10, PRD §7). Storing notes, assessment results or reports is a scope change: it needs an ADR, a counsel review, an updated PIA and a retention period, and may be a later launch. [ADR 0010 #13] **Owner + clinic + counsel.**

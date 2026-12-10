@@ -85,7 +85,7 @@ Parents in Manila, many in the Binondo / Chinese-Filipino community, who worry a
 ## 5. Functional Requirements
 
 ### Launch 1: Public website
-**One patient per session (ADR 0019, `SKILL.md` §5.30).** Every session is one patient: one client per appointment. The session length stays a booking-rules value for the SLP (§16.46). Dyad and Play Group are not offered in Launch 1 or Launch 2: no service page, card, link or form choice for them. That makes "5 service pages" in FR-01 three: Parent Coaching, Speech Therapy and AAC. FR-28, journey J8 and the Play Group part of FR-35 and the Launch 2 "Done when" list are out of scope. Groups are a separate, paid feature later (section 7).
+**One patient per session (ADR 0019, `SKILL.md` §5.30).** Every session is one patient: one client per appointment. The session length is a booking-rules value (`clinical/booking-rules.md` §1B; settled by ADR 0032, signed off with the booking rules). Dyad and Play Group are not offered in Launch 1 or Launch 2: no service page, card, link or form choice for them. That makes "5 service pages" in FR-01 three: Parent Coaching, Speech Therapy and AAC. FR-28, journey J8 and the Play Group part of FR-35 and the Launch 2 "Done when" list are out of scope. Groups are a separate, paid feature later (section 7).
 
 **Pages and content**
 - FR-01 The site shall have: Home, Services (overview + 5 service pages), Meet the Team, How It Works, Fees & FAQ, Visit us / Contact, Privacy notice, "How to prepare for an online session", and a 404 page.
