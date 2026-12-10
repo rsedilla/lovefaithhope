@@ -1,0 +1,574 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>First staff sign-in: options A, B, C (mockup, synthetic data)</title>
+<!-- Mockup only. The built site self-hosts its fonts (design/emc-style/spec-option-b.md 1.2). -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600&family=Nunito:wght@800;900&display=swap" rel="stylesheet">
+<style>
+/* Tokens: Option B (design/emc-style/spec-option-b.md 1). Brand colours only. */
+:root{
+  --navy:#315166; --sage-700:#4A6463; --sage:#647E7D; --peach-ink:#9A5F22; --peach:#E9BA84; --blush:#F0DBD8; --mist:#C7D8DA; --cream:#FBF7F2; --white:#fff;
+  --bg:var(--cream); --surf:var(--white); --surf2:var(--cream); --line:var(--mist); --text:var(--navy); --head:var(--navy);
+  --link:var(--sage-700); --label:var(--peach-ink); --err:var(--peach-ink); --btn-bg:var(--sage-700); --btn-fg:var(--white);
+  --input-line:var(--sage); --focus-c:var(--navy);
+  --shadow:0 1px 2px rgba(49,81,102,.06),0 12px 32px rgba(49,81,102,.08);
+  --font:"Lexend",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --font-head:"Nunito",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:ui-monospace,"Cascadia Mono",Consolas,"Roboto Mono",monospace;
+  --text-label:14px; /* the one size under 16 px: short labels only (SKILL.md 13.4) */
+}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{font-family:var(--font);font-size:16px;line-height:1.55;color:var(--text);background:var(--bg)}
+h1,h2{font-family:var(--font-head);font-weight:900;letter-spacing:-.02em;color:var(--head);line-height:1.1}
+h2{font-weight:800}
+:focus-visible{outline:3px solid var(--focus-c);outline-offset:3px}
+[tabindex="-1"]:focus{outline:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ic{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* Mockup bar (not part of the product) */
+.mock{background:var(--navy);color:var(--white);padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.mock b{font-weight:600}
+.mock a,.mock button,.mock select{min-height:44px;min-width:44px;padding:0 14px;border-radius:999px;border:2px solid var(--white);background:transparent;color:var(--white);font:600 16px var(--font);display:inline-flex;align-items:center;justify-content:center;text-decoration:none;cursor:pointer}
+.mock a[aria-current="true"]{background:var(--white);color:var(--navy)}
+.mock select{background:var(--navy);max-width:100%}
+.mock :focus-visible{outline-color:var(--peach)}
+.mock .path{flex-basis:100%;font-family:var(--mono);overflow-wrap:anywhere}
+body.gallery .mock{display:none}
+html:has(body.gallery){scrollbar-width:none}
+body.gallery .frame{margin-bottom:40px}
+
+/* Buttons and links */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 28px;border-radius:999px;font:600 17px/1.2 var(--font);text-decoration:none;border:2px solid transparent;cursor:pointer;text-align:center}
+.btn-primary{background:var(--btn-bg);color:var(--btn-fg);box-shadow:0 8px 20px rgba(74,100,99,.22)}
+.btn-primary:hover{background:var(--navy)}
+.btn-ghost{background:var(--surf);color:var(--link);border-color:var(--sage-700)}
+.btn-tonal{background:var(--mist);color:var(--navy)}
+.btn-block{width:100%}
+.btn[aria-disabled="true"]{background:var(--surf2);color:var(--text);border-color:var(--line);box-shadow:none;cursor:not-allowed}
+.link-btn{display:inline-flex;align-items:center;gap:6px;min-height:44px;min-width:44px;padding:0 4px;font:600 16px var(--font);color:var(--link);text-decoration:underline;text-underline-offset:3px;background:none;border:0;cursor:pointer;text-align:left}
+.link-btn[aria-disabled="true"]{color:var(--text);text-decoration:none;cursor:not-allowed}
+.icon-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:44px;min-height:44px;padding:0 16px;border-radius:999px;background:var(--surf);border:2px solid var(--sage-700);font:600 16px var(--font);color:var(--link);text-decoration:none}
+.flag{display:inline-block;font-size:var(--text-label);font-weight:700;letter-spacing:.02em;color:var(--label);border:1px dashed currentColor;border-radius:6px;padding:0 6px;line-height:1.6;vertical-align:middle}
+
+/* Auth frame (as built: AuthFrame.tsx, globals.css) */
+.auth{min-height:100vh;background:var(--bg);display:flex;flex-direction:column}
+.auth-top{border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:68px;max-width:1320px;margin:0 auto;padding:0 16px;width:100%}
+.logo{display:inline-flex;align-items:center;gap:10px;min-height:44px;text-decoration:none;color:var(--navy)}
+.logo .mark{width:40px;height:40px;border-radius:14px;background:var(--mist);display:grid;place-items:center}
+.logo b{display:block;font-family:var(--font-head);font-weight:900;font-size:19px;line-height:1.1}
+.logo small{display:block;font-size:var(--text-label);font-weight:500}
+.auth-body{flex:1;display:flex;flex-direction:column;align-items:center;padding:28px 16px 48px}
+.auth-card{width:100%;max-width:500px;background:var(--surf);border:1px solid var(--line);border-radius:22px;padding:26px 20px;box-shadow:var(--shadow)}
+.auth-card.wide{max-width:640px}
+.auth-head{display:flex;gap:16px;align-items:center}
+.tile-ic{width:52px;height:52px;border-radius:16px;background:var(--mist);color:var(--navy);display:grid;place-items:center;flex:none}
+.auth-card h1{font-size:30px}
+.sub{margin-top:8px;font-size:16px;overflow-wrap:anywhere}
+.auth-form{display:grid;gap:20px;margin-top:22px}
+.auth-links{display:flex;flex-direction:column;align-items:center}
+.auth-foot{max-width:500px;margin-top:16px;text-align:center;font-size:16px}
+.field{display:grid;gap:8px;min-width:0}
+.field>label{font-weight:600;font-size:16.5px;color:var(--head)}
+.hint,.form-note{font-size:16px}
+.input{width:100%;min-height:52px;padding:12px 16px;border:1.5px solid var(--input-line);border-radius:16px;background:var(--surf);font:400 17px var(--font);color:var(--text)}
+.input:focus-visible{outline-offset:2px}
+.input[aria-invalid="true"]{border:2px solid var(--err)}
+.input:disabled{background:var(--surf2)}
+.input.code{font-size:26px;letter-spacing:.3em;text-align:center;font-weight:600}
+.err{display:flex;gap:8px;align-items:flex-start;font-size:16px;font-weight:600;color:var(--err)}
+.err .ic{width:18px;height:18px;margin-top:3px}
+.pwrap{position:relative}
+.pwrap .input{padding-right:104px}
+.pwrap .show{position:absolute;right:4px;top:4px;padding:0 14px;text-decoration:none;justify-content:center;min-width:64px}
+.chip-step{display:inline-flex;align-items:center;gap:6px;font-size:var(--text-label);font-weight:600;padding:3px 12px 3px 9px;border-radius:999px;background:var(--mist);color:var(--navy)}
+.chip-step .ic{width:16px;height:16px}
+.alert-box{display:flex;gap:12px;align-items:flex-start;border-radius:16px;padding:14px 16px;font-size:16px;margin-top:16px;background:var(--surf);border:2px solid var(--err)}
+.alert-box>.ic{color:var(--err);margin-top:2px}
+.alert-box>div{min-width:0;overflow-wrap:anywhere}
+.alert-box b{display:block;font-size:17px}
+.alert-box.ok{border:1.5px solid var(--link)}
+.alert-box.ok>.ic{color:var(--link)}
+.code-tips{display:grid;gap:8px}
+.code-tips p{display:flex;gap:10px;align-items:flex-start}
+.code-tips .ic{width:20px;height:20px;margin-top:2px;color:var(--link)}
+.spinner{width:20px;height:20px;border-radius:50%;border:3px solid rgba(255,255,255,.4);border-top-color:#fff;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* New parts for this flow */
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0 18px}
+.steps span{height:6px;border-radius:3px;background:var(--mist)}
+.steps span.on{background:var(--sage-700)}
+.step-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.step-row strong{font-weight:600}
+.howto{list-style:none;padding:0;display:grid;gap:18px;margin-top:20px;counter-reset:how}
+.howto>li{counter-increment:how;display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px}
+.howto>li::before{content:counter(how);width:36px;height:36px;border-radius:50%;background:var(--mist);color:var(--navy);font:800 18px var(--font-head);display:grid;place-items:center}
+.howto p+p,.howto p+.keybox,.howto .keybox+.btn,.howto .btn+*,.howto p+.link-btn{margin-top:8px}
+.keybox{border:1.5px dashed var(--input-line);border-radius:16px;background:var(--surf2);padding:14px 16px;font:600 20px/1.5 var(--mono);letter-spacing:.06em;color:var(--navy);overflow-wrap:anywhere;user-select:all}
+.copied{display:flex;gap:8px;align-items:center;font-weight:600}
+.copied:empty{display:none}
+details.more{border-top:1px solid var(--line);margin-top:20px}
+details.more>summary{min-height:52px;display:flex;align-items:center;gap:10px;font-weight:600;color:var(--link);cursor:pointer;list-style:none}
+details.more>summary::-webkit-details-marker{display:none}
+details.more>summary::after{content:"";width:10px;height:10px;border-right:2.5px solid currentColor;border-bottom:2.5px solid currentColor;transform:rotate(45deg);margin-left:auto;margin-right:6px;flex:none}
+details.more[open]>summary::after{transform:rotate(-135deg)}
+details.more>div{padding-bottom:16px;display:grid;gap:12px}
+.qr{width:216px;max-width:100%;background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:12px;display:block}
+.qr-wrap{display:grid;gap:8px;justify-items:start}
+.codes{list-style:none;padding:16px;margin-top:18px;border:1.5px dashed var(--input-line);border-radius:16px;background:var(--surf2);display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;font:600 18px/1.6 var(--mono);letter-spacing:.04em;color:var(--navy)}
+.save-row{display:grid;gap:10px;margin-top:16px}
+.tick{position:relative;display:flex;gap:12px;align-items:center;min-height:56px;padding:8px 14px;border:1.5px solid var(--input-line);border-radius:16px;font-weight:600;cursor:pointer}
+.tick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}
+.tick .box{width:26px;height:26px;border:2px solid var(--sage-700);border-radius:8px;display:grid;place-items:center;flex:none;color:#fff}
+.tick input:checked+.box{background:var(--sage-700)}
+.tick .box .ic{width:18px;height:18px;stroke-width:3;opacity:0}
+.tick input:checked+.box .ic{opacity:1}
+.tick:has(input:focus-visible){outline:3px solid var(--focus-c);outline-offset:3px}
+.radio{position:relative;display:grid;grid-template-columns:26px minmax(0,1fr);gap:14px;align-items:center;min-height:64px;padding:12px 16px;border:1.5px solid var(--input-line);border-radius:16px;cursor:pointer}
+.radio input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}
+.radio .dot{width:24px;height:24px;border:2px solid var(--sage-700);border-radius:50%;display:grid;place-items:center}
+.radio .dot::after{content:"";width:12px;height:12px;border-radius:50%;background:transparent}
+.radio:has(input:checked){border:2.5px solid var(--sage-700);background:var(--surf2)}
+.radio:has(input:checked) .dot::after{background:var(--sage-700)}
+.radio:has(input:focus-visible){outline:3px solid var(--focus-c);outline-offset:3px}
+.radio b{display:block;font-weight:600}
+.radios{display:grid;gap:10px;border:0;padding:0;margin-top:20px;min-width:0}
+.radios legend{font-weight:600;font-size:16.5px;padding:0;margin-bottom:10px}
+.sumlist{list-style:none;padding:0;margin-top:18px;display:grid;gap:0}
+.sumlist li{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
+.sumlist .ic{color:var(--link);margin-top:2px}
+.sumlist b{display:block;font-weight:600}
+.left{display:flex;gap:10px;align-items:flex-start;margin-top:14px;padding:12px 14px;border-radius:16px;background:var(--surf2)}
+.left .ic{color:var(--link);margin-top:2px}
+
+/* Option B: one page, three parts */
+.check{list-style:none;padding:0;margin-top:22px;display:grid;gap:12px}
+.sec{border:1.5px solid var(--line);border-radius:20px;background:var(--surf);padding:16px}
+.sec.now{border:2px solid var(--sage-700)}
+.sec-head{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center}
+.sec-head h2{min-width:0;overflow-wrap:anywhere}
+.sec-head .state{white-space:nowrap}
+.sec-head .num{width:40px;height:40px;border-radius:50%;background:var(--mist);color:var(--navy);font:900 19px var(--font-head);display:grid;place-items:center}
+.sec.done .num{background:var(--sage-700);color:#fff}
+.sec.done .num .ic{stroke-width:3}
+.sec h2{font-size:21px}
+.state{display:inline-flex;align-items:center;gap:6px;font-size:var(--text-label);font-weight:600;padding:3px 12px;border-radius:999px;background:var(--mist);color:var(--navy)}
+.sec.later .state{background:transparent;border:1px solid var(--sage)}
+.sec-body{margin-top:6px}
+.sec .note{margin-top:8px}
+
+/* Staff home stub */
+.shell-top{background:var(--sage-700);color:#fff}
+.shell-top .bar{min-height:64px}
+.shell-top b{font:900 20px var(--font-head)}
+.shell-top .icon-btn{background:transparent;color:#fff;border-color:#fff}
+.shell-top :focus-visible{outline-color:var(--peach)}
+.page{max-width:760px;width:100%;margin:0 auto;padding:24px 16px 48px}
+.page h1{font-size:32px}
+.card{background:var(--surf);border:1px solid var(--line);border-radius:22px;padding:22px 20px;box-shadow:var(--shadow);margin-top:18px}
+.card h2{font-size:22px}
+
+@media (min-width:900px){
+  .bar{min-height:84px;padding:0 40px}
+  .auth-body{padding:56px 16px 80px}
+  .auth-card{border-radius:28px;padding:40px}
+  .auth-card h1{font-size:34px}
+  .setup-flex{display:flex;flex-direction:column}
+  .setup-flex details.qrd{order:-1;border-top:0;margin-top:8px;border-bottom:1px solid var(--line)}
+  .page{padding-top:48px}
+}
+@media print{.mock,.auth-top,.no-print{display:none!important}.auth-card{box-shadow:none;border:0}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-signin" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.800-1-8-4.500-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3l10 18H2L12 3z"/><path d="M12 10v5M12 18v.5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9z"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 8V3h10v5M7 17H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="7" y="14" width="10" height="7"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.500v.5"/></symbol>
+</svg>
+
+<div class="mock" id="mock"></div>
+<div id="app"></div>
+
+<script>
+/* ---------- Synthetic sample data only (SKILL.md 1.3). Nothing here is a real person, key or code. ---------- */
+const EMAIL = 'tala@example.invalid';
+const NAME = 'Tala';
+const KEY = 'SAMP LEKE YNOT REAL SAMP LEKE YNOT REAL';
+const CODES = ['7K2M-Q9PD','X4TB-8HVN','M3RC-5WJF','9DGA-2YKP','B6NH-4ZQS','R8FW-7CMT','J5XK-3LBD','T2VP-6GHA','W7QS-9NRC','H4JD-8FXM'];
+const FL = { clinic: 'NEEDS CLINIC APPROVAL', owner: 'NEEDS OWNER APPROVAL', open: 'OPEN §16.75(a)', dev: 'OPEN: CHIEF AI' };
+
+const ic = (n, cls = '') => `<svg class="ic ${cls}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const flag = k => `<span class="flag">${FL[k]}</span>`;
+const go = id => id ? ` data-go="${id}"` : '';
+
+function frame(id, inner, o = {}) {
+  return `<section class="auth frame" id="${id}">
+  <header class="auth-top"><div class="bar">
+    <a class="logo" href="#"><span class="mark">${ic('shield')}</span><span><b>Love Faith Hope</b><small>Speech Therapy e-Clinic</small></span></a>
+    <a class="icon-btn" href="#">${ic('home')}Home</a>
+  </div></header>
+  <main class="auth-body"><div class="auth-card${o.wide ? ' wide' : ''}">${inner}</div>${o.foot ? `<div class="auth-foot">${o.foot}</div>` : ''}</main>
+</section>`;
+}
+const head = (icon, title, sub) => `<div class="auth-head"><span class="tile-ic" aria-hidden="true">${ic(icon)}</span><div><h1 tabindex="-1">${title}</h1></div></div>${sub ? `<p class="sub">${sub}</p>` : ''}`;
+const alertBox = (icon, html, ok) => `<div class="alert-box${ok ? ' ok' : ''}" role="${ok ? 'status' : 'alert'}">${ic(icon)}<div>${html}</div></div>`;
+const errLine = (id, t) => t ? `<p class="err" id="${id}-err">${ic('alert')}<span>${t}</span></p>` : '';
+
+function field(id, label, o = {}) {
+  const desc = [o.hint ? id + '-hint' : '', o.err ? id + '-err' : ''].filter(Boolean).join(' ');
+  const attrs = `id="${id}" name="${id}" class="input${o.code ? ' code' : ''}" value="${o.value || ''}" autocomplete="${o.ac || 'off'}"${o.im ? ` inputmode="${o.im}"` : ''}${o.max ? ` maxlength="${o.max}"` : ''}${o.disabled ? ' disabled' : ''}${o.readonly ? ' readonly' : ''} spellcheck="false" autocapitalize="none"${o.err ? ' aria-invalid="true"' : ''}${desc ? ` aria-describedby="${desc}"` : ''}`;
+  const input = o.pw
+    ? `<div class="pwrap"><input type="password" ${attrs}><button class="link-btn show" type="button" aria-pressed="false" aria-controls="${id}" data-show>Show<span class="sr"> password</span></button></div>`
+    : `<input type="${o.type || 'text'}" ${attrs}>`;
+  return `<div class="field"><label for="${id}">${label}</label>${input}${o.hint ? `<p class="hint" id="${id}-hint">${o.hint}</p>` : ''}${errLine(id, o.err)}</div>`;
+}
+const PW_HINT = 'At least 15 characters. A short sentence works well. You can use your password manager.';
+const codeTips = () => `<div class="code-tips"><p>${ic('mail')}<span>Can’t find the email? Check your Spam or Promotions folder.</span></p><p>${ic('shield')}<span>Don’t share this code with anyone. Clinic staff will never ask for it. ${flag('clinic')}</span></p></div>`;
+const resend = (p) => `<div class="resend"><button class="link-btn" type="button" aria-disabled="true" aria-describedby="${p}-wait">Send a new code</button><p class="hint" id="${p}-wait">You can ask for a new code in 0:45.</p></div>`;
+const paused = () => alertBox('lock', `<b>Sign-in is paused for 15 minutes</b>There were too many wrong tries on this account. This protects children’s records. Try again at 10:55 AM. You can finish setting up after the pause.`);
+
+/* ----- Shared blocks ----- */
+function signIn(id, o = {}) {
+  return frame(id, `${head('signin', 'Sign in', 'For families and clinic staff.')}
+    ${o.notice ? alertBox('check', o.notice, true) : ''}
+    <form class="auth-form" novalidate>
+      ${field(id + '-email', 'Email', { type: 'email', ac: 'username', im: 'email', value: o.filled ? EMAIL : '' })}
+      ${field(id + '-password', 'Password', { pw: 1, ac: 'current-password', hint: 'You can paste your password or use a password manager.' })}
+      <button class="btn btn-primary btn-block" type="button"${go(o.next)}>Sign in</button>
+      <div class="auth-links">
+        <a class="link-btn" href="#"${go(o.forgot)}>Forgot your password?</a>
+        ${o.staffLink ? `<a class="link-btn" href="#"${go(o.staffLink)}>Clinic staff, first time here? Set your password</a><span>${flag('open')}</span>` : ''}
+        <a class="link-btn" href="#">New here? Create an account</a>
+      </div>
+    </form>`, { foot: 'Clinic staff confirm with a code from their authenticator app after this step.' });
+}
+/* Code from the email + first password. o: codeErr, pwErr, pwVal, codeVal */
+function codePwFields(p, o = {}) {
+  return `<input type="email" name="username" autocomplete="username" value="${EMAIL}" readonly hidden>
+    ${field(p + '-code', 'Code from the email', { code: 1, im: 'numeric', ac: 'one-time-code', max: 6, value: o.codeVal, err: o.codeErr })}
+    ${field(p + '-newpw', 'New password', { pw: 1, ac: 'new-password', hint: PW_HINT, value: o.pwVal, err: o.pwErr })}`;
+}
+const ERR = {
+  code: 'That code didn’t work, or it has expired. Check the email, or ask for a new code.',
+  short: 'Your password has 9 characters. Add 6 more, or try a short sentence.',
+  leaked: 'This password is on a list of leaked passwords. Please choose another.',
+  totp: 'That code didn’t work. Check that your phone sets its time automatically, then type the newest code. A wrong code here doesn’t lock you out.',
+};
+function qrSvg() {
+  // A drawing that looks like a QR code. It is not a real one and holds nothing.
+  let s = 7, cells = '';
+  const n = 25, rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const finder = (x, y) => `<rect x="${x}" y="${y}" width="7" height="7" fill="#315166"/><rect x="${x + 1}" y="${y + 1}" width="5" height="5" fill="#fff"/><rect x="${x + 2}" y="${y + 2}" width="3" height="3" fill="#315166"/>`;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const inF = (x < 8 && y < 8) || (x > n - 9 && y < 8) || (x < 8 && y > n - 9);
+    if (!inF && rnd() > 0.52) cells += `<rect x="${x}" y="${y}" width="1" height="1"/>`;
+  }
+  return `<svg class="qr" viewBox="-1 -1 27 27" role="img" aria-label="QR code to scan with your authenticator app (sample drawing)" fill="#315166" shape-rendering="crispEdges">${cells}${finder(0, 0)}${finder(n - 7, 0)}${finder(0, n - 7)}</svg>`;
+}
+const keyBox = (p) => `<p class="keybox" id="${p}-key">${KEY}</p>
+  <button class="btn btn-tonal btn-block" type="button" data-copy="${p}-copied">${ic('copy')}Copy setup key</button>
+  <p class="copied" id="${p}-copied" role="status"></p>`;
+const openApp = () => `<a class="link-btn" href="#" data-otpauth>Or try opening my authenticator app</a>
+  <p class="hint">This works on some phones. If nothing opens, use the setup key above. ${flag('dev')}</p>`;
+const qrDetails = (p, open) => `<details class="more qrd"${open ? ' open' : ''}><summary>${ic('phone')}The app is on another phone or tablet? Scan a QR code</summary><div>
+  <p>In the app, tap <b>+</b> or <b>Add account</b>, choose <b>Scan a QR code</b>, and point that phone’s camera here.</p>
+  <div class="qr-wrap">${qrSvg()}<p class="hint">Can’t scan it? Type the setup key on this page into the app.</p></div></div></details>`;
+const appsDetails = () => `<details class="more"><summary>${ic('info')}No authenticator app yet?</summary><div>
+  <p>An authenticator app shows a new 6-digit code every 30 seconds. It works without a signal.</p>
+  <p>Open the Play Store or App Store on your phone and search for “authenticator”. Google Authenticator and Microsoft Authenticator both work. ${flag('owner')}</p>
+  <p>Install one, then come back to this page.</p></div></details>`;
+function confirmFields(p, o = {}) {
+  return `${field(p + '-totp', 'Code from your authenticator app', { code: 1, im: 'numeric', ac: 'one-time-code', max: 6, value: o.val, err: o.err, disabled: o.paused, hint: o.paused ? 'You can type a code again after the pause.' : 'The code changes every 30 seconds. Type the newest one.' })}
+    ${field(p + '-pw', 'Your password', { pw: 1, ac: 'current-password', disabled: o.paused, hint: 'We ask once more, to be sure it’s you. ' + flag('dev') })}`;
+}
+function recovery(p, next, btn = 'Continue') {
+  return `<ol class="codes" id="${p}-codes" aria-label="Your 10 recovery codes">${CODES.map(c => `<li>${c}</li>`).join('')}</ol>
+    <div class="save-row no-print">
+      <button class="btn btn-tonal btn-block" type="button" data-copy="${p}-copied" data-what="Codes">${ic('copy')}Copy all codes</button>
+      <p class="copied" id="${p}-copied" role="status"></p>
+      <button class="btn btn-ghost btn-block" type="button" data-download>${ic('down')}Download as a file</button>
+      <button class="btn btn-ghost btn-block" type="button" data-print>${ic('print')}Print</button>
+    </div>
+    <p class="form-note" style="margin-top:16px">Keep them somewhere that isn’t only this phone: on paper in a locked drawer, or in a password manager. ${flag('owner')}</p>
+    <div class="auth-form no-print" style="margin-top:16px">
+      <div><label class="tick"><input type="checkbox" id="${p}-saved" aria-describedby="${p}-saved-err"><span class="box">${ic('check')}</span><span>I saved my recovery codes</span></label>
+      <p class="err" id="${p}-saved-err" hidden>${ic('alert')}<span>Tick the box once your codes are saved. We can’t show them again.</span></p></div>
+      <button class="btn btn-primary btn-block" type="button" aria-disabled="true" data-needs="${p}-saved"${go(next)}>${btn}</button>
+    </div>`;
+}
+const RECOVERY_SUB = 'If you lose your phone, one of these codes signs you in. Each code works once. <b>This is the only time we show them.</b>';
+const signOutLink = () => `<div class="auth-links"><a class="link-btn" href="#">Stop for now and sign out</a></div>`;
+function staffHome(id, banner) {
+  return `<section class="auth frame" id="${id}">
+  <header class="shell-top"><div class="bar"><b>Love Faith Hope</b><a class="icon-btn" href="#">Menu</a></div></header>
+  <main class="page">
+    ${banner ? alertBox('check', `<b>Your sign-in is set up</b>From now on: your email, your password, then the 6-digit code from your app.`, true) : ''}
+    <h1 tabindex="-1" style="margin-top:${banner ? 22 : 0}px">Hi, ${NAME}</h1>
+    <p class="sub">Tuesday, 12 January</p>
+    <div class="card"><h2>Today’s schedule</h2><p class="sub">${ic('cal')}</p><p>No sessions today. New bookings show here.</p></div>
+    <div class="card"><h2>My calendar</h2><p class="sub">The month view sits here (design/emc-style, staff Today). Shown as a stub in this mockup.</p></div>
+  </main></section>`;
+}
+const doneList = () => `<ul class="sumlist">
+  <li>${ic('check')}<span><b>Password</b>Saved.</span></li>
+  <li>${ic('check')}<span><b>Authenticator app</b>Added on your phone.</span></li>
+  <li>${ic('check')}<span><b>Recovery codes</b>Saved by you. We can’t show them again.</span></li></ul>`;
+const LOST = `Lost your phone later? Use a recovery code. No codes? Contact the project owner for a reset. ${flag('clinic')}`;
+
+/* ================= Option A: one step per screen, with a progress line ================= */
+const A_STEPS = ['Password', 'Authenticator app', 'Recovery codes', 'Done'];
+const aStep = n => `<div class="step-row"><span class="chip-step">${ic('shield')}Step ${n} of 4</span><strong>${A_STEPS[n - 1]}</strong></div>
+  <div class="steps" role="progressbar" aria-valuemin="1" aria-valuemax="4" aria-valuenow="${n}" aria-valuetext="Step ${n} of 4: ${A_STEPS[n - 1]}">${[1, 2, 3, 4].map(i => `<span class="${i <= n ? 'on' : ''}"></span>`).join('')}</div>`;
+function aCodePw(id, o = {}) {
+  return frame(id, `${aStep(1)}${head('mail', 'Choose your password', `If ${EMAIL} has an account, we sent it a 6-digit code. It works for 15 minutes.`)}
+    <form class="auth-form" novalidate>${codePwFields(id, o)}
+      <button class="btn btn-primary btn-block" type="button"${go('a-04-sign-in-again')}>Save password</button>
+      ${resend(id)}${codeTips()}
+      <div class="auth-links"><a class="link-btn" href="#"${go('a-02-ask-code')}>Wrong email? Change it</a></div>
+    </form>`);
+}
+function aApp(id, o = {}) {
+  return frame(id, `${aStep(2)}${o.notice || ''}${head('phone', 'Set up your authenticator app', 'Clinic staff confirm each sign-in with a 6-digit code from an authenticator app. You set it up once.')}
+    <div class="setup-flex">
+    <ol class="howto">
+      <li><div><p><b>Copy this setup key.</b></p>${keyBox(id)}</div></li>
+      <li><div><p><b>Open your authenticator app</b> on this phone. Tap <b>+</b> or <b>Add account</b>, then <b>Enter a setup key</b>.</p></div></li>
+      <li><div><p><b>Paste the key.</b> For the account name, type “Love Faith Hope”. Keep “Time based”.</p>${openApp()}</div></li>
+    </ol>
+    ${qrDetails(id, o.qr)}
+    </div>
+    ${appsDetails()}
+    <div class="auth-form"><button class="btn btn-primary btn-block" type="button"${go('a-06-confirm-code')}>Next: type the code</button>${signOutLink()}</div>`);
+}
+function aConfirm(id, o = {}) {
+  return frame(id, `${aStep(2)}${head('shield', 'Type the 6-digit code from the app', 'Open your authenticator app and find “Love Faith Hope”.')}
+    ${o.paused ? paused() : ''}
+    <form class="auth-form" novalidate>${confirmFields(id, o)}
+      <button class="btn btn-primary btn-block" type="button"${o.paused ? ' aria-disabled="true"' : go('a-07-recovery-codes')}>Confirm code</button>
+      <div class="auth-links"><a class="link-btn" href="#"${go('a-05-app-setup-key')}>Back to the setup key</a></div>
+    </form>`);
+}
+const A = [
+  { id: 'a-01-sign-in', name: 'Sign in (unchanged)', path: '/sign-in', html: id => signIn(id, { forgot: 'a-02-ask-code', next: 'a-05-app-setup-key' }) },
+  { id: 'a-02-ask-code', name: 'Ask for the code', path: '/forgot-password?first=1', lap: 1, html: id => frame(id, `${aStep(1)}${head('lock', 'Set your password', 'Type the email the clinic set up for you. We’ll send a 6-digit code to it.')}
+    <form class="auth-form" novalidate>${field(id + '-email', 'Email', { type: 'email', ac: 'username', im: 'email', value: EMAIL })}
+      <button class="btn btn-primary btn-block" type="button"${go('a-03-code-and-password')}>Send code</button>
+      <div class="auth-links"><a class="link-btn" href="#"${go('a-01-sign-in')}>Back to sign in</a></div></form>`, { foot: `This is the same page as “Forgot your password?”. It gives the same answer for every email. ${flag('open')}` }) },
+  { id: 'a-03-code-and-password', name: 'Code and new password', path: '/forgot-password?first=1 (step 2, in memory)', html: id => aCodePw(id) },
+  { id: 'a-04-sign-in-again', name: 'Sign in with the new password', path: '/sign-in?done=set', html: id => signIn(id, { notice: 'Your password is set. Sign in to continue.', filled: 1, next: 'a-05-app-setup-key', forgot: 'a-02-ask-code' }) },
+  { id: 'a-05-app-setup-key', name: 'Authenticator: setup key (same phone)', path: '/sign-in/code?step=app', html: id => aApp(id) },
+  { id: 'a-05b-app-qr', name: 'Authenticator: QR code (other device)', path: '/sign-in/code?step=app', lap: 1, html: id => aApp(id, { qr: 1 }) },
+  { id: 'a-06-confirm-code', name: 'Confirm the first code', path: '/sign-in/code?step=confirm', html: id => aConfirm(id) },
+  { id: 'a-07-recovery-codes', name: 'Recovery codes', path: '/sign-in/code?step=codes', lap: 1, html: id => frame(id, `${aStep(3)}${head('key', 'Save your recovery codes', RECOVERY_SUB)}${recovery(id, 'a-08-done')}`) },
+  { id: 'a-08-done', name: 'Done', path: '/sign-in/code?step=done', lap: 1, html: id => frame(id, `${aStep(4)}${head('check', 'Your sign-in is ready', 'From now on you sign in with your email, your password, then the 6-digit code from your app.')}
+    ${doneList()}<div class="auth-form"><a class="btn btn-primary btn-block" href="#"${go('a-09-calendar')}>${ic('cal')}Open my calendar</a></div>`, { foot: LOST }) },
+  { id: 'a-09-calendar', name: 'Landing: staff home', path: '/staff', html: id => staffHome(id) },
+  { id: 'a-e1-email-code-wrong', name: 'Error: email code wrong or expired', path: '/forgot-password?first=1', html: id => aCodePw(id, { codeVal: '418203', codeErr: ERR.code, pwVal: 'kape at pandesal tuwing umaga' }) },
+  { id: 'a-e2-password-too-short', name: 'Error: password too short', path: '/forgot-password?first=1', html: id => aCodePw(id, { codeVal: '418203', pwVal: 'maligaya1', pwErr: ERR.short }) },
+  { id: 'a-e3-password-leaked', name: 'Error: password on a leaked list', path: '/forgot-password?first=1', html: id => aCodePw(id, { codeVal: '418203', pwVal: 'passwordpassword1', pwErr: ERR.leaked }) },
+  { id: 'a-e4-app-code-wrong', name: 'Error: authenticator code wrong', path: '/sign-in/code?step=confirm', html: id => aConfirm(id, { val: '551204', err: ERR.totp }) },
+  { id: 'a-e5-paused', name: 'Error: too many tries (cool-down)', path: '/sign-in/code?step=confirm', html: id => aConfirm(id, { paused: 1 }) },
+  { id: 'a-e6-back-midway', name: 'Came back mid-way (after sign-in)', path: '/sign-in/code?step=app', html: id => aApp(id, { notice: alertBox('info', `<b>Welcome back</b>Your password is already set. Two steps are left. Use the setup key shown here now. If “Love Faith Hope” is already in your app from an earlier try, delete that one first.`, true) }) },
+];
+
+/* ================= Option B: one page, three parts ================= */
+function bPage(id, now, body, o = {}) {
+  const parts = [['Password', 'You choose it.'], ['Authenticator app', 'A 6-digit code from your phone at each sign-in.'], ['Recovery codes', 'Your way in if you lose your phone.']];
+  const li = parts.map(([t, note], i) => {
+    const n = i + 1, st = n < now ? 'done' : n === now ? 'now' : 'later';
+    const word = st === 'done' ? `${ic('check')}Done` : st === 'now' ? 'Now' : `After step ${n - 1}`;
+    return `<li class="sec ${st}"${st === 'now' ? ' aria-current="step"' : ''}><div class="sec-head"><span class="num" aria-hidden="true">${st === 'done' ? ic('check') : n}</span><h2>${t}</h2><span class="state"><span class="sr">Step ${n}: </span>${st === 'done' ? 'Done' : word}</span></div>
+      ${st === 'now' ? `<div class="sec-body">${body}</div>` : st === 'later' ? `<p class="note">${note}</p>` : ''}</li>`;
+  }).join('');
+  return frame(id, `<h1 tabindex="-1">${now > 3 ? 'Your sign-in is ready' : 'Set up your staff sign-in'}</h1>
+    <p class="sub">${now > 3 ? 'From now on you sign in with your email, your password, then the 6-digit code from your app.' : 'Three things, done once. You can stop and come back: finished steps stay finished.'}</p>
+    ${o.top || ''}<ol class="check">${li}</ol>${o.after || ''}`, { wide: 1, foot: o.foot });
+}
+function bCodePw(id, o = {}) {
+  return bPage(id, 1, `<p>If ${EMAIL} has a staff account that is waiting for its first password, we sent it a 6-digit code. It works for 15 minutes. ${flag('open')}</p>
+    <form class="auth-form" novalidate>${codePwFields(id, o)}
+      <button class="btn btn-primary btn-block" type="button"${go('b-04-sign-in-part')}>Save password</button>
+      ${resend(id)}${codeTips()}
+      <div class="auth-links"><a class="link-btn" href="#"${go('b-02-ask-code')}>Wrong email? Change it</a></div></form>`);
+}
+function bApp(id, o = {}) {
+  return bPage(id, 2, `${o.paused ? paused() : ''}
+    <ol class="howto">
+      <li><div><p><b>Copy this setup key.</b></p>${keyBox(id)}</div></li>
+      <li><div><p><b>Paste it into your authenticator app</b> on this phone: tap <b>+</b> or <b>Add account</b>, then <b>Enter a setup key</b>. Name it “Love Faith Hope”.</p>${openApp()}</div></li>
+      <li><div><p><b>Type the 6-digit code</b> the app now shows, and your password.</p></div></li>
+    </ol>
+    <form class="auth-form" novalidate>${confirmFields(id, o)}
+      <button class="btn btn-primary btn-block" type="button"${o.paused ? ' aria-disabled="true"' : go('b-06-recovery-codes')}>Confirm code</button></form>
+    ${qrDetails(id)}${appsDetails()}${signOutLink()}`, { top: o.top });
+}
+const B = [
+  { id: 'b-01-sign-in', name: 'Sign in (new staff link)', path: '/sign-in', html: id => signIn(id, { staffLink: 'b-02-ask-code', next: 'b-05-app-part' }) },
+  { id: 'b-02-ask-code', name: 'Part 1: ask for the code', path: '/staff-setup', lap: 1, html: id => bPage(id, 1, `<p>Type the email the clinic set up for you. We’ll send a 6-digit code to it.</p>
+    <form class="auth-form" novalidate>${field(id + '-email', 'Email', { type: 'email', ac: 'username', im: 'email', value: EMAIL })}
+      <button class="btn btn-primary btn-block" type="button"${go('b-03-code-and-password')}>Send code</button>
+      <div class="auth-links"><a class="link-btn" href="#"${go('b-01-sign-in')}>Back to sign in</a></div></form>`) },
+  { id: 'b-03-code-and-password', name: 'Part 1: code and new password', path: '/staff-setup', html: id => bCodePw(id) },
+  { id: 'b-04-sign-in-part', name: 'Part 1: sign in with the new password', path: '/staff-setup?done=set', html: id => bPage(id, 1, `${alertBox('check', 'Your password is set. Sign in with it to go on.', true)}
+    <form class="auth-form" novalidate>${field(id + '-email', 'Email', { type: 'email', ac: 'username', im: 'email', value: EMAIL })}
+      ${field(id + '-password', 'Password', { pw: 1, ac: 'current-password', hint: 'You can paste your password or use a password manager.' })}
+      <button class="btn btn-primary btn-block" type="button"${go('b-05-app-part')}>Sign in</button></form>`) },
+  { id: 'b-05-app-part', name: 'Part 2: authenticator app (key, QR and code together)', path: '/staff-setup', lap: 1, html: id => bApp(id) },
+  { id: 'b-06-recovery-codes', name: 'Part 3: recovery codes', path: '/staff-setup', lap: 1, html: id => bPage(id, 3, `<p>${RECOVERY_SUB}</p>${recovery(id, 'b-07-done', 'Finish')}`) },
+  { id: 'b-07-done', name: 'All three done', path: '/staff-setup', lap: 1, html: id => bPage(id, 4, '', { after: `<div class="auth-form"><a class="btn btn-primary btn-block" href="#"${go('b-08-calendar')}>${ic('cal')}Open my calendar</a></div>`, foot: LOST }) },
+  { id: 'b-08-calendar', name: 'Landing: staff home', path: '/staff', html: id => staffHome(id) },
+  { id: 'b-e1-email-code-wrong', name: 'Error: email code wrong or expired', path: '/staff-setup', html: id => bCodePw(id, { codeVal: '418203', codeErr: ERR.code, pwVal: 'kape at pandesal tuwing umaga' }) },
+  { id: 'b-e2-password-too-short', name: 'Error: password too short', path: '/staff-setup', html: id => bCodePw(id, { codeVal: '418203', pwVal: 'maligaya1', pwErr: ERR.short }) },
+  { id: 'b-e3-password-leaked', name: 'Error: password on a leaked list', path: '/staff-setup', html: id => bCodePw(id, { codeVal: '418203', pwVal: 'passwordpassword1', pwErr: ERR.leaked }) },
+  { id: 'b-e4-app-code-wrong', name: 'Error: authenticator code wrong', path: '/staff-setup', html: id => bApp(id, { val: '551204', err: ERR.totp }) },
+  { id: 'b-e5-paused', name: 'Error: too many tries (cool-down)', path: '/staff-setup', html: id => bApp(id, { paused: 1 }) },
+  { id: 'b-e6-back-midway', name: 'Came back mid-way (after sign-in)', path: '/staff-setup', html: id => bApp(id, { top: alertBox('info', `<b>Welcome back</b>Step 1 is done. Use the setup key shown here now. If “Love Faith Hope” is already in your app from an earlier try, delete that one first.`, true) }) },
+];
+
+/* ================= Option C: a helper asks where the app is, then shows only that way ================= */
+const cLeft = (done, now, then) => `<p class="left">${ic('info')}<span>${done ? `Done: ${done}. ` : ''}<b>Now: ${now}.</b>${then ? ` Then: ${then}.` : ''}</span></p>`;
+function cCodePw(id, o = {}) {
+  return frame(id, `${head('mail', 'Choose your password', `If ${EMAIL} has a staff account that is waiting for its first password, we sent it a 6-digit code. It works for 15 minutes. ${flag('open')}`)}
+    ${cLeft('', 'your password', 'authenticator app, recovery codes')}
+    <form class="auth-form" novalidate>${codePwFields(id, o)}
+      <button class="btn btn-primary btn-block" type="button"${go('c-04-sign-in-again')}>Save password</button>
+      ${resend(id)}${codeTips()}
+      <div class="auth-links"><a class="link-btn" href="#"${go('c-02-ask-code')}>Wrong email? Change it</a></div></form>`);
+}
+function cWhere(id, o = {}) {
+  return frame(id, `${o.notice || ''}${head('phone', 'Where is your authenticator app?', 'Clinic staff confirm each sign-in with a 6-digit code from an authenticator app. We’ll show the steps that fit.')}
+    ${cLeft('password', 'authenticator app', 'recovery codes')}
+    <form novalidate><fieldset class="radios"><legend>Choose one</legend>
+      <label class="radio"><input type="radio" name="${id}-where" value="c-06-this-phone" checked><span class="dot"></span><span><b>On this phone</b>The one I’m holding now.</span></label>
+      <label class="radio"><input type="radio" name="${id}-where" value="c-06b-other-device"><span class="dot"></span><span><b>On another phone or tablet</b>I’m on a computer, or the app is on a second device.</span></label>
+      <label class="radio"><input type="radio" name="${id}-where" value="c-05b-get-an-app"><span class="dot"></span><span><b>I don’t have one yet</b>Show me how to get one.</span></label>
+    </fieldset>
+    <div class="auth-form"><button class="btn btn-primary btn-block" type="button" data-radio="${id}-where">Continue</button>${signOutLink()}</div></form>`);
+}
+function cSetup(id, o = {}) {
+  const steps = o.qr
+    ? `<li><div><p><b>Open the authenticator app</b> on your other phone or tablet. Tap <b>+</b> or <b>Add account</b>, then <b>Scan a QR code</b>.</p></div></li>
+       <li><div><p><b>Point its camera at this code.</b></p><div class="qr-wrap">${qrSvg()}</div>
+         <details class="more"><summary>Can’t scan it? Type a setup key</summary><div><p>In the app choose <b>Enter a setup key</b> and type this. Name it “Love Faith Hope”.</p><p class="keybox">${KEY}</p></div></details></div></li>`
+    : `<li><div><p><b>Copy this setup key.</b></p>${keyBox(id)}</div></li>
+       <li><div><p><b>Paste it into your authenticator app:</b> tap <b>+</b> or <b>Add account</b>, then <b>Enter a setup key</b>. Name it “Love Faith Hope”.</p>${openApp()}</div></li>`;
+  return frame(id, `${head(o.qr ? 'shield' : 'phone', o.qr ? 'Scan with your other device' : 'Set up the app on this phone')}
+    ${cLeft('password', 'authenticator app', 'recovery codes')}${o.paused ? paused() : ''}
+    <ol class="howto">${steps}<li><div><p><b>Come back here and type the 6-digit code</b> the app shows, and your password.</p></div></li></ol>
+    <form class="auth-form" novalidate>${confirmFields(id, o)}
+      <button class="btn btn-primary btn-block" type="button"${o.paused ? ' aria-disabled="true"' : go('c-07-recovery-codes')}>Confirm code</button>
+      <div class="auth-links"><a class="link-btn" href="#"${go('c-05-where-is-your-app')}>My app is somewhere else</a></div></form>`);
+}
+const C = [
+  { id: 'c-01-sign-in', name: 'Sign in (unchanged, no link)', path: '/sign-in', html: id => signIn(id, { next: 'c-05-where-is-your-app' }) },
+  { id: 'c-02-ask-code', name: 'First-time page: ask for the code', path: '/first-sign-in (not linked from the site)', lap: 1, html: id => frame(id, `${head('lock', 'Set up your staff sign-in', 'You need your email inbox and your phone. You do this once.')}
+    ${cLeft('', 'your password', 'authenticator app, recovery codes')}
+    <form class="auth-form" novalidate>${field(id + '-email', 'Email', { type: 'email', ac: 'username', im: 'email', value: EMAIL, hint: 'The email the clinic set up for you. We’ll send a 6-digit code to it.' })}
+      <button class="btn btn-primary btn-block" type="button"${go('c-03-code-and-password')}>Send code</button>
+      <div class="auth-links"><a class="link-btn" href="#"${go('c-01-sign-in')}>I already set this up. Sign in</a></div></form>`, { foot: `The project owner sends you this page’s address. It is not linked from the website. ${flag('open')}` }) },
+  { id: 'c-03-code-and-password', name: 'Code and new password', path: '/first-sign-in (step 2, in memory)', html: id => cCodePw(id) },
+  { id: 'c-04-sign-in-again', name: 'Sign in with the new password', path: '/sign-in?done=set', html: id => signIn(id, { notice: 'Your password is set. Sign in to continue.', filled: 1, next: 'c-05-where-is-your-app' }) },
+  { id: 'c-05-where-is-your-app', name: 'Helper: where is your app?', path: '/sign-in/code?step=where', lap: 1, html: id => cWhere(id) },
+  { id: 'c-05b-get-an-app', name: 'Helper: get an authenticator app', path: '/sign-in/code?step=get-app', html: id => frame(id, `${head('info', 'Get an authenticator app', 'It shows a new 6-digit code every 30 seconds, and works without a signal.')}
+    <ol class="howto">
+      <li><div><p><b>Open the Play Store or App Store</b> on your phone.</p></div></li>
+      <li><div><p><b>Search for “authenticator”.</b> Google Authenticator and Microsoft Authenticator both work. ${flag('owner')}</p></div></li>
+      <li><div><p><b>Install it, then come back to this page.</b> If this page has closed, sign in again: your password is already set.</p></div></li>
+    </ol>
+    <div class="auth-form"><button class="btn btn-primary btn-block" type="button"${go('c-06-this-phone')}>I have the app now</button>
+      <div class="auth-links"><a class="link-btn" href="#"${go('c-05-where-is-your-app')}>Back</a></div></div>`) },
+  { id: 'c-06-this-phone', name: 'Setup on this phone (key + code)', path: '/sign-in/code?step=this-phone', html: id => cSetup(id) },
+  { id: 'c-06b-other-device', name: 'Setup with another device (QR + code)', path: '/sign-in/code?step=other-device', lap: 1, html: id => cSetup(id, { qr: 1 }) },
+  { id: 'c-07-recovery-codes', name: 'Recovery codes', path: '/sign-in/code?step=codes', lap: 1, html: id => frame(id, `${head('key', 'Save your recovery codes', RECOVERY_SUB)}${cLeft('password, authenticator app', 'recovery codes', '')}${recovery(id, 'c-08-calendar', 'Finish and open my calendar')}`) },
+  { id: 'c-08-calendar', name: 'Done: lands on staff home with a notice', path: '/staff?done=setup', lap: 1, html: id => staffHome(id, 1) },
+  { id: 'c-e1-email-code-wrong', name: 'Error: email code wrong or expired', path: '/first-sign-in', html: id => cCodePw(id, { codeVal: '418203', codeErr: ERR.code, pwVal: 'kape at pandesal tuwing umaga' }) },
+  { id: 'c-e2-password-too-short', name: 'Error: password too short', path: '/first-sign-in', html: id => cCodePw(id, { codeVal: '418203', pwVal: 'maligaya1', pwErr: ERR.short }) },
+  { id: 'c-e3-password-leaked', name: 'Error: password on a leaked list', path: '/first-sign-in', html: id => cCodePw(id, { codeVal: '418203', pwVal: 'passwordpassword1', pwErr: ERR.leaked }) },
+  { id: 'c-e4-app-code-wrong', name: 'Error: authenticator code wrong', path: '/sign-in/code?step=this-phone', html: id => cSetup(id, { val: '551204', err: ERR.totp }) },
+  { id: 'c-e5-paused', name: 'Error: too many tries (cool-down)', path: '/sign-in/code?step=this-phone', html: id => cSetup(id, { paused: 1 }) },
+  { id: 'c-e6-back-midway', name: 'Came back mid-way (after sign-in)', path: '/sign-in/code?step=where', html: id => cWhere(id, { notice: alertBox('info', `<b>Welcome back</b>Your password is already set. If “Love Faith Hope” is already in your app from an earlier try, delete that one first: you get a new setup key now.`, true) }) },
+];
+const OPT = { a: A, b: B, c: C };
+const OPT_NAME = { a: 'A: one step per screen', b: 'B: one page, three parts', c: 'C: helper first' };
+
+/* ---------- Mockup plumbing ---------- */
+const q = new URLSearchParams(location.search);
+let opt = OPT[q.get('o')] ? q.get('o') : 'a';
+const app = document.getElementById('app'), mock = document.getElementById('mock');
+
+function show(id, push = true) {
+  const list = OPT[opt], s = list.find(x => x.id === id) || list[0];
+  app.innerHTML = s.html(s.id);
+  const i = list.indexOf(s), next = list[(i + 1) % list.length];
+  mock.innerHTML = `<b>Mockup, synthetic data</b>
+    ${Object.keys(OPT).map(k => `<a href="?o=${k}" aria-current="${k === opt}" title="${OPT_NAME[k]}">Option ${k.toUpperCase()}</a>`).join('')}
+    <label class="sr" for="pick">Screen</label><select id="pick">${list.map(x => `<option value="${x.id}"${x === s ? ' selected' : ''}>${x.id.slice(2)} ${x.name}</option>`).join('')}</select>
+    <button type="button" data-go="${next.id}">Next screen</button>
+    <span class="path">${OPT_NAME[opt]} | ${s.path}</span>`;
+  if (push) history.replaceState(null, '', `?o=${opt}&s=${s.id}`);
+  document.title = `${s.name} | Option ${opt.toUpperCase()} | First staff sign-in (mockup)`;
+  if (matchMedia('(min-width:900px)').matches) app.querySelectorAll('.setup-flex details.qrd').forEach(d => d.open = true);
+  const h = app.querySelector('h1'); if (h && push) h.focus();
+  scrollTo(0, 0);
+}
+document.addEventListener('change', e => { if (e.target.id === 'pick') show(e.target.value); });
+document.addEventListener('change', e => {
+  if (e.target.type !== 'checkbox') return;
+  const btn = document.querySelector(`[data-needs="${e.target.id}"]`);
+  if (btn) btn.setAttribute('aria-disabled', String(!e.target.checked));
+  if (e.target.checked) document.getElementById(e.target.id + '-err').hidden = true;
+});
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-go],[data-copy],[data-show],[data-download],[data-print],[data-radio],[data-otpauth],a[href="#"]');
+  if (!t) return;
+  if (t.matches('a')) e.preventDefault();
+  if (document.body.classList.contains('gallery')) return;
+  if (t.dataset.needs && t.getAttribute('aria-disabled') === 'true') {
+    document.getElementById(t.dataset.needs + '-err').hidden = false; document.getElementById(t.dataset.needs).focus(); return;
+  }
+  if (t.getAttribute('aria-disabled') === 'true') return;
+  if (t.dataset.copy) {
+    const what = t.dataset.what || 'Setup key';
+    const text = what === 'Codes' ? CODES.join('\n') : KEY.replace(/ /g, '');
+    if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {});
+    document.getElementById(t.dataset.copy).innerHTML = `${ic('check')}${what === 'Codes' ? 'Codes copied. Paste them somewhere safe.' : 'Setup key copied. Now open your authenticator app.'}`;
+    return;
+  }
+  if (t.hasAttribute('data-show')) { const inp = document.getElementById(t.getAttribute('aria-controls')); const on = inp.type === 'password'; inp.type = on ? 'text' : 'password'; t.setAttribute('aria-pressed', String(on)); t.firstChild.textContent = on ? 'Hide' : 'Show'; return; }
+  if (t.hasAttribute('data-download')) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([`Love Faith Hope: recovery codes (SAMPLE)\nEach code works once.\n\n${CODES.join('\n')}\n`], { type: 'text/plain' })); a.download = 'love-faith-hope-recovery-codes.txt'; a.click(); return; }
+  if (t.hasAttribute('data-print')) { print(); return; }
+  if (t.hasAttribute('data-otpauth')) { return; /* the build uses an otpauth:// link here; the mockup opens nothing */ }
+  if (t.dataset.radio) { show(document.querySelector(`input[name="${t.dataset.radio}"]:checked`).value); return; }
+  if (t.dataset.go) show(t.dataset.go);
+});
+
+if (q.get('view') === 'all') {           // every screen of one option on one page, for screenshots and checks
+  document.body.classList.add('gallery');
+  app.innerHTML = OPT[opt].map(s => s.html(s.id)).join('');
+  if (matchMedia('(min-width:900px)').matches) app.querySelectorAll('.setup-flex details.qrd').forEach(d => d.open = true);
+} else show(q.get('s'), false);
+</script>
+</body>
+</html>

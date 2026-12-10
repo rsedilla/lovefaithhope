@@ -1,0 +1,188 @@
+# First staff sign-in: design notes
+
+Status: **Option A chosen by the project owner on 2026-12-11 ("Yes, Option A"). §16.75(a) decided by the Chief AI as way 1 (ADR 0035).** Options B and C are kept below as the options not chosen. Chosen is not approved: every open question in section 4 except Q1 and Q10 (both decided by ADR 0035), and every wording flag in section 5, stays as it is. 2026-12-11, UI/UX & Content Designer. Launch 2.
+
+- Mockup: `mockup.html` (one file; Option A, B, C buttons at the top, a screen list, and "Next screen"). `mockup.html?view=all&o=a` shows every screen of one option on one page.
+- Research: `research-comparison.md`. Build spec for Option A: `spec.md`.
+- All data is made up: "Tala", `tala@example.invalid`, a sample setup key, a drawing that looks like a QR code, sample recovery codes (§1.3). The clinic owner's name and title appear nowhere.
+- No separate `brief.md` was written: the Chief AI's task brief set the scope, and the assumptions are listed here.
+
+## 1. Recommendation (chosen 2026-12-11)
+
+**Option A (one step per screen), with answer 1 to §16.75(a): the existing "Forgot your password?" page also serves an account that has no password yet.**
+
+The project owner picked Option A on 2026-12-11. The Chief AI decided §16.75(a) as answer 1, recorded in ADR 0035 and `SKILL.md`. Options B and C, and answers 2 and 3, are the ones not chosen; they stay in this file, the mockup and `screens/` as the record of what was compared.
+
+Why A:
+1. **She does this once, on her phone, switching between three apps** (browser, email, authenticator). Each time she comes back to the browser, A shows one short screen with one thing to do. B shows a long page she has to find her place in (the authenticator part is about 1,900 px tall on a phone). Research R4.
+2. **"Step 2 of 4" tells her how much is left** without the reading that B's checklist needs.
+3. **It adds the least to build and to test.** Screens A-01 to A-04 are the built sign-in and forgot-password pages with new wording. Only four screens are new. B needs a new page that mixes signed-out and signed-in parts; C needs one more screen and one more choice.
+4. **Same-phone first, without asking her a question.** The setup key comes first; the QR code is one tap away, and comes first on a wide screen. C asks "Where is your authenticator app?", which is one more decision for someone who may not know what the app is yet.
+
+What A takes from the others: C's "no app yet?" help, as a fold-out (R5). B's "finished steps stay finished" idea, as the "Welcome back" notice.
+
+What A costs: one more tap than C between pasting the key and typing the code ("Next: type the code").
+
+### The three options side by side
+
+| | A: one step per screen **(chosen)** | B: one page, three parts (not chosen) | C: helper first (not chosen) |
+|---|---|---|---|
+| Shape | 4 steps with a progress line; one task per screen | One page `/staff-setup`; parts 1–3 open one at a time; done parts fold to a tick | Asks where the app is, then shows only that way (key or QR), with the code field on the same screen |
+| How she asks for the first code (§16.75(a)) | Answer 1: the "Forgot your password?" page | Answer 2: a new link on Sign in, and a new page | Answer 3: a page that is not linked; the project owner sends her the address |
+| Screens before her calendar (same phone) | 8, counting Sign in | 7, counting Sign in; the later ones are long | 6; she starts on the first-time page |
+| New pages to build | 0 new routes; 4 new screens on `/sign-in/code` | 1 new route | 1 new route; 5 new screens |
+| Same-phone case | Key first; QR folded | Key first; QR folded | She picks; sees only her way |
+| End | A "Done" screen, then her calendar | The checklist, all ticked, then her calendar | Lands on her calendar with a notice |
+| Weak point | Key and code are on two screens | Long page; key, QR code, code and password all on one screen; signed-out and signed-in content on one address | One more question; a page she must keep the address of |
+| Research used | R1–R8 | R1–R3, R5–R8 | R1–R8 |
+
+## 2. §16.75(a): how she asks for the first code (decided: way 1, ADR 0035)
+
+Way 1 is decided (ADR 0035). Ways 2 and 3 were not chosen. All three ways keep §3.5 (email only, a code, no link), §3.6 and §3.18. They differ in what "the same answer" has to cover.
+
+| | 1. "Forgot your password?" serves both **(chosen, ADR 0035; drawn in A)** | 2. A new link on Sign in, new page **(not chosen; drawn in B)** | 3. A page that is not linked **(not chosen; drawn in C)** |
+|---|---|---|---|
+| What she does | Opens `/forgot-password` (the project owner can send her `/forgot-password?first=1`, which only changes the heading to "Set your password"), types her email | Taps "Clinic staff, first time here? Set your password" on Sign in | Opens an address the project owner sends her |
+| New public way in | **None.** The same page and the same API call as today | One more public call that sends codes | One more public call that sends codes |
+| What "the same answer" must cover | One answer for five cases: no account, a parent, staff with a password, staff without one, over the send limit. Four of the five are already built that way. | The new call needs its own same answer: "If this email has a staff account waiting for its first password, we sent a code". It must not differ for a parent, a claimed staff account or nobody. | As 2. |
+| Wrong door | **There is none.** Whatever state her account is in, this page sends the right code. | If she uses the link after her password is set (say, a second try next week), she gets the same message and **no email, with no reason given**. The same if a parent taps it. | As 2. |
+| What it shows the public | Nothing new | A staff link on a page parents use | Nothing, but hiding an address protects nothing; the call is still public |
+| Send limits (§3.18) | One per-account count of sends, shared by reset and first-password codes | A second sender to limit and test | As 2. |
+| To build and test | The password call learns to issue and accept a first-password code. No new page. | New page, new call, new tests | As 2, plus an address to hand over |
+
+Why 1: with one door there is no wrong door, and the hardest part of "the same answer" is not having two places that can drift apart. An account with no password already answers a sign-in try with "…or reset your password", which points to this page.
+
+Three things answer 1 needs from the API (for the Chief AI's contract):
+1. **The answer to "send a code" is identical in status, body and timing** for all five cases above. That includes an account **over its send limit**: if that case answered "too many requests" only for emails that exist, it would give away which emails have accounts. Decided by ADR 0035 Decision 2, which also names a sixth case, a disabled account (Q10).
+2. **The page never tells the API it is a first time.** `first=1` changes wording only. The API decides from the account.
+3. **The second step (code + new password) answers the same** for a first-password code and a reset code, to a caller without a valid code (ADR 0035 Decision 3). It never asks for a second-step code with a first-password (`set_password`) code. A reset code for an active staff account follows §3.16 (the second-step code is needed too), which is what the built call does for every account that is not a parent. That leaves a gap, Q17.
+
+## 3. Assumptions made (no questions could be asked mid-way)
+
+1. Saving the first password does **not** sign her in; she signs in with it once, as after a reset today (Q2).
+2. The password is asked again when the first authenticator code is confirmed, because `db/data-model.md` 1.1 says so (Q3).
+3. A new setup key is made each time the set-up screen is opened. The wording works either way (Q4).
+4. Recovery codes are shown once, at the end of set-up, and never again (§3.13).
+5. No SMS, no security questions, no links in emails (§1.4, §3.5).
+6. The project owner tells her, outside the site, that her account is ready and where to start. The site itself never says an account exists.
+7. Look: Option B of `design/emc-style`, the built `AuthFrame`, fields, alert boxes and "paused" box. The only new parts are the step line, the numbered how-to list, the key box, the fold-outs, the codes list and the tick row.
+
+## 4. Open questions
+
+| # | Question | Who | What the mockup does meanwhile |
+|---|---|---|---|
+| Q1 | §16.75(a): which way she asks for the first code. **Decided 2026-12-11: way 1 (ADR 0035).** | Chief AI (decision record + `SKILL.md`) | Section 2: answer 1, as drawn in Option A. **The `OPEN §16.75(a)` flag drawn at the foot of screen A-02 (`a-02-ask-code`, phone and laptop screenshots, and the mockup) is void since ADR 0035**; the build does not show it. The same flags on the B and C screens stay as the record of the options not chosen. |
+| Q2 | Does saving the first password sign her in, or does she sign in afterwards? Not written anywhere. | Chief AI | Signs in afterwards. |
+| Q3 | The password re-check at first authenticator set-up (DM 1.1). Following the rules as written she types her new password **three times in a few minutes**: to set it, to sign in, and to confirm the app. The rule guards against a stolen session; a password manager fills the field. Keep it, or count a sign-in made moments ago? | Chief AI (a rule; not decided here) | The field is drawn, with a flag. |
+| Q4 | Where the setup key waits between "show the key" and "confirm the first code": on the server with the session, or in page memory and sent back. Never in browser storage (§1.6). Does a reload make a new key? | Chief AI | A new key per visit; "delete the earlier entry" wording covers both. |
+| Q5 | **If she closes the page on the recovery codes before saving them, the second step is on and the codes are gone.** `db/data-model.md` 1.1 allows "new recovery codes" (signed in, password re-checked), but no screen for it is designed or built, and the lost-phone reset is not built either (§16.71). Recommended: build a small "Make new recovery codes" screen in the staff account area with this flow. | Chief AI / owner (scope) | The screen warns twice and asks before leaving. |
+| Q6 | Recovery code format: length, grouping, letters used. The built sign-in takes 8 to 24 characters and ignores spaces and dashes. | Chief AI / developer | 8 characters as `XXXX-XXXX`, sample values. |
+| Q7 | The "Or try opening my authenticator app" link (`otpauth://`). Research says it is unreliable on Android. It needs a test on her phone and her app. If it stays, the label inside it puts her email into the authenticator app (Q14). | Owner (test), Chief AI | Drawn as a second way with a flag. The spec says leave it out until tested. |
+| Q8 | Which authenticator apps we name. Naming one reads as a recommendation. | Owner | Google Authenticator and Microsoft Authenticator, flagged. No store links. |
+| Q9 | The downloaded file: its name, what it says, and whether a file of codes on her phone is acceptable. §1.6 is about what the site stores; this is her own download, but it is worth a yes. | Chief AI / owner | `love-faith-hope-recovery-codes.txt`: clinic name, "Each code works once.", the codes. No email, no name. |
+| Q10 | Does "send a code" answer the same when the account is over 5 sends an hour? And do first-password and reset sends share one count? **Decided, ADR 0035 Decision 2:** the same answer in every case, the send limit included; one count for every code type. | Chief AI | As decided. |
+| Q11 | The first-password email: subject, preview line (§8.9) and text. Not written yet. | Designer, next brief; clinic approves | Not drawn. |
+| Q12 | §16.75(b), which inbox a staging staff account uses. | Owner | Not touched by this design. |
+| Q13 | Who she contacts when the email never comes. If the address was mistyped at set-up, only the ADR 0034 undo fixes it, and the site must not say why. | Owner / clinic | A flagged line in the spec (W8), not drawn. |
+| Q14 | The account name shown inside her authenticator app: "Love Faith Hope" alone, or with her email. | Chief AI | "Love Faith Hope" alone. |
+| Q15 | May the recovery codes screen ask the browser for its "Leave this page?" prompt? | Chief AI | The spec asks for it. |
+| Q16 | A walk-through on a real budget Android phone: switch to the email app and to the authenticator app, come back, and see whether the browser reloads the page and drops the email or the key from memory. The parent-account research flagged the same risk. | Persona Tester / QA after the build | The "Welcome back" state and the route rules in the spec are the answer if it does. |
+| Q17 | **An active staff account that has a password but no authenticator app yet, and forgets the password, has no way in.** This is her state if she stops after A-03, or after a lost-phone reset. §3.16 says a staff password reset also needs the second-step code, and she has none to give. Now `SKILL.md` §16.76. | Chief AI | Nothing: the spec follows §3.16 as written and draws no screen for this case. |
+| Q18 | How the QR code on A-05 is made. The web app has no QR library, and a new library needs an ADR (§1.10, §15.3). A QR library with its own ADR, or a hand-written encoder? Needed before the build. | Chief AI | The mockup shows a drawing, not a real QR code. |
+
+## 5. Wording that needs approval
+
+None of it is clinical: no claim, fee, credential or outcome. **Nothing here needs SLP approval.** It needs the owner, and the clinic where it makes a promise about what the clinic does.
+
+| # | Text | Where | Needs |
+|---|---|---|---|
+| W1 | "Set your password" / "Type the email the clinic set up for you. We'll send a 6-digit code to it." | A-02, B, C | Owner |
+| W2 | "Choose your password" | A-03, C | Owner |
+| W3 | "Your password is set. Sign in to continue." | A-04, B, C | Owner |
+| W4 | The app steps: "Tap + or Add account, then Enter a setup key", "Keep 'Time based'", "Scan a QR code". **These are the menu words of one app; other apps use other words.** | A-05, B, C | Owner, after Q8 |
+| W5 | "Google Authenticator and Microsoft Authenticator both work." | "No authenticator app yet?" | `NEEDS OWNER APPROVAL` (Q8) |
+| W6 | "Keep them somewhere that isn't only this phone: on paper in a locked drawer, or in a password manager." | Recovery codes | `NEEDS OWNER APPROVAL`; the clinic should agree, since it is advice about her clinic's access |
+| W7 | "Don't share this code with anyone. Clinic staff will never ask for it." | Code tips (as built) | `NEEDS CLINIC APPROVAL` (already flagged in the build) |
+| W8 | "No email after a few minutes? Contact the project owner." | A-03 (spec only) | `NEEDS CLINIC APPROVAL` (Q13) |
+| W9 | "Lost your phone later? Use a recovery code. No codes? Contact the project owner for a reset." | Done screens | `NEEDS CLINIC APPROVAL` (as built; ADR 0022 awaits her confirmation) |
+| W10 | "This protects children's records." and "You can finish setting up after the pause." | The paused box | Clinic (first sentence, as built); owner (second) |
+| W11 | Wide-screen wording: "on your phone" in place of "on this phone". | A-05 from 900 px | Owner |
+| W12 | "That password doesn't match." | A-06 (spec only) | Owner |
+| W13 | "Clinic staff, first time here? Set your password"; "If … has a staff account that is waiting for its first password, we sent it a 6-digit code."; "The project owner sends you this page's address. It is not linked from the website." | B and C only | `OPEN §16.75(a)` |
+| W14 | "A wrong code here doesn't lock you out." | First-code error | Owner. True today (§3.18); it must change if that rule does. |
+| W15 | "This is the only time we show them." / "We can't show them again." | Recovery codes, Done | Owner. True by §3.13. |
+| W16 | "We ask once more, to be sure it's you." | Password re-check | Owner, after Q3 |
+
+Flags drawn in the mockup: `NEEDS CLINIC APPROVAL`, `NEEDS OWNER APPROVAL`, `OPEN §16.75(a)`, `OPEN: CHIEF AI`.
+
+## 6. Checks
+
+### 6.1 Sizes (the "done when" check)
+Checked with a script in the browser, on the `?view=all` page of each option, not by eye:
+- **Controls:** the bounding box of every visible `a`, `button`, `input`, `select` and `summary` was measured. **None is under 44 × 44 px.** Run at 390 px for A, B and C (16, 14 and 16 screens; 114 controls on C's page), and again for A at 1366 px with every fold-out opened and every hidden error shown (109 controls). The mockup's own top bar was measured too (in the single-screen view).
+- **Text:** the computed font size of every visible text node was read. **None is under 16 px except the label token (14 px)**, which is used only by the step chip, the "Now / Done / After step n" tag in B, the flags, and the line under the clinic name in the header. Nothing is under 14 px.
+- **Reflow:** no sideways scroll at 390 px or 1366 px.
+- Not run: axe, 200% zoom, 320 px. Those are QA's on the built screens (§13.1).
+
+### 6.2 WCAG 2.2 AA by hand
+
+| Point | A | B | C |
+|---|---|---|---|
+| **Keyboard and focus order** | The order is the reading order; one task per screen keeps it short. On each new screen focus goes to the heading. A blocked "Continue" moves focus to the checkbox and shows why. | Same order, but one long page: after a part is done, focus must be moved to the next part's heading, or a keyboard user is left at the folded part. More to get right. | As A. The three choices are real radio buttons in a `fieldset` with a legend; arrow keys move between them. |
+| **Focus visible** | 3 px navy ring, 3 px offset, on every control. The tick row and the radio cards show the ring on the whole row. | Same | Same |
+| **44 px targets** | Fields and buttons 52 px, links 44 px, fold-out headers 52 px, tick row 56 px, Show/Hide 44 px. | Same | Same; radio cards 64 px |
+| **16 px text** | Yes (6.1) | Yes | Yes |
+| **Paste and password managers** | Every code and password field is one plain field with a standard `autocomplete` value. Nothing blocks paste. A hidden username field lets a password manager save the first password against the email. | Same | Same |
+| **One-time-code fill** | `autocomplete="one-time-code"` and `inputmode="numeric"` on both code fields. | Same. The email code and the authenticator code are on the same address, in different parts; they are never on screen together. | Same as A |
+| **No timed step without warning** | "It works for 15 minutes" before she types; "changes every 30 seconds" under the app code; the resend wait is written out; the pause says the clock time it ends. No screen times out by itself. | Same | Same |
+| **Errors** | Under the field, icon + words, dark peach on white (5.2:1), tied to the field, never red. | Same | Same |
+| **Status not by colour** | Steps: number + name + bar. Notices: icon + words. | Parts: tick icon + the word "Done" / "Now" / "After step n". | Icon + words |
+
+**What was actually tested:** the click path of Option A from Sign in to the calendar, the copy button, the blocked "Continue" and the focus move, by script in the browser. **Not tested by hand:** a full Tab-key walk and a screen reader. The tab order above is read from the page structure.
+
+### 6.3 slp-content-check
+
+| Section | Result |
+|---|---|
+| 1 Claims and outcomes | PASS. None. |
+| 2 Credentials (RA 11249) | PASS. No name, title or licence appears; the sample user is "Tala". |
+| 3 Respectful language | PASS. "Authenticator app", "setup key" and "recovery codes" are each explained where they first appear. |
+| 4 Milestones, 5 Red flags, 6 Bilingual, 7 Services | Not applicable: no clinical or service content. |
+| 8 Privacy in wording | PASS. The flow asks for an email, a password and codes only. |
+| 9 Approval status | PASS. Nothing clinical, so nothing needs SLP sign-off. Section 5 lists what needs the owner or the clinic. |
+
+Language: English only. A Taglish line was considered for the app steps and left out, because the words she has to find on her phone ("Add account", "Enter a setup key") are English in the apps themselves (§13.11).
+
+### 6.4 Rules kept
+- The same answer whether or not an account exists (§3.15), in all three options.
+- Codes by email only, typed in; no link, no SMS, no security question (§1.4, §3.5).
+- Nothing from the flow in browser storage or a URL (§1.6, §2.4, §3.7).
+- A wrong first authenticator code is not a counted failure; a wrong password is (§3.18, ADR 0015).
+- Neutral colours for errors and pauses; status as icon + word (§13.6, §13.7).
+- One staff account; no role or title shown (§4.23, §14.2).
+
+## 7. What could not be checked
+- **A real phone and a real authenticator app.** The app steps (W4) and the tap-to-open link (Q7) are written from help pages, not from a device.
+- **The browser dropping the page** when she switches apps on a budget Android phone (Q16).
+- **The mockup loads its two fonts from Google Fonts.** The built site hosts them itself (`design/emc-style/spec-option-b.md` §1.2).
+- **The QR code is a drawing**, so its real size and scan distance are not tested. 216 px is the drawn size.
+- **Laptop wording.** On a wide screen Option A opens the QR code first, but steps 1 to 3 still say "on this phone" in the mockup (W11).
+- **Print.** The print style is in the mockup but was not printed.
+
+## 8. Screens
+Saved in the main checkout's `.playwright-mcp\first-staff-sign-in\` for the Chief AI to copy into `screens/`. Each is one whole screen taken from the `?view=all` page: 390 px wide at a 390 × 844 window (taller when the screen is longer), and 1366 px wide at a 1366 × 900 window.
+
+**Option A, phone (16):** `a-01-sign-in`, `a-02-ask-code`, `a-03-code-and-password`, `a-04-sign-in-again`, `a-05-app-setup-key`, `a-05b-app-qr`, `a-06-confirm-code`, `a-07-recovery-codes`, `a-08-done`, `a-09-calendar`, `a-e1-email-code-wrong`, `a-e2-password-too-short`, `a-e3-password-leaked`, `a-e4-app-code-wrong`, `a-e5-paused`, `a-e6-back-midway` (each `-phone.png`).
+**Option A, laptop (4):** `a-02-ask-code`, `a-05b-app-qr`, `a-07-recovery-codes`, `a-08-done` (each `-laptop.png`).
+
+**Option B, phone (14):** `b-01-sign-in`, `b-02-ask-code`, `b-03-code-and-password`, `b-04-sign-in-part`, `b-05-app-part`, `b-06-recovery-codes`, `b-07-done`, `b-08-calendar`, `b-e1-email-code-wrong`, `b-e2-password-too-short`, `b-e3-password-leaked`, `b-e4-app-code-wrong`, `b-e5-paused`, `b-e6-back-midway`.
+**Option B, laptop (4):** `b-02-ask-code`, `b-05-app-part`, `b-06-recovery-codes`, `b-07-done`.
+
+**Option C, phone (16):** `c-01-sign-in`, `c-02-ask-code`, `c-03-code-and-password`, `c-04-sign-in-again`, `c-05-where-is-your-app`, `c-05b-get-an-app`, `c-06-this-phone`, `c-06b-other-device`, `c-07-recovery-codes`, `c-08-calendar`, `c-e1-email-code-wrong`, `c-e2-password-too-short`, `c-e3-password-leaked`, `c-e4-app-code-wrong`, `c-e5-paused`, `c-e6-back-midway`.
+**Option C, laptop (5):** `c-02-ask-code`, `c-05-where-is-your-app`, `c-06b-other-device`, `c-07-recovery-codes`, `c-08-calendar`.
+
+59 files. Error states not drawn (they reuse built boxes and are listed in `spec.md` §3): "new code sent", "wait before asking for another code", wrong password at the re-check, copy refused, loading.
+
+## 9. Next
+1. Done 2026-12-11: the owner picked A, and the Chief AI settled §16.75(a) as way 1 (ADR 0035). Q10 is decided too (ADR 0035 Decision 2). Still open: Q2 to Q9 and Q11 to Q18, with Q2, Q3, Q4, Q5, Q7, Q17 and Q18 needed before or during the build.
+2. On the next brief: a `ui-design-review:review` pass on the chosen option, fixes, the final spec, and the first-password email text (Q11).

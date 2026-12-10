@@ -32,7 +32,7 @@
 
 ## Not decided
 These are `SKILL.md` §16.75:
-- **How the account holder asks for her first `set_password` code** while signed out. It is a new public sign-in path, so it needs the "same answer" pattern (§3.15) and the send limits (§3.18). Chief AI, recorded by a decision record and `SKILL.md`, with the design.
+- **How the account holder asks for her first `set_password` code** while signed out. It is a new public sign-in path, so it needs the "same answer" pattern (§3.15) and the send limits (§3.18). Chief AI, recorded by a decision record and `SKILL.md`, with the design. **Decided 2026-12-11 by ADR 0035:** through "Forgot password"; no new public path.
 - **Which inbox a staging staff account uses**, given that staging holds synthetic data only. Project owner.
 
 Elsewhere:
@@ -55,3 +55,4 @@ Elsewhere:
 | 2026-12-11 | Guardian run 1: Decision 5 reworked (typed twice, refusals per environment, undo); status and display name named; the code is never created by the step; open points moved to §16.75 | Chief AI |
 | 2026-12-11 | Guardian run 2: the undo is a separate named step; unknown environment refuses | Chief AI |
 | 2026-12-11 | Guardian run 3: the undo scoped to Launch 2 (§4.23) | Chief AI |
+| 2026-12-11 | Status note: how the first code is asked for decided by ADR 0035 | Chief AI |
