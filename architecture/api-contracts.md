@@ -91,7 +91,7 @@ All are **Staff** routes under `/staff`. `:therapistId` is `me` or a therapist's
 | `GET /portal/booking/slots?clientId&bookingTypeId&mode&from&to` | Parent | Free times inside the booking window | 200; 404 |
 | `POST /portal/appointments` | Parent | Books; the status follows the service and the clinic setting (§5.16) | 201; codes below |
 | `POST /portal/appointments/:appointmentId/move` | Parent | Changes the time only, before the cut-off (§5.15) | 200; 404; 409 |
-| `POST /portal/appointments/:appointmentId/cancel` | Parent | Cancels before the cut-off; the body is `{}` and the reason is recorded as the parent's request | 200; 404; 409 `too_late_to_change`, `appointment_closed` |
+| `POST /portal/appointments/:appointmentId/cancel` | Parent | Cancels before the cut-off; the body is `{}` (any field sent answers 400) and the reason is recorded as the parent's request | 200; 404; 409 `too_late_to_change`, `appointment_closed` |
 
 ## Error codes
 
@@ -141,10 +141,10 @@ Field codes inside `validation_failed`: `not_https`, `too_long`, `not_a_link` (l
 |---|---|---|
 | 400 | `idempotency_key_required` | A book, move or cancel request came without an `Idempotency-Key` |
 | 403 | `exception_office_only` | Only a coordinator or admin may book an exception (§5.17) |
-| 404 | `not_found` | Not there, or not the caller's. A parent also gets it for another family's client and for a full or closed session |
+| 404 | `not_found` | Not there, or not the caller's. A parent also gets it for another family's client, and for a session that is full or already holds their family (staff get `appointment_full`) |
 | 409 | `slot_taken` | The time was taken a moment ago (database constraint; FR-24) |
 | 409 | `child_already_booked` | The client already has a session that overlaps (§6.3) |
-| 409 | `rule_not_met` | A booking rule is not met; the fields list which (`age`, `prerequisite`, `eligibility`, `duration`). Only an exception sets these aside |
+| 409 | `rule_not_met` | A booking rule is not met; the fields list which (`age`, `prerequisite`, `eligibility`, `duration`). An exception sets aside `age`, `prerequisite` and `eligibility` only; `duration` is never set aside through the API |
 | 409 | `consent_required`, `online_closed` | An online session needs the consent; or online booking is closed because no consent wording is approved |
 | 409 | `mode_not_allowed`, `service_not_offered`, `not_open_for_booking` | The service is not offered that way, can't be booked here, or can't be booked online yet |
 | 409 | `payment_needed` | The seat waits for an approved payment proof; nothing sets this aside (§5.23) |
@@ -158,7 +158,29 @@ Field codes inside `validation_failed`: `not_https`, `too_long`, `not_a_link` (l
 
 `request_in_progress` and `idempotency_key_reused` are under "Every route".
 
-### From the database (later increments)
-The `LFxxx` and `23P01` codes are listed in `db/data-model.md` §3.10. Each one gets a row here when the increment that can raise it is built.
-- `23P01` maps by constraint name: `child_already_booked` vs `slot_taken`.
-- `42501` maps to 404 for parents.
+### From the database
+The `LFxxx` and `23P01` codes are listed in `db/data-model.md` §3.10. Each one gets a row here when the increment that can raise it is built. The database is the rule; these are its words for the caller (`SKILL.md` §6.11, §11.4). A database error not listed here answers 500 with no detail (§11.3).
+
+Raised by booking (Increment 3):
+
+| Database code | Answers |
+|---|---|
+| `23P01` on `appointment_therapist_no_overlap` or `appointment_room_no_overlap` | 409 `slot_taken` |
+| `23P01` on `participant_client_no_overlap` | 409 `child_already_booked` |
+| `42501`, `LF022` | 404 `not_found` |
+| `LF001`, `LF021` | Parent: 404 `not_found`. Staff: 409 `appointment_full` |
+| `LF002` | 409 `mode_not_allowed` |
+| `LF004` | 409 `rule_not_met`, field code `age` |
+| `LF016` | 409 `rule_not_met`, field code `prerequisite` |
+| `LF019` | 409 `rule_not_met`, field code `eligibility` |
+| `LF015` | 409 `rule_not_met`, field code `duration` |
+| `LF005` | 409 `outside_booking_window` |
+| `LF006` | 409 `too_late_to_change` |
+| `LF007` | 409 `consent_required` |
+| `LF009` | 409 `service_not_offered` |
+| `LF010` | 409 `outside_working_hours` |
+| `LF017` | 403 `exception_office_only` |
+| `LF018` | 409 `contact_clinic` |
+| `LF020` | 409 `first_session_by_clinic` |
+| `LF023` | 409 `not_open_for_booking` |
+| `LF031` | 409 `payment_needed` |
