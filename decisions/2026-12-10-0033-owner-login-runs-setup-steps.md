@@ -1,7 +1,7 @@
 # ADR 0033: The owner database login may run named, reviewed one-time setup steps
 
 - **Status:** Accepted (project owner, 2026-12-10: "Yes, allow it").
-- **Changes:** `SKILL.md` §4.7; `db/data-model.md` 4.1 (the `lfh_owner` row). Amends ADR 0003 "Database roles".
+- **Changes:** `SKILL.md` §4.7 and the wording of §16.71; `db/data-model.md` 4.1 (the `lfh_owner` row) and 1.11 (the `actor_role` label note). Amends ADR 0003 "Database roles".
 - **Date:** 2026-12-10
 - **Deciders:** Project owner.
 

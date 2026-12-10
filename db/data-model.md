@@ -1026,7 +1026,7 @@ No foreign keys on audit tables, on purpose: rows must survive anonymisation, an
 | occurred_at | timestamptz | | DEFAULT now() |
 | txid | xid8 | | DEFAULT `pg_current_xact_id()` |
 | actor_user_id | uuid | null | from `app.user_id`; NULL for `lfh_worker`, `lfh_auth` and migrations |
-| actor_role | text | | `parent` / `therapist` / `coordinator` / `admin` from `lfh.actor_role()` when `session_user = 'lfh_app'`; **`system`** when `session_user = 'lfh_worker'`; `auth` when `lfh_auth`; `migration` when `lfh_owner` (M1). These labels are set from the login, never from a setting |
+| actor_role | text | | `parent` / `therapist` / `coordinator` / `admin` from `lfh.actor_role()` when `session_user = 'lfh_app'`; **`system`** when `session_user = 'lfh_worker'`; `auth` when `lfh_auth`; `migration` when `lfh_owner` (M1): a migration or an ADR 0033 setup step, and `RELEASE.md` says which. These labels are set from the login, never from a setting |
 | db_user | text | | `session_user` |
 | request_id | text | null | `app.request_id` |
 | table_name | text | | |

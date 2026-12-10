@@ -1,6 +1,6 @@
 # ADR 0003: Hosting layout on one Hostinger VPS
 
-- **Status:** Accepted (owner, 2026-12-02). The data model review amendment (two extra DB logins `lfh_worker`, `lfh_auth`) was approved by the owner on 2026-12-02.
+- **Status:** Accepted (owner, 2026-12-02). The data model review amendment (two extra DB logins `lfh_worker`, `lfh_auth`) was approved by the owner on 2026-12-02. "Database roles" was amended by ADR 0033 (2026-12-10): `lfh_owner` also runs named, reviewed one-time setup steps.
 - **Date:** 2026-12-02
 - **Deciders:** Project owner. DevOps & Release Engineer builds it in Phase 4.
 
@@ -150,3 +150,4 @@ Exchange rate: ₱63 per US$ is a planning figure from October 2026 forecasts (*
 | 2026-12-02 | Owner removed SMS, chose Brevo: outbound services, secrets list and cost table updated | Owner / System Architect |
 | 2026-12-02 | Database roles: added `lfh_worker` and `lfh_auth` logins (instead of pseudo-roles via `app.role`), bootstrap script steps, `lfh_readonly` deferred. Accepted from data model review (`db/data-model-review.md`) | System Architect |
 | 2026-12-07 | VPS bought on a 12-month term, staging on the same VPS, owner's account until handover: follow-ups marked decided (ADR 0016) | Owner / Chief AI |
+| 2026-12-10 | Status note: "Database roles" amended by ADR 0033 (`lfh_owner` also runs named one-time setup steps) | Owner / Chief AI |
