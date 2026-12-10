@@ -24,7 +24,7 @@ Text in `[square brackets]` is a blank for the clinic or counsel to fill in. No 
 > ### Consent to show your parent story on our website
 >
 > **You are free to say no.** Saying no, or changing your mind later, never affects your child's therapy, schedule or fees in any way.
-> *Malaya po kayong tumanggi. Kahit tumanggi kayo o magbago ang isip ninyo, hindi nito maaapektuhan ang therapy ng inyong anak.*
+> *Malaya po kayong tumanggi. Kahit tumanggi kayo o magbago ang isip ninyo, hindi nito maaapektuhan ang therapy, iskedyul o bayad ng inyong anak.*
 >
 > **What we are asking.** May we show your own words about your experience with our clinic on the clinic's website, as a "parent story"? This form is for the website only. It does not cover social media, print or anything else.
 >
@@ -32,7 +32,7 @@ Text in `[square brackets]` is a blank for the clinic or counsel to fill in. No 
 > - Your words, as text only.
 > - Your first name **or** your initials (you choose below), and the word "Parent".
 >
-> **What the website will never show**
+> **Under this consent, the website will never show**
 > - Your child's name, age, photo, school, diagnosis or any other health detail.
 > - Any photo of your child, or of you.
 > - Any promise about results. The clinic adds nothing to your words.
@@ -75,7 +75,7 @@ Text in `[square brackets]` is a blank for the clinic or counsel to fill in. No 
 > #### Optional: photo consent. NOT IN USE YET
 > **This section needs the clinic's and the lawyer's decision first. Please do not fill it in unless the clinic tells you it is in use.** Today the website shows no photos of children at all.
 >
-> If the clinic later decides to use session photos: may we show a photo from a session in which your child can be recognised, on the clinic's website? The photo would carry no name, age, school or health detail. The same rules apply as above: you are free to say no, you may withdraw at any time, and copies or history may remain after we remove it.
+> This would be a separate, later consent. It is not part of the story consent above, and saying yes to a story never means yes to a photo. If the clinic later decides to use session photos: may we show a photo from a session in which your child can be recognised, on the clinic's website? The photo would carry no name, age, school or health detail. The same rules apply as above: you are free to say no, you may withdraw at any time, and copies or history may remain after we remove it.
 >
 > ☐ Yes  ☐ No  Photo shown to me on (date): `__________`
 > Parent or guardian signature: `______________________`  Date: `______________`
@@ -89,20 +89,20 @@ Text in `[square brackets]` is a blank for the clinic or counsel to fill in. No 
 **Using the form**
 - **One form per family, per story.** A new story from the same family needs a new form.
 - **Ask separately from care.** Offer the form apart from any therapy paperwork, give the family time, and accept "no" without asking why. It is never a condition of service (`clinical/form-lists-draft.md` item 10).
-- **Keep the signed copy in the clinic's own files.** Never upload it, photograph it into, or email it to the website project. The website holds only the words, the chosen first name or initials, the approval date and the approving SLP's initials (`apps/web/src/content/stories.json`). The record number stays with the clinic and is never written into the website's files, because those files are public.
+- **Keep the signed copy in the clinic's own files.** Never upload it, photograph it into, or email it to the website project. The website holds only the words, the chosen first name or initials, the approval date and the approving SLP's initials (`apps/web/src/content/stories.json`). The website team gives each story a neutral id, never a family name. The record number stays with the clinic and is never written into the website's files, because those files are public.
 - **Send the website team only what may be published:** the final words the parent agreed to, the name choice, the approval date and the SLP's initials. Not the form, not the family's full name, not the child's details.
 - **The name line.** The website accepts one first name (a single word) or up to three initials, nothing longer. If the parent writes a full name, ask them to choose again.
 - **Before sending the words.** Check that the text holds no child's name, age, school, diagnosis, service name or other health detail. Cut such details; do not reword. Then show the parent the final version and have them initial the "Later" block.
-- **If a family withdraws.** Tell the website team to remove the story. It comes off the website at the next rebuild. Note the date on the family's form. Do not ask for a reason, and change nothing about the child's care.
+- **If a family withdraws.** Tell the website team to remove the story. It comes off the website at the next rebuild and release (see Part 4, question 4). Note the date on the family's form. Do not ask for a reason, and change nothing about the child's care.
 - **Review replies.** Never confirm in a public reply that someone is a client (`SKILL.md` §14.6).
 
-**The three testimonials written earlier for social media**
-- They are **not** on the website and must not be added on the strength of the earlier permission. A consent given for one use does not cover another: under RA 10173 consent must be specific to its purpose (see Sources). **Each family needs to sign this form for the website**, once it is approved. Whether the earlier social-media consent was in writing, and what it covered, is a question for the clinic (Part 4, question 9).
-- If a family says yes, their text is **set again as plain text**: no screenshot of the original post, no social-media name or profile picture, and with the child's name, age, photo, school, diagnosis and other health details cut out. The parent then sees and agrees to that final version like any other story.
+**The three testimonials the clinic sent on 2026-12-10 (made earlier as graphics)**
+- They are **not** on the website. The project's files do not record where they were used before, or whether the families gave any permission, in writing or not; both are questions for the clinic (Part 4, question 9). Whatever the answer, they must not be added on the strength of any earlier permission. A consent given for one use does not cover another: under RA 10173 consent must be specific to its purpose (see Sources). This is our reading of RA 10173 Sections 3(b) and 13(a); counsel to confirm (question 19). Until then, do not use the three testimonials on the website. **Each family needs to sign this form for the website**, once it is approved.
+- If a family says yes, their text is **set again as plain text**: no copy of the original graphic, no account name or picture taken from it, and with the child's name, age, photo, school, diagnosis and other health details cut out. The parent then sees and agrees to that final version like any other story.
 - If a family says no, or cannot be reached, their testimonial is not used on the website.
 
 **The two session photos**
-- They are not used on the website. Today's rule shows no photo of a child. The photo section of the form is not in use until the clinic and counsel decide (Part 4, question 11).
+- They are not used on the website. Today's design shows no photo of a child. Using one needs the owner's and clinic's decision, counsel's review and a design change (§14.12; `design/emc-style/notes.md`). The photo section of the form is not in use until then (Part 4, question 11).
 
 ---
 
@@ -111,13 +111,13 @@ Text in `[square brackets]` is a blank for the clinic or counsel to fill in. No 
 | Fixed point | Where in the form |
 |---|---|
 | Parent's words, text only, with a first name or initials the parent chooses | "What the website will show"; "Your choices" |
-| Never the child's name, age, photo, school, diagnosis or other health details; never a photo of the child | "What the website will never show" |
-| No guarantees or outcome promises added by the clinic (§14.7) | "What the website will never show", third point |
+| Never the child's name, age, photo, school, diagnosis or other health details; never a photo of the child under this consent | "Under this consent, the website will never show" |
+| No guarantees or outcome promises added by the clinic (§14.7) | "Under this consent, the website will never show", third point |
 | Words may be shortened, not reworded; parent sees the final version | "Your words stay yours"; "Later" block |
 | Files are public and keep a history; removal on request, but copies or history may remain | "Please know this before you decide" |
 | Saying no or withdrawing never affects the child's therapy | First paragraph, in English and Taglish |
 | Goes up only after the licensed SLP approves it and the ethics code is checked (§16.51) | "Before it goes up"; "Later" block |
-| Photo consent separate, optional, marked not in use | "Optional: photo consent. NOT IN USE YET" |
+| Photo consent a separate, later consent; optional; marked not in use | "Optional: photo consent. NOT IN USE YET" |
 
 ---
 
@@ -127,14 +127,14 @@ Text in `[square brackets]` is a blank for the clinic or counsel to fill in. No 
 1. **Code of ethics on testimonials (§16.51).** We could not find the text of the Code of Ethics for speech-language pathologists (the PRC Board's, or PASP's) in public sources, so **we do not know whether it allows, limits or forbids client testimonials in a clinic's advertising**. Please ask PASP or the PRC Board of Speech-Language Pathology for the current code and send us the part on advertising, public statements and testimonials. Until then, no story is published.
 2. **Who approves.** Are you the clinic's PRC-licensed SLP who will approve each story (`SKILL.md` §16.57)?
 3. **How long a story stays up.** A fixed period (for example one or two years, then ask again), or until withdrawn? The form has a blank.
-4. **How fast you can remove a story.** The form has a blank for working days. The website team needs to agree it can rebuild within that time.
+4. **How fast you can remove a story.** The form has a blank for working days. The website team needs to agree it can rebuild within that time. Taking a story down is a production release (`SKILL.md` §2.16). Set the number only once §16.73 is settled and an urgent takedown path is agreed.
 5. **Contact for withdrawal.** Which email and phone number go in `[clinic email / phone]`?
 6. **Initials only?** A first name can identify a family to people who know them. Would you prefer to offer initials only? (The website accepts either today.)
 7. **Guardians.** The card on the website says "Parent". If a grandparent or other guardian signs, should the card still say "Parent"?
 8. **Stories that describe a child's progress.** A parent's own words may say how their child improved. The clinic adds no promise, but readers may read it as one. Do you want such sentences kept, cut, or shown with a line such as "Every child is different"? `NEEDS SLP APPROVAL`; it also depends on question 1.
-9. **The three earlier testimonials.** Was the families' permission for social media in writing? Are they current or past clients? Will you ask each family yourself?
+9. **The three testimonials you sent on 2026-12-10 (made earlier as graphics).** Where were they used or shown before, if anywhere? Did the families give any permission, and if so, was it in writing and what did it cover? Are they current or past clients? Will you ask each family yourself?
 10. **Older children and adult clients.** For an older child, do you want to ask the child too before a parent's story is used? For an adult client's own story, a different form is needed (the adult signs for themselves); do you want one drafted?
-11. **Photos.** Do you want to use photos in which a child can be recognised at all? Today's rule says no. If yes, it needs your decision, counsel's review and a rule change before the photo section is used.
+11. **Photos.** Do you want to use photos in which a child can be recognised at all? Today's design shows no photo of a child. Using one needs the owner's and clinic's decision, counsel's review and a design change (§14.12; `design/emc-style/notes.md`) before the photo section is used.
 12. **Taglish.** Is the Taglish line natural and correct for your families? Do you want a full Filipino version?
 
 ### For counsel
@@ -144,7 +144,7 @@ Text in `[square brackets]` is a blank for the clinic or counsel to fill in. No 
 16. **Time limit.** The IRR says consent must be time-bound in relation to its purpose (Section 19). What period should the form state?
 17. **Privacy notice wording.** Does the short rights paragraph meet the notice requirements, including NPC Circular No. 2023-04 (Guidelines on Consent)? We could not open the official text of that circular and have not relied on it.
 18. **Data Protection Officer.** Who is named on the form (`SKILL.md` §16.38)?
-19. **Earlier social-media testimonials.** Is fresh written consent for the website enough, or is anything else needed for text first written for another purpose?
+19. **The three earlier testimonials.** We read RA 10173 Sections 3(b) and 13(a) as meaning that consent given for one use does not cover another; is that right? Is fresh written consent for the website enough, or is anything else needed for text that may first have been made for another purpose?
 20. **Keeping the signed forms.** How long should the clinic keep a signed form, including after a story is withdrawn (`SKILL.md` §16.27)?
 21. **Advertising rules.** Do RA 11249, its IRR, PRC rules, consumer or health-advertising rules limit testimonials for a health service? We confirmed only what is listed under Sources.
 22. **Photo section.** Is the photo wording adequate if the clinic ever decides to use it, and should it be a separate form?
@@ -173,7 +173,7 @@ Text in `[square brackets]` is a blank for the clinic or counsel to fill in. No 
   - The Act itself does not mention testimonials.
 
 ### Not confirmed (do not rely on these yet)
-- **Code of Ethics for speech-language pathologists (PRC Board of Speech-Language Pathology; PASP).** We did not find its text in public sources. PASP's site says it establishes the code of ethics for the profession but does not publish it on the page read: https://www.pasp.org.ph/about-pasp. A PRC-hosted Board document, which a search summary described as including the IRR's reference to the Code of Ethics, could not be opened as text: https://www.prc.gov.ph/sites/default/files/2022-04%20published%20with%20annex%20A_0.pdf. **What the code says about testimonials is unknown to us.** Question 1 asks the clinic to obtain it; what the clinic provides should be recorded in `clinical/sources.md`.
+- **Code of Ethics for speech-language pathologists (PRC Board of Speech-Language Pathology; PASP).** We did not find its text in public sources. PASP's site says it establishes the code of ethics for the profession but does not publish it on the page read: https://www.pasp.org.ph/about-pasp. A PRC-hosted Board document, which a search summary described as including the IRR's reference to the Code of Ethics, could not be opened as text: https://www.prc.gov.ph/sites/default/files/2022-04%20published%20with%20annex%20A_0.pdf. **What the code says about testimonials is unknown to us.** Question 1 asks the clinic to obtain it; what the clinic provides should be recorded in a new `clinical/sources.md` (the Speech Therapist Advisor creates it when the text arrives).
 - **NPC Circular No. 2023-04, Guidelines on Consent.** Known to us only through secondary summaries (for example https://www.digitalpolicyalert.org/event/15573-adopted-national-privacy-commission-guidelines-on-consent-circular-no-2023-04); the official text was not read. Left to counsel (question 17).
 
 ### Project rules
