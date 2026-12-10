@@ -1,0 +1,1261 @@
+'use client';
+
+import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import { api } from '@/api/client';
+import { problemOf } from '@/lib/auth';
+import {
+  CANCEL_REASONS,
+  type CancelReason,
+  type ClientChoice,
+  EXCEPTION_REASONS,
+  type ExceptionReason,
+  type ExceptionRule,
+  type FamilyChoice,
+  RULE_WORDS,
+  type SessionMode,
+  type Slot,
+  type StaffAppointment,
+  type StaffService,
+  type StaffServices,
+  ageText,
+  firstWord,
+  groupCode,
+  keyKeeper,
+  listWords,
+  modeWord,
+  modesOf,
+  possessive,
+  refusalText,
+  seatStatusText,
+  spellCode,
+  unmetRules,
+} from '@/lib/booking';
+import { clockOf, clockOptions, dateOf, instant, isYmd, manilaToday, shortDay, time12, whenRange, whenText } from '@/lib/schedule';
+import { Flag } from '../Flag';
+import { Icon } from '../Icon';
+import { AppShell, ShellLoading } from '../account/AppShell';
+import { FieldError } from '../account/Fields';
+import { usePrivatePage } from '../account/PrivateGuard';
+import { LoadError, NotATherapist, OWN, Skeleton, leaveIfSignedOut, useOwnSchedule, useQuery } from './ScheduleParts';
+
+// Book for a family, Move and Cancel (design/staff-dashboard screens 24, 24b-c, 25, 26, 27, 28; PRD FR-23-27,
+// FR-30). The session goes into the signed-in account's own calendar: there is no therapist step (SKILL.md
+// §4.23). Every rule is decided by the API and the database (§5, §6); this screen only asks and shows the
+// answer. Nothing is stored on the device (§9.9), and an invite code lives in memory until the page is left.
+
+const JSON_HEADERS = { 'Content-Type': 'application/json' };
+const TIMES = clockOptions();
+const SAMPLE_TIMES = 'sample times: length, buffers and start times (§16.30, §16.31, §16.46)';
+/** Emails are written to the outbox now and sent by a later increment (build plan, Launch 2 Increment 7). */
+const EMAIL_LATER = 'Sending emails comes in a later update; until then, tell the family yourself.';
+
+function newKeys() {
+  return keyKeeper(() => crypto.randomUUID());
+}
+
+function calendarHref(start: string): string {
+  return `/staff/calendar?view=day&date=${dateOf(start)}`;
+}
+
+/** A banner that takes focus when it appears, so a keyboard or screen-reader user lands on the news. */
+function Banner({ kind, title, children }: { kind: 'ok' | 'alert'; title: string; children?: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    ref.current?.focus();
+  }, [title]);
+  return (
+    <div className={`alert-box bk-banner${kind === 'ok' ? ' ok' : ''}`} role={kind === 'ok' ? 'status' : 'alert'} tabIndex={-1} ref={ref}>
+      <Icon name={kind === 'ok' ? 'check' : 'alert'} />
+      <div>
+        <b>{title}</b>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function StepHead({ n, id, children }: { n: number; id: string; children: ReactNode }) {
+  return (
+    <h2 className="bk-step-h" id={id}>
+      <span className="bk-n" aria-hidden="true">
+        {n}
+      </span>
+      <span className="sr">Step {n}: </span>
+      {children}
+    </h2>
+  );
+}
+
+// ---- day and time: the free times of one day, or another time (staff only, SKILL.md §5.14) ----
+
+interface SlotAnswer {
+  readonly key: string;
+  readonly slots: readonly Slot[] | null;
+  readonly approved: boolean;
+}
+
+function TimeChoice({
+  idp,
+  bookingTypeId,
+  mode,
+  start,
+  onStart,
+  tick,
+  firstDay,
+  error,
+}: {
+  idp: string;
+  bookingTypeId: string;
+  mode: SessionMode;
+  start: string | null;
+  onStart: (start: string | null) => void;
+  /** Raised by the parent to ask for the free times again (after "just taken"). */
+  tick: number;
+  firstDay?: string;
+  error: string | null;
+}) {
+  const [today] = useState(() => manilaToday());
+  const [day, setDay] = useState(firstDay && firstDay >= today ? firstDay : today);
+  const [other, setOther] = useState(false);
+  const [otherTime, setOtherTime] = useState('17:00');
+  const [answer, setAnswer] = useState<SlotAnswer | null>(null);
+  const [again, setAgain] = useState(0);
+  const valid = isYmd(day);
+  const key = `${bookingTypeId}|${mode}|${day}|${tick}|${again}`;
+
+  useEffect(() => {
+    if (!valid) return;
+    let live = true;
+    void api
+      .GET('/api/v1/staff/therapists/{therapistId}/free-slots', {
+        params: { path: { therapistId: OWN }, query: { bookingTypeId, mode, from: day, to: day } },
+      })
+      .then(({ data, response }) => {
+        if (!live || leaveIfSignedOut(response.status)) return;
+        setAnswer({ key, slots: data ? data.slots : null, approved: data?.rulesApproved === true });
+      })
+      .catch(() => live && setAnswer({ key, slots: null, approved: false }));
+    return () => {
+      live = false;
+    };
+  }, [bookingTypeId, mode, day, valid, key]);
+
+  const current = answer?.key === key ? answer : null;
+  const loading = valid && !current;
+  const slots = current?.slots ?? [];
+  const described = error ? `${idp}-err` : undefined;
+
+  return (
+    <div className="bk-time">
+      <div className="field">
+        <label htmlFor={`${idp}-day`}>Day</label>
+        <input
+          className="input bk-day"
+          id={`${idp}-day`}
+          type="date"
+          min={today}
+          value={day}
+          aria-describedby={described}
+          onChange={(e) => {
+            const d = e.target.value;
+            setDay(d);
+            onStart(other && isYmd(d) ? instant(d, otherTime) : null);
+          }}
+        />
+      </div>
+      {!current || current.approved ? null : (
+        <p className="hint">
+          <Flag kind="slp" note={SAMPLE_TIMES} />
+        </p>
+      )}
+      <fieldset className="field" aria-describedby={described}>
+        <legend>{valid ? `Free times on ${shortDay(day)}` : 'Free times'}</legend>
+        {loading ? <Skeleton label="Loading the free times…" /> : null}
+        {valid && current && current.slots === null ? (
+          <LoadError title="The free times didn’t load" text="Check the connection, then try again." onRetry={() => setAgain((n) => n + 1)} />
+        ) : null}
+        {valid && current && current.slots !== null && slots.length === 0 ? (
+          <p className="bk-none">No free times in your hours on this day. Choose another day, or book another time below.</p>
+        ) : null}
+        <div className="radios bk-slots">
+          {slots.map((s) => (
+            <div className="radio" key={s.start}>
+              <input
+                type="radio"
+                name={`${idp}-slot`}
+                id={`${idp}-${clockOf(s.start).replace(':', '')}`}
+                checked={!other && start === s.start}
+                onChange={() => {
+                  setOther(false);
+                  onStart(s.start);
+                }}
+              />
+              <label htmlFor={`${idp}-${clockOf(s.start).replace(':', '')}`}>{time12(clockOf(s.start))}</label>
+            </div>
+          ))}
+          <div className="radio">
+            <input
+              type="radio"
+              name={`${idp}-slot`}
+              id={`${idp}-other`}
+              checked={other}
+              disabled={!valid}
+              onChange={() => {
+                setOther(true);
+                onStart(instant(day, otherTime));
+              }}
+            />
+            <label htmlFor={`${idp}-other`}>Another time</label>
+          </div>
+        </div>
+      </fieldset>
+      {other ? (
+        <div className="field">
+          <label htmlFor={`${idp}-clock`}>Starts at</label>
+          <select
+            className="input bk-day"
+            id={`${idp}-clock`}
+            value={otherTime}
+            aria-describedby={`${idp}-clock-hint`}
+            onChange={(e) => {
+              setOtherTime(e.target.value);
+              if (valid) onStart(instant(day, e.target.value));
+            }}
+          >
+            {TIMES.map((t) => (
+              <option key={t} value={t}>
+                {time12(t)}
+              </option>
+            ))}
+          </select>
+          <p className="hint" id={`${idp}-clock-hint`}>
+            You can book outside your working hours. Families can’t. A time that is already taken is still refused.
+          </p>
+        </div>
+      ) : null}
+      <FieldError id={`${idp}-err`} text={error} />
+    </div>
+  );
+}
+
+// ---- screens 24, 24b-c, 25, 26: Book for a family ----
+
+interface FamilyAnswer {
+  readonly q: string;
+  readonly families: readonly FamilyChoice[] | null;
+}
+
+interface ServicesAnswer {
+  readonly key: string;
+  readonly data: StaffServices | null;
+}
+
+type BookErrors = Partial<Record<'family' | 'client' | 'service' | 'exception' | 'mode' | 'consent' | 'time', string>>;
+
+export function StaffBook() {
+  const session = usePrivatePage('staff');
+  const who = useOwnSchedule(session);
+  const [done, setDone] = useState<StaffAppointment | null>(null);
+  const [round, setRound] = useState(0);
+
+  if (!session) return <ShellLoading />;
+
+  return (
+    <AppShell kind="staff" active="today" session={session}>
+      {done ? null : (
+        <a className="link-btn bk-back" href="/staff">
+          <Icon name="chevl" />
+          Back
+        </a>
+      )}
+      <div className="phead">
+        <div>
+          <h1 tabIndex={-1}>Book for a family</h1>
+          {done || who.state !== 'ready' ? null : <p>For a parent who called or messaged. Each step opens when the one before is done.</p>}
+        </div>
+      </div>
+      {who.state === 'loading' ? <Skeleton label="Loading…" /> : null}
+      {who.state === 'error' ? (
+        <LoadError title="This page didn’t load" text="Check the connection, then try again. Nothing was changed." onRetry={who.reload} />
+      ) : null}
+      {who.state === 'none' ? (
+        <NotATherapist text="A session is booked into a therapist’s own calendar. This account is not set up as a therapist, so it can’t book one." />
+      ) : null}
+      {who.state === 'ready' && !done ? <BookForm key={round} onDone={setDone} /> : null}
+      {who.state === 'ready' && done ? (
+        <Booked
+          appointment={done}
+          onAnother={() => {
+            setDone(null);
+            setRound((n) => n + 1);
+          }}
+        />
+      ) : null}
+    </AppShell>
+  );
+}
+
+function BookForm({ onDone }: { onDone: (a: StaffAppointment) => void }) {
+  const [q, setQ] = useState('');
+  const [found, setFound] = useState<FamilyAnswer | null>(null);
+  const [familyTick, setFamilyTick] = useState(0);
+  const [family, setFamily] = useState<FamilyChoice | null>(null);
+  const [client, setClient] = useState<ClientChoice | null>(null);
+  const [answer, setAnswer] = useState<ServicesAnswer | null>(null);
+  const [servicesTick, setServicesTick] = useState(0);
+  const [serviceId, setServiceId] = useState<string | null>(null);
+  const [reason, setReason] = useState<ExceptionReason | null>(null);
+  const [unmet, setUnmet] = useState<readonly ExceptionRule[]>([]);
+  const [mode, setMode] = useState<SessionMode | null>(null);
+  const [consent, setConsent] = useState(false);
+  const [start, setStart] = useState<string | null>(null);
+  const [slotTick, setSlotTick] = useState(0);
+  const [errors, setErrors] = useState<BookErrors>({});
+  const [banner, setBanner] = useState<{ title: string; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [keys] = useState(newKeys);
+
+  const term = q.trim().toLowerCase();
+  useEffect(() => {
+    if (family) return;
+    let live = true;
+    const timer = window.setTimeout(() => {
+      void api
+        .GET('/api/v1/staff/booking/families', { params: { query: term ? { q: term } : {} } })
+        .then(({ data, response }) => {
+          if (!live || leaveIfSignedOut(response.status)) return;
+          setFound({ q: term, families: data ? data.families : null });
+        })
+        .catch(() => live && setFound({ q: term, families: null }));
+    }, 250);
+    return () => {
+      live = false;
+      window.clearTimeout(timer);
+    };
+  }, [term, family, familyTick]);
+
+  const pairKey = family && client ? `${family.guardianId}|${client.clientId}|${servicesTick}` : null;
+  useEffect(() => {
+    if (!family || !client || !pairKey) return;
+    let live = true;
+    void api
+      .GET('/api/v1/staff/therapists/{therapistId}/clients/{clientId}/services', {
+        params: { path: { therapistId: OWN, clientId: client.clientId }, query: { guardianId: family.guardianId } },
+      })
+      .then(({ data, response }) => {
+        if (!live || leaveIfSignedOut(response.status)) return;
+        setAnswer({ key: pairKey, data: data ?? null });
+      })
+      .catch(() => live && setAnswer({ key: pairKey, data: null }));
+    return () => {
+      live = false;
+    };
+  }, [family, client, pairKey]);
+
+  const loaded = pairKey && answer?.key === pairKey ? answer : null;
+  const data = loaded?.data ?? null;
+  const service: StaffService | null = data?.services.find((s) => s.bookingTypeId === serviceId) ?? null;
+  const modes = service ? modesOf(service) : [];
+  const needsException = service !== null && (!service.meetsRules || unmet.length > 0);
+  const needsConsent = service !== null && mode === 'online' && !service.consentOnFile;
+  const parentFirst = firstWord(family?.name);
+
+  function clearFrom(step: 'family' | 'client' | 'service' | 'mode') {
+    if (step === 'family') {
+      setFamily(null);
+      setClient(null);
+    }
+    if (step === 'family' || step === 'client') setServiceId(null);
+    if (step !== 'mode') {
+      setReason(null);
+      setUnmet([]);
+      setMode(null);
+    }
+    setConsent(false);
+    setStart(null);
+    setErrors({});
+    setBanner(null);
+  }
+
+  function pickFamily(f: FamilyChoice) {
+    clearFrom('family');
+    setFamily(f);
+    setClient(f.clients.length === 1 ? f.clients[0]! : null);
+  }
+
+  function pickService(s: StaffService) {
+    clearFrom('service');
+    setServiceId(s.bookingTypeId);
+    const m = modesOf(s);
+    setMode(m.length === 1 ? m[0]! : null);
+  }
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBanner(null);
+    const problems: BookErrors = {};
+    if (!family) problems.family = 'Choose the family first.';
+    else if (!client) problems.client = 'Choose the client.';
+    else if (!service) problems.service = 'Choose the service.';
+    else {
+      if (needsException && data?.office && !reason) problems.exception = 'Choose the reason for the exception.';
+      if (!mode) problems.mode = 'Choose online or face-to-face.';
+      if (needsConsent && data?.consent && data.office && !consent) {
+        problems.consent = `Read the consent to ${parentFirst} and tick the box, or choose face-to-face.`;
+      }
+      if (mode && !start) problems.time = 'Choose a time.';
+    }
+    setErrors(problems);
+    const first = Object.keys(problems)[0];
+    if (first || !family || !client || !service || !mode || !start) {
+      if (first) document.getElementById(`bk-${first}`)?.scrollIntoView({ block: 'center' });
+      return;
+    }
+    const body = {
+      clientId: client.clientId,
+      guardianId: family.guardianId,
+      bookingTypeId: service.bookingTypeId,
+      mode,
+      start,
+      ...(needsConsent && consent ? { consentRecorded: true } : {}),
+      ...(needsException && reason ? { exception: { reason } } : {}),
+    };
+    setBusy(true);
+    try {
+      const { data: booked, error: err, response } = await api.POST('/api/v1/staff/therapists/{therapistId}/appointments', {
+        params: { path: { therapistId: OWN }, header: { 'Idempotency-Key': keys.keyFor(JSON.stringify(body)) } },
+        body,
+      });
+      keys.settle();
+      if (leaveIfSignedOut(response.status)) return;
+      if (booked) {
+        onDone(booked);
+        return;
+      }
+      const p = problemOf(err);
+      if (p?.code === 'slot_taken' || p?.code === 'child_already_booked') {
+        setBanner({
+          title: p.code === 'slot_taken' ? 'Just taken, please choose another time' : `${client.firstName} already has a session at that time`,
+          text:
+            p.code === 'slot_taken'
+              ? `Someone booked ${whenText(start)} a moment ago. Nothing was saved. Pick another time below.`
+              : `Nothing was saved. Pick another time below.`,
+        });
+        setStart(null);
+        setSlotTick((n) => n + 1);
+      } else if (p?.code === 'rule_not_met') {
+        const rules = unmetRules(p.errors);
+        setUnmet(rules);
+        setErrors({
+          exception: data?.office
+            ? 'A booking rule is not met. Choose a reason to book it as an exception, or choose another service.'
+            : 'A booking rule is not met. Only the clinic office can book an exception.',
+        });
+        document.getElementById('bk-exception')?.scrollIntoView({ block: 'center' });
+      } else if (p?.code === 'consent_required') {
+        setErrors({ consent: `An online session needs ${possessive(parentFirst)} consent first.` });
+      } else if (p?.errors?.[0]?.code === 'in_the_past') {
+        setErrors({ time: 'That time is already over. Choose a later time.' });
+      } else {
+        setBanner({ title: 'The session wasn’t booked', text: refusalText(p?.code, p?.detail, 'booked') });
+      }
+    } catch {
+      setBanner({ title: 'The session wasn’t booked', text: refusalText(undefined, undefined, 'booked') });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <div aria-live="assertive">
+        {banner ? (
+          <Banner kind="alert" title={banner.title}>
+            {banner.text} <Flag kind="clinic" note="wording (§16.19)" />
+          </Banner>
+        ) : null}
+      </div>
+      <div className="bk-grid">
+        <form className="card panel bk-form" onSubmit={(e) => void submit(e)} noValidate>
+          {/* 1 Family */}
+          <section className="bk-step" aria-labelledby="bk-family-h" id="bk-family">
+            <StepHead n={1} id="bk-family-h">
+              Family
+            </StepHead>
+            {family ? (
+              <p className="bk-picked">
+                <span>
+                  <b>{family.name}</b>, {family.hasAccount ? 'has a portal account' : 'no portal account yet'}
+                </span>
+                <button className="link-btn" type="button" onClick={() => clearFrom('family')}>
+                  Change<span className="sr"> the family</span>
+                </button>
+              </p>
+            ) : (
+              <>
+                <div className="field">
+                  <label htmlFor="bk-q">Parent’s or client’s name</label>
+                  <input
+                    className="input"
+                    id="bk-q"
+                    type="search"
+                    autoComplete="off"
+                    maxLength={80}
+                    value={q}
+                    aria-describedby="bk-q-hint"
+                    onChange={(e) => setQ(e.target.value)}
+                  />
+                  <p className="hint" id="bk-q-hint">
+                    Type part of a name. Only families with a client already on record are listed.
+                  </p>
+                </div>
+                <div aria-live="polite">
+                  {found === null ? <Skeleton label="Loading families…" /> : null}
+                  {found && found.families === null ? (
+                    <LoadError title="The families didn’t load" text="Check the connection, then try again." onRetry={() => setFamilyTick((n) => n + 1)} />
+                  ) : null}
+                  {found?.families && found.families.length === 0 ? (
+                    <p className="bk-none">
+                      {found.q ? 'No family matches that name.' : 'No families on record yet.'} Adding a new family here comes in a later update.
+                    </p>
+                  ) : null}
+                </div>
+                {found?.families && found.families.length > 0 ? (
+                  <fieldset className="field">
+                    <legend className="sr">Families</legend>
+                    <div className="radios">
+                      {found.families.map((f) => (
+                        <div className="radio" key={f.guardianId}>
+                          <input type="radio" name="bk-fam" id={`bk-fam-${f.guardianId}`} checked={false} onChange={() => pickFamily(f)} />
+                          <label htmlFor={`bk-fam-${f.guardianId}`}>
+                            <span>
+                              {f.name}
+                              <small>
+                                {f.hasAccount ? 'Has a portal account' : 'No portal account yet'}. {f.clients.length === 1 ? 'Client' : 'Clients'}:{' '}
+                                {f.clients.map((c) => `${c.firstName} ${c.familyName}`).join(', ')}
+                              </small>
+                            </span>
+                          </label>
+                        </div>
+                      ))}
+                    </div>
+                  </fieldset>
+                ) : null}
+              </>
+            )}
+            <FieldError id="bk-family-err" text={errors.family ?? null} />
+          </section>
+
+          {/* 2 Client */}
+          {family ? (
+            <section className="bk-step" aria-labelledby="bk-client-h" id="bk-client">
+              <StepHead n={2} id="bk-client-h">
+                Client
+              </StepHead>
+              {client && family.clients.length === 1 ? (
+                <p className="bk-picked">
+                  <span>
+                    <b>
+                      {client.firstName} {client.familyName}
+                    </b>
+                    {ageText(client.ageMonths) ? `, ${ageText(client.ageMonths)}` : ''}
+                  </span>
+                </p>
+              ) : (
+                <fieldset className="field" aria-describedby={errors.client ? 'bk-client-err' : undefined}>
+                  <legend className="sr">Client</legend>
+                  <div className="radios">
+                    {family.clients.map((c) => (
+                      <div className="radio" key={c.clientId}>
+                        <input
+                          type="radio"
+                          name="bk-client"
+                          id={`bk-client-${c.clientId}`}
+                          checked={client?.clientId === c.clientId}
+                          onChange={() => {
+                            clearFrom('client');
+                            setClient(c);
+                          }}
+                        />
+                        <label htmlFor={`bk-client-${c.clientId}`}>
+                          <span>
+                            {c.firstName} {c.familyName}
+                            {ageText(c.ageMonths) ? <small>{ageText(c.ageMonths)}</small> : null}
+                          </span>
+                        </label>
+                      </div>
+                    ))}
+                  </div>
+                </fieldset>
+              )}
+              <FieldError id="bk-client-err" text={errors.client ?? null} />
+            </section>
+          ) : null}
+
+          {/* 3 Service */}
+          {family && client ? (
+            <section className="bk-step" aria-labelledby="bk-service-h" id="bk-service">
+              <StepHead n={3} id="bk-service-h">
+                Service
+              </StepHead>
+              {!loaded ? <Skeleton label="Loading the services…" /> : null}
+              {loaded && !data ? (
+                <LoadError
+                  title="The services didn’t load"
+                  text="Check the connection, then try again. Nothing was changed."
+                  onRetry={() => setServicesTick((n) => n + 1)}
+                />
+              ) : null}
+              {data && data.services.length === 0 ? <p className="bk-none">You have no service set up that can be booked here.</p> : null}
+              {data && data.services.length > 0 ? (
+                <fieldset className="field" aria-describedby={errors.service ? 'bk-service-err' : undefined}>
+                  <legend className="sr">Service</legend>
+                  <div className="radios">
+                    {data.services.map((s) => (
+                      <div className="radio" key={s.bookingTypeId}>
+                        <input
+                          type="radio"
+                          name="bk-service"
+                          id={`bk-sv-${s.bookingTypeId}`}
+                          checked={serviceId === s.bookingTypeId}
+                          onChange={() => pickService(s)}
+                        />
+                        <label htmlFor={`bk-sv-${s.bookingTypeId}`}>
+                          <span>
+                            {s.name}
+                            {s.needsPayment ? <small>Needs payment before it’s confirmed</small> : null}
+                            {s.meetsRules ? null : <small>Needs an exception: a booking rule is not met for {client.firstName}</small>}
+                          </span>
+                        </label>
+                      </div>
+                    ))}
+                  </div>
+                  <p className="hint">
+                    <Flag kind="clinic" note="which services need payment" />
+                  </p>
+                </fieldset>
+              ) : null}
+              <FieldError id="bk-service-err" text={errors.service ?? null} />
+
+              {needsException && data ? (
+                <div className="warn-box bk-over" role="group" aria-labelledby="bk-over-h" id="bk-exception">
+                  <Icon name="alert" />
+                  <div>
+                    <h3 id="bk-over-h">{data.office ? 'Book anyway as an exception?' : 'This needs an exception'}</h3>
+                    <p>
+                      {unmet.length > 0 ? `Rule not met: ${listWords(unmet.map((r) => RULE_WORDS[r]))}. ` : `A booking rule is not met for ${client.firstName}. `}
+                      {data.office
+                        ? 'Use an exception only if the clinic agreed it, for example for a child who was already a client before the website.'
+                        : 'Only the clinic office can book an exception. Choose another service, or ask the office.'}
+                    </p>
+                    {data.office ? (
+                      <>
+                        <fieldset className="field" aria-describedby={errors.exception ? 'bk-exception-err' : undefined}>
+                          <legend>Reason for the exception</legend>
+                          <div className="radios">
+                            {EXCEPTION_REASONS.map((r) => (
+                              <div className="radio" key={r.id}>
+                                <input type="radio" name="bk-reason" id={`bk-reason-${r.id}`} checked={reason === r.id} onChange={() => setReason(r.id)} />
+                                <label htmlFor={`bk-reason-${r.id}`}>
+                                  <span>
+                                    {r.label}
+                                    {r.note ? <small>{r.note}</small> : null}
+                                  </span>
+                                </label>
+                              </div>
+                            ))}
+                          </div>
+                        </fieldset>
+                        <p>
+                          Saved with your name and the reason. <Flag kind="clinic" note="reason labels" />
+                        </p>
+                      </>
+                    ) : null}
+                    <FieldError id="bk-exception-err" text={errors.exception ?? null} />
+                  </div>
+                </div>
+              ) : null}
+            </section>
+          ) : null}
+
+          {/* 4 Mode and consent */}
+          {service && data ? (
+            <section className="bk-step" aria-labelledby="bk-mode-h" id="bk-mode">
+              <StepHead n={4} id="bk-mode-h">
+                Online or face-to-face
+              </StepHead>
+              <fieldset className="field" aria-describedby={errors.mode ? 'bk-mode-err' : undefined}>
+                <legend className="sr">Online or face-to-face</legend>
+                <div className="radios bk-modes">
+                  {modes.map((m) => (
+                    <div className="radio" key={m}>
+                      <input
+                        type="radio"
+                        name="bk-mode"
+                        id={`bk-mode-${m}`}
+                        checked={mode === m}
+                        onChange={() => {
+                          clearFrom('mode');
+                          setMode(m);
+                        }}
+                      />
+                      <label htmlFor={`bk-mode-${m}`}>
+                        <Icon name={m === 'online' ? 'video' : 'pin'} />
+                        {m === 'online' ? 'Online' : 'Face-to-face'}
+                      </label>
+                    </div>
+                  ))}
+                </div>
+              </fieldset>
+              <FieldError id="bk-mode-err" text={errors.mode ?? null} />
+              {mode === 'online' && service.consentOnFile ? (
+                <p className="bk-note">
+                  <Icon name="check" />
+                  <span>The online-session consent is on file for {client?.firstName}.</span>
+                </p>
+              ) : null}
+              {needsConsent && !data.consent ? (
+                <p className="warn-line" id="bk-consent">
+                  <Icon name="alert" />
+                  <span>
+                    Online sessions can’t be booked until the consent wording is approved. Choose face-to-face. <Flag kind="slp" note="consent wording" />
+                  </span>
+                </p>
+              ) : null}
+              {needsConsent && data.consent && !data.office ? (
+                <p className="warn-line" id="bk-consent">
+                  <Icon name="alert" />
+                  <span>
+                    {client?.firstName} has no online-session consent on file. Only the clinic office can record it for a parent; otherwise the parent
+                    agrees in the portal.
+                  </span>
+                </p>
+              ) : null}
+              {needsConsent && data.consent && data.office ? (
+                <div id="bk-consent" className="bk-consent">
+                  <label className="check wide">
+                    <input
+                      type="checkbox"
+                      checked={consent}
+                      aria-describedby={errors.consent ? 'bk-consent-err' : undefined}
+                      onChange={(e) => {
+                        setConsent(e.target.checked);
+                        if (errors.consent) setErrors({ ...errors, consent: undefined });
+                      }}
+                    />
+                    <span>
+                      I read the online-session consent to {parentFirst}, who agreed
+                      <small>Saved as “recorded by staff”, version {data.consent.version}. Needed for every online booking.</small>
+                    </span>
+                  </label>
+                  <details className="bk-details">
+                    <summary>Read the consent text</summary>
+                    <p className="bk-consent-text">{data.consent.text}</p>
+                  </details>
+                  <p className="hint">
+                    <Flag kind="slp" note="consent wording" />
+                  </p>
+                </div>
+              ) : null}
+              <FieldError id="bk-consent-err" text={errors.consent ?? null} />
+            </section>
+          ) : null}
+
+          {/* 5 Day and time */}
+          {service && mode ? (
+            <section className="bk-step" aria-labelledby="bk-time-h" id="bk-time">
+              <StepHead n={5} id="bk-time-h">
+                Day and time
+              </StepHead>
+              <TimeChoice
+                key={`${service.bookingTypeId}|${mode}`}
+                idp="bk-t"
+                bookingTypeId={service.bookingTypeId}
+                mode={mode}
+                start={start}
+                tick={slotTick}
+                error={errors.time ?? null}
+                onStart={(s) => {
+                  setStart(s);
+                  if (errors.time) setErrors({ ...errors, time: undefined });
+                }}
+              />
+            </section>
+          ) : null}
+
+          {service?.needsPayment ? (
+            <div className="info-box">
+              <Icon name="wallet" />
+              <p>
+                <b>This session will wait for payment. </b>
+                {service.name} needs payment. After you book, {possessive(client?.firstName ?? 'the client')} session shows “Waiting for payment” until{' '}
+                {parentFirst} uploads a proof and the clinic approves it. It can’t be confirmed any other way.
+              </p>
+            </div>
+          ) : null}
+
+          <div className="bk-actions">
+            <button className="btn btn-primary" type="submit" disabled={busy}>
+              {service?.needsPayment ? 'Book, waiting for payment' : 'Book and confirm'}
+            </button>
+            <p className="hint">The change log records that you booked it. {EMAIL_LATER}</p>
+          </div>
+        </form>
+
+        <aside className="bk-aside" aria-label="About booking for a family">
+          <div className="card panel">
+            <h2>These can’t be skipped, even with an exception</h2>
+            <ul className="bk-never">
+              <li>A time that is already taken in your calendar, a room or the client’s</li>
+              <li>Consent for online sessions</li>
+              <li>The parent–child link</li>
+              <li>Payment, for services that need it</li>
+            </ul>
+          </div>
+          <div className="info-box">
+            <Icon name="wallet" />
+            <p>
+              <b>Payment. </b>
+              If the service needs payment, the session waits until the family uploads a proof in the portal and you approve it. There is no way to
+              confirm it without that. Uploading and approving proofs comes in a later update.
+            </p>
+          </div>
+        </aside>
+      </div>
+    </>
+  );
+}
+
+// ---- screen 26: booked, with an invite code for a family that has no portal account ----
+
+function Booked({ appointment: a, onAnother }: { appointment: StaffAppointment; onAnother: () => void }) {
+  const seat = a.seats[0];
+  const name = seat?.firstName ?? 'The client';
+  const [code, setCode] = useState<{ code: string; expiresAt: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function makeCode() {
+    if (!seat) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const { data, error: err, response } = await api.POST('/api/v1/staff/guardians/{guardianId}/invite', {
+        params: { path: { guardianId: seat.guardianId } },
+        headers: JSON_HEADERS,
+      });
+      if (leaveIfSignedOut(response.status)) return;
+      if (data) setCode(data);
+      else {
+        const p = problemOf(err);
+        setError(
+          p?.code === 'invite_not_possible'
+            ? 'This family already has a portal account, so no code is needed.'
+            : response.status === 403
+              ? 'Only the clinic office can make an invite code.'
+              : 'The code wasn’t made. Check your signal or Wi-Fi, then try again.',
+        );
+      }
+    } catch {
+      setError('The code wasn’t made. Check your signal or Wi-Fi, then try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="bk-done">
+      <Banner kind="ok" title={`Booked. ${possessive(name)} ${a.service}, ${whenText(a.start)}, ${modeWord(a.mode)}.`}>
+        <p>
+          Status: {seat ? seatStatusText(seat.state) : a.status}.{a.exceptions.length > 0 ? ' Booked as an exception; the reason is saved with your name.' : ''}{' '}
+          {EMAIL_LATER}
+        </p>
+        <p className="row-actions">
+          <a className="link-btn" href={calendarHref(a.start)}>
+            See it in my calendar
+          </a>
+          <button className="link-btn" type="button" onClick={onAnother}>
+            Book another
+          </button>
+        </p>
+      </Banner>
+      {seat && !seat.guardianHasAccount ? (
+        <section className="card panel bk-invite" aria-labelledby="bk-invite-h">
+          <h2 id="bk-invite-h">Family without a portal account?</h2>
+          <p>
+            {seat.guardianName ?? 'This family'} has no portal account yet. Give them an invite code so they can sign up and see this booking
+            {seat.state === 'waiting_for_payment' ? ', and later upload their proof of payment' : ''}.
+          </p>
+          <div aria-live="polite">
+            {code ? (
+              <>
+                <p className="bk-code" role="group" aria-label={`Invite code ${spellCode(code.code)}`}>
+                  <span aria-hidden="true">{groupCode(code.code)}</span>
+                </p>
+                <p className="hint">
+                  Shown only once: it is gone when you leave this page. It works until {whenText(code.expiresAt)} and stops after several wrong tries.
+                  Read it out on the phone or send it on Messenger.
+                </p>
+                <div className="info-box">
+                  <Icon name="chat" />
+                  <p>
+                    <b>What to tell the family. </b>
+                    “Sign up on our website with this code. Then you can see your booking in the portal.”{' '}
+                    <Flag kind="clinic" note="wording" />
+                  </p>
+                </div>
+              </>
+            ) : (
+              <p>
+                <button className="btn btn-tonal" type="button" disabled={busy} onClick={() => void makeCode()}>
+                  Make an invite code
+                </button>
+              </p>
+            )}
+          </div>
+          {error ? (
+            <p className="err" role="alert">
+              <Icon name="alert" />
+              <span>{error}</span>
+            </p>
+          ) : null}
+        </section>
+      ) : null}
+    </div>
+  );
+}
+
+// ---- screens 27 and 28: move or cancel one session ----
+
+type Loaded = StaffAppointment | 'loading' | 'missing' | 'error';
+
+function useAppointment(ready: boolean): { id: string | null; data: Loaded; reload: () => void } {
+  const query = useQuery();
+  const id = query?.get('id') ?? null;
+  const [got, setGot] = useState<{ key: string; data: Loaded } | null>(null);
+  const [tick, setTick] = useState(0);
+  const key = `${id}|${tick}`;
+  useEffect(() => {
+    if (!ready || !id) return;
+    let live = true;
+    void api
+      .GET('/api/v1/staff/appointments/{appointmentId}', { params: { path: { appointmentId: id } } })
+      .then(({ data, response }) => {
+        if (!live || leaveIfSignedOut(response.status)) return;
+        setGot({ key, data: data ?? (response.status === 404 || response.status === 400 ? 'missing' : 'error') });
+      })
+      .catch(() => live && setGot({ key, data: 'error' }));
+    return () => {
+      live = false;
+    };
+  }, [ready, id, key]);
+  const data: Loaded = query === null ? 'loading' : !id ? 'missing' : got?.key === key ? got.data : 'loading';
+  return { id, data, reload: () => setTick((n) => n + 1) };
+}
+
+function sessionOwner(a: StaffAppointment): string {
+  const names = a.seats.filter((s) => s.state !== 'cancelled' && s.firstName).map((s) => s.firstName!);
+  return names.length > 0 ? `${possessive(listWords(names))} session` : 'this session';
+}
+
+function parentsOf(a: StaffAppointment): string {
+  const names = [...new Set(a.seats.filter((s) => s.state !== 'cancelled').map((s) => firstWord(s.guardianName)))];
+  return listWords(names) || 'the family';
+}
+
+function ChangeFrame({
+  title,
+  sub,
+  back,
+  data,
+  onRetry,
+  children,
+}: {
+  title: string;
+  sub: string | null;
+  back: string;
+  data: Loaded;
+  onRetry: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <>
+      <a className="link-btn bk-back" href={back}>
+        <Icon name="chevl" />
+        Back to the calendar
+      </a>
+      <div className="phead">
+        <div>
+          <h1 tabIndex={-1}>{title}</h1>
+          {sub ? <p>{sub}</p> : null}
+        </div>
+      </div>
+      {data === 'loading' ? <Skeleton label="Loading the session…" /> : null}
+      {data === 'error' ? <LoadError title="The session didn’t load" text="Check the connection, then try again. Nothing was changed." onRetry={onRetry} /> : null}
+      {data === 'missing' ? (
+        <section className="card panel empty-card" aria-labelledby="gone-h">
+          <h2 id="gone-h">We couldn’t find that session</h2>
+          <p>Open it from your calendar and try again.</p>
+          <p>
+            <a className="btn btn-tonal" href="/staff/calendar">
+              Open my calendar
+            </a>
+          </p>
+        </section>
+      ) : null}
+      {children}
+    </>
+  );
+}
+
+function Closed({ a, verb }: { a: StaffAppointment; verb: 'moved' | 'cancelled' }) {
+  return (
+    <section className="card panel empty-card" aria-labelledby="closed-h">
+      <h2 id="closed-h">This session can’t be {verb}</h2>
+      <p>{a.status === 'cancelled' ? 'It is already cancelled.' : 'It is already over.'}</p>
+      <p>
+        <a className="btn btn-tonal" href={calendarHref(a.start)}>
+          See it in my calendar
+        </a>
+      </p>
+    </section>
+  );
+}
+
+export function StaffMove() {
+  const session = usePrivatePage('staff');
+  const { data, reload } = useAppointment(session !== null);
+  const [moved, setMoved] = useState<StaffAppointment | null>(null);
+  const a = typeof data === 'object' ? data : null;
+
+  if (!session) return <ShellLoading />;
+
+  return (
+    <AppShell kind="staff" active="mycal" session={session}>
+      <ChangeFrame
+        title={a ? `Move ${sessionOwner(a)}` : 'Move a session'}
+        sub={a && !moved ? `Now: ${whenRange(a.start, a.end)}, ${a.service}, ${modeWord(a.mode)}.` : null}
+        back={a ? calendarHref((moved ?? a).start) : '/staff/calendar'}
+        data={data}
+        onRetry={reload}
+      >
+        {moved ? (
+          <Banner kind="ok" title={`Moved. ${possessive(listWords(moved.seats.filter((s) => s.state !== 'cancelled').map((s) => s.firstName ?? 'The client')) || 'The client')} session is now ${whenRange(moved.start, moved.end)}.`}>
+            <p>The status stays as it was. Old reminders are cancelled. {EMAIL_LATER}</p>
+            <p className="row-actions">
+              <a className="link-btn" href={calendarHref(moved.start)}>
+                See it in my calendar
+              </a>
+            </p>
+          </Banner>
+        ) : null}
+        {a && !moved && !a.canChange ? <Closed a={a} verb="moved" /> : null}
+        {a && !moved && a.canChange ? <MoveForm a={a} onMoved={setMoved} /> : null}
+      </ChangeFrame>
+    </AppShell>
+  );
+}
+
+function MoveForm({ a, onMoved }: { a: StaffAppointment; onMoved: (a: StaffAppointment) => void }) {
+  const [start, setStart] = useState<string | null>(null);
+  const [tick, setTick] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  const [banner, setBanner] = useState<{ title: string; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [keys] = useState(newKeys);
+  const waiting = a.seats.some((s) => s.state === 'waiting_for_payment');
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBanner(null);
+    if (!start) {
+      setError('Choose the new time.');
+      return;
+    }
+    if (start === a.start) {
+      setError('That is the time it has now. Choose another time.');
+      return;
+    }
+    setError(null);
+    setBusy(true);
+    const body = { start };
+    try {
+      const { data, error: err, response } = await api.POST('/api/v1/staff/appointments/{appointmentId}/move', {
+        params: { path: { appointmentId: a.id }, header: { 'Idempotency-Key': keys.keyFor(JSON.stringify(body)) } },
+        body,
+      });
+      keys.settle();
+      if (leaveIfSignedOut(response.status)) return;
+      if (data) {
+        onMoved(data);
+        return;
+      }
+      const p = problemOf(err);
+      if (p?.code === 'slot_taken' || p?.code === 'child_already_booked') {
+        setBanner({
+          title: p.code === 'slot_taken' ? 'Just taken, please choose another time' : 'The client already has a session at that time',
+          text: `Nothing was changed: the session is still on ${whenRange(a.start, a.end)}. Pick another time below.`,
+        });
+        setStart(null);
+        setTick((n) => n + 1);
+      } else if (p?.errors?.[0]?.code === 'in_the_past') {
+        setError('That time is already over. Choose a later time.');
+      } else {
+        setBanner({ title: 'The session wasn’t moved', text: refusalText(p?.code, p?.detail, 'moved') });
+      }
+    } catch {
+      setBanner({ title: 'The session wasn’t moved', text: refusalText(undefined, undefined, 'moved') });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <div aria-live="assertive">
+        {banner ? (
+          <Banner kind="alert" title={banner.title}>
+            {banner.text}
+          </Banner>
+        ) : null}
+      </div>
+      <form className="card panel bk-form bk-narrow" onSubmit={(e) => void submit(e)} noValidate>
+        <TimeChoice
+          idp="mv-t"
+          bookingTypeId={a.bookingTypeId}
+          mode={a.mode}
+          start={start}
+          tick={tick}
+          firstDay={dateOf(a.start)}
+          error={error}
+          onStart={(s) => {
+            setStart(s);
+            setError(null);
+          }}
+        />
+        <div className="info-box">
+          <Icon name="mail" />
+          <p>
+            {parentsOf(a)} will get the new time by email, and old reminders are cancelled. The status stays as it is
+            {waiting ? ': the session still waits for payment' : ''}. The service and the mode stay the same. {EMAIL_LATER}
+          </p>
+        </div>
+        <div className="bk-actions row">
+          <button className="btn btn-primary" type="submit" disabled={busy}>
+            Move the session
+          </button>
+          <a className="link-btn" href={calendarHref(a.start)}>
+            Cancel<span className="sr"> the move and keep the time</span>
+          </a>
+        </div>
+      </form>
+    </>
+  );
+}
+
+export function StaffCancel() {
+  const session = usePrivatePage('staff');
+  const { data, reload } = useAppointment(session !== null);
+  const [cancelled, setCancelled] = useState<StaffAppointment | null>(null);
+  const a = typeof data === 'object' ? data : null;
+
+  if (!session) return <ShellLoading />;
+
+  return (
+    <AppShell kind="staff" active="mycal" session={session}>
+      <ChangeFrame
+        title={a ? `Cancel ${sessionOwner(a)}` : 'Cancel a session'}
+        sub={a ? `${whenRange(a.start, a.end)}, ${a.service}, ${modeWord(a.mode)}.` : null}
+        back={a ? calendarHref(a.start) : '/staff/calendar'}
+        data={data}
+        onRetry={reload}
+      >
+        {cancelled ? (
+          <Banner kind="ok" title="Cancelled. The time is free again.">
+            <p>The change log records that you cancelled it, with the reason. {EMAIL_LATER}</p>
+            <p className="row-actions">
+              <a className="link-btn" href={calendarHref(cancelled.start)}>
+                Back to my calendar
+              </a>
+            </p>
+          </Banner>
+        ) : null}
+        {a && !cancelled && !a.canChange ? <Closed a={a} verb="cancelled" /> : null}
+        {a && !cancelled && a.canChange ? <CancelForm a={a} onCancelled={setCancelled} /> : null}
+      </ChangeFrame>
+    </AppShell>
+  );
+}
+
+function CancelForm({ a, onCancelled }: { a: StaffAppointment; onCancelled: (a: StaffAppointment) => void }) {
+  const [reason, setReason] = useState<CancelReason>('parent_request');
+  const [banner, setBanner] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [keys] = useState(newKeys);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBanner(null);
+    setBusy(true);
+    const body = { reason };
+    try {
+      const { data, error: err, response } = await api.POST('/api/v1/staff/appointments/{appointmentId}/cancel', {
+        params: { path: { appointmentId: a.id }, header: { 'Idempotency-Key': keys.keyFor(JSON.stringify(body)) } },
+        body,
+      });
+      keys.settle();
+      if (leaveIfSignedOut(response.status)) return;
+      if (data) {
+        onCancelled(data);
+        return;
+      }
+      const p = problemOf(err);
+      setBanner(refusalText(p?.code, p?.detail, 'cancelled'));
+    } catch {
+      setBanner(refusalText(undefined, undefined, 'cancelled'));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <div aria-live="assertive">{banner ? <Banner kind="alert" title="The session wasn’t cancelled">{banner}</Banner> : null}</div>
+      <form className="card panel bk-form bk-narrow" onSubmit={(e) => void submit(e)} noValidate>
+        <fieldset className="field">
+          <legend>Reason</legend>
+          <div className="radios">
+            {CANCEL_REASONS.map((r) => (
+              <div className="radio" key={r.id}>
+                <input type="radio" name="cx-reason" id={`cx-${r.id}`} checked={reason === r.id} onChange={() => setReason(r.id)} />
+                <label htmlFor={`cx-${r.id}`}>{r.label}</label>
+              </div>
+            ))}
+          </div>
+        </fieldset>
+        <div className="info-box">
+          <Icon name="mail" />
+          <p>
+            {parentsOf(a)} will be told by email. The email doesn’t give the reason. <Flag kind="clinic" note="email wording" /> {EMAIL_LATER}
+          </p>
+        </div>
+        <div className="info-box">
+          <Icon name="wallet" />
+          <p>
+            <b>Paid already? </b>
+            Refunds happen outside the website. An approved payment can’t be undone here; cancelling the session is the fix for a mistaken approval.{' '}
+            <Flag kind="open" note="§16.65" /> <Flag kind="clinic" note="refund policy" />
+          </p>
+        </div>
+        <div className="bk-actions row">
+          <button className="btn btn-primary" type="submit" disabled={busy}>
+            Cancel the session
+          </button>
+          <a className="link-btn" href={calendarHref(a.start)}>
+            Keep it
+          </a>
+        </div>
+      </form>
+    </>
+  );
+}

@@ -10,7 +10,6 @@ import { usePrivatePage } from './PrivateGuard';
 
 const EXTRA: Record<string, string> = {
   appointment: 'Appointment details',
-  book: 'Book for a family',
 };
 
 function subscribeNever(): () => void {

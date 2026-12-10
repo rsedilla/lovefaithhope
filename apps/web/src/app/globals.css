@@ -1091,3 +1091,55 @@
     .day-grid li { grid-template-columns: 84px minmax(0, 1fr); }
   }
 }
+
+/* ---------- Staff booking: Book for a family, Move, Cancel (Launch 2 Increment 3; staff-dashboard screens 24-28) ---------- */
+@layer components {
+  .bk-back { margin-bottom: 6px; }
+  .bk-back .ic { width: 18px; height: 18px; }
+  .bk-banner { margin: 0 0 18px; }
+  .bk-banner:focus-visible { outline: 3px solid var(--focus-c); outline-offset: 3px; }
+  .bk-banner p { margin-top: 6px; }
+  .bk-banner .row-actions { gap: 4px 18px; }
+  .bk-grid { display: grid; gap: 20px; align-items: start; }
+  .bk-form { display: grid; gap: 22px; min-width: 0; }
+  .bk-narrow, .bk-done { max-width: 760px; }
+  .bk-step { display: grid; gap: 12px; min-width: 0; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
+  .bk-step-h { display: flex; align-items: center; gap: 10px; font-family: var(--font-head-800); font-weight: 800; font-size: 20px; letter-spacing: -0.01em; line-height: 1.2; }
+  .bk-n { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--tonal-bg); color: var(--tonal-fg); font-family: inherit; font-size: 16px; font-weight: 700; }
+  .bk-picked { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 16px; margin: 0 !important; }
+  .bk-picked b { font-weight: 600; color: var(--head); }
+  .bk-none { margin: 0 !important; font-weight: 500; }
+  .bk-note { display: flex; gap: 8px; align-items: flex-start; margin: 0 !important; }
+  .bk-note .ic { width: 18px; height: 18px; margin-top: 3px; flex: none; }
+  .bk-over { margin-top: 0; }
+  .bk-over > div { display: grid; gap: 10px; }
+  .bk-over h3 { font-size: 18px; }
+  /* A flag or an error line on the peach warning box keeps 4.5:1 (SKILL.md §13.1). */
+  .warn-box .flag, .warn-box .err { color: var(--head); }
+  .bk-over p { margin: 0 !important; }
+  .bk-consent { display: grid; gap: 8px; }
+  .bk-details summary { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; font-weight: 600; color: var(--link); text-decoration: underline; cursor: pointer; border-radius: 8px; }
+  .bk-details summary:focus-visible { outline: 3px solid var(--focus-c); outline-offset: 2px; }
+  .bk-consent-text { white-space: pre-line; margin: 6px 0 0 !important; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surf2); }
+  .bk-time { display: grid; gap: 14px; min-width: 0; }
+  .bk-day { max-width: 280px; }
+  .bk-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bk-modes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bk-modes .ic { width: 20px; height: 20px; flex: none; }
+  .bk-actions { display: grid; gap: 10px; }
+  .bk-actions.row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+  .bk-actions .hint { margin: 0; }
+  .bk-aside { display: grid; gap: 16px; min-width: 0; }
+  .bk-aside h2 { font-size: 19px; }
+  .bk-never { margin: 10px 0 0; padding-left: 22px; display: grid; gap: 6px; font-size: 16px; }
+  .bk-done { display: grid; gap: 18px; }
+  .bk-invite { display: grid; gap: 10px; }
+  .bk-invite p { margin: 0; }
+  .panel p.bk-code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 28px; font-weight: 700; letter-spacing: 0.08em; color: var(--head); padding: 14px 16px; border: 2px dashed var(--input-line); border-radius: var(--radius-md); background: var(--surf2); text-align: center; overflow-wrap: anywhere; }
+  @media (min-width: 700px) {
+    .bk-slots { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+  @media (min-width: 1100px) {
+    .bk-grid { grid-template-columns: minmax(0, 1fr) 320px; }
+  }
+}

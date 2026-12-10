@@ -797,7 +797,7 @@ function TimeOffDialog({
                     </li>
                   ))}
                 </ul>
-                <p>Moving or cancelling a session from here comes in a later update.</p>
+                <p>To move or cancel one, open it in the calendar.</p>
               </div>
             </div>
           ) : null}

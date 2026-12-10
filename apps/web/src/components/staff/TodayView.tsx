@@ -132,7 +132,7 @@ export function TodayView({ data, sampleNote }: { data: TodayData; sampleNote?: 
             </p>
           ) : null}
         </div>
-        <a className="btn btn-tonal" href={SOON('book')}>
+        <a className="btn btn-tonal" href="/staff/book">
           <Icon name="plus" />
           Book for a family
         </a>
