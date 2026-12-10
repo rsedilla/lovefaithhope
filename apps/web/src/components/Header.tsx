@@ -7,6 +7,12 @@ import { Icon } from './Icon';
 import { HeaderLogo } from './Logo';
 import { ABOUT_LINKS, DESK_LINKS, MENU_HELP, MENU_SERVICES, cleanPath, isCurrent, type NavLink } from './nav';
 
+// Launch 1 has no logins (SKILL.md §3.1): no Sign in link unless the build has accounts (src/lib/site.ts
+// ACCOUNTS_ON, written out here so the bundler folds it).
+const ACCOUNTS = process.env.NEXT_PUBLIC_LFH_ACCOUNTS
+  ? process.env.NEXT_PUBLIC_LFH_ACCOUNTS === 'on'
+  : process.env.NEXT_PUBLIC_LFH_SITE !== 'production';
+
 function MenuList({ links, path }: { links: readonly NavLink[]; path: string }) {
   return (
     <ul>
@@ -112,9 +118,11 @@ export function Header() {
               ))}
             </nav>
             <div className="hact">
-              <Link className="lnk-si" href="/sign-in">
-                Sign in
-              </Link>
+              {ACCOUNTS ? (
+                <Link className="lnk-si" href="/sign-in">
+                  Sign in
+                </Link>
+              ) : null}
               {showRequest ? (
                 <Link className="btn btn-primary btn-hdr" href="/request">
                   Request an assessment
@@ -144,8 +152,12 @@ export function Header() {
             <MenuList links={ABOUT_LINKS} path={path} />
             <h2>Help</h2>
             <MenuList links={MENU_HELP} path={path} />
-            <h2>Families and staff</h2>
-            <MenuList links={[{ href: '/sign-in', label: 'Sign in' }]} path={path} />
+            {ACCOUNTS ? (
+              <>
+                <h2>Families and staff</h2>
+                <MenuList links={[{ href: '/sign-in', label: 'Sign in' }]} path={path} />
+              </>
+            ) : null}
             {showRequest ? (
               <Link className="btn btn-primary btn-block" href="/request">
                 Request an assessment

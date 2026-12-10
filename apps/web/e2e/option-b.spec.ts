@@ -291,7 +291,7 @@ test.describe('staff Today frame (spec §5)', () => {
 
 test.describe('production build (spec §1: flags are staging only)', () => {
   // Needs out-production/ from `npm run build:all` (scripts/build-production-check.mjs), served on port 8081.
-  const paths = [...PUBLIC.filter((p) => !p.needsStories || STORIES.length > 0).map((p) => p.path), '/sign-in', '/?stories=sample'];
+  const paths = [...PUBLIC.filter((p) => !p.needsStories || STORIES.length > 0).map((p) => p.path), '/?stories=sample'];
 
   test('no flag, no sample story, no therapist placeholder on any public page', async ({ page }) => {
     for (const p of paths) {
@@ -310,4 +310,45 @@ test.describe('production build (spec §1: flags are staging only)', () => {
     const res = await page.goto(`${PROD}/staff/preview`);
     expect(res?.status()).toBe(404);
   });
+
+  test('Launch 1 has no logins: no Sign in link, no account pages, none in the sitemap or the cache (SKILL.md §3.1)', async ({
+    page,
+  }, info) => {
+    for (const p of PUBLIC.filter((x) => !x.needsStories || STORIES.length > 0).map((x) => x.path)) {
+      await page.goto(`${PROD}${p}`, { waitUntil: 'networkidle' });
+      if (info.project.name === 'phone') await page.getByRole('button', { name: 'Menu' }).click();
+      await expect(page.getByRole('link', { name: 'Sign in' }), p).toHaveCount(0);
+      await expect(page.locator('a[href^="/sign-in"], a[href^="/sign-up"], a[href^="/portal"], a[href^="/staff"]'), p).toHaveCount(0);
+      await expect(page.getByText('Families and staff'), p).toHaveCount(0);
+    }
+    for (const p of ['/sign-in', '/sign-in/code', '/sign-up', '/sign-up/confirm', '/forgot-password', '/portal', '/staff', '/staff/soon', '/sign-in.html', '/portal.txt']) {
+      const res = await page.request.get(`${PROD}${p}`);
+      expect(res.status(), p).toBe(404);
+    }
+    const sitemap = await (await page.request.get(`${PROD}/sitemap.xml`)).text();
+    expect(sitemap).not.toMatch(/sign-in|sign-up|portal|staff|forgot-password/);
+    const sw = await (await page.request.get(`${PROD}/sw.js`)).text();
+    expect(sw).not.toMatch(/"\/(sign-in|sign-up|portal|staff|forgot-password)/);
+  });
+});
+
+test.describe('1280 px screenshots (Option B brief)', () => {
+  // The laptop project is 1366 px (SKILL.md §15.12); the owner also asked for 1280 px shots of the changed screens.
+  const SCREENS: readonly (readonly [string, string])[] = [
+    ['01-home', '/'],
+    ['01c-home-stories-sample', '/?stories=sample'],
+    ['20-request-form', '/request'],
+    ['44-sign-in', '/sign-in'],
+    ['41-staff-today-preview', '/staff/preview'],
+  ];
+  for (const [name, url] of SCREENS) {
+    test(`${name} at 1280 px`, async ({ page }, info) => {
+      test.skip(info.project.name !== 'laptop', 'Laptop only');
+      await page.setViewportSize({ width: 1280, height: 900 });
+      const problems = watchConsole(page);
+      await page.goto(url, { waitUntil: 'networkidle' });
+      await shot(page, { ...info, project: { ...info.project, name: '1280' } } as typeof info, name);
+      expect(problems).toEqual([]);
+    });
+  }
 });

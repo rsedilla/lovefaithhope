@@ -16,5 +16,14 @@
 // a constant imported from another module, so the strings would stay in the production scripts.
 export const IS_PRODUCTION_BUILD = process.env.NEXT_PUBLIC_LFH_SITE === 'production';
 
+/**
+ * Accounts (sign-in, parent portal, staff area). Launch 1 has no logins (SKILL.md §3.1): a production build leaves
+ * the Sign in link out and the build deletes the account routes (scripts/gating.mjs), unless
+ * NEXT_PUBLIC_LFH_ACCOUNTS=on. Staging has accounts unless NEXT_PUBLIC_LFH_ACCOUNTS=off.
+ */
+export const ACCOUNTS_ON = process.env.NEXT_PUBLIC_LFH_ACCOUNTS
+  ? process.env.NEXT_PUBLIC_LFH_ACCOUNTS === 'on'
+  : process.env.NEXT_PUBLIC_LFH_SITE !== 'production';
+
 /** Approval flags are visible in staging builds only. */
 export const SHOW_FLAGS = !IS_PRODUCTION_BUILD;

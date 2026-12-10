@@ -17,8 +17,7 @@ export default defineConfig({
   use: { baseURL: WEB, trace: 'off', serviceWorkers: 'allow' },
   projects: [
     { name: 'phone', use: { browserName: 'chromium', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } },
-    // 1280 px: the Option B brief asks for screenshots at 390 and 1280 px (spec-option-b §8).
-    { name: 'laptop', use: { browserName: 'chromium', viewport: { width: 1280, height: 900 } } },
+    { name: 'laptop', use: { browserName: 'chromium', viewport: { width: 1366, height: 900 } } },
   ],
   webServer: [
     {
