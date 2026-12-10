@@ -290,6 +290,7 @@ Measurement: form counts and bookings from the database; Google Search Console; 
 ## Change history
 | Date | Change | By |
 |---|---|---|
+| 2026-12-10 | FR-23, FR-26, FR-27 parent booking screens: owner picked option C, free times first (`design/parent-booking/`); no hold on a time during review; no reason asked on cancel; parents on a phone use the top bar with Menu | Chief AI |
 | 2026-12-02 | First draft for Launch 1 and Launch 2, with stack fixed by the owner | Chief AI |
 | 2026-12-02 | Owner removed SMS; Brevo email for all notifications, push optional | Chief AI |
 | 2026-12-02 | PostgreSQL 18; FR-35 aligned with ADR 0005 (Launch 1 enquiries are email-only, not on the dashboard) | Chief AI |
