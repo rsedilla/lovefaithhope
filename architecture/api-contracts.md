@@ -47,6 +47,8 @@ All are **Staff** routes under `/staff`. `:therapistId` is `me` or a therapist's
 - A therapist reaches only their own rows; another therapist's id, time off or appointment answers 404 `not_found`, the same as an id that does not exist (`SKILL.md` §4.2, §4.4, permission case 5).
 - A coordinator or admin reaches any therapist through the API. No screen offers a choice of therapist (§4.23).
 - No response and no log holds a full meeting link: reads give the host and when it was saved; only the two `open` routes return the link, to someone in the appointment or the office, and each use is written to the access log (§7.4–7.8, §10.5, cases 3 and 14).
+- The routes that answer with clients' names (calendar, time-off conflicts, adding time off, and an appointment's link: read, set and clear) write an access-log row on every call, a refused one included (§10.5).
+- A link is refused (`validation_failed`, field `url`, `not_a_link`) if it holds a backslash or an `@`, or if the host shown on screen would not be, letter for letter, the host a browser opens.
 
 | Route | Access | Does | Answers |
 |---|---|---|---|
