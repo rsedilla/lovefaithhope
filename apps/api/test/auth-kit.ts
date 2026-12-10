@@ -68,6 +68,21 @@ export async function createAccount(
   return { id, email, role, displayName, totpSecret, recoveryCodes };
 }
 
+/**
+ * A staff account nobody has claimed yet: waiting for its first password, none set, no authenticator
+ * (SKILL.md §4.23). Made on the owner login, as the `first-staff-account` setup step makes it (ADR 0034).
+ */
+export async function createUnclaimedStaff(owner: pg.Pool, role: Exclude<Role, 'parent'> = 'admin'): Promise<Account> {
+  names += 1;
+  const email = syntheticEmail(`unclaimed.${role}`);
+  const displayName = `Synthetic unclaimed ${role} ${names}`;
+  const r = await owner.query<{ id: string }>(
+    `INSERT INTO lfh.app_user (email, role, status, display_name) VALUES ($1, $2, 'pending_verification', $3) RETURNING id`,
+    [email, role, displayName],
+  );
+  return { id: r.rows[0]!.id, email, role, displayName, totpSecret: null, recoveryCodes: [] };
+}
+
 /** The current authenticator code for a synthetic staff account. */
 export function currentTotp(account: Account, offsetSteps = 0): string {
   if (!account.totpSecret) {

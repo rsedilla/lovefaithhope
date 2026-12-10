@@ -12,6 +12,7 @@ import {
   PASSWORD,
   createAccount,
   createInvite,
+  createUnclaimedStaff,
   currentTotp,
   inviteHash,
   latestCode,
@@ -328,6 +329,41 @@ describe('case 13: the sign-in login and the worker login can’t read what they
     }
   });
 
+  it('ADR 0035 (database, on the real lfh_auth login): a set_password code is refused for a claimed or parent account, and no code can be turned into one', async () => {
+    // The full list of refused accounts is db/tests/19_set_password_code.sql. This one connects as lfh_auth
+    // with its own password, the way the API does, so nothing but the database can be doing the refusing.
+    const claimed = await createAccount(owner, 'admin');
+    const parent = await createAccount(owner, 'parent');
+    const unclaimed = await createUnclaimedStaff(owner, 'admin');
+    const auth = loginPool('lfh_auth');
+    const insert = `INSERT INTO lfh.auth_code (user_id, purpose, code_hash, expires_at)
+                    VALUES ($1, $2, $3, now() + interval '15 minutes') RETURNING id`;
+    try {
+      await assert.rejects(auth.query(insert, [claimed.id, 'set_password', Buffer.alloc(32, 1)]), denied, 'claimed staff');
+      await assert.rejects(auth.query(insert, [parent.id, 'set_password', Buffer.alloc(32, 2)]), denied, 'parent');
+      const reset = await auth.query<{ id: string }>(insert, [claimed.id, 'reset_password', Buffer.alloc(32, 3)]);
+      await assert.rejects(
+        auth.query(`UPDATE lfh.auth_code SET purpose = 'set_password' WHERE id = $1`, [reset.rows[0]!.id]),
+        denied,
+        'a reset code turned into a first-password code',
+      );
+      const first = await auth.query<{ id: string }>(insert, [unclaimed.id, 'set_password', Buffer.alloc(32, 4)]);
+      assert.equal(first.rowCount, 1, 'positive control: an unclaimed staff account');
+      await assert.rejects(
+        auth.query('UPDATE lfh.auth_code SET user_id = $2 WHERE id = $1', [first.rows[0]!.id, claimed.id]),
+        denied,
+        'a first-password code moved to a claimed account',
+      );
+    } finally {
+      await auth.end();
+    }
+    const left = await owner.query(
+      `SELECT 1 FROM lfh.auth_code WHERE purpose = 'set_password' AND user_id = ANY($1)`,
+      [[claimed.id, parent.id]],
+    );
+    assert.equal(left.rowCount, 0);
+  });
+
   it('case 13: lfh_worker can’t read payment proofs', async () => {
     const worker = loginPool('lfh_worker');
     try {
@@ -380,6 +416,15 @@ describe('case 14: no secret, code, session ID or personal data in logs or audit
     await s2.post('/auth/second-factor', { recoveryCode: recovery });
     await s2.post('/auth/sign-out-everywhere');
 
+    // A staff account with no password yet asks for its first code (ADR 0035): twice, then over a locked row.
+    const firstTimer = await createUnclaimedStaff(owner, 'admin');
+    await new Browser(server).post('/auth/forgot-password', { email: firstTimer.email });
+    const firstCodeOld = await latestCode(owner, firstTimer.id, 'set_password_code');
+    await new Browser(server).post('/auth/forgot-password', { email: firstTimer.email });
+    const firstCode = await latestCode(owner, firstTimer.id, 'set_password_code');
+    await new Browser(server).post('/auth/verify-email', { email: firstTimer.email, code: firstCode });
+    await new Browser(server).post('/auth/reset-password', { email: firstTimer.email, code: firstCode, newPassword: NEW_PASSWORD });
+
     const secrets = [
       PASSWORD,
       NEW_PASSWORD,
@@ -397,6 +442,10 @@ describe('case 14: no secret, code, session ID or personal data in logs or audit
       staff.email,
       name,
       staff.displayName,
+      firstCodeOld,
+      firstCode,
+      firstTimer.email,
+      firstTimer.displayName,
     ];
     const logText = server.logs.slice(start).join('\n');
     assert.ok(logText.length > 0, 'the flows were logged');
@@ -420,9 +469,19 @@ describe('case 14: no secret, code, session ID or personal data in logs or audit
 
     const events = await owner.query<{ row: string }>(
       'SELECT row_to_json(e)::text AS row FROM audit.auth_event e WHERE user_id = ANY($1)',
-      [[userId, staff.id]],
+      [[userId, staff.id, firstTimer.id]],
     );
     assert.ok(events.rowCount! > 5);
+    assert.ok(events.rows.some((r) => r.row.includes(firstTimer.id)), 'the first-code request left auth events to check');
+    // The first-password code is hashed where it is stored, and only the outbox payload holds it (§3.6, §8.8).
+    const codeRows = await owner.query<{ row: string }>(
+      `SELECT encode(code_hash, 'hex') || ' ' || encode(code_hash, 'escape') AS row FROM lfh.auth_code WHERE user_id = $1`,
+      [firstTimer.id],
+    );
+    assert.equal(codeRows.rowCount, 2);
+    for (const r of codeRows.rows) {
+      assert.ok(!r.row.includes(firstCode) && !r.row.includes(firstCodeOld), 'auth_code holds the plain code');
+    }
     const eventText = events.rows.map((r) => r.row).join('\n');
     for (const value of secrets) {
       assert.ok(!eventText.includes(value), `auth_event holds ${value.slice(0, 3)}…`);
@@ -449,6 +508,7 @@ describe('case 14: no secret, code, session ID or personal data in logs or audit
        FROM lfh.notification WHERE auth_code_id IS NOT NULL`,
     );
     assert.ok(r.rowCount! > 0);
+    assert.ok(r.rows.some((row) => row.kind === 'set_password_code'), 'a first-password code email is among them (ADR 0035)');
     for (const row of r.rows) {
       const allowed = row.kind === 'change_email_code' ? ['code', 'to'] : row.kind === 'change_email_notice' ? ['to'] : ['code'];
       assert.deepEqual(row.keys, allowed, row.kind);

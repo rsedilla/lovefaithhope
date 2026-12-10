@@ -109,7 +109,7 @@ export const VERIFY_SESSION = `
     AND u.id = s.user_id AND u.status = 'active' AND u.role <> 'parent'
     AND lfh.auth_cooldown_until(u.id) IS NULL`;
 
-// ---- codes (verify, reset, change email) -------------------------------------------------------------------
+// ---- codes (verify, reset, first password, change email) ---------------------------------------------------
 // One lock order for every auth_code writer: the app_user row first (DM 1.1, sixth re-run L1).
 export const CODES_SENT_LAST_HOUR = `
   SELECT count(*)::int AS n FROM lfh.auth_code
@@ -119,6 +119,10 @@ export const CONSUME_LIVE_CODE = `
   UPDATE lfh.auth_code SET consumed_at = now()
   WHERE user_id = $1 AND purpose = $2 AND consumed_at IS NULL`;
 
+/**
+ * $2 = the purpose. For `set_password` the database itself refuses the row unless the account is an unclaimed
+ * staff account (policy auth_code_auth_insert, migration 0009; ADR 0035 Decision 2).
+ */
 export const INSERT_CODE = `
   INSERT INTO lfh.auth_code (user_id, purpose, code_hash, expires_at)
   VALUES ($1, $2, $3, now() + interval '15 minutes')
@@ -153,6 +157,7 @@ export const INSERT_PARENT = `
   ON CONFLICT (email) DO NOTHING
   RETURNING id`;
 
+/** Only an account that has a password is activated by its email code; a staff account with none is not (F8). */
 export const ACTIVATE_VERIFIED = `
   UPDATE lfh.app_user SET status = 'active', email_verified_at = now()
   WHERE id = $1 AND status = 'pending_verification' AND password_hash IS NOT NULL`;
