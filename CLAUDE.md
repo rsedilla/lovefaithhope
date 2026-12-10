@@ -57,9 +57,16 @@ Previews and tests use synthetic data only. Health information is sensitive pers
 - Docs-only changes: short review (§1 principles, §14 clinical content, §16 Stop Conditions, and that `SKILL.md` stays in step with any decision changed).
 - **Run it before asking for review, not after.** Fix what it reports.
 - **Then re-run it by the risk of the fix (ADR 0031).** A batch of fixes breaks something about as often as new work does, and a review of the first version only has checked the version nobody merges.
-  - **Re-run required** when a fix touches code, tests, the database, a migration, configuration, CI, an agent file or a `SKILL.md` rule, or when it answers a High or Medium finding (a Blocker included).
-  - **No re-run** for Low findings fixed in documents only. The Chief AI fixes them, searches the repository for every other mention of the same rule, fact or number, and lists each in the PR as "fixed, not re-run".
-  - **Batch the fixes, then one re-run on the final commit.** Another follows only if that re-run reports a High or Medium finding or its fix meets the first point.
+  - **A re-run is the default.** Every fix gets one, unless it is a listed Low document fix (next point).
+  - **Low document fix, no re-run.** All of these must be true:
+    - the Guardian rated the finding Low;
+    - the fix only corrects a reference, a citation, a status note, a date or a typo, so that a document matches what the source of truth already says;
+    - it changes no rule, fact, number, approval tag, command or instruction;
+    - it touches nothing in `SKILL.md`, this file, `clinical/`, `content/`, `apps/`, `db/`, `infra/`, `.github/` or `.claude/`.
+
+    The Chief AI fixes it, searches the repository for every other mention of the same rule, fact or number, and lists it in the PR as "fixed, not re-run".
+  - **Batch the fixes, then one re-run on the final commit.**
+  - **The PR names the commit of the last Guardian run.** Every commit after it must be a listed Low document fix. Anything else after the last run, a merge from `main` included, needs a re-run.
   - The severity is the Guardian's rating. If the Chief AI disagrees, the higher rating applies.
 - Paste its verdict in the PR template. A Stop Condition goes to the owner or clinic; it is never settled by guessing.
 

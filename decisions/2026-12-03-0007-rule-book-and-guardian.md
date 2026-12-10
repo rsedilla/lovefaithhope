@@ -1,6 +1,6 @@
 # ADR 0007: Rule book (SKILL.md) and Architecture Guardian on every PR
 
-- **Status:** Accepted (owner, 2026-12-03) for the process: an Architecture Guardian review on every PR, a PR template, and one rule book. `SKILL.md` content was Draft 1; the owner approved it as Version 1 on 2026-12-03 (ADR 0009).
+- **Status:** Accepted (owner, 2026-12-03) for the process: an Architecture Guardian review on every PR, a PR template, and one rule book. `SKILL.md` content was Draft 1; the owner approved it as Version 1 on 2026-12-03 (ADR 0009). Decision 3's "again on the fixes" was amended by ADR 0031 (2026-12-10): re-runs follow the risk of the fix.
 - **Date:** 2026-12-03
 - **Deciders:** Project owner.
 
@@ -45,3 +45,4 @@ No money cost. Token cost of one or two guardian runs per PR.
 |---|---|---|
 | 2026-12-03 | First version, Accepted for the process; `SKILL.md` content Draft 1 | Owner / Chief AI |
 | 2026-12-03 | `SKILL.md` approved; follow-ups §16.40–16.42 settled by ADR 0009 | Owner / Chief AI |
+| 2026-12-10 | Decision 3: the re-run rule amended by ADR 0031 (the text above is kept as first written) | Owner / Chief AI |
