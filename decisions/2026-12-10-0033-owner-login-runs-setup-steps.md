@@ -26,6 +26,10 @@
    - the runbook (`infra/README.md`) has its exact command, what it prints, and how to undo it, and each run is noted in `RELEASE.md`.
 3. The change-log rows a setup step causes keep the label the login already gets, `migration`, with no actor (§10.2: the label comes from the login, never from a setting). In the change log, `migration` therefore means "the owner login, during a deploy job": a migration or a setup step. The run noted in `RELEASE.md` says which.
 4. The first step under this rule is `staff-therapist`: the one staff account's `therapist` record and its links to the services it delivers (§4.23).
+5. **Which services the step links (project owner, 2026-12-11: "Yes, record default").** Every active booking type that seats one client and is not a class. With one therapist (§4.23) she delivers everything the site offers, and the site offers only one-client sessions (§5.30).
+   - The step only adds links. It never switches an existing link back on, so a service the office switched off for her stays off on a re-run.
+   - This does not open any service to parents: a booking type still needs its rules approved before a parent can book it (§5.12).
+   - It is a default for the one-therapist setup, not a clinical statement about what she offers. The clinic owner can ask for any link to be switched off.
 
 ## Not decided
 - **Creating the first staff account** on a real database (ADR 0018 follow-up). It is the same kind of step, but it sets a credential, so it is the owner's separate decision.
@@ -50,3 +54,4 @@
 | Date | Change | By |
 |---|---|---|
 | 2026-12-10 | First version | Chief AI / project owner |
+| 2026-12-11 | Decision 5: the default set of services the first step links (Guardian run 1, finding 2) | Chief AI / project owner |
