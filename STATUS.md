@@ -19,8 +19,8 @@ Owner: Chief AI · Last updated: 2026-12-11 · Phase: **1, Plan and decisions** 
   - the Brevo account (owner / clinic, `SKILL.md` §16.2);
   - sending of code emails (moves ahead of the rest of build plan row 7);
   - the setup step that creates the account (ADR 0033 conditions; ADR 0034 Decision 5: email typed twice, refusals per environment, undo for a wrong address);
-  - the way she asks for her first code while signed out (§16.75a);
-  - the set-password screen and route, and the screens and routes for setting up the second sign-in step and showing recovery codes (§3.13, §16.15); design first (§13.14);
+  - the forgot-password request also sending the first code (ADR 0035 Decision 2; decided, not built);
+  - the set-password screen and route, and the screens and routes for setting up the second sign-in step and showing recovery codes (§3.13, §16.15). **Designed 2026-12-11** in `design/first-staff-sign-in/` (research, three options, spec); the owner picked Option A, one step per screen (ADR 0035). Not built. Open questions and 16 wording flags are in its `notes.md`. Checked by script: targets and text size at 390 px (A also at 1366 px). Not done: a keyboard walk by hand, a screen reader, axe, 200% zoom, a real phone with an authenticator app;
   - on staging, which inbox a staff test account uses (§16.75b; project owner).
   - Guardian run 1 (6abda1b): FAIL, 1 High (a mistyped email could leave a claimable admin account), 3 Medium, 6 Low, fixed in 748fb92. Run 2 (delta): 1 Medium (the undo contradicted the "already exists" refusal; it is now a separate named step), 4 Low, fixed in 8b17003. Run 3 (delta): 2 Low (the undo's reach beyond Launch 2; one data-model line), fixed in 6255ae8. Run 4 (delta, 6255ae8): 1 Low (a missing history row in ADR 0034), fixed, not re-run.
 - [x] **Staff account's therapist record: one-time setup step (2026-12-10)**, merged to `main` as PR #29 (4d7742d). Run it after the account exists.

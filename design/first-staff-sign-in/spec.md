@@ -1,9 +1,9 @@
-# First staff sign-in: developer spec for Option A
+# First staff sign-in: build spec for Option A
 
-Status: **DRAFT until the owner picks an option.** Written for Option A (one step per screen) with answer 1 to `SKILL.md` §16.75(a) (the "Forgot your password?" page also serves an account with no password yet). If the owner picks B or C, or the Chief AI settles §16.75(a) another way, this file is rewritten. Nothing here is approved by the clinic. Every flag below stays visible in every build (§2.7, §14.1).
+Status: **Build spec for Option A.** The project owner picked Option A on 2026-12-11. It follows ADR 0034 (the first staff account is made by a setup step, with no password; its first password code goes by email) and ADR 0035 (`SKILL.md` §16.75(a): the "Forgot your password?" page also serves a staff account with no password yet). Chosen is not approved: nothing here is approved by the clinic, the open questions in `notes.md` stay open (Q2, Q3, Q4, Q5 and Q7 in particular), and every flag below stays visible in every build (§2.7, §14.1).
 
 - Mockup: `design/first-staff-sign-in/mockup.html?o=a`. Screens: `screens/a-*.png`.
-- Background: `research-comparison.md` (R1–R8, X1–X7), `notes.md` (open questions Q1–Q16, wording flags W1–W12).
+- Background: `research-comparison.md` (R1–R8, X1–X7), `notes.md` (open questions Q2–Q16; Q1 is decided by ADR 0035; wording flags W1–W16).
 - Look: `design/emc-style/spec-option-b.md` §1–§2 and §3.3. No new tokens or colours.
 - This spec decides no rule. Where a rule is missing it says "open" and points to `notes.md`.
 - The API calls are named in words. The Chief AI writes the contracts.

@@ -1,15 +1,17 @@
 # First staff sign-in: design notes
 
-Status: **three options for the project owner to pick from. Nothing is chosen or approved.** 2026-12-11, UI/UX & Content Designer. Launch 2.
+Status: **Option A chosen by the project owner on 2026-12-11 ("Yes, Option A"). §16.75(a) decided by the Chief AI as way 1 (ADR 0035).** Options B and C are kept below as the options not chosen. Chosen is not approved: every open question in section 4 except Q1, and every wording flag in section 5, stays as it is. 2026-12-11, UI/UX & Content Designer. Launch 2.
 
 - Mockup: `mockup.html` (one file; Option A, B, C buttons at the top, a screen list, and "Next screen"). `mockup.html?view=all&o=a` shows every screen of one option on one page.
-- Research: `research-comparison.md`. Developer spec, for the recommended option only: `spec.md` (draft).
+- Research: `research-comparison.md`. Build spec for Option A: `spec.md`.
 - All data is made up: "Tala", `tala@example.invalid`, a sample setup key, a drawing that looks like a QR code, sample recovery codes (§1.3). The clinic owner's name and title appear nowhere.
 - No separate `brief.md` was written: the Chief AI's task brief set the scope, and the assumptions are listed here.
 
-## 1. Recommendation
+## 1. Recommendation (chosen 2026-12-11)
 
 **Option A (one step per screen), with answer 1 to §16.75(a): the existing "Forgot your password?" page also serves an account that has no password yet.**
+
+The project owner picked Option A on 2026-12-11. The Chief AI decided §16.75(a) as answer 1, recorded in ADR 0035 and `SKILL.md`. Options B and C, and answers 2 and 3, are the ones not chosen; they stay in this file, the mockup and `screens/` as the record of what was compared.
 
 Why A:
 1. **She does this once, on her phone, switching between three apps** (browser, email, authenticator). Each time she comes back to the browser, A shows one short screen with one thing to do. B shows a long page she has to find her place in (the authenticator part is about 1,900 px tall on a phone). Research R4.
@@ -23,7 +25,7 @@ What A costs: one more tap than C between pasting the key and typing the code ("
 
 ### The three options side by side
 
-| | A: one step per screen | B: one page, three parts | C: helper first |
+| | A: one step per screen **(chosen)** | B: one page, three parts (not chosen) | C: helper first (not chosen) |
 |---|---|---|---|
 | Shape | 4 steps with a progress line; one task per screen | One page `/staff-setup`; parts 1–3 open one at a time; done parts fold to a tick | Asks where the app is, then shows only that way (key or QR), with the code field on the same screen |
 | How she asks for the first code (§16.75(a)) | Answer 1: the "Forgot your password?" page | Answer 2: a new link on Sign in, and a new page | Answer 3: a page that is not linked; the project owner sends her the address |
@@ -34,11 +36,11 @@ What A costs: one more tap than C between pasting the key and typing the code ("
 | Weak point | Key and code are on two screens | Long page; key, QR code, code and password all on one screen; signed-out and signed-in content on one address | One more question; a page she must keep the address of |
 | Research used | R1–R8 | R1–R3, R5–R8 | R1–R8 |
 
-## 2. §16.75(a): how she asks for the first code
+## 2. §16.75(a): how she asks for the first code (decided: way 1, ADR 0035)
 
-All three ways keep §3.5 (email only, a code, no link), §3.6 and §3.18. They differ in what "the same answer" has to cover.
+Way 1 is decided (ADR 0035). Ways 2 and 3 were not chosen. All three ways keep §3.5 (email only, a code, no link), §3.6 and §3.18. They differ in what "the same answer" has to cover.
 
-| | 1. "Forgot your password?" serves both **(recommended; drawn in A)** | 2. A new link on Sign in, new page **(drawn in B)** | 3. A page that is not linked **(drawn in C)** |
+| | 1. "Forgot your password?" serves both **(chosen, ADR 0035; drawn in A)** | 2. A new link on Sign in, new page **(not chosen; drawn in B)** | 3. A page that is not linked **(not chosen; drawn in C)** |
 |---|---|---|---|
 | What she does | Opens `/forgot-password` (the project owner can send her `/forgot-password?first=1`, which only changes the heading to "Set your password"), types her email | Taps "Clinic staff, first time here? Set your password" on Sign in | Opens an address the project owner sends her |
 | New public way in | **None.** The same page and the same API call as today | One more public call that sends codes | One more public call that sends codes |
@@ -69,7 +71,7 @@ Three things answer 1 needs from the API (for the Chief AI's contract):
 
 | # | Question | Who | What the mockup does meanwhile |
 |---|---|---|---|
-| Q1 | §16.75(a): which way she asks for the first code. | Chief AI (decision record + `SKILL.md`) | Section 2: answer 1 recommended. |
+| Q1 | §16.75(a): which way she asks for the first code. **Decided 2026-12-11: way 1 (ADR 0035).** | Chief AI (decision record + `SKILL.md`) | Section 2: answer 1, as drawn in Option A. The `OPEN §16.75(a)` flags still drawn in the mockup are from before the decision. |
 | Q2 | Does saving the first password sign her in, or does she sign in afterwards? Not written anywhere. | Chief AI | Signs in afterwards. |
 | Q3 | The password re-check at first authenticator set-up (DM 1.1). Following the rules as written she types her new password **three times in a few minutes**: to set it, to sign in, and to confirm the app. The rule guards against a stolen session; a password manager fills the field. Keep it, or count a sign-in made moments ago? | Chief AI (a rule; not decided here) | The field is drawn, with a flag. |
 | Q4 | Where the setup key waits between "show the key" and "confirm the first code": on the server with the session, or in page memory and sent back. Never in browser storage (§1.6). Does a reload make a new key? | Chief AI | A new key per visit; "delete the earlier entry" wording covers both. |
@@ -180,5 +182,5 @@ Saved in the main checkout's `.playwright-mcp\first-staff-sign-in\` for the Chie
 59 files. Error states not drawn (they reuse built boxes and are listed in `spec.md` §3): "new code sent", "wait before asking for another code", wrong password at the re-check, copy refused, loading.
 
 ## 9. Next
-1. The owner picks A, B or C. The Chief AI settles §16.75(a) (Q1) and answers Q2 to Q5.
+1. Done 2026-12-11: the owner picked A, and the Chief AI settled §16.75(a) as way 1 (ADR 0035). Still open: Q2 to Q16, with Q2, Q3, Q4, Q5 and Q7 needed before or during the build.
 2. On the next brief: a `ui-design-review:review` pass on the chosen option, fixes, the final spec, and the first-password email text (Q11).
