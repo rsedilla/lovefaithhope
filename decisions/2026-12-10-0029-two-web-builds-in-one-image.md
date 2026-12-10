@@ -21,7 +21,7 @@
 ## Decision
 1. **The web image holds two builds:** `/srv/staging` (sample layouts, account pages) and `/srv/prod` (no sample content; no account pages until accounts launch, §3.1). Both come from the same commit in one CI build.
 2. **The web container's `LFH_ENV` picks the folder.** With no value, or an unknown one, the container serves nothing (404, failing health check). It never falls back to the other build.
-3. **Approval flags are not a difference between the builds.** A `NEEDS … APPROVAL` flag shows in both until the text is approved (§14.1). Production is not released while any flag remains (§14.14).
+3. **Approval flags are not a difference between the builds.** A `NEEDS … APPROVAL` flag shows in both until the text is approved (§14.1). Production is not released while any flag remains (§2.7).
 4. **The production build is tested on every commit:** CI serves it and runs Playwright against it (no sample content, account paths answer 404, precache check), in the required `web` job (§15.17). `infra` checks cover the `LFH_ENV` routing.
 5. **QA GO for a production release is given on the production build** (§2.16), not only on the staging build. How QA reaches it before the switch is a follow-up below and is part of the production gate.
 

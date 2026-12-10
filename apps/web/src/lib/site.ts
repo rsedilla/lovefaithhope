@@ -8,7 +8,7 @@
 //
 // Approval flags (NEEDS SLP APPROVAL, NEEDS CLINIC APPROVAL, ...) are NOT a difference between the two: they show
 // in both until the text is approved (ADR 0029 Decision 3, SKILL.md §2.7, §14.1). A flag still on the site is a
-// release Blocker for production (§14.14).
+// release Blocker for production (§2.7).
 
 // Where leaving content out of the scripts matters (sample data, account screens), a file writes the comparison
 // out itself: the bundler folds `process.env.NEXT_PUBLIC_LFH_SITE === 'production'` in place, but does not fold
