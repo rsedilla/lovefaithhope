@@ -28,7 +28,7 @@
 1. **Where it runs.** The worker runs inside the API process (ADR 0005 §8) on the `lfh_worker` login (`SKILL.md` §4.7). It starts only when `MAIL_TRANSPORT` is `smtp`. With `memory`, rows stay queued as they are today, and the API says so once at start-up.
 2. **What it sends for now.** Until the rest of build plan row 7 is built, the worker picks only the code and change-of-email kinds: `verify_email_code`, `reset_password_code`, `set_password_code`, `change_email_code`, `change_email_notice`. Every other kind stays queued.
 3. **A code email is sent only if the account still fits the code** (`db/data-model.md` 3.7, which lists the fit for each kind). If it does not, nothing is sent, the row ends as `cancelled` and its `payload` is cleared.
-4. **A code email is sent only while its code can still be used.** A row found after that time, never tried, ends as `cancelled`. A row that was tried and could not be sent in time ends as `failed`. In both cases `payload` is cleared and nothing is sent.
+4. **A code email is sent only while its code can still be used.** A code stops being usable when its time runs out, or when the same person asks for a newer code of the same kind (the newer one replaces it, ADR 0002). A replaced row ends as `cancelled`. A row found after its time, never tried, ends as `cancelled`. A row that was tried and could not be sent in time ends as `failed`. In both cases `payload` is cleared and nothing is sent.
 5. **Errors.** No connection, a timeout or an SMTP `4xx` reply is temporary: the row is retried on the §8.6 schedule, within the limit of Decision 4 for a kind that carries a code. An SMTP `5xx` reply is permanent: the row is `failed` at once (§8.6).
    - After a temporary error, if the next try on the schedule would fall after the code runs out, the row is `failed` at once. It is not left waiting with a plain code in it.
    - `5xx` is taken as written. A wrong SMTP key (`535`) therefore fails every code email at once, with the short code in the API log.
@@ -56,4 +56,5 @@
 | Date | Change | By |
 |---|---|---|
 | 2026-12-11 | First version | Chief AI |
+| 2026-12-11 | Guardian run 1: a code replaced by a newer one is not emailed either (Decision 4) | Chief AI |
 | 2026-12-11 | After the build: fail at once when the next try would be too late; `5xx` as written; the `memory` to `smtp` switch; what part 4 must keep | Chief AI |
