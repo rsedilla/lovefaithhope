@@ -15,12 +15,18 @@ Owner: Chief AI · Last updated: 2026-12-11 · Phase: **1, Plan and decisions** 
 - [x] ~~GitHub: Ranee Nicole (`@raneenicole`) accepted as approver; `main` needs her approval on every PR (owner keeps admin bypass)~~ (2026-12-02)
 
 ## In progress
-- [ ] **Staff account's therapist record: one-time setup step (2026-12-10)**, branch `chore/staff-therapist-setup`.
+- [ ] **First staff sign-in on a real database (2026-12-11).** ADR 0034 (owner; `SKILL.md` §4.23): a one-time setup step creates the one staff account with no password, and its first password code goes by email, never shown at the server. Nothing is built yet. Needed before any staff account can sign in on staging or production:
+  - the Brevo account (project owner);
+  - sending of code emails (moves ahead of the rest of build plan row 7);
+  - the setup step that creates the account (ADR 0033 conditions);
+  - the set-password screen and route, and the screens and routes for setting up the second sign-in step and showing recovery codes (§3.13, §16.15); design first (§13.14);
+  - an answer to how staging testers receive code emails.
+- [x] **Staff account's therapist record: one-time setup step (2026-12-10)**, merged to `main` as PR #29 (4d7742d). Run it after the account exists.
   - **ADR 0033 (owner, 2026-12-10; `SKILL.md` §4.7):** the owner database login may run named, reviewed one-time setup steps through the database job, as well as migrations. Decision 5 (owner, 2026-12-11): the step links every active one-client booking type that is not a class.
   - Built by the developer: `staff-therapist` in the database job (`infra/README.md` section 9). It asks for the email, the display name and a typed "yes"; it is safe to run twice; it refuses a missing, disabled or erased account and any account that is not an admin. No migration, no grant, no compose change.
   - Guardian run 1 (357dc2e): FAIL, 2 Medium, 5 Low, all fixed. Run 2 (delta, a9ecf2b): 2 Low (this file's encoding; the leftover-container commands not limited to one environment).
   - Checks (developer's run, 8a84b0d): database 851 checks pass; job-script tests 45 pass. **Not verified:** the image build (Docker does not run on the development PC), the three prompts and the runbook's Docker commands; CI and the first staging run are their first test.
-  - **It cannot be used yet on any real database:** nothing creates the first staff account there (ADR 0018 follow-up; owner decision pending), and the seeded staging staff accounts cannot sign in. Production also has no booking types until the clinic owner signs the booking rules (§16.22).
+  - **It cannot be used yet on any real database:** nothing creates the first staff account there (decided by ADR 0034, not built), and the seeded staging staff accounts cannot sign in. Production also has no booking types until the clinic owner signs the booking rules (§16.22).
 - [ ] **Launch 2 Increment 3 built (2026-12-10): booking**, branch `feat/booking` (build plan row 3; FR-23 to FR-27, FR-30, FR-30a).
   - Built by the developer: 13 routes (`architecture/api-contracts.md`): staff book for a family, move and cancel, an invite code for a family without an account, and the parent booking API (services, free times, book, move, cancel). Staff screens 24 to 28 in the Option B style. No migration, no new dependency. Staging build only (§3.1).
   - Not built, on purpose: the parent booking screens (designed in `design/parent-booking/`, option C, built next on this API); payment proofs (Increment 4); the requests queue (6); sending emails (7: queued only, and the screens say to tell the family yourself).

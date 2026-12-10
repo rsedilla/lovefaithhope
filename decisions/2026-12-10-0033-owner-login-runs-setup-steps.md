@@ -32,7 +32,7 @@
    - It is a default for the one-therapist setup, not a clinical statement about what she offers. The clinic owner can ask for any link to be switched off.
 
 ## Not decided
-- **Creating the first staff account** on a real database (ADR 0018 follow-up). It is the same kind of step, but it sets a credential, so it is the owner's separate decision.
+- **Creating the first staff account** on a real database (ADR 0018 follow-up). It is the same kind of step, but it sets a credential, so it is the owner's separate decision. **Decided 2026-12-11 by ADR 0034:** a setup step creates it with no password, and the first password code goes by email.
 - **The server-only lost-phone reset** (`SKILL.md` §16.71). It stays open: it changes a credential on a live account and needs its own auth-event kind. This record does not settle it.
 - **How production gets its booking types.** Only the staging seed creates them today; the real list waits for the clinic owner's signed booking rules (§16.22).
 
@@ -55,3 +55,4 @@
 |---|---|---|
 | 2026-12-10 | First version | Chief AI / project owner |
 | 2026-12-11 | Decision 5: the default set of services the first step links (Guardian run 1, finding 2) | Chief AI / project owner |
+| 2026-12-11 | Status note: "creating the first staff account" decided by ADR 0034 | Chief AI |
