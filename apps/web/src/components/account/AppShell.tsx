@@ -34,7 +34,7 @@ interface MenuItem {
 
 export const STAFF_MENU: readonly MenuItem[] = [
   { id: 'today', icon: 'today', label: 'Today', href: '/staff' },
-  { id: 'mycal', icon: 'cal', label: 'My calendar', href: '/staff/soon?page=mycal' },
+  { id: 'mycal', icon: 'cal', label: 'My calendar', href: '/staff/calendar' },
   { id: 'breq', icon: 'clock', label: 'Booking requests', href: '/staff/soon?page=breq' },
   { id: 'aac', icon: 'chatq', label: 'AAC screening', href: '/staff/soon?page=aac' },
   { id: 'proofs', icon: 'wallet', label: 'Payment proofs', href: '/staff/soon?page=proofs' },
@@ -42,7 +42,7 @@ export const STAFF_MENU: readonly MenuItem[] = [
   { id: 'emails', icon: 'mail', label: 'Emails not sent', href: '/staff/soon?page=emails' },
   { id: 'clients', icon: 'users', label: 'Clients', href: '/staff/soon?page=clients' },
   { id: 'hist', icon: 'hist', label: 'Session history', href: '/staff/soon?page=hist' },
-  { id: 'avail', icon: 'sun', label: 'Availability', href: '/staff/soon?page=avail' },
+  { id: 'avail', icon: 'sun', label: 'Availability', href: '/staff/availability' },
 ];
 
 const PARENT_MENU: readonly MenuItem[] = [{ id: 'appointments', icon: 'cal', label: 'Appointments', href: '/portal' }];
