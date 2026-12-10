@@ -1,12 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
+import { ABOUT_ME as OWNER_ABOUT_ME, MISSION, VISION } from '../src/content/clinic-owner';
+import { SEO } from '../src/content/seo';
 import { expectNoAxeViolations, shot, watchConsole } from './helpers';
 
 // The clinic owner's own Vision, Mission and "About me", and her photo (owner decision 2026-12-10). The text is
 // hers, word for word, with two typos fixed and nothing else changed, so the checks below compare whole
-// paragraphs, not parts. It stays flagged until she signs it off (SKILL.md §14.1, §14.17), in both builds
-// (§2.7). Her title and PRC licence number are not shown yet (§14.2, §14.3).
+// paragraphs, not parts, against the one copy in src/content/clinic-owner.ts. It stays flagged until she signs
+// it off (SKILL.md §14.1, §14.17), in both builds (§2.7). Her title in her own text is tied to the PRC check by
+// a second flag; her title and PRC licence number are not shown beside her name yet (§14.2, §14.3, §16.57).
 
 const SHOTS = fileURLToPath(new URL('../../../qa/dev-screens/clinic-content', import.meta.url));
 const BUILDS = [
@@ -14,15 +17,7 @@ const BUILDS = [
   ['production', 'http://localhost:8081', 'out-production'],
 ] as const;
 
-const VISION =
-  'A leading Speech Therapy Clinic and Expert in Parent Coaching, Training, and Empowerment, delivering services remotely to Families of Children with Complex Communication Needs';
-const MISSION =
-  'To deliver high-quality and accessible Online and Face-to-Face Speech Therapy services to parents and families of children with complex communication needs that is based on the Parent Coaching Model';
-const ABOUT_ME = [
-  'Hi! I am Kim, an RSLP practicing since 2012. Since I was an intern, I have always believed that family should be included and involved in the intervention of the child with complex communication needs. This is why I took MFLCD (Master of Family Life and Child Development) at the University of the Philippines Diliman, which gave me a deeper, broader, and holistic understanding of the child in the context of the Family. I am also an Augmentative and Alternative Communication (AAC) Specialist and a Hanen-Certified Speech Language Pathologist, specializing in Early Intervention, Parent Coaching, bilingual-school aged children intervention, and AAC.',
-  'I firmly believe that Parents should be trained, equipped, empowered and coached so that they can better help their child in the most natural context which is the home. In my years of practice, I have seen that improvements take place when Parents play an active role in the intervention of their child.',
-  'Welcome to my website!',
-];
+const ABOUT_ME = [...OWNER_ABOUT_ME];
 const PHOTO = '/images/kim-clinic-owner.webp';
 const PHOTO_ALT = 'Kim, clinic owner of Love Faith Hope Speech Therapy';
 
@@ -76,6 +71,18 @@ for (const [build, origin, outDir] of BUILDS) {
       await expect(callout).toContainText("The clinic owner's own words. Shown as she sent them, and waiting for her final sign-off.");
       await expect(callout.locator('.flag[data-flag="slp"]')).toHaveText('NEEDS SLP APPROVAL');
       await expect(callout.locator('.flag[data-flag="slp"]')).toBeVisible();
+      // Her text says "RSLP" and "Speech Language Pathologist": the callout ties those words to the PRC check.
+      expect(ABOUT_ME[0]).toMatch(/RSLP.*Speech Language Pathologist/);
+      await expect(callout).toContainText('Her title in the text waits for her PRC licence number.');
+      await expect(callout.getByText('Her title in the text waits for her PRC licence number.')).toBeVisible();
+      await expect(callout.locator('.flag[data-flag="clinic"]')).toHaveText('NEEDS CLINIC APPROVAL');
+      await expect(callout.locator('.flag[data-flag="clinic"]')).toBeVisible();
+      await expect(callout.locator('.flag')).toHaveCount(2);
+
+      // Search title and description say what the page is: the clinic owner, in her own words.
+      await expect(page).toHaveTitle(SEO['/about/story']!.title);
+      await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', SEO['/about/story']!.description!);
+      expect(SEO['/about/story']!.title).toBe('Our Story: About the Clinic Owner | Love Faith Hope');
 
       // Photo: loads, at its own size, with its alt text.
       const aside = page.locator('.aside-card');
@@ -98,7 +105,7 @@ for (const [build, origin, outDir] of BUILDS) {
       const asideText = await aside.innerText();
       expect(asideText).not.toMatch(/Speech-Language Pathologist|\bSLP\b|PRC (No|Lic(ense|ence) No)\.?\s*:?\s*\d|\d{5,}/);
       await expect(aside.getByRole('link', { name: 'About Parent Coaching' })).toHaveAttribute('href', '/services/parent-coaching');
-      await expect(page.locator('main .flag')).toHaveCount(2);
+      await expect(page.locator('main .flag')).toHaveCount(3);
 
       await expectNoAxeViolations(page);
       if (build === 'staging') await shot(page, info, '15-our-story', true, SHOTS);

@@ -1,17 +1,13 @@
 import { PageHead } from '@/components/Crumbs';
 import { Flag } from '@/components/Flag';
 import { Icon } from '@/components/Icon';
+import { MISSION, VISION } from '@/content/clinic-owner';
 import { pageMetadata } from '@/content/seo';
 
 export const metadata = pageMetadata('/about/vision');
 
-// Vision and mission: the clinic owner's own text, received 2026-12-10, shown as she sent it with one missing
-// space added and nothing else changed. Do not edit, shorten or reword it here. It stays NEEDS SLP APPROVAL until
-// she signs it off (SKILL.md §14.1, §14.17). The value texts are still to come from her.
-const VISION =
-  'A leading Speech Therapy Clinic and Expert in Parent Coaching, Training, and Empowerment, delivering services remotely to Families of Children with Complex Communication Needs';
-const MISSION =
-  'To deliver high-quality and accessible Online and Face-to-Face Speech Therapy services to parents and families of children with complex communication needs that is based on the Parent Coaching Model';
+// Vision and mission: the clinic owner's own text, from content/clinic-owner.ts (the only copy; do not edit it).
+// The value texts are still to come from her.
 
 const VALUES = [
   { name: 'Love', cls: 'value' },

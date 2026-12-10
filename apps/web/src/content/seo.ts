@@ -69,12 +69,12 @@ export const SEO: Readonly<Record<string, PageSeo>> = {
   '/about/vision': {
     title: 'Our Vision and Mission | Love Faith Hope Speech Therapy',
     description:
-      'The vision and mission of Love Faith Hope Speech Therapy: training parents and empowering families in Binondo, Manila and online.',
+      'The vision and mission of Love Faith Hope Speech Therapy e-Clinic: Parent Coaching, Training, and Empowerment, with Online and Face-to-Face Speech Therapy services.',
   },
   '/about/story': {
-    title: 'Our Story: Why We Focus on Parent Coaching | Love Faith Hope',
+    title: 'Our Story: About the Clinic Owner | Love Faith Hope',
     description:
-      'Why Love Faith Hope Speech Therapy puts parent coaching at the center of speech therapy, in Binondo, Manila and online.',
+      "About the clinic owner of Love Faith Hope Speech Therapy, in her own words: why she believes family should be included and involved in a child's intervention.",
   },
   '/learn': {
     title: 'Learning Center: Parent Coaching and AAC | Love Faith Hope',

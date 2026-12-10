@@ -345,6 +345,8 @@ test.describe('production build (ADR 0029: no samples, no account pages; approva
     await page.goto(`${PROD}/about/story`, { waitUntil: 'networkidle' });
     await expect(page.locator('.callout').getByText("The clinic owner's own words.")).toBeVisible();
     await expect(page.locator('.callout .flag[data-flag="slp"]')).toBeVisible();
+    await expect(page.locator('.callout').getByText('Her title in the text waits for her PRC licence number.')).toBeVisible();
+    await expect(page.locator('.callout .flag[data-flag="clinic"]')).toBeVisible();
     await expect(page.locator('.aside-card .flag[data-flag="clinic"]')).toBeVisible();
     await page.goto(`${PROD}/team`, { waitUntil: 'networkidle' });
     await expect(page.locator('.slot .flag[data-flag="clinic"]').first()).toBeVisible();

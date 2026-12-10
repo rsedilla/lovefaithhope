@@ -2,19 +2,14 @@ import Link from 'next/link';
 import { PageHead } from '@/components/Crumbs';
 import { Flag } from '@/components/Flag';
 import { Icon } from '@/components/Icon';
+import { ABOUT_ME } from '@/content/clinic-owner';
 import { pageMetadata } from '@/content/seo';
 
 export const metadata = pageMetadata('/about/story');
 
-// Our story: the clinic owner's own "About me", received 2026-12-10, shown as she sent it with one typo fixed
-// and nothing else changed. Do not edit, shorten or reword it here. It stays NEEDS SLP APPROVAL until she
-// signs it off (SKILL.md §14.1, §14.17). Her photo and first name are published with the owner's decision of
-// 2026-12-10; her title and PRC licence number wait for the clinic (§14.2, §14.3, §16.57).
-const ABOUT_ME = [
-  'Hi! I am Kim, an RSLP practicing since 2012. Since I was an intern, I have always believed that family should be included and involved in the intervention of the child with complex communication needs. This is why I took MFLCD (Master of Family Life and Child Development) at the University of the Philippines Diliman, which gave me a deeper, broader, and holistic understanding of the child in the context of the Family. I am also an Augmentative and Alternative Communication (AAC) Specialist and a Hanen-Certified Speech Language Pathologist, specializing in Early Intervention, Parent Coaching, bilingual-school aged children intervention, and AAC.',
-  'I firmly believe that Parents should be trained, equipped, empowered and coached so that they can better help their child in the most natural context which is the home. In my years of practice, I have seen that improvements take place when Parents play an active role in the intervention of their child.',
-  'Welcome to my website!',
-] as const;
+// Our story: the clinic owner's own "About me", from content/clinic-owner.ts (the only copy; do not edit it).
+// Her photo and first name are published with the owner's decision of 2026-12-10. Her text names her title, so
+// the callout says the title waits for her PRC licence number, as the aside does (SKILL.md §14.2, §14.3, §16.57).
 
 export default function StoryPage() {
   return (
@@ -32,6 +27,9 @@ export default function StoryPage() {
               <p>
                 <b>The clinic owner&apos;s own words.</b> Shown as she sent them, and waiting for her final sign-off.{' '}
                 <Flag kind="slp" />
+              </p>
+              <p>
+                Her title in the text waits for her PRC licence number. <Flag kind="clinic" />
               </p>
             </div>
           </div>
