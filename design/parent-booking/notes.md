@@ -22,7 +22,7 @@ Assumptions made:
 2. Sample family: Ana R. with Mika R. (4, new, no assessment yet), Paolo R. (7) and Lia R. (link still waiting for the clinic, so she cannot be booked, §1.1). The flow shown is Mika's first visit.
 3. For a new client the only bookable service is the Initial Assessment (FR-30a, booking rules §2.4). The list comes from the API (`lfh.bookable_types()`, §5.13); the screens draw whatever it returns.
 4. Sample "today" is Wed 13 Jan 2027, as in the staff mockup. Sample free times are on the hour.
-5. Sample policy values, all flagged on screen: book from 24 hours to 4 weeks ahead (booking rules Q15), move or cancel up to 24 hours before (FR-27, Q16), Join button 15 minutes before (§7.4 default).
+5. Sample policy values, all flagged on screen: book from 24 hours to 4 weeks ahead (booking rules Q15), move or cancel up to 24 hours before (FR-27, Q16), The Join line says "shortly before the session", not "15 minutes": no value is typed in (§7.4).
 6. The Initial Assessment needs payment (§5.23 default), so the booking ends on "Waiting for payment" and hands over to the approved upload screen (`design/payment-proof/`, option A).
 7. One therapist: no therapist step and no picker (§4.23). The therapist is shown as "the clinic's therapist" until the clinic gives a display name and title (§4.22, §14.2–14.3). The clinic owner's name appears nowhere.
 8. Phone layout follows the Option B spec (top bar with Menu), not the older bottom tabs in `design/payment-proof/notes.md`. Decided by the owner on 2026-12-10 (P6).
@@ -119,12 +119,12 @@ Why A is the fallback: it is the safest for reading load and accessibility, and 
 
 ## 5. Accessibility (WCAG 2.2 AA), per option
 
-Checked on the mockup at 390 px and 1366 px. A script measured every link, button, radio, checkbox and summary on all 17 screens of all three options at 390 px: **no control under 44 × 44 px and no sideways scrolling.** Still to do on the built version: axe, 200% zoom, TalkBack and VoiceOver, Samsung Internet (§13.1, §13.8).
+Checked on the mockup at 390 px and 1366 px. A script measured every link, button, radio, checkbox and summary on all 17 screens of all three options at 390 px: **no control under 44 × 44 px and no sideways scrolling.** The script was re-run on 2026-12-10 after the link change: all 17 screens, 3 options, page content only; the sidebar "Sign out" link was not measured, and it was not re-run at 1366 px. Still to do on the built version: axe, 200% zoom, TalkBack and VoiceOver, Samsung Internet (§13.1, §13.8).
 
 **All options**
 - **Colour is never the only signal.** A chosen card has a filled radio dot and a thicker border; a chosen time has a tick and a filled button; a day with no times says "No times" and has a dashed border; statuses are icon + words on the neutral chips; errors are dark peach with an alert icon and words. No red or green (§13.5–13.7).
 - **No drag-only or swipe-only action.** Days and times are buttons; later days come from a "Show later days" button; nothing scrolls sideways.
-- **Target size.** Buttons 52 px; radio cards 60 px; time buttons 52 px; day buttons about 105 × 100 px at 390 px; "Change" and Back links 44 px tall. Links inside a sentence (for example "Move this session instead", "Send an AAC screening request") are inline and exempt under 2.5.8. The stand-alone ones ("Add another child", "How to prepare for an online session") were given a 44 px tap height on 2026-12-10.
+- **Target size.** Buttons 52 px; radio cards 60 px; time buttons 52 px; day buttons about 105 × 100 px at 390 px; "Change" and Back links 44 px tall. Every link, inline ones included, is at least 44 px (`SKILL.md` §13.4).
 - **Labels and errors.** Every group is a `fieldset` with a `legend`; the consent is a real checkbox with its sentence as the label; "Change" links carry a full name ("Change day and time"). "Just taken" and load errors are `role="alert"` and take focus; success messages are `role="status"` and take focus.
 - **Contrast** uses the Option B pairs only: navy on white 8.4:1 and on cream 7.8:1; white on deep sage 6.4:1; navy on mist 5.7:1 and on peach 4.7:1; dark peach on white 5.2:1; input borders sage teal 4.4:1 (non-text).
 - **Text size.** Sentences are 16 px or more. Chips are 14 px (control text, §13.4). The 13 px dashed flags are review markers, not product text.
@@ -156,21 +156,22 @@ Taglish used, three short lines only: "Salamat po!" (booked), "Puwede rin pong t
 
 ## 7. Screenshots
 
-**Where they are:** `design/parent-booking/screens/` (copied there by the Chief AI on 2026-12-10). The browser tool refuses `file://` pages and only saves inside the main checkout, so the mockup was loaded by writing the same HTML into a blank page, and the tool's own copies are in the Git-ignored folder `.playwright-mcp\parent-booking\` of the main checkout.
+**Where they are:** `design/parent-booking/screens/`, 61 files (folder listed and counted on 2026-12-10). All are full-page captures with the mockup bar hidden. Phone = 390 px wide viewport (844 tall); laptop = 1366 × 900 viewport.
 
-**Captures and the 2026-12-10 changes.** The first 49 captures were taken before the decision. After it, the Option C first-page captures were retaken (new links: "Add another child", the "AAC" glossary link, "How to prepare for an online session"), and `a-01`, `a-03`, `b-01`, `b-03` (phone) were retaken with the "not chosen" label and the taller links. The other A and B captures predate the "not chosen" label; the mockup shows it on every A and B screen.
+**Option C and shared screens (32 files): re-taken on 2026-12-10 from the real `mockup.html`, through a local preview.** 16 screens, each as `-phone.png` and `-laptop.png`. `c-01-03-child-service-mode` was replaced by `c-01-child` (no child chosen yet) and `c-02-03-service-mode`.
 
-All are full-page captures with the mockup bar hidden. Phone = 390 px wide viewport (844 tall); laptop = 1366 × 900 viewport. 49 files:
+**Option A and B (29 files): older captures, from a hand copy of the mockup** (the browser tool refuses `file://` pages, so the same HTML was written into a blank page). They were taken before the "not chosen" label and before every link became 44 px, including `a-01`, `a-03`, `b-01` and `b-03`. The mockup shows the label on every A and B screen.
 
-| Files | What |
-|---|---|
-| `a-01-child`, `a-02-service`, `a-03-mode`, `a-04-time`, `a-05-consent`, `a-06-review`, `a-08-taken`, `a-09-empty`, `a-10-loading`, `a-11-error` (`-phone.png`) | Option A, phone |
-| `b-01-child`, `b-02-service`, `b-03-mode`, `b-04-time`, `b-05-consent`, `b-06-review`, `b-08-taken`, `b-09-empty`, `b-10-loading`, `b-11-error` (`-phone.png`) | Option B, phone |
-| `c-01-03-child-service-mode`, `c-04-time`, `c-05-consent`, `c-06-review`, `c-08-taken`, `c-09-empty`, `c-10-loading`, `c-11-error` (`-phone.png`) | Option C, phone (child, service and mode are one screen) |
-| `all-07-booked-waiting-for-payment`, `all-12-appointment`, `ab-13-move`, `c-13-move`, `all-14-moved`, `all-15-cancel`, `all-16-cancelled`, `all-17-past-cut-off` (`-phone.png`) | Shared screens, phone |
-| `a-03-mode`, `a-04-time`, `a-06-review`, `a-08-taken`, `b-04-time`, `b-05-consent`, `b-06-review`, `c-04-time`, `c-06-review`, `all-07-booked-waiting-for-payment`, `ab-13-move`, `all-15-cancel`, `all-17-past-cut-off` (`-laptop.png`) | Key screens, laptop |
+| Files | What | Count |
+|---|---|---|
+| `c-01-child`, `c-02-03-service-mode`, `c-04-time`, `c-05-consent`, `c-06-review`, `c-08-taken`, `c-09-empty`, `c-10-loading`, `c-11-error`, `c-13-move` (`-phone.png` and `-laptop.png`) | Option C, phone and laptop | 20 |
+| `all-07-booked-waiting-for-payment`, `all-12-appointment`, `all-14-moved`, `all-15-cancel`, `all-16-cancelled`, `all-17-past-cut-off` (`-phone.png` and `-laptop.png`) | Shared screens, phone and laptop | 12 |
+| `a-01-child`, `a-02-service`, `a-03-mode`, `a-04-time`, `a-05-consent`, `a-06-review`, `a-08-taken`, `a-09-empty`, `a-10-loading`, `a-11-error` (`-phone.png`) | Option A, phone | 10 |
+| `b-01-child`, `b-02-service`, `b-03-mode`, `b-04-time`, `b-05-consent`, `b-06-review`, `b-08-taken`, `b-09-empty`, `b-10-loading`, `b-11-error` (`-phone.png`) | Option B, phone | 10 |
+| `ab-13-move` (`-phone.png` and `-laptop.png`) | Move with the A/B picker | 2 |
+| `a-03-mode`, `a-04-time`, `a-06-review`, `a-08-taken`, `b-04-time`, `b-05-consent`, `b-06-review` (`-laptop.png`) | Option A and B key screens, laptop | 7 |
 
-Not captured on laptop: the remaining states (they use the same card at a wider size). Every state can be opened in the mockup at any width.
+Not captured on laptop: the remaining A and B states. Every state can be opened in the mockup at any width.
 
 ## 8. Known rough edges in the mockup (not design decisions)
 

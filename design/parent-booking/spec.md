@@ -235,4 +235,4 @@ Rules:
 - **D6 (new).** Does the booking response say whether the seat needs payment and whether it starts pending or confirmed, so S3 picks its case without guessing (§5.16, §5.23)?
 
 ## 8. Not drawn in the mockup
-Specified in words above, with no capture: consent not ticked, save failed, child already booked, online closed, offline, nothing bookable, no child, the two no-payment versions of S3, the consent-already-given version of S2, and a service list with more than one service. If the owner wants any of these drawn before the build, say which.
+Specified in words above, with no capture: consent not ticked, save failed, "Still being saved", "Key already used with other answers", child already booked, online closed, offline, nothing bookable, no child, the two no-payment versions of S3, the consent-already-given version of S2, and a service list with more than one service. If the owner wants any of these drawn before the build, say which.
