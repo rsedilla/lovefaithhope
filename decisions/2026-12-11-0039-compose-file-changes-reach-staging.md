@@ -1,7 +1,7 @@
 # ADR 0039: A compose-file change is installed by hand, and the staging update refuses to switch until it is
 
 - **Status:** Accepted (2026-12-11): the project owner.
-- **Changes:** `SKILL.md` §2.24. Amends ADR 0020 (what the staging update does) without changing its rule that the update never writes the compose files.
+- **Changes:** `SKILL.md` §2.24 and §2.15 (production deploy order). Amends ADR 0020 (what the staging update does) without changing its rule that the update never writes the compose files.
 - **Date:** 2026-12-11
 - **Deciders:** Project owner.
 
@@ -24,7 +24,7 @@
    - **One differs:** the update changes nothing. It logs one line naming the file and the SHA, and that the files from that commit must be installed. It ends as a failed run, so the unit shows the problem. The SHA is **not** recorded as failed: once the files are installed, the next run deploys it.
    - **The download fails** (network, GitHub down): the run ends without switching and is retried, the same as when the registry cannot be reached.
 3. **The update still writes no compose file** and needs no new access: it reads the public repository with no token, as it already does for the latest SHA (§2.24).
-4. **Production** never deploys itself (§2.15, §2.16). Its release steps install compose files by hand already. This record does not change them.
+4. **Production** never deploys itself (§2.15, §2.16). Until now its release steps (`infra/README.md` §5, the `lfh-deploy` runbook §3) had no compose-file step, so it had the same gap. They now start with one: if a compose file changed since the version production runs, the owner installs it from the release commit, checking the `sha256` values, and keeps the old copy for a rollback. There is no automatic guard for production. The owner runs every production step at the console.
 
 ## Consequences
 - **Good:** the PR #21 failure cannot repeat silently. The log names the cause, and no good SHA is marked as failed because of the server's old file.
@@ -39,3 +39,4 @@
 | Date | Change | By |
 |---|---|---|
 | 2026-12-11 | First version | Chief AI, on the project owner's decision |
+| 2026-12-11 | Guardian run 1: Decision 4 said production already installed compose files by hand; it did not. The production release steps now include it (`SKILL.md` §2.15, `infra/README.md` §5, `lfh-deploy` §3) | Chief AI |
