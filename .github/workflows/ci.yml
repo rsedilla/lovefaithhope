@@ -124,7 +124,7 @@ jobs:
       - run: npm test
         working-directory: apps/web
       # The build includes the precache check: it fails if a private path is cached (SKILL.md §9).
-      # build:all = the production build (out-production/, no flags, no accounts) and the staging build (out/),
+      # build:all = the production build (out-production/, no sample content, no accounts) and the staging build (out/),
       # the same two the web image holds (infra/web.Dockerfile); Playwright checks both.
       - run: npm run build:all
         working-directory: apps/web
