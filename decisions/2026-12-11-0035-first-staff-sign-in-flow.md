@@ -37,7 +37,7 @@
 
 ## Not decided
 - The open questions in `design/first-staff-sign-in/notes.md` §4, among them: whether saving the first password signs her in; the password asked again at authenticator set-up (DM 1.1 requires it today); where the setup key waits before the first code is confirmed; a screen to make new recovery codes; the "open in authenticator app" link.
-- **A staff account with a password but no authenticator app yet, whose password is forgotten** (she stopped after setting the password, or after a lost-phone reset). A staff reset needs the authenticator code (§3.16), which she does not have. `SKILL.md` §16.76. Chief AI.
+- **A staff account with a password but no authenticator app yet, whose password is forgotten** (she stopped after setting the password, or after a lost-phone reset). A staff reset needs the authenticator code (§3.16), which she does not have. `SKILL.md` §16.76. Chief AI; project owner if it needs a new login.
 - **How the QR code is drawn:** the web app has no QR library, and a new library needs its own decision record (§1.10, §15.3). Chief AI, before the build.
 - `SKILL.md` §16.75(b): which inbox a staging staff account uses. Project owner.
 - The Brevo account and plan (§16.2). The lost-phone reset (§16.71).
