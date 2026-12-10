@@ -22,9 +22,11 @@ PSQL="$PG_BIN/psql.exe"; [[ -x "$PSQL" ]] || PSQL="$PG_BIN/psql"
 "$PSQL" --version | grep -q ' 18\.' || { echo "psql at $PG_BIN is not PostgreSQL 18" >&2; exit 2; }
 [[ "$DBMATE" == */* ]] || DBMATE="$(command -v "$DBMATE")"
 
-pass=0; fail=0
+pass=0; fail=0; skipped=0; skip_notes=""
 ok()  { pass=$((pass + 1)); printf '  ok   %s\n' "$1"; }
 bad() { fail=$((fail + 1)); printf '  FAIL %s\n' "$1"; }
+# A check that could not run here. Counted and listed again in the summary: a skip is never a pass.
+skip() { skipped=$((skipped + 1)); skip_notes="$skip_notes"$'\n'"  SKIPPED $1"; printf '  SKIP %s\n' "$1"; }
 pw()  { od -An -N32 -tx1 /dev/urandom | tr -d ' \n'; }
 su()  { "$PSQL" -X -At -q -h 127.0.0.1 -p "$PGPORT" -U postgres -d "${2:-postgres}" -c "$1"; }
 
@@ -244,10 +246,15 @@ undo staging "$STAGE" disable
 # the values must hold them as bind parameters, never as literals. Here that very statement is made to fail:
 # each file is run as lfh_app, which may not create a temporary table, so the transaction is already aborted
 # when the INSERT of the values arrives, and the server logs that INSERT. The log must show the statement
-# and must not show the values. Needs the server's log file: LFH_TEST_PG_LOG, or the local cluster's default.
+# and must not show the values. Needs the path of the server's log file in LFH_TEST_PG_LOG; there is no default.
+# Without it the two checks are skipped, loudly: counted and named in the summary.
 echo "setup steps: typed values and the server log"
-PG_LOG="${LFH_TEST_PG_LOG:-C:/Users/SOIT/lfh-tools/pg18.log}"
-if [[ -r "$PG_LOG" ]]; then
+PG_LOG="${LFH_TEST_PG_LOG:-}"
+if [[ -z "$PG_LOG" ]]; then
+  skip "server-log check (2 checks): LFH_TEST_PG_LOG is not set, so nothing here proved that a failing INSERT keeps the typed values out of the server log"
+elif [[ ! -r "$PG_LOG" ]]; then
+  bad "LFH_TEST_PG_LOG is set but that file cannot be read"
+else
   MARK="logleak$RANDOM$RANDOM"
   log_from=$(($(wc -l < "$PG_LOG") + 1))
   for f in "$LFH_FIRST_STAFF_ACCOUNT_SQL" "$LFH_STAFF_THERAPIST_SQL" "$LFH_FIRST_STAFF_ACCOUNT_UNDO_SQL"; do
@@ -260,8 +267,6 @@ if [[ -r "$PG_LOG" ]]; then
      && "$new_log" == *"INSERT INTO pg_temp.first_staff_account_undo_run"* ]] \
     && ok "the failing INSERT of the typed values was written to the server log (all three steps)" || bad "the failing INSERT is not in the server log; the check below proves nothing"
   [[ "$new_log" != *"$MARK"* ]] && ok "the server log holds none of the typed values (bind parameters, not literals)" || bad "the server log holds a typed value"
-else
-  printf '  skip the server log is not readable here (set LFH_TEST_PG_LOG to check it)\n'
 fi
 
 echo "refusals"
@@ -282,5 +287,6 @@ DB_NAME="$NEWDB" POSTGRES_PASSWORD="" run bootstrap
 LFH_ENV=staging LFH_SEED_SYNTHETIC=yes DB_NAME="$STAGE" POSTGRES_PASSWORD="" run migrate
 [[ $RC == 0 ]] && ok "migrate does not need POSTGRES_PASSWORD" || bad "migrate needed POSTGRES_PASSWORD: $OUT"
 
-printf '\n%d passed, %d failed\n' "$pass" "$fail"
+printf '\n%d passed, %d failed, %d skipped\n' "$pass" "$fail" "$skipped"
+[[ "$skipped" == 0 ]] || printf 'NOT RUN:%s\n' "$skip_notes"
 (( fail == 0 ))
