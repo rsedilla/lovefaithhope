@@ -122,7 +122,7 @@ All are **Staff** routes under `/staff`. `:therapistId` is `me` or a therapist's
 | 400 | `invite_invalid` | Invite code wrong, used, expired, voided, or recorded for another email. One answer for every reason. On sign-up the field error is on `inviteCode` |
 | 429 | `invite_locked` | Too many wrong invite codes |
 | 409 | `invite_needs_staff` | The invite must be finished by the clinic (for example, a duplicate check, §3.21) |
-| 429 | `too_many_attempts` | Cool-down after 5 wrong tries (ADR 0015) or the per-IP limit. One answer for both, so it doesn't say which. The code-send limit (5 per hour) never answers 429: the route still answers 202 and sends nothing, so it can't reveal an account (§3.15). On `POST /auth/forgot-password` a busy account row (the short lock wait) also answers 202 and sends nothing, never 429 (ADR 0035 Decision 2). `Retry-After` gives the wait in seconds when it is known; the screen shows "Try again at HH:MM" in Manila time |
+| 429 | `too_many_attempts` | Cool-down after 5 wrong tries (ADR 0015) or the per-IP limit. One answer for both, so it doesn't say which. The code-send limit (5 per hour) never answers 429: the route still answers 202 and sends nothing, so it can't reveal an account (§3.15). On `POST /auth/forgot-password` and `POST /auth/verify-email/resend` a busy account row (the short lock wait) also answers 202 and sends nothing, never 429 (ADR 0035 Decision 2). `Retry-After` gives the wait in seconds when it is known; the screen shows "Try again at HH:MM" in Manila time |
 
 ### Availability, time off, links and calendar
 | Status | `code` | Meaning |
