@@ -1,8 +1,8 @@
 -- infra/staff-therapist.sql: the one-time step that gives the one staff account its therapist record
 -- (SKILL.md §4.1, §4.23; infra/README.md section 9). Run here exactly as on a server: the file itself, as
 -- lfh_owner, with the two values in psql's environment. Synthetic accounts only (§1.3).
--- Proves: it creates the rows; a second run changes nothing; it refuses a missing account, a parent account and
--- a disabled account, changing nothing; the change log gets its rows from the triggers (§10.2); and the app's
+-- Proves: it creates the rows; a second run changes nothing; it refuses a missing account, a parent account, a
+-- coordinator or therapist-role account (§4.23: admin only) and a disabled or erased account, changing nothing; the change log gets its rows from the triggers (§10.2); and the app's
 -- "own schedule" lookup (apps/api/src/schedule/schedule.sql.ts, THERAPIST_IN_SCOPE) then finds the row.
 \ir _actors.psql
 
@@ -17,6 +17,7 @@ SELECT test.ok(:single_types > 0 AND :single_types < :all_types,
 SELECT test.is(test.tid('admin.1@example.invalid'), NULL::uuid, 'setup: the admin account has no therapist record yet');
 
 -- Before: the app's own-schedule lookup finds nothing for the admin (the "therapist's own schedule" message).
+-- The WHERE clause is copied from THERAPIST_IN_SCOPE in apps/api/src/schedule/schedule.sql.ts; keep the two in step.
 :as_admin
 SELECT test.is((SELECT count(*) FROM lfh.therapist t
                 WHERE t.id = coalesce(NULL::uuid, lfh.actor_therapist_id())
@@ -36,10 +37,22 @@ SELECT test.ok(:'LAST_ERROR_MESSAGE' NOT LIKE '%example.invalid%', 'the refusal 
 \ir ../../infra/staff-therapist.sql
 SELECT test.ok(:'LAST_ERROR_MESSAGE' LIKE '%parent account, not staff; nothing changed', 'a parent account is refused, and says so');
 
+-- SKILL.md §4.23: the one staff account is an admin; other staff roles are refused.
+\setenv STAFF_EMAIL coordinator@example.invalid
+\ir ../../infra/staff-therapist.sql
+SELECT test.ok(:'LAST_ERROR_MESSAGE' LIKE '%not an admin account; nothing changed', 'a coordinator account is refused, and says so');
+\setenv STAFF_EMAIL therapist.1@example.invalid
+\ir ../../infra/staff-therapist.sql
+SELECT test.ok(:'LAST_ERROR_MESSAGE' LIKE '%not an admin account; nothing changed', 'a therapist-role account is refused, and says so');
+
 UPDATE lfh.app_user SET status = 'disabled' WHERE email = 'coordinator@example.invalid';
 \setenv STAFF_EMAIL coordinator@example.invalid
 \ir ../../infra/staff-therapist.sql
 SELECT test.ok(:'LAST_ERROR_MESSAGE' LIKE '%disabled or erased; nothing changed', 'a disabled staff account is refused, and says so');
+UPDATE lfh.app_user SET status = 'erased', erased_at = now() WHERE email = 'coordinator@example.invalid';
+SELECT test.is((SELECT status::text FROM lfh.app_user WHERE email = 'coordinator@example.invalid'), 'erased', 'setup: the account is now erased');
+\ir ../../infra/staff-therapist.sql
+SELECT test.ok(:'LAST_ERROR_MESSAGE' LIKE '%disabled or erased; nothing changed', 'an erased account is refused, and says so');
 
 \setenv STAFF_EMAIL ''
 \ir ../../infra/staff-therapist.sql
@@ -112,6 +125,7 @@ SELECT test.is((SELECT is_active FROM lfh.therapist_booking_type
 SELECT test.is((SELECT count(*) FROM audit.change_log), :log_rows_2::bigint, 'second run: no change-log row');
 
 -- ---- the app then finds the row: the Availability / My calendar lookup, as the signed-in admin on lfh_app ----
+-- Same copy of THERAPIST_IN_SCOPE (apps/api/src/schedule/schedule.sql.ts) as above.
 :as_admin
 SELECT test.is(lfh.actor_therapist_id(), test.tid('admin.1@example.invalid'), 'after: actor_therapist_id() is the new row');
 SELECT test.is((SELECT count(*) FROM lfh.therapist t

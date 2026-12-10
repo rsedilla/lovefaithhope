@@ -1,14 +1,14 @@
 -- One-time setup: the one staff account's `therapist` record (SKILL.md §4.1, §4.23), on a real database.
 -- Data only, no schema change, so it is not a migration (§12.3). Run by `lfh-db staff-therapist`
--- (infra/db/lfh-db.sh) as lfh_owner, the login of the one-shot database job; infra/README.md section 9.
+-- (infra/db/lfh-db.sh) as lfh_owner, as a named one-time setup step (§4.7, ADR 0033); infra/README.md section 9.
 --
 -- Input: two environment variables of the psql process, never written to a file or a command line:
 --   STAFF_EMAIL          the email of an existing staff account
 --   STAFF_DISPLAY_NAME   the name families see (§4.22); used only when the record is created
 --
 -- What it does, in one transaction:
---   1. Refuses, changing nothing, unless exactly one account has that email, it is not a parent account and
---      it is active or still waiting for its first password.
+--   1. Refuses, changing nothing, unless exactly one account has that email, it is active or still waiting
+--      for its first password, and its role is admin (§4.23: the one staff account is an admin).
 --   2. Makes sure that account has one lfh.therapist row. An existing row is left as it is.
 --   3. Makes sure the therapist has one lfh.therapist_booking_type row for every active booking type that
 --      seats one client and is not a class (§5.30: every session is one client; with one therapist, §4.23,
@@ -65,11 +65,13 @@ BEGIN
   -- The row lock makes a second run at the same moment wait for this one.
   SELECT u.id, u.role::text, u.status::text INTO STRICT v_user, v_role, v_status
   FROM lfh.app_user u WHERE u.email = v_email FOR UPDATE;
-  IF v_role = 'parent' THEN
-    RAISE EXCEPTION 'staff-therapist: that account is a parent account, not staff; nothing changed';
-  END IF;
   IF v_status NOT IN ('active', 'pending_verification') THEN
     RAISE EXCEPTION 'staff-therapist: that account is disabled or erased; nothing changed';
+  END IF;
+  IF v_role = 'parent' THEN
+    RAISE EXCEPTION 'staff-therapist: that account is a parent account, not staff; nothing changed';
+  ELSIF v_role <> 'admin' THEN
+    RAISE EXCEPTION 'staff-therapist: that account is not an admin account; nothing changed';   -- SKILL.md §4.23
   END IF;
 
   SELECT t.id INTO v_tid FROM lfh.therapist t WHERE t.user_id = v_user;

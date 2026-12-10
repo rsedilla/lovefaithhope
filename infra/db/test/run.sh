@@ -124,6 +124,9 @@ STAFF_EMAIL=parent.a@example.invalid STAFF_DISPLAY_NAME='Test Therapist' DB_NAME
 [[ $RC != 0 && "$OUT" == *"that account is a parent account, not staff; nothing changed"* ]] && ok "parent account refused, non-zero exit" || bad "parent account: $OUT"
 quiet "parent account"
 [[ "$(therapists "$STAGE")" == $((before + 1)) ]] && ok "the refusals added no therapist row" || bad "a refusal added a row"
+STAFF_EMAIL=coordinator@example.invalid STAFF_DISPLAY_NAME='Test Therapist' DB_NAME="$STAGE" run staff-therapist
+[[ $RC != 0 && "$OUT" == *"that account is not an admin account; nothing changed"* ]] && ok "staff account that is not an admin refused (SKILL.md 4.23)" || bad "coordinator account: $OUT"
+[[ "$(therapists "$STAGE")" == $((before + 1)) ]] && ok "that refusal added no therapist row" || bad "the coordinator refusal added a row"
 STAFF_EMAIL=admin.1@example.invalid DB_NAME="$STAGE" run staff-therapist
 [[ $RC != 0 && "$OUT" == *"the display name is empty; nothing changed"* ]] && ok "a missing display name is refused" || bad "missing display name: $OUT"
 OUT="$(DB_NAME="$STAGE" bash "$SCRIPT" staff-therapist 2>&1 </dev/null)"; RC=$?

@@ -5,10 +5,11 @@
 #                      the synthetic seeds (§1.3, §12.12). The default.
 #   lfh-db bootstrap   infra/bootstrap.sql as the postgres superuser, once per environment (§12.10).
 #   lfh-db staff-therapist   infra/staff-therapist.sql as lfh_owner: the one staff account's therapist
-#                      record (§4.23), once per environment and safe to run again. Never run by a deploy.
+#                      record (§4.23, §4.7, ADR 0033), once per environment and safe to run again. Never run by a deploy.
 #
 # Run by `docker compose run --rm migrate` / `docker compose run --rm db-bootstrap` (infra/compose.yaml);
-# the third by hand, `docker compose run --rm migrate staff-therapist` (infra/README.md section 9).
+# the third is started by the operator from the console, `docker compose run --rm migrate staff-therapist`
+# (infra/README.md section 9; ADR 0033).
 # Settings come only from the environment that compose passes from the server .env (§1.11, §2.17).
 # Messages name a variable, never its value. Passwords never go on a command line except psql's -v for
 # bootstrap.sql (inside this short-lived container only); dbmate reads its URL from DATABASE_URL.
