@@ -32,7 +32,7 @@ Brief = `00 Project Brief.md` · PRD = `03 Release Plan (PRD).md` · ADR 000N = 
 
 - **1.1** A parent sees only the children linked to them by a **confirmed** link, checked by the API on every request and again by PostgreSQL row-level security. [ADR 0002 Linking, Enforcement; PRD FR-20]
 - **1.2** Children's health information is sensitive personal information under the Data Privacy Act. Collect only what each step needs. [CLAUDE.md Data rules; Brief Website scope; PRD §6 Privacy]
-- **1.3** Previews, tests, seeds and mockups use synthetic data only, never real families or staff. [CLAUDE.md Data rules; DM §10 item 8; agent@phase0:ui-ux-content-designer]
+- **1.3** Previews, tests, seeds and mockups use synthetic data only, never real families or staff. The one exception is the clinic owner's own published page content (§14.18). [CLAUDE.md Data rules; DM §10 item 8; agent@phase0:ui-ux-content-designer; ADR 0030]
 - **1.4** There is no SMS anywhere. Channels are email to every parent (always) plus Web Push for parents who opt in. [ADR 0005 Context; Brief Teleconsult; PRD FR-36]
 - **1.5** Teleconsult is link only: no Zoom API, no integration, no session recording. [Brief Teleconsult; ADR 0001 §2; PRD §7]
 - **1.6** Nothing personal is stored on the phone: no personal data in service-worker caches or browser storage. [ADR 0006 What is NEVER cached; Brief PWA]
@@ -340,6 +340,7 @@ Brief = `00 Project Brief.md` · PRD = `03 Release Plan (PRD).md` · ADR 000N = 
 - **14.15** The inquiry form asks for both a phone number and an email, and who the help is for (my child / myself / an adult I care for) with an age range, so adults are not forced into a child's form. It asks no diagnoses, medical history, reports or file uploads. The clinic owner wants clients to share their concern too; that field waits for §16.56 (draft pick-list: `clinical/form-lists-draft.md`). [ADR 0010 Decision A1, A3, B; PRD FR-09]
 - **14.16** The "Join our team" page invites Registered SLPs (PRC-licensed, RA 11249) and others by their real role. It has a `mailto:` link to the clinic and a list of what to send, and no web form: the site stores nothing and takes no file uploads. [ADR 0010 Decision A2, B; SLP-check §2]
 - **14.17** Vision and Mission, Our Story, Testimonials and Learning Center articles are clinical content under §14.1. The text comes from the clinic owner or is drafted for her, and stays `NEEDS SLP APPROVAL` until the clinic's licensed SLP signs it off (§14.1). [ADR 0010 Decision A2, B]
+- **14.18** Content the clinic owner supplies for a public page, about herself or the clinic (her Vision and Mission, her story, her first name, her own photo), may be kept in the repository and shown on the site, and a test that checks that page may assert it. Her text is placed as she wrote it; only plain typos are fixed, and each fix is listed for her. It still follows §14.1–14.3 and §14.17. This covers nobody else: not other staff (§14.3), nor any family, child, testimonial or session photo (§14.6, §14.12). [ADR 0030]
 
 ## §15 Coding-agent rules
 
