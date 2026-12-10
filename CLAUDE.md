@@ -66,7 +66,7 @@ Previews and tests use synthetic data only. Health information is sensitive pers
 
     The Chief AI fixes it, searches the repository for every other mention of the same rule, fact or number, and lists it in the PR as "fixed, not re-run".
   - **Batch the fixes, then one re-run on the final commit.**
-  - **A re-run is a delta review.** The Guardian gets its earlier findings and the commit it last read, and reviews the commits since then as new work, with whatever they touch or cite. It does not re-read the whole change. A full review is run again only when the fixes rework the change or the Chief AI or the owner asks for one.
+  - **A re-run is a delta review.** The Guardian gets its earlier findings and the commit it last read, and reviews the commits since then as new work, with whatever they touch or cite. It does not re-read the whole change. A review of the whole change is run again only when the fixes rework the change or the Chief AI or the owner asks for one. A migration in the delta still gets a full review ("Migrations").
   - **The PR names the commit of the last Guardian run.** Every commit after it must be a listed Low document fix. Anything else after the last run, a merge from `main` included, needs a re-run.
   - The severity is the Guardian's rating. If the Chief AI disagrees, the higher rating applies.
 - Paste its verdict in the PR template. A Stop Condition goes to the owner or clinic; it is never settled by guessing.

@@ -24,7 +24,7 @@ The rule text is in `CLAUDE.md` "Mandatory review"; this is the decision behind 
 4. **Fixes are batched, then one re-run on the final commit.**
 5. **The PR names the commit of the last Guardian run.** Every later commit must be a listed Low document fix; anything else, a merge from `main` included, needs a re-run.
 6. The severity is the Guardian's rating. If the Chief AI disagrees, the higher rating applies.
-7. **A re-run is a delta review.** The Guardian gets its earlier findings and the commit it last read, and reviews the commits since then as new work, with whatever they touch or cite; it does not re-read the whole change. A full review is run again only when the fixes rework the change or the Chief AI or the owner asks for one. (Owner, 2026-12-10, after a search of current practice: re-reviews answer "what changed since the last look", and a fix counts as a new change, not a trusted correction.)
+7. **A re-run is a delta review.** The Guardian gets its earlier findings and the commit it last read, and reviews the commits since then as new work, with whatever they touch or cite; it does not re-read the whole change. A review of the whole change is run again only when the fixes rework the change or the Chief AI or the owner asks for one. A migration in the delta still gets a full review. (Owner, 2026-12-10, after a search of current practice: re-reviews answer "what changed since the last look", and a fix counts as a new change, not a trusted correction.)
 
 ## Consequences
 - **Good:** fewer runs spent on one-line document fixes (on the three PRs of 2026-12-10, roughly 4 of the 12 runs would not have been needed); the human reviewer can see which commit the Guardian last read.
