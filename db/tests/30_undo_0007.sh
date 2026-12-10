@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
-# The real undo steps, 0008's and 0007's down sections, run once on this test's own clone (guardian finding 13).
+# The real undo steps, 0009's, 0008's and 0007's down sections, run once on this test's own clone (guardian finding 13).
 # This is a test OF the undo, not a reset: the suite never resets with undo steps (ADR 0015). Checks:
+#   down 0009 -> auth_code is back to 0007's one FOR ALL policy and table-level UPDATE grant; every table and row
+#                still there (SKILL.md §12.13);
 #   down 0008 -> check_invite() gone, every table and row still there (SKILL.md §12.13);
 #   down 0007 -> no policy, no app/worker/auth table grant, no 0007 function; every table and row still there;
-#   up 0007 + 0008 -> policies, grants and functions exactly as before;
-#   down three times -> the third step (0006) refuses with its recovery note and changes nothing.
+#   up 0007 + 0008 + 0009 -> policies, grants and functions exactly as before;
+#   down four times -> the fourth step (0006) refuses with its recovery note and changes nothing.
 . "$(dirname "$0")/_concurrent.sh"
 export DATABASE_URL="postgres://lfh_owner:${LFH_TEST_OWNER_PW}@${PGHOST}:${PGPORT}/${TESTDB}?sslmode=disable"
 dm() { "$DBMATE" --migrations-dir "$MIGRATIONS_DIR" --no-dump-schema "$@"; }
@@ -20,6 +22,14 @@ TABLES="SELECT string_agg(c.oid::regclass::text, ',' ORDER BY c.oid::regclass::t
 ROWS="SELECT (SELECT count(*) FROM lfh.app_user) || '/' || (SELECT count(*) FROM lfh.appointment_participant) || '/' || (SELECT count(*) FROM audit.change_log) || '/' || (SELECT count(*) FROM lfh.guardian)"
 
 before_snap=$(sql -c "$SNAP"); before_tables=$(sql -c "$TABLES"); before_rows=$(sql -c "$ROWS")
+dm down > "$WORK/down9.out" 2>&1; rc=$?
+check "$rc" 0 "0009 down runs"
+check "$(sql -c "SELECT string_agg(polname || ':' || polcmd::text, ',' ORDER BY polname) FROM pg_policy WHERE polrelid = 'lfh.auth_code'::regclass AND polname <> 'require_actor'")" "auth_code_auth:*" \
+      "0009 down: auth_code has 0007's one FOR ALL policy again"
+check "$(sql -c "SELECT has_table_privilege('lfh_auth', 'lfh.auth_code', 'UPDATE')")" "t" "0009 down: lfh_auth has 0007's table-level UPDATE on auth_code again"
+check "$(sql -c "SELECT count(*) FROM pg_attribute a WHERE a.attrelid = 'lfh.auth_code'::regclass AND a.attacl IS NOT NULL")" 0 "0009 down: no column grant left on auth_code"
+check "$(sql -c "$TABLES")" "$before_tables" "0009 down: every table is still there (no history dropped)"
+check "$(sql -c "$ROWS")" "$before_rows" "0009 down: every row is still there"
 dm down > "$WORK/down0.out" 2>&1; rc=$?
 check "$rc" 0 "0008 down runs"
 check "$(sql -c "SELECT count(*) FROM pg_proc WHERE oid = to_regprocedure('lfh.check_invite(bytea, text)')")" 0 "0008 down: check_invite is gone"
@@ -37,8 +47,9 @@ check "$(sql -c "$TABLES")" "$before_tables" "0007 down: every table is still th
 check "$(sql -c "$ROWS")" "$before_rows" "0007 down: every row is still there"
 check "$(sql -c "SELECT has_table_privilege('lfh_backup', 'lfh.client', 'SELECT')")" "t" "0007 down: lfh_backup keeps its SELECT"
 dm up > "$WORK/up.out" 2>&1; rc=$?
-check "$rc" 0 "0007 and 0008 up run again after their downs"
-check "$(sql -c "$SNAP")" "$before_snap" "0007 + 0008 up again: policies, grants, functions and triggers exactly as before"
+check "$rc" 0 "0007, 0008 and 0009 up run again after their downs"
+check "$(sql -c "$SNAP")" "$before_snap" "0007 + 0008 + 0009 up again: policies, grants, functions and triggers exactly as before"
+dm down > "$WORK/down9b.out" 2>&1
 dm down > "$WORK/down0b.out" 2>&1
 dm down > "$WORK/down1b.out" 2>&1
 dm down > "$WORK/down2.out" 2>&1; rc=$?
