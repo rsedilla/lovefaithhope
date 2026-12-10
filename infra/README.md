@@ -674,7 +674,7 @@ If the account was created with a wrong email, somebody else could receive its f
 
 A refusal ends with `lfh-db: first-staff-account-undo: refused or failed; nothing changed` or `stopped; nothing changed`. `LFH_ENV is not prod or staging` and `no terminal to ask at; set FIRST_STAFF_UNDO_CONFIRM` mean the same as above. Without a terminal (tests), the confirmation comes from `FIRST_STAFF_UNDO_CONFIRM=disable`.
 
-**What the undo cannot do.** It does not take back a code email that was already sent to the wrong address; that code is useless once the account is disabled, because no first password can be set on a disabled account. It is not a way to remove an account that has a password: that is a reviewed change, never a hand edit of the database. There is no undo of the undo: a disabled account is not switched back on by any step here.
+**What the undo cannot do.** It does not take back a code email that was already sent to the wrong address; that code is useless once the account is disabled, because no first password can be set on a disabled account. A code email that is still queued for the disabled account stays queued: the undo does not remove it. Nothing sends queued emails today, and the code in it is dead for the same reason. It is not a way to remove an account that has a password: that is a reviewed change, never a hand edit of the database. There is no undo of the undo: a disabled account is not switched back on by any step here.
 
 ## Notes
 
