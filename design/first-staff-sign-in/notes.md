@@ -1,6 +1,6 @@
 # First staff sign-in: design notes
 
-Status: **Option A chosen by the project owner on 2026-12-11 ("Yes, Option A"). §16.75(a) decided by the Chief AI as way 1 (ADR 0035).** Options B and C are kept below as the options not chosen. Chosen is not approved: every open question in section 4 except Q1, and every wording flag in section 5, stays as it is. 2026-12-11, UI/UX & Content Designer. Launch 2.
+Status: **Option A chosen by the project owner on 2026-12-11 ("Yes, Option A"). §16.75(a) decided by the Chief AI as way 1 (ADR 0035).** Options B and C are kept below as the options not chosen. Chosen is not approved: every open question in section 4 except Q1 and Q10 (both decided by ADR 0035), and every wording flag in section 5, stays as it is. 2026-12-11, UI/UX & Content Designer. Launch 2.
 
 - Mockup: `mockup.html` (one file; Option A, B, C buttons at the top, a screen list, and "Next screen"). `mockup.html?view=all&o=a` shows every screen of one option on one page.
 - Research: `research-comparison.md`. Build spec for Option A: `spec.md`.
@@ -53,9 +53,9 @@ Way 1 is decided (ADR 0035). Ways 2 and 3 were not chosen. All three ways keep �
 Why 1: with one door there is no wrong door, and the hardest part of "the same answer" is not having two places that can drift apart. An account with no password already answers a sign-in try with "…or reset your password", which points to this page.
 
 Three things answer 1 needs from the API (for the Chief AI's contract):
-1. **The answer to "send a code" is identical in status, body and timing** for all five cases above. That includes an account **over its send limit**: if that case answered "too many requests" only for emails that exist, it would give away which emails have accounts (Q10).
+1. **The answer to "send a code" is identical in status, body and timing** for all five cases above. That includes an account **over its send limit**: if that case answered "too many requests" only for emails that exist, it would give away which emails have accounts. Decided by ADR 0035 Decision 2, which also names a sixth case, a disabled account (Q10).
 2. **The page never tells the API it is a first time.** `first=1` changes wording only. The API decides from the account.
-3. **The second step (code + new password) answers the same** for a first-password code and a reset code. It asks for an authenticator code only when the account already has an authenticator app, as today.
+3. **The second step (code + new password) answers the same** for a first-password code and a reset code, to a caller without a valid code (ADR 0035 Decision 3). It never asks for a second-step code with a first-password (`set_password`) code. A reset code for an active staff account follows §3.16 (the second-step code is needed too), which is what the built call does for every account that is not a parent. That leaves a gap, Q17.
 
 ## 3. Assumptions made (no questions could be asked mid-way)
 
@@ -71,7 +71,7 @@ Three things answer 1 needs from the API (for the Chief AI's contract):
 
 | # | Question | Who | What the mockup does meanwhile |
 |---|---|---|---|
-| Q1 | §16.75(a): which way she asks for the first code. **Decided 2026-12-11: way 1 (ADR 0035).** | Chief AI (decision record + `SKILL.md`) | Section 2: answer 1, as drawn in Option A. The `OPEN §16.75(a)` flags still drawn in the mockup are from before the decision. |
+| Q1 | §16.75(a): which way she asks for the first code. **Decided 2026-12-11: way 1 (ADR 0035).** | Chief AI (decision record + `SKILL.md`) | Section 2: answer 1, as drawn in Option A. **The `OPEN §16.75(a)` flag drawn at the foot of screen A-02 (`a-02-ask-code`, phone and laptop screenshots, and the mockup) is void since ADR 0035**; the build does not show it. The same flags on the B and C screens stay as the record of the options not chosen. |
 | Q2 | Does saving the first password sign her in, or does she sign in afterwards? Not written anywhere. | Chief AI | Signs in afterwards. |
 | Q3 | The password re-check at first authenticator set-up (DM 1.1). Following the rules as written she types her new password **three times in a few minutes**: to set it, to sign in, and to confirm the app. The rule guards against a stolen session; a password manager fills the field. Keep it, or count a sign-in made moments ago? | Chief AI (a rule; not decided here) | The field is drawn, with a flag. |
 | Q4 | Where the setup key waits between "show the key" and "confirm the first code": on the server with the session, or in page memory and sent back. Never in browser storage (§1.6). Does a reload make a new key? | Chief AI | A new key per visit; "delete the earlier entry" wording covers both. |
@@ -80,13 +80,15 @@ Three things answer 1 needs from the API (for the Chief AI's contract):
 | Q7 | The "Or try opening my authenticator app" link (`otpauth://`). Research says it is unreliable on Android. It needs a test on her phone and her app. If it stays, the label inside it puts her email into the authenticator app (Q14). | Owner (test), Chief AI | Drawn as a second way with a flag. The spec says leave it out until tested. |
 | Q8 | Which authenticator apps we name. Naming one reads as a recommendation. | Owner | Google Authenticator and Microsoft Authenticator, flagged. No store links. |
 | Q9 | The downloaded file: its name, what it says, and whether a file of codes on her phone is acceptable. §1.6 is about what the site stores; this is her own download, but it is worth a yes. | Chief AI / owner | `love-faith-hope-recovery-codes.txt`: clinic name, "Each code works once.", the codes. No email, no name. |
-| Q10 | Does "send a code" answer the same when the account is over 5 sends an hour? And do first-password and reset sends share one count? | Chief AI | Assumes the same answer and one count. |
+| Q10 | Does "send a code" answer the same when the account is over 5 sends an hour? And do first-password and reset sends share one count? **Decided, ADR 0035 Decision 2:** the same answer in every case, the send limit included; one count for every code type. | Chief AI | As decided. |
 | Q11 | The first-password email: subject, preview line (§8.9) and text. Not written yet. | Designer, next brief; clinic approves | Not drawn. |
 | Q12 | §16.75(b), which inbox a staging staff account uses. | Owner | Not touched by this design. |
 | Q13 | Who she contacts when the email never comes. If the address was mistyped at set-up, only the ADR 0034 undo fixes it, and the site must not say why. | Owner / clinic | A flagged line in the spec (W8), not drawn. |
 | Q14 | The account name shown inside her authenticator app: "Love Faith Hope" alone, or with her email. | Chief AI | "Love Faith Hope" alone. |
 | Q15 | May the recovery codes screen ask the browser for its "Leave this page?" prompt? | Chief AI | The spec asks for it. |
 | Q16 | A walk-through on a real budget Android phone: switch to the email app and to the authenticator app, come back, and see whether the browser reloads the page and drops the email or the key from memory. The parent-account research flagged the same risk. | Persona Tester / QA after the build | The "Welcome back" state and the route rules in the spec are the answer if it does. |
+| Q17 | **An active staff account that has a password but no authenticator app yet, and forgets the password, has no way in.** This is her state if she stops after A-03, or after a lost-phone reset. §3.16 says a staff password reset also needs the second-step code, and she has none to give. Now `SKILL.md` §16.76. | Chief AI | Nothing: the spec follows §3.16 as written and draws no screen for this case. |
+| Q18 | How the QR code on A-05 is made. The web app has no QR library, and a new library needs an ADR (§1.10, §15.3). A QR library with its own ADR, or a hand-written encoder? Needed before the build. | Chief AI | The mockup shows a drawing, not a real QR code. |
 
 ## 5. Wording that needs approval
 
@@ -182,5 +184,5 @@ Saved in the main checkout's `.playwright-mcp\first-staff-sign-in\` for the Chie
 59 files. Error states not drawn (they reuse built boxes and are listed in `spec.md` §3): "new code sent", "wait before asking for another code", wrong password at the re-check, copy refused, loading.
 
 ## 9. Next
-1. Done 2026-12-11: the owner picked A, and the Chief AI settled §16.75(a) as way 1 (ADR 0035). Still open: Q2 to Q16, with Q2, Q3, Q4, Q5 and Q7 needed before or during the build.
+1. Done 2026-12-11: the owner picked A, and the Chief AI settled §16.75(a) as way 1 (ADR 0035). Q10 is decided too (ADR 0035 Decision 2). Still open: Q2 to Q9 and Q11 to Q18, with Q2, Q3, Q4, Q5, Q7, Q17 and Q18 needed before or during the build.
 2. On the next brief: a `ui-design-review:review` pass on the chosen option, fixes, the final spec, and the first-password email text (Q11).

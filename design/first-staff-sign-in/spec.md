@@ -3,7 +3,7 @@
 Status: **Build spec for Option A.** The project owner picked Option A on 2026-12-11. It follows ADR 0034 (the first staff account is made by a setup step, with no password; its first password code goes by email) and ADR 0035 (`SKILL.md` §16.75(a): the "Forgot your password?" page also serves a staff account with no password yet). Chosen is not approved: nothing here is approved by the clinic, the open questions in `notes.md` stay open (Q2, Q3, Q4, Q5 and Q7 in particular), and every flag below stays visible in every build (§2.7, §14.1).
 
 - Mockup: `design/first-staff-sign-in/mockup.html?o=a`. Screens: `screens/a-*.png`.
-- Background: `research-comparison.md` (R1–R8, X1–X7), `notes.md` (open questions Q2–Q16; Q1 is decided by ADR 0035; wording flags W1–W16).
+- Background: `research-comparison.md` (R1–R8, X1–X7), `notes.md` (open questions Q2–Q9 and Q11–Q18; Q1 and Q10 are decided by ADR 0035; wording flags W1–W16).
 - Look: `design/emc-style/spec-option-b.md` §1–§2 and §3.3. No new tokens or colours.
 - This spec decides no rule. Where a rule is missing it says "open" and points to `notes.md`.
 - The API calls are named in words. The Chief AI writes the contracts.
@@ -63,7 +63,7 @@ Status: **Build spec for Option A.** The project owner picked Option A on 2026-1
   - empty email: "Type the email you sign in with.";
   - not an email: "Check that this is a full email address.";
   - sent: go to A-03, **whatever the email was**;
-  - too many requests: `Paused` with reason `tries`.
+  - too many requests from one network (the per-IP limit, §3.18): `Paused` with reason `tries`. An account over its own send limit is **not** shown here: it gets the same "sent" answer as every other email (ADR 0035 Decision 2).
 
 ### A-03 Code and new password
 - Step line: Step 1 of 4.
@@ -84,8 +84,8 @@ Status: **Build spec for Option A.** The project owner picked Option A on 2026-1
   | Password on the breached list (§3.3) | "This password is on a list of leaked passwords. Please choose another." | `a-e3` |
   | Password over 256 characters | "Use 256 characters or fewer." (as built) | not drawn |
   | New code asked | `alert-box ok`: "If {email} has an account, a new code is on its way. Older codes stop working." The 60-second wait starts again. | not drawn (as built) |
-  | Too many code requests (§3.18) | `Paused`, reason `resend`: "Please wait before asking for another code. … Your last code still works until it expires. You can ask again at 3:40 PM." | not drawn (as built) |
-  | The API asks for the staff second step | Only for a staff account that already has an authenticator app, so not in the first sign-in. The built field appears, unchanged. | as built |
+  | Too many requests from one network (the per-IP limit, §3.18). An account over its own send limit gets the "new code asked" answer above instead (ADR 0035 Decision 2). | `Paused`, reason `resend`: "Please wait before asking for another code. … Your last code still works until it expires. You can ask again at 3:40 PM." | not drawn (as built) |
+  | The API asks for the staff second step | Never with a first-password (`set_password`) code, so not in the first sign-in. With a reset code for an active staff account it follows §3.16, and the built field appears, unchanged. An active staff account with no authenticator app yet has no code to give: open, Q17 (`SKILL.md` §16.76). | as built |
   | Saved | Go to `/sign-in?done=set` when the page was opened with `first=1`, otherwise `/sign-in?done=reset` (as built). The page chooses by its own query string, not by anything the API says. | A-04 |
 
 - A failed save keeps both fields as typed, and focus goes to the first field with an error.
@@ -104,7 +104,7 @@ Status: **Build spec for Option A.** The project owner picked Option A on 2026-1
   2. "**Open your authenticator app** on this phone. Tap + or Add account, then Enter a setup key."
   3. "**Paste the key.** For the account name, type "Love Faith Hope". Keep "Time based"." Then the link "Or try opening my authenticator app" (an `otpauth://` link) with the hint "This works on some phones. If nothing opens, use the setup key above." **The link is open (Q7): leave it out until it is tested on real phones.**
 - Fold-out 1, "The app is on another phone or tablet? Scan a QR code": instructions, the QR code (`role="img"`, `alt` "QR code to scan with your authenticator app"), and "Can't scan it? Type the setup key on this page into the app." The key is the QR code's text alternative.
-  - The QR code is drawn in the browser from the key. No request to any outside service, ever.
+  - The QR code is drawn in the browser from the key. No request to any outside service, ever. **Open, Q18: the web app has no QR library, and a new one needs an ADR (§1.10, §15.3). The Chief AI decides between a library with its own ADR and a hand-written encoder before the build. Until then the QR code is not built; the setup key alone completes the flow.**
   - **From 900 px wide** (probably a computer): the fold-out is open and comes first, and step 2 reads "on your phone" (W11).
 - Fold-out 2, "No authenticator app yet?": what the app is, "search for 'authenticator'", the two app names (W5), "Install one, then come back to this page." No store links.
 - Primary: **Next: type the code** → `step=confirm`, key kept in memory. Link: "Stop for now and sign out" (*sign out on this device*, which an unconfirmed staff session may do, DM 1.1).
@@ -164,8 +164,8 @@ Status: **Build spec for Option A.** The project owner picked Option A on 2026-1
 
 | # | Call | Signed in? | Exists? | What this flow needs from it |
 |---|---|---|---|---|
-| 1 | Ask for a password code (email) | no | yes | Also issues a first-password code when the email is a staff account that has no password yet. **One answer, the same status, body and timing** for: no account, a parent, a staff account with a password, a staff account without one, and an account over its send limit (§3.15; Q10). |
-| 2 | Set or reset the password (email, code, new password) | no | yes | Accepts a first-password code too. The same answers for a bad code and a refused password as today. Never asks an account with no authenticator app for a second-step code. |
+| 1 | Ask for a password code (email) | no | yes | Also issues a first-password code when the email is a staff account that has no password yet. **One answer, the same status, body and timing** for: no account, a parent, a staff account with a password, a staff account without one, a disabled account, and an account over its send limit (§3.15; decided, ADR 0035 Decision 2). One send count for every code type (§3.18). |
+| 2 | Set or reset the password (email, code, new password) | no | yes | Accepts a first-password code too. The same answers for a bad code and a refused password as today. To a caller without a valid code, the answer does not show which kind of account the email is (ADR 0035 Decision 3). Never asks for a second-step code with a first-password (`set_password`) code. A reset code for an active staff account follows §3.16, unchanged. Open: an active staff account with a password and no authenticator app yet (Q17, `SKILL.md` §16.76). |
 | 3 | Sign in | no | yes | Unchanged. An account with no password answers like a wrong password. The answer already carries the "set up the second step" stage. |
 | 4 | Read the current session | yes | yes | Unchanged. |
 | 5 | Start authenticator set-up | yes, second step not done | **no** | Gives a new setup key and the label. Refused in a cool-down. Open: where the key waits (Q4). |
@@ -189,5 +189,5 @@ Not in this flow but needed beside it: **make new recovery codes** (DM 1.1; Q5),
 ## 6. Not changed by this spec
 
 - Sign-in for parents, sign-up, the existing 6-digit screen, the recovery-code screen at sign-in, reset for accounts that have a password.
-- Every rule in `SKILL.md` §3 and §4.23, ADR 0014, 0015, 0022 and 0034, and `db/data-model.md` 1.1.
+- Every rule in `SKILL.md` §3 and §4.23, ADR 0014, 0015, 0022, 0034 and 0035, and `db/data-model.md` 1.1. In particular §3.16 stands: a staff password reset also needs the second-step code.
 - API permission cases 8, 10 and 11 still apply; the developer adds the tests for calls 5 and 6 with the build.
