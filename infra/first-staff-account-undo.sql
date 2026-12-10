@@ -31,7 +31,10 @@ CREATE TEMP TABLE first_staff_account_undo_run (
   confirm  text NOT NULL,
   disabled integer NOT NULL DEFAULT 0
 ) ON COMMIT DROP;
-INSERT INTO pg_temp.first_staff_account_undo_run (lfh_env, confirm) VALUES (:'lfh_env', :'confirm');
+-- Bind parameters, as in first-staff-account.sql: whatever was typed at the question is in no statement text,
+-- so a failing statement cannot put it in the server log (ADR 0033 Decision 2).
+INSERT INTO pg_temp.first_staff_account_undo_run (lfh_env, confirm) VALUES ($1, $2)
+\bind :lfh_env :confirm \g
 
 -- The same lock as the create step, so the two never run across each other.
 LOCK TABLE lfh.app_user IN SHARE ROW EXCLUSIVE MODE;

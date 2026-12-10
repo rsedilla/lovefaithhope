@@ -38,6 +38,9 @@ BEGIN;
 
 -- The values travel in a temporary table, so the block below needs no dynamic SQL and no setting (§4.13).
 -- The table is made empty and filled by an INSERT, so the values are in no DDL statement.
+-- The values are sent as bind parameters (\bind, psql 16 or later; the migrate image has psql 18), never as
+-- literals in the statement: PostgreSQL writes the text of a statement that fails to the server log, and that
+-- text must not hold a typed value (ADR 0033 Decision 2). `:name` without quotes hands \bind the value as it is.
 CREATE TEMP TABLE first_staff_account_run (
   lfh_env      text NOT NULL,
   email        text NOT NULL,
@@ -46,7 +49,8 @@ CREATE TEMP TABLE first_staff_account_run (
   created      boolean NOT NULL DEFAULT false
 ) ON COMMIT DROP;
 INSERT INTO pg_temp.first_staff_account_run (lfh_env, email, email_again, display_name)
-VALUES (:'lfh_env', lower(btrim(:'email')), lower(btrim(:'email_again')), btrim(:'display_name'));
+VALUES ($1, lower(btrim($2)), lower(btrim($3)), btrim($4))
+\bind :lfh_env :email :email_again :display_name \g
 
 -- One run at a time: a second run started at the same moment waits here and then sees the first one's account.
 -- No account can be added or changed by anyone else between the checks below and the insert. Reads go on;

@@ -239,6 +239,31 @@ quiet2 "staging, email in use"
 undo staging "$STAGE" disable
 [[ $RC == 0 && "$OUT" == *"unclaimed staff accounts disabled: 1" && "$(su "SELECT count(*) FROM lfh.app_user WHERE status = 'active'" "$STAGE")" == 9 ]] && ok "staging: the undo disables only the unclaimed account; the 9 seeded accounts stay active" || bad "staging undo: $OUT"
 
+# ADR 0033 Decision 2: the typed values are in no file, so not in the database server's log either. PostgreSQL
+# writes the text of a statement that fails to its log (log_min_error_statement), so the statement that carries
+# the values must hold them as bind parameters, never as literals. Here that very statement is made to fail:
+# each file is run as lfh_app, which may not create a temporary table, so the transaction is already aborted
+# when the INSERT of the values arrives, and the server logs that INSERT. The log must show the statement
+# and must not show the values. Needs the server's log file: LFH_TEST_PG_LOG, or the local cluster's default.
+echo "setup steps: typed values and the server log"
+PG_LOG="${LFH_TEST_PG_LOG:-C:/Users/SOIT/lfh-tools/pg18.log}"
+if [[ -r "$PG_LOG" ]]; then
+  MARK="logleak$RANDOM$RANDOM"
+  log_from=$(($(wc -l < "$PG_LOG") + 1))
+  for f in "$LFH_FIRST_STAFF_ACCOUNT_SQL" "$LFH_STAFF_THERAPIST_SQL" "$LFH_FIRST_STAFF_ACCOUNT_UNDO_SQL"; do
+    PGPASSWORD="$DB_APP_PASSWORD" LFH_ENV=staging STAFF_EMAIL="$MARK.mail@example.invalid" STAFF_EMAIL_AGAIN="$MARK.again@example.invalid" \
+      STAFF_DISPLAY_NAME="$MARK Name" FIRST_STAFF_UNDO_CONFIRM="$MARK typed" "$PSQL" -X -q -At -h 127.0.0.1 -p "$PGPORT" -U lfh_app -d "$STAGE" -f "$f" >/dev/null 2>&1
+  done
+  sleep 1
+  new_log="$(tail -n +"$log_from" "$PG_LOG")"
+  [[ "$new_log" == *"INSERT INTO pg_temp.first_staff_account_run"* && "$new_log" == *"INSERT INTO pg_temp.staff_therapist_run"* \
+     && "$new_log" == *"INSERT INTO pg_temp.first_staff_account_undo_run"* ]] \
+    && ok "the failing INSERT of the typed values was written to the server log (all three steps)" || bad "the failing INSERT is not in the server log; the check below proves nothing"
+  [[ "$new_log" != *"$MARK"* ]] && ok "the server log holds none of the typed values (bind parameters, not literals)" || bad "the server log holds a typed value"
+else
+  printf '  skip the server log is not readable here (set LFH_TEST_PG_LOG to check it)\n'
+fi
+
 echo "refusals"
 DB_NAME="$STAGE" DB_OWNER_PASSWORD=CHANGE_ME run migrate
 [[ $RC != 0 && "$OUT" == *"DB_OWNER_PASSWORD still holds the placeholder"* ]] && ok "placeholder password refused" || bad "placeholder accepted: $OUT"
