@@ -523,16 +523,162 @@ describe('SKILL.md §8.24: a code email is sent only while its code can still be
     assert.deepEqual({ status: t.status, code: t.last_error_code }, { status: 'pending', code: 'smtp_452' });
     assert.equal(fake.messages.length, 0);
   });
+
+  it('Guardian run 1, finding 1: two requests for a code inside one poll send only the newest; the replaced one is cancelled, payload cleared', async () => {
+    // Through the real API: the second request makes the first code unusable (auth module, DM 1.1).
+    const user = await account('parent');
+    assert.equal((await new Browser(server).post('/auth/forgot-password', { email: user.email })).status, 202);
+    assert.equal((await new Browser(server).post('/auth/forgot-password', { email: user.email })).status, 202);
+    const rows = await owner.query<{ id: string; code: string }>(
+      `SELECT id, payload->>'code' AS code FROM lfh.notification WHERE recipient_user_id = $1 ORDER BY id`,
+      [user.id],
+    );
+    assert.equal(rows.rowCount, 2);
+    usedCodes.push(rows.rows[0]!.code, rows.rows[1]!.code);
+
+    assert.deepEqual(await worker.runOnce(), { sent: 1, failed: 0, retries: 0, cancelled: 1 });
+    assertEndedClean(await state(rows.rows[0]!.id), 'cancelled', 0);
+    assertEndedClean(await state(rows.rows[1]!.id), 'sent', 1);
+    assert.equal(fake.messages.length, 1);
+    const emailed = codeIn(fake.messages[0]!.raw);
+    assert.equal(emailed, rows.rows[1]!.code, 'only the newest code was emailed');
+    assert.equal(
+      (await new Browser(server).post('/auth/reset-password', { email: user.email, code: emailed, newPassword: NEW_PASSWORD })).status,
+      204,
+      'and it is the code that works',
+    );
+  });
+
+  it('Guardian run 1, finding 1: a 4xx outage followed by "send again" sends only the newest; the older row was tried, so it ends failed, payload cleared', async () => {
+    const user = await account('parent');
+    const first = await queue('reset_password_code', user.id, { code: nextCode() });
+    fake.reply = { rcpt: `451 4.7.1 ${REPLY_MARKER} greylisted {to}` };
+    assert.deepEqual(await worker.runOnce(), { sent: 0, failed: 0, retries: 1, cancelled: 0 });
+
+    // The person asks again; the mail server is well again; the first row's retry falls due.
+    const newestCode = nextCode();
+    const second = await queue('reset_password_code', user.id, { code: newestCode });
+    fake.reset();
+    await makeDue(first);
+    assert.deepEqual(await worker.runOnce(), { sent: 1, failed: 1, retries: 0, cancelled: 0 });
+    const f = await state(first);
+    assertEndedClean(f, 'failed', 1);
+    assert.equal(f.last_error_code, 'smtp_451', 'the code of its one real try is kept');
+    assertEndedClean(await state(second), 'sent', 1);
+    assert.deepEqual(fake.messages.map((m) => codeIn(m.raw)), [newestCode], 'the replaced code was never emailed');
+  });
+
+  it('Guardian run 1, finding 1: a newer row already sent, failed or cancelled still replaces the older one', async () => {
+    const user = await account('parent');
+    const older = await queue('reset_password_code', user.id, { code: nextCode() });
+    const newer = await queue('reset_password_code', user.id, { code: nextCode() });
+    await owner.query(`UPDATE lfh.notification SET status = 'cancelled', payload = NULL WHERE id = $1`, [newer]);
+    assert.deepEqual(await worker.runOnce(), { sent: 0, failed: 0, retries: 0, cancelled: 1 });
+    assertEndedClean(await state(older), 'cancelled', 0);
+    assert.equal(fake.messages.length, 0);
+  });
+
+  it('Guardian run 1, finding 1: a newer row of a different kind, or for a different recipient, does not cancel a code email; nor does a second change-of-email notice cancel the first', async () => {
+    const user = await account('parent');
+    const other = await account('parent');
+    const moved = syntheticEmail('outbox.newaddr');
+    const oldA = syntheticEmail('outbox.old.a');
+    const oldB = syntheticEmail('outbox.old.b');
+    usedAddresses.push(moved, oldA, oldB);
+    const reset = await queue('reset_password_code', user.id, { code: nextCode() });
+    const change = await queue('change_email_code', user.id, { code: nextCode(), to: moved }); // same recipient, other kind
+    const others = await queue('reset_password_code', other.id, { code: nextCode() }); // same kind, other recipient
+    const noticeA = await queue('change_email_notice', user.id, { to: oldA });
+    const noticeB = await queue('change_email_notice', user.id, { to: oldB }); // same kind and recipient, but no code
+    assert.deepEqual(await worker.runOnce(), { sent: 5, failed: 0, retries: 0, cancelled: 0 });
+    for (const id of [reset, change, others, noticeA, noticeB]) {
+      assertEndedClean(await state(id), 'sent', 1);
+    }
+    assert.deepEqual(fake.messages.map((m) => m.to[0]).sort(), [user.email, moved, other.email, oldA, oldB].sort());
+  });
+
+  it('Guardian run 1, finding 1: a newer change-of-email code replaces the older one, also when it goes to another address', async () => {
+    const user = await account('parent');
+    const first = syntheticEmail('outbox.first.try');
+    const second = syntheticEmail('outbox.second.try');
+    usedAddresses.push(first, second);
+    const older = await queue('change_email_code', user.id, { code: nextCode(), to: first });
+    const newer = await queue('change_email_code', user.id, { code: nextCode(), to: second });
+    assert.deepEqual(await worker.runOnce(), { sent: 1, failed: 0, retries: 0, cancelled: 1 });
+    assertEndedClean(await state(older), 'cancelled', 0);
+    assertEndedClean(await state(newer), 'sent', 1);
+    assert.deepEqual(fake.messages.map((m) => m.to), [[second]]);
+  });
+
+  it('Guardian run 1, finding 3: a row whose code runs out while it waits behind another send in its batch is not sent', async () => {
+    const a = await account('parent');
+    const b = await account('parent');
+    const firstRow = await queue('reset_password_code', a.id, { code: nextCode() });
+    const waitingRow = await queue('reset_password_code', b.id, { code: nextCode() });
+    // Both rows are claimed together, in time. While the first is being sent, the second one's 15 minutes end.
+    const real = mailerTo(fake.port);
+    let sends = 0;
+    const slow = new OutboxWorker(
+      workerPool,
+      {
+        async send(mail) {
+          sends += 1;
+          if (sends === 1) {
+            await queuedMinutesAgo(waitingRow, EMAIL_CODE_MINUTES + 1);
+          }
+          await real.send(mail);
+        },
+      },
+      CLINIC_INBOX,
+    );
+    assert.deepEqual(await slow.runOnce(), { sent: 1, failed: 0, retries: 0, cancelled: 1 });
+    assertEndedClean(await state(firstRow), 'sent', 1);
+    assertEndedClean(await state(waitingRow), 'cancelled', 0);
+    assert.equal(sends, 1, 'the mailer was not called for the row that ran out');
+    assert.deepEqual(fake.messages.map((m) => m.to), [[a.email]]);
+  });
+
+  it('Guardian run 1, findings 1 and 3: a row replaced by a newer request while it waits in its batch is not sent; the newest goes on the next pass', async () => {
+    const a = await account('parent');
+    const b = await account('parent');
+    const firstRow = await queue('reset_password_code', a.id, { code: nextCode() });
+    const waitingRow = await queue('reset_password_code', b.id, { code: nextCode() });
+    const real = mailerTo(fake.port);
+    let newest = '';
+    const newestCode = nextCode();
+    const slow = new OutboxWorker(
+      workerPool,
+      {
+        async send(mail) {
+          if (newest === '') {
+            newest = await queue('reset_password_code', b.id, { code: newestCode }); // "send again", mid-batch
+          }
+          await real.send(mail);
+        },
+      },
+      CLINIC_INBOX,
+    );
+    assert.deepEqual(await slow.runOnce(), { sent: 1, failed: 0, retries: 0, cancelled: 1 });
+    assertEndedClean(await state(firstRow), 'sent', 1);
+    assertEndedClean(await state(waitingRow), 'cancelled', 0);
+    assert.deepEqual(await slow.runOnce(), { sent: 1, failed: 0, retries: 0, cancelled: 0 });
+    assertEndedClean(await state(newest), 'sent', 1);
+    assert.deepEqual(fake.messages.map((m) => codeIn(m.raw))[1], newestCode);
+    assert.equal(fake.messages.length, 2);
+  });
 });
 
 describe('claiming rows (SKILL.md §8.5, §15.9; DM 1.9, 3.7)', () => {
   it('(g) three workers running at the same moment send one email per row', async () => {
-    const user = await account('parent');
     const codes: string[] = [];
+    const userIds: string[] = [];
     const total = BATCH * 2 + 5; // more than one batch each
+    // One account per row: a newer row for the same account would replace the older row's code (fix 1 below).
     for (let i = 0; i < total; i += 1) {
+      const user = await account('parent');
       const code = nextCode();
       codes.push(code);
+      userIds.push(user.id);
       await queue('reset_password_code', user.id, { code });
     }
     const pools = [loginPool('lfh_worker'), loginPool('lfh_worker'), loginPool('lfh_worker')];
@@ -553,16 +699,15 @@ describe('claiming rows (SKILL.md §8.5, §15.9; DM 1.9, 3.7)', () => {
       assert.equal(fake.messages.filter((m) => codeIn(m.raw) === code).length, 1, 'each code was emailed once');
     }
     const left = await owner.query(
-      `SELECT 1 FROM lfh.notification WHERE recipient_user_id = $1 AND (status <> 'sent' OR payload IS NOT NULL OR attempts <> 1)`,
-      [user.id],
+      `SELECT 1 FROM lfh.notification WHERE recipient_user_id = ANY($1) AND (status <> 'sent' OR payload IS NOT NULL OR attempts <> 1)`,
+      [userIds],
     );
     assert.equal(left.rowCount, 0, 'every row is sent, once, with no payload');
   });
 
   it('(h) a stale sending row (locked more than 10 minutes ago) is reclaimed and sent; a fresh lock is left alone', async () => {
-    const user = await account('parent');
-    const stale = await queue('reset_password_code', user.id, { code: nextCode() });
-    const fresh = await queue('reset_password_code', user.id, { code: nextCode() });
+    const stale = await queue('reset_password_code', (await account('parent')).id, { code: nextCode() });
+    const fresh = await queue('reset_password_code', (await account('parent')).id, { code: nextCode() });
     // A worker that stopped after claiming: status sending, one try counted, lock never released.
     await owner.query(
       `UPDATE lfh.notification SET status = 'sending', attempts = 1,

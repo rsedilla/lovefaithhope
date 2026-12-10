@@ -11,6 +11,11 @@
  *   - a `sending` row whose lock is older than 10 minutes (a worker that stopped half-way; DM 1.9).
  * SKIP LOCKED: two workers never claim the same row. The statement commits on its own; sending happens after.
  * `expired` says whether the row's time ran out before this claim (ADR 0038 Decision 4).
+ * `superseded` says whether a newer row of the same kind exists for the same recipient: asking for a new code
+ * makes the earlier code of that purpose unusable (auth module, DM 1.1), so the earlier email must not go
+ * (§8.24). "Newer" is by `id` (uuidv7, made when the row is inserted, after the account row is locked), not by
+ * `created_at`, which is the time the transaction began. Never for `change_email_notice`: it carries no code,
+ * and each one tells an old address about its own change.
  */
 export const CLAIM_DUE = `
   WITH due AS (
@@ -30,13 +35,29 @@ export const CLAIM_DUE = `
   WHERE n.id = due.id
   RETURNING n.id, n.kind::text AS kind, n.attempts, n.recipient_user_id, n.payload,
             (n.created_at + make_interval(mins => CASE WHEN n.kind = 'change_email_notice' THEN $4::int ELSE $3::int END)
-               <= now()) AS expired`;
+               <= now()) AS expired,
+            (n.kind <> 'change_email_notice' AND EXISTS (
+               SELECT 1 FROM lfh.notification m
+               WHERE m.recipient_user_id = n.recipient_user_id AND m.kind = n.kind AND m.channel = 'email'
+                 AND m.id > n.id)) AS superseded`;
 
-/** The account as it is now, read just before sending (ADR 0038 Decision 3). Only granted columns (DM 4.6). */
-export const ACCOUNT_NOW = `
-  SELECT u.email, u.role::text AS role, u.status::text AS status
-  FROM lfh.app_user u
-  WHERE u.id = $1`;
+/**
+ * Read just before each send, so a row that waited behind slow sends in its batch is judged as things are now:
+ * the account (ADR 0038 Decision 3; only granted columns, DM 4.6), whether the row's time has run out since the
+ * claim, and whether a newer row of its kind has arrived since. $1 = the outbox row, $2 = minutes a code can be
+ * used, $3 = minutes a notice is retried.
+ */
+export const BEFORE_SEND = `
+  SELECT u.email, u.role::text AS role, u.status::text AS status,
+         (n.created_at + make_interval(mins => CASE WHEN n.kind = 'change_email_notice' THEN $3::int ELSE $2::int END)
+            <= now()) AS expired,
+         (n.kind <> 'change_email_notice' AND EXISTS (
+            SELECT 1 FROM lfh.notification m
+            WHERE m.recipient_user_id = n.recipient_user_id AND m.kind = n.kind AND m.channel = 'email'
+              AND m.id > n.id)) AS superseded
+  FROM lfh.notification n
+  JOIN lfh.app_user u ON u.id = n.recipient_user_id
+  WHERE n.id = $1`;
 
 /**
  * Each closing statement names the claim it closes ($2 = attempts after the claim), so a row another worker

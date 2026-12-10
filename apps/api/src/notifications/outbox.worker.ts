@@ -9,8 +9,10 @@ import * as SQL from './outbox.sql.js';
 //
 // One pass (`runOnce`): claim due rows in one committed statement, then, for each row and outside any
 // transaction (§8.5), decide and send:
-//   1. its time ran out before this claim  -> nothing sent; `cancelled` if never tried, else `failed` (Decision 4);
+//   1. its time ran out, or a newer row of the same kind for the same recipient replaced its code
+//                                          -> nothing sent; `cancelled` if never tried, else `failed` (Decision 4);
 //   2. the account no longer fits the code -> nothing sent; `cancelled` (Decision 3);
+//   Both are checked at the claim and again just before the send, with the account.
 //   3. sent                                -> `sent`;
 //   4. SMTP 5xx                            -> `failed` at once (Decision 5, §8.6);
 //   5. SMTP 4xx, no connection, a timeout  -> `pending` again on the §8.6 schedule, while a try still fits
@@ -102,6 +104,7 @@ interface ClaimedRow {
   recipient_user_id: string | null;
   payload: unknown;
   expired: boolean;
+  superseded: boolean;
 }
 
 const SIX_DIGITS = /^\d{6}$/;
@@ -179,14 +182,22 @@ export class OutboxWorker {
       await this.end(row, 'failed', true, 'bad_row', 'bad_row');
       return;
     }
-    if (row.expired) {
-      // attempts counts this claim: 1 means no try was ever made (ADR 0038 Decision 4).
-      await this.end(row, row.attempts <= 1 ? 'cancelled' : 'failed', true, null, 'expired');
+    if (row.expired || row.superseded) {
+      await this.endUnusable(row, row.expired ? 'expired' : 'superseded');
       return;
     }
-    const account = (
-      await this.db.query<{ email: string; role: string; status: string }>(SQL.ACCOUNT_NOW, [row.recipient_user_id])
+    // Just before the send: the account, and the same two checks again as things are now.
+    const now = (
+      await this.db.query<{ email: string; role: string; status: string; expired: boolean; superseded: boolean }>(
+        SQL.BEFORE_SEND,
+        [row.id, CODE_MINUTES, NOTICE_MINUTES],
+      )
     ).rows[0];
+    if (now && (now.expired || now.superseded)) {
+      await this.endUnusable(row, now.expired ? 'expired' : 'superseded');
+      return;
+    }
+    const account = now;
     if (!account || !accountFits(kind, account.role, account.status)) {
       await this.end(row, 'cancelled', true, null, 'account_changed');
       return;
@@ -220,6 +231,14 @@ export class OutboxWorker {
     }
     const to = kind === 'change_email_code' ? payloadField(payload, 'to') : accountEmail;
     return to !== null && ADDRESS.test(to) ? codeEmail(kind, to, code, this.replyTo) : null;
+  }
+
+  /**
+   * A row whose code can no longer be used: nothing is sent. `attempts` counts this claim, so 1 means no try
+   * was ever made: `cancelled`. A row that was tried before ends `failed` (ADR 0038 Decision 4).
+   */
+  private async endUnusable(row: ClaimedRow, reason: 'expired' | 'superseded'): Promise<void> {
+    await this.end(row, row.attempts <= 1 ? 'cancelled' : 'failed', true, null, reason);
   }
 
   private async afterFailure(row: ClaimedRow, kind: CodeEmailKind, failure: SendFailure): Promise<void> {
