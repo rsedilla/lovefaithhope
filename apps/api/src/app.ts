@@ -19,6 +19,8 @@ import { PortalController } from './portal/portal.controller.js';
 import { StaffController } from './staff/staff.controller.js';
 import { ScheduleController } from './schedule/schedule.controller.js';
 import { ScheduleService } from './schedule/schedule.service.js';
+import { PortalBookingController, StaffBookingController } from './booking/booking.controller.js';
+import { BookingService } from './booking/booking.service.js';
 import { bodyParserErrors, requestContext, sameOriginJsonOnly } from './common/http.js';
 import { JsonLogger } from './common/logger.js';
 import { type FieldError, ProblemException, ProblemFilter } from './common/problem.js';
@@ -46,6 +48,8 @@ export const CONTROLLERS: readonly Type<unknown>[] = [
   StaffController,
   ScheduleController,
   PortalController,
+  StaffBookingController,
+  PortalBookingController,
 ];
 
 /** Largest JSON body accepted. The form's longest answer is 300 characters; a password is at most 1 KB. */
@@ -88,6 +92,7 @@ class AppModule {
         AssessmentRequestsService,
         SubmissionRateLimitGuard,
         ScheduleService,
+        BookingService,
       ],
     };
   }

@@ -63,7 +63,7 @@ export function openApiDocument(app: INestApplication): OpenAPIObject {
     .setTitle('Love Faith Hope API')
     .setVersion('1')
     .setDescription(
-      'Launch 1: health check and the assessment request form. Launch 2 Increment 1: accounts, sign-in and sessions. Increment 2: availability, time off, Zoom links and the staff calendar.',
+      'Launch 1: health check and the assessment request form. Launch 2 Increment 1: accounts, sign-in and sessions. Increment 2: availability, time off, Zoom links and the staff calendar. Increment 3: booking, moving and cancelling for staff and parents.',
     )
     .addCookieAuth('__Host-lfh_session')
     .build();
