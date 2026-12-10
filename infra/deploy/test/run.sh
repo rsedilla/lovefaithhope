@@ -11,6 +11,8 @@ trap 'rm -rf "$WORK"' EXIT
 OLD=1111111111111111111111111111111111111111
 NEW=22222222222222222222222222222222abcdef01
 SECRET=synthetic-secret-must-never-be-logged
+# In every synthetic compose file: a compose file's contents must never reach the log (ADR 0039).
+COMPOSE_MARK=synthetic-compose-text-must-never-be-logged
 # The migrate job's container name: COMPOSE_PROJECT_NAME from .env + the first 12 characters of the SHA.
 MIG_NAME="lfh-staging-migrate-${NEW:0:12}"
 
@@ -103,6 +105,23 @@ c0ffee0api02
 esac
 echo "docker $* (unexpected)" >> "$CALLS"; exit 98
 EOF
+# The public raw host (ADR 0039): serves $FAKE_RAW_DIR/<sha>/<file> for <base>/<sha>/infra/<file>.
+cat > "$BIN/curl" <<'EOF'
+#!/usr/bin/env bash
+echo "curl $*" >> "$CALLS"
+out=""; url=""
+while (( $# )); do case "$1" in -o) out="$2"; shift 2 ;; *) url="$1"; shift ;; esac; done
+file="${url##*/}"; rel="${url#"$LFH_RAW_BASE"/}"; sha="${rel%%/*}"
+if [[ -n "${FAKE_CURL_RC:-}" || " ${FAKE_CURL_FAIL_FILES:-} " == *" $file "* ]]; then
+  # Like an error that quotes something private: must never reach the log.
+  echo "curl: (6) could not resolve $(grep '^CLINIC_INBOX=' "$LFH_STAGING_DIR/.env")" >&2
+  exit "${FAKE_CURL_RC:-22}"
+fi
+if [[ "$url" != "$LFH_RAW_BASE/$sha/infra/$file" || ! -f "$FAKE_RAW_DIR/$sha/$file" || -z "$out" ]]; then
+  echo "curl: (22) The requested URL returned error: 404" >&2; exit 22
+fi
+cp "$FAKE_RAW_DIR/$sha/$file" "$out"
+EOF
 REAL_FLOCK=""
 if command -v flock >/dev/null; then
   REAL_FLOCK="$(command -v flock)"
@@ -125,9 +144,16 @@ setup() {
   export CALLS="$CASE/calls" LFH_HEALTH_TIMEOUT=2 LFH_HEALTH_INTERVAL=0.2
   export LFH_REPO_URL="https://example.invalid/repo.git" PATH="$BIN:$PATH"
   export FAKE_SHA="$NEW"
+  export LFH_RAW_BASE="https://raw.example.invalid/owner/repo" FAKE_RAW_DIR="$CASE/raw" TMPDIR="$CASE/tmp"
   unset FAKE_GIT_OUTPUT FAKE_GIT_RC FAKE_MISSING FAKE_REGISTRY_DENIED FAKE_PULL_RC FAKE_UP_RC FAKE_BAD_TAG FAKE_STUCK FAKE_PS_OUTPUT FAKE_UP_FAIL_TAGS FAKE_UP_SLEEP_TAG \
-    FAKE_DB_UP_RC FAKE_DUMP_RC FAKE_DUMP_EMPTY FAKE_MIGRATE_RC FAKE_MIGRATE_SLEEP FAKE_INFO_RC
-  mkdir -p "$LFH_STAGING_DIR" "$LFH_DEPLOY_STATE_DIR"; : > "$CALLS"
+    FAKE_DB_UP_RC FAKE_DUMP_RC FAKE_DUMP_EMPTY FAKE_MIGRATE_RC FAKE_MIGRATE_SLEEP FAKE_INFO_RC FAKE_CURL_RC FAKE_CURL_FAIL_FILES
+  mkdir -p "$LFH_STAGING_DIR" "$LFH_DEPLOY_STATE_DIR" "$TMPDIR"; : > "$CALLS"
+  # The server's compose files, and the same bytes at the new SHA on the raw host (ADR 0039).
+  for f in compose.yaml compose.staging.yaml; do
+    mkdir -p "$FAKE_RAW_DIR/$NEW"
+    printf 'name: lfh\n# %s synthetic %s\n' "$COMPOSE_MARK" "$f" > "$LFH_STAGING_DIR/$f"
+    cp "$LFH_STAGING_DIR/$f" "$FAKE_RAW_DIR/$NEW/$f"
+  done
   cat > "$LFH_STAGING_DIR/.env" <<EOF
 COMPOSE_PROJECT_NAME=lfh-staging
 COMPOSE_FILE=compose.yaml:compose.staging.yaml
@@ -201,6 +227,73 @@ r="$(line_of "docker rm -- $MIG_NAME")"; m="$(line_of 'compose run')"
 p="$(line_of 'pull args')"; d="$(line_of 'db-up')"; x="$(line_of 'compose exec')"; m="$(line_of 'compose run')"; u="$(line_of "compose up envtag=$NEW")"
 [[ -n "$p" && -n "$d" && -n "$x" && -n "$m" && -n "$u" ]] && (( p < d && d < x && x < m && m < u )) && ok "order: pull, database, dump, migrate, then switch and up" || bad "wrong order: pull $p db $d dump $x migrate $m up $u"
 [[ "$OUT" == *"$NEW: pre-deploy dump written"* && "$OUT" == *"$NEW: migrations applied"* ]] && ok "logs dump and migrate" || bad "no dump/migrate lines: $OUT"
+# ADR 0039: both compose files read at the new SHA, after the image checks and before the pull.
+for f in compose.yaml compose.staging.yaml; do
+  grep -qx "curl -q -fsS --proto =https --max-filesize 1048576 -o $TMPDIR/[^ ]* $LFH_RAW_BASE/$NEW/infra/$f" "$CALLS" \
+    && ok "ADR 0039: $f fetched at the new SHA (fail on HTTP error, https only)" || bad "no fetch of $f: $(grep '^curl' "$CALLS")"
+done
+! grep -qiE '^curl .*(-u |--user|-n |--netrc|authorization|token)' "$CALLS" && ok "ADR 0039: no credentials sent to the raw host" || bad "credentials in curl call"
+mi="$(grep -n 'manifest inspect' "$CALLS" | tail -n1 | cut -d: -f1)"; c="$(line_of 'curl ')"; p="$(line_of 'pull args')"
+[[ -n "$mi" && -n "$c" && -n "$p" ]] && (( mi < c && c < p )) && ok "ADR 0039: order: image checks, compose file check, pull" || bad "wrong order: manifest $mi curl $c pull $p"
+[[ -z "$(ls -A "$TMPDIR")" ]] && ok "ADR 0039: downloaded copies removed" || bad "temp files left: $(ls -A "$TMPDIR")"
+[[ "$OUT" != *"$COMPOSE_MARK"* ]] && ok "ADR 0039: compose file contents not logged" || bad "compose text printed"
+
+# --- ADR 0039: the server's compose files must match those at the new SHA ---
+compose_refused() {   # $1 = the expected "(...)" part of the line
+  rc_is 1; env_unchanged; not_failed; no_compose; no_marker; no_secret
+  [[ "$OUT" != *"$COMPOSE_MARK"* ]] && ok "compose file contents not logged" || bad "compose text printed"
+  [[ "$OUT" == "$NEW: the server's compose files do not match $NEW ($1); staging stays on $OLD. Install the compose files from $NEW (infra/README.md 7.2); the next run deploys it" ]] \
+    && ok "one line naming the file and the SHA" || bad "unexpected output: $OUT"
+  ! grep -q '^docker compose exec' "$CALLS" && ok "no dump" || bad "dump attempted"
+  [[ "$OUT" != *"rollback"* ]] && ok "nothing to roll back (nothing switched)" || bad "rollback ran: $OUT"
+  [[ ! -e "$LFH_DEPLOY_STATE_DIR/previous-tag" ]] && ok "previous tag untouched" || bad "previous tag written"
+  [[ -z "$(ls -A "$TMPDIR")" ]] && ok "downloaded copies removed" || bad "temp files left: $(ls -A "$TMPDIR")"
+}
+
+setup "ADR 0039: compose.yaml on the server differs: refuse, SHA not recorded; installing the files then deploys it"
+printf 'name: lfh\n# %s older compose.yaml\n' "$COMPOSE_MARK" > "$LFH_STAGING_DIR/compose.yaml"; deploy
+compose_refused "compose.yaml differs"
+# The owner installs the files from the new SHA (infra/README.md 7.2); the next run deploys it.
+cp "$FAKE_RAW_DIR/$NEW/compose.yaml" "$LFH_STAGING_DIR/compose.yaml"; : > "$CALLS"; deploy
+rc_is 0; tag_is "$NEW"; not_failed
+[[ "$OUT" == *"$NEW: healthy, staging updated"* ]] && ok "next run deploys the SHA once the files are installed" || bad "no deploy after install: $OUT"
+
+setup "ADR 0039: compose.staging.yaml on the server differs: refuse, names that file"
+printf '\n' >> "$LFH_STAGING_DIR/compose.staging.yaml"; deploy
+compose_refused "compose.staging.yaml differs"
+
+setup "ADR 0039: both compose files differ: one line naming both"
+printf '\n' >> "$LFH_STAGING_DIR/compose.yaml"; printf '\n' >> "$LFH_STAGING_DIR/compose.staging.yaml"; deploy
+compose_refused "compose.yaml differs, compose.staging.yaml differs"
+
+setup "ADR 0039: compose.staging.yaml missing on the server: refuse"
+rm "$LFH_STAGING_DIR/compose.staging.yaml"; deploy
+compose_refused "compose.staging.yaml missing"
+
+setup "ADR 0039: the refusal repeats on every run until the files are installed"
+printf '\n' >> "$LFH_STAGING_DIR/compose.yaml"; deploy; deploy
+compose_refused "compose.yaml differs"
+
+setup "ADR 0039: compose file download fails: unit fails, not recorded, nothing pulled, retried next run"
+export FAKE_CURL_RC=6; deploy
+rc_is 1; env_unchanged; not_failed; no_compose; no_marker; no_secret
+[[ "$OUT" == "error: compose file check for $NEW failed: could not download compose.yaml" ]] && ok "one short line, no curl output" || bad "unexpected output: $OUT"
+[[ -z "$(ls -A "$TMPDIR")" ]] && ok "downloaded copies removed" || bad "temp files left: $(ls -A "$TMPDIR")"
+: > "$CALLS"; unset FAKE_CURL_RC; deploy
+rc_is 0; tag_is "$NEW"
+
+setup "ADR 0039: compose.staging.yaml not found at the SHA (HTTP error): unit fails, not recorded"
+rm "$FAKE_RAW_DIR/$NEW/compose.staging.yaml"; deploy
+rc_is 1; env_unchanged; not_failed; no_compose; no_secret
+[[ "$OUT" == "error: compose file check for $NEW failed: could not download compose.staging.yaml" ]] && ok "names the file" || bad "unexpected output: $OUT"
+
+setup "ADR 0039: LFH_RAW_BASE that is not a plain https URL: refuse before any call"
+for base in "http://raw.example.invalid/owner/repo" "https://user:pw@raw.example.invalid/owner/repo" \
+  "https://raw.example.invalid/owner/repo?x=1" "https://raw.example.invalid/{a,b}" "https://raw.example.invalid"; do
+  : > "$CALLS"; export LFH_RAW_BASE="$base"; deploy
+  [[ "$RC" == 1 && "$OUT" == "error: LFH_RAW_BASE is not a plain https URL" ]] && ! grep -q . "$CALLS" \
+    && ok "refused: $base" || bad "not refused: $base (exit $RC, output: $OUT)"
+done
 
 setup "unhealthy: rollback and SHA recorded"
 export FAKE_BAD_TAG="$NEW"; deploy

@@ -9,6 +9,9 @@
 #
 # Touches only IMAGE_TAG in the staging .env and the staging database (migrations, seeds).
 # Never production, the edge or compose files.
+# Reads, besides .env: the latest SHA (git ls-remote) and both compose files at that SHA (curl),
+# from the public repository with no token. If a server compose file differs from the one at
+# the new SHA, the run changes nothing and fails until the owner installs the files (ADR 0039).
 # Logs SHAs, steps and results only: never .env contents, tokens or docker output that
 # could hold them (SKILL.md §10.6).
 #
@@ -24,6 +27,10 @@ STAGING_DIR="${LFH_STAGING_DIR:-/opt/lfh/staging}"
 STATE_DIR="${LFH_DEPLOY_STATE_DIR:-${STATE_DIRECTORY:-/var/lib/lfh-staging-deploy}}"
 # The compose services whose health decides a deploy (infra/compose.yaml).
 SERVICES="web api"
+# The compose files the server must hold exactly as they are at the new SHA (ADR 0039), and
+# where they are read: <raw base>/<sha>/infra/<file>, public, no token.
+COMPOSE_FILES="compose.yaml compose.staging.yaml"
+RAW_BASE="${LFH_RAW_BASE:-https://raw.githubusercontent.com/rsedilla/lovefaithhope}"
 HEALTH_TIMEOUT="${LFH_HEALTH_TIMEOUT:-180}"
 HEALTH_INTERVAL="${LFH_HEALTH_INTERVAL:-5}"
 NET_TIMEOUT="${LFH_NET_TIMEOUT:-60}"
@@ -36,12 +43,12 @@ DOCKER_TIMEOUT="${LFH_DOCKER_TIMEOUT:-20}"
 # has a hard limit of its timeout + KILL_AFTER.
 KILL_AFTER="${LFH_KILL_AFTER:-10}"
 # Worst case of one run, every call at its hard limit (timeout + 10 s KILL_AFTER):
-#   ls-remote 70 + 3 manifest checks 210 + pull 310 + database up 310 + dump 310
-#   + clear an old migrate container 30 + migrate 310 + up 310
-#   + health 275 (180 + interval 5 + one last loop: ps 30 + 2 inspects 60) = 2135 s;
+#   ls-remote 70 + 3 manifest checks 210 + 2 compose file downloads 140 + pull 310
+#   + database up 310 + dump 310 + clear an old migrate container 30 + migrate 310 + up 310
+#   + health 275 (180 + interval 5 + one last loop: ps 30 + 2 inspects 60) = 2275 s;
 #   a rollback adds up 310 + health 275 = 585 s.
 #   (A failed migrate adds a container removal 30 + docker info 30, but then the run ends.)
-# Total 2720 s (about 45 min), under TimeoutStartSec=47min (2820 s).
+# Total 2860 s (about 48 min), under TimeoutStartSec=50min (3000 s).
 # After a stop signal only the rollback runs: 585 s (under 10 min), under
 # TimeoutStopSec=12min (720 s).
 
@@ -57,6 +64,9 @@ DUMP_KEEP="${LFH_DUMP_KEEP:-3}"
 DB_NAME_RE='^[a-z_][a-z0-9_]{0,62}$'
 PROJECT_RE='^[a-z0-9][a-z0-9_-]{0,62}$'
 SHA_RE='^[0-9a-f]{40}$'
+# An https URL of host and plain path segments only: nothing that curl or a shell would read
+# as anything else (no user:password@, port, query, glob or space).
+RAW_BASE_RE='^https://[a-z0-9.-]+(/[A-Za-z0-9._-]+)+$'
 IMAGE_RE='^[a-z0-9][a-z0-9./_-]*$'
 
 # Values in the caller's environment would override .env inside docker compose.
@@ -250,6 +260,9 @@ rollback() {
 # --- preflight ---
 command -v flock >/dev/null || die "flock not found"
 command -v docker >/dev/null || die "docker not found"
+command -v curl >/dev/null || die "curl not found"
+command -v sha256sum >/dev/null || die "sha256sum not found"
+[[ "$RAW_BASE" =~ $RAW_BASE_RE ]] || die "LFH_RAW_BASE is not a plain https URL"
 [[ -f "$ENV_FILE" ]] || die "staging .env not found"
 [[ -w "$ENV_FILE" && -w "$STAGING_DIR" ]] || die "staging folder or .env not writable by $(id -un)"
 mkdir -p -- "$STATE_DIR"
@@ -307,6 +320,42 @@ for image in "$web_image" "$api_image" "$migrate_image"; do
     die "$sha: registry check for ${image##*/} failed (login expired or registry unreachable?)"
   fi
 done
+
+# 3b. The server's compose files must be the ones at the new SHA (SKILL.md §2.24, ADR 0039). The
+#     update never installs them: the owner does, by hand (infra/README.md 7.2). A difference
+#     changes nothing and ends as a failed run, but the SHA is not to blame and is not recorded:
+#     once the files are installed, the next run deploys it. A failed download is retried too.
+#     Neither curl's output nor the files' contents are ever logged.
+file_sum() { sha256sum < "$1" | cut -d' ' -f1; }
+declare -A remote_copy=()
+# shellcheck disable=SC2086  # COMPOSE_FILES is a fixed list of words
+for file in $COMPOSE_FILES; do
+  tmp="$(mktemp)"
+  TMP_FILES+=("$tmp")
+  timeout -k "$KILL_AFTER" "$NET_TIMEOUT" curl -q -fsS --proto =https --max-filesize 1048576 \
+    -o "$tmp" "$RAW_BASE/$sha/infra/$file" >/dev/null 2>&1 \
+    || die "compose file check for $sha failed: could not download $file"
+  remote_copy[$file]="$tmp"
+done
+differs=""
+for file in $COMPOSE_FILES; do
+  if [[ ! -f "$STAGING_DIR/$file" ]]; then
+    differs="${differs:+$differs, }$file missing"
+  else
+    # Assigned one at a time so a failed sha256sum stops the run (set -e) instead of comparing
+    # two empty strings as equal.
+    server_sum="$(file_sum "$STAGING_DIR/$file")"
+    sha_sum="$(file_sum "${remote_copy[$file]}")"
+    [[ "$server_sum" =~ ^[0-9a-f]{64}$ && "$sha_sum" =~ ^[0-9a-f]{64}$ ]] \
+      || die "compose file check for $sha failed: could not read $file"
+    [[ "$server_sum" == "$sha_sum" ]] || differs="${differs:+$differs, }$file differs"
+  fi
+done
+if [[ -n "$differs" ]]; then
+  log "$sha: the server's compose files do not match $sha ($differs); staging stays on $current." \
+    "Install the compose files from $sha (infra/README.md 7.2); the next run deploys it"
+  exit 1
+fi
 
 # 4. Pull the new images first (no change to staging yet). The migrate job has a profile,
 #    so every service is named.
