@@ -44,8 +44,8 @@ These rules apply to every route:
 ## Routes (Launch 2, Increment 2: availability, time off, Zoom links, calendar)
 
 All are **Staff** routes under `/staff`. `:therapistId` is `me` or a therapist's id.
-- A therapist reaches only their own rows; another therapist's id answers 404 `not_on_calendar`, the same as an id that does not exist (`SKILL.md` §4.2, §4.4, permission case 5).
-- A coordinator or admin reaches any therapist.
+- A therapist reaches only their own rows; another therapist's id, time off or appointment answers 404 `not_found`, the same as an id that does not exist (`SKILL.md` §4.2, §4.4, permission case 5).
+- A coordinator or admin reaches any therapist through the API. No screen offers a choice of therapist (§4.23).
 - No response and no log holds a full meeting link: reads give the host and when it was saved; only the two `open` routes return the link, to someone in the appointment or the office, and each use is written to the access log (§7.4–7.8, §10.5, cases 3 and 14).
 
 | Route | Access | Does | Answers |
@@ -53,7 +53,7 @@ All are **Staff** routes under `/staff`. `:therapistId` is `me` or a therapist's
 | `GET /staff/therapists` | Staff | The therapists the caller may pick: a therapist gets only their own row | 200 |
 | `GET /staff/therapists/:therapistId/weekly-hours` | Staff | Weekly working hours | 200 |
 | `PUT /staff/therapists/:therapistId/weekly-hours/:isoWeekday` | Staff | Replaces one weekday's hours from a start date, never before today. Never moves a booked session (§6.13) | 200; 409 `hours_overlap` |
-| `GET /staff/therapists/:therapistId/time-off` | Staff | Time off from today on | 200 |
+| `GET /staff/therapists/:therapistId/time-off` | Staff | Time off that has not ended yet | 200 |
 | `GET /staff/therapists/:therapistId/time-off/conflicts?start&end` | Staff | The booked sessions a period would cover, to warn before saving | 200 |
 | `POST /staff/therapists/:therapistId/time-off` | Staff | Adds time off. Allowed over booked sessions; nothing is moved or cancelled (§6.13) | 201; 409 `time_off_overlaps` |
 | `DELETE /staff/therapists/:therapistId/time-off/:timeOffId` | Staff | Removes time off | 204 |
@@ -63,7 +63,7 @@ All are **Staff** routes under `/staff`. `:therapistId` is `me` or a therapist's
 | `GET /staff/therapists/:therapistId/calendar?view&date` | Staff | Day, week or month: the therapist's appointments, time off and clinic closures. Seats not confirmed yet are marked apart (FR-34). Written to the access log | 200 |
 | `GET /staff/appointments/:appointmentId/zoom-link` | Staff | Whether the session has its own link, and its host | 200 |
 | `PUT /staff/appointments/:appointmentId/zoom-link` | Staff | Sets a link for this one online session (§7.6, §7.12) | 200; 409 `appointment_not_online`, `appointment_closed` |
-| `DELETE /staff/appointments/:appointmentId/zoom-link` | Staff | Back to the therapist's default link | 204; 409 `appointment_closed` |
+| `DELETE /staff/appointments/:appointmentId/zoom-link` | Staff | Back to the therapist's default link | 200 |
 | `POST /staff/appointments/:appointmentId/zoom-link/open` | Staff | Returns the link for a confirmed online session, to its therapist or the office; written to the access log. No join window on the staff side | 200 |
 
 ## Error codes
@@ -100,9 +100,10 @@ All are **Staff** routes under `/staff`. `:therapistId` is `me` or a therapist's
 ### Availability, time off, links and calendar
 | Status | `code` | Meaning |
 |---|---|---|
-| 404 | `not_on_calendar` | The therapist, time off or appointment does not exist, or is not the caller's to see. One answer for both (§4.4, case 5) |
-| 409 | `hours_overlap` | The day's hours overlap each other or hours already set (database `WITHOUT OVERLAPS`, `23P01`) |
-| 409 | `time_off_overlaps` | The time off overlaps time off already saved (`23P01`) |
+| 404 | `not_found` | The therapist, time off or appointment does not exist, or is not the caller's to see. One answer for both (§4.4, case 5) |
+| 404 | `not_on_calendar` | `me` was used by an account that has no therapist row (a coordinator or admin) |
+| 409 | `hours_overlap` | The day's hours overlap each other or hours already set (database exclusion constraint, `23P01`) |
+| 409 | `time_off_overlaps` | The time off overlaps time off already saved (database `WITHOUT OVERLAPS`, `23P01`) |
 | 409 | `appointment_not_online` | A link was set on a face-to-face session (§7.12) |
 | 409 | `appointment_closed` | The session is cancelled or over, so its link can't change |
 
