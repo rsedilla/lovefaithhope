@@ -96,7 +96,9 @@ aside .info{background:#fff;margin:0 0 14px}
 .picked{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .step.cur>.q,.step.cur>fieldset>.q{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .sub{margin-top:20px}
-.solo{display:inline-flex;align-items:center;min-height:44px;font-weight:600}
+.solo{font-weight:600}
+/* SKILL.md 13.4: every link is a 44 px target, links inside a sentence included */
+#view a:not(.btn){display:inline-flex;align-items:center;min-height:44px;min-width:44px;justify-content:center;vertical-align:middle}
 .help{margin-top:28px;border-top:1px solid var(--line);padding-top:16px}
 @media(max-width:899px){
  .app{display:block}.side{display:none}.top{display:flex}
@@ -216,7 +218,7 @@ aside .info{background:#fff;margin:0 0 14px}
 </template>
 
 <template id="t-st-empty">
-<div class="state"><div class="banner"><i data-i="cal"></i><div><b>No free times in the next 4 weeks</b>Every time is booked right now. Message us and we'll help you find one. Puwede rin pong tumawag. <span class="flag">booking window is a sample: NEEDS CLINIC APPROVAL</span></div></div>
+<div class="state"><div class="banner"><i data-i="cal"></i><div><b>No free times in the next 4 weeks</b>Every time is booked right now. Message us and we'll help you find one. Puwede rin pong tumawag. <span class="flag">Taglish line: NEEDS CLINIC APPROVAL</span> <span class="flag">booking window is a sample: NEEDS CLINIC APPROVAL</span></div></div>
 <div class="acts"><a class="btn sec" href="#"><i data-i="chat"></i>Message us on Messenger</a><a class="btn sec" href="#"><i data-i="phone"></i>Call the clinic</a></div></div>
 </template>
 
@@ -244,7 +246,7 @@ aside .info{background:#fff;margin:0 0 14px}
 <h2 class="q">Check your booking</h2>
 <dl class="sum">
   <div><dt>Child</dt><dd>Mika R.</dd><a href="#" data-go="child" aria-label="Change child">Change</a></div>
-  <div><dt>Service</dt><dd>Initial Assessment, 1 hour</dd><span></span></div>
+  <div><dt>Service</dt><dd>Initial Assessment, 1 hour <span class="flag">1 hour: NEEDS SLP APPROVAL (ADR 0032, awaiting signature)</span></dd><span></span></div>
   <div><dt>How</dt><dd>Online by Zoom</dd><a href="#" data-go="mode" aria-label="Change online or face-to-face">Change</a></div>
   <div><dt>When</dt><dd>Mon 18 Jan 2027, 10:00 to 11:00 AM</dd><a href="#" data-go="time" aria-label="Change day and time">Change</a></div>
   <div><dt>With</dt><dd>The clinic's therapist <span class="flag">name and title: NEEDS CLINIC APPROVAL (§14.2, §14.3)</span></dd><span></span></div>
@@ -262,23 +264,25 @@ aside .info{background:#fff;margin:0 0 14px}
 
 <template id="t-c-setup">
 <fieldset><legend class="lg" style="margin-top:0">Who is the session for?</legend><div class="chips">
-  <div class="opt"><input type="radio" name="ch" id="cc1" checked><label for="cc1"><span class="r"></span>Mika R.</label></div>
+  <div class="opt"><input type="radio" name="ch" id="cc1"><label for="cc1"><span class="r"></span>Mika R.</label></div>
   <div class="opt"><input type="radio" name="ch" id="cc2"><label for="cc2"><span class="r"></span>Paolo R.</label></div>
 </div><p class="note">Lia R. is waiting for the clinic to confirm she is your child. <span class="chip"><i data-i="clock"></i>Waiting for clinic</span></p><p><a class="solo" href="#">Add another child</a></p></fieldset>
+<div id="c-rest">
 <p class="lg">Service</p>
-<p><b style="font-weight:600">Initial Assessment</b>, 1 hour. It is Mika's first visit.</p>
+<p><b style="font-weight:600">Initial Assessment</b>, 1 hour. It is Mika's first visit. <span class="flag">1 hour: NEEDS SLP APPROVAL (ADR 0032, awaiting signature)</span></p>
 <details><summary style="min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--sage);font-weight:600;text-decoration:underline">What is the Initial Assessment?</summary><p>The first visit is a chance for the therapist to get to know your child and hear your concerns. It is not a test your child can pass or fail. Afterwards, the therapist will talk with you about which service fits best. <span class="flag">NEEDS SLP APPROVAL</span></p><div class="callout"><i data-i="alert"></i><div>If a child is losing words or skills they already had, please contact us or your pediatrician promptly. <span class="flag">NEEDS SLP APPROVAL</span></div></div></details>
 <p>Asking about <a href="#" aria-label="AAC, explained in the glossary">AAC</a>? <a href="#">Send an AAC screening request</a> instead.</p>
 <fieldset><legend class="lg">Online or face-to-face?</legend><div class="chips">
   <div class="opt"><input type="radio" name="md" id="c-on"><label for="c-on"><span class="r"></span><i data-i="video"></i>Online by Zoom</label></div>
   <div class="opt"><input type="radio" name="md" id="c-f2f"><label for="c-f2f"><span class="r"></span><i data-i="pin"></i>Face-to-face in Binondo</label></div>
-</div><p><a class="solo" href="#">How to prepare for an online session</a></p></fieldset>
+</div><p><a class="solo" href="#">How to prepare for an online session</a> <span class="flag">NEEDS SLP APPROVAL: both ways offered for the Initial Assessment (booking rules §1A)</span></p></fieldset>
+</div>
 </template>
 
 <!-- ===== after booking ===== -->
 <template id="t-booked">
 <h1>Booked</h1>
-<div class="banner" role="status" tabindex="-1"><i data-i="check"></i><div><b>Booked. Now waiting for payment.</b>Mika's Initial Assessment, Mon 18 Jan 2027, 10:00 to 11:00 AM, online. We emailed you the details. Salamat po!</div></div>
+<div class="banner" role="status" tabindex="-1"><i data-i="check"></i><div><b>Booked. Now waiting for payment.</b>Mika's Initial Assessment, Mon 18 Jan 2027, 10:00 to 11:00 AM, online. We emailed you the details. Salamat po! <span class="flag">Taglish line: NEEDS CLINIC APPROVAL</span></div></div>
 <div class="card narrow">
   <span class="chip a"><i data-i="wallet"></i>Waiting for payment</span>
   <ol class="track"><li><i data-i="check"></i>Booked<span class="sr"> (done)</span></li><li class="now"><i data-i="wallet"></i>Send payment proof<span class="sr"> (to do now)</span></li><li><i data-i="clock"></i>Confirmed<span class="sr"> (not yet)</span></li></ol>
@@ -308,7 +312,7 @@ aside .info{background:#fff;margin:0 0 14px}
 <p class="lede">Now: Mon 18 Jan 2027, 10:00 to 11:00 AM, online.</p>
 </template>
 <template id="t-move-foot">
-<div class="info"><i data-i="mail"></i><div>We email you the new time. The booking keeps its status: it still waits for payment. The old time opens for other families.</div></div>
+<div class="info"><i data-i="mail"></i><div>We email you the new time. The booking keeps its status: it still waits for payment. The old time opens for other families. <span class="flag">OPEN C5: the clinic confirms a booking waiting for payment may be moved, and this wording (NEEDS CLINIC APPROVAL)</span></div></div>
 <p class="note">To change between online and face-to-face, please message the clinic.</p>
 <div class="acts"><button class="btn pri" type="button" data-go="moved">Move to Mon 18 Jan, 2:00 PM</button><a class="btn lnk" href="#" data-go="appt">Keep the current time</a></div>
 </template>
@@ -337,8 +341,8 @@ aside .info{background:#fff;margin:0 0 14px}
 <div class="card narrow">
   <p><span class="chip"><i data-i="video"></i>Online</span> <span class="chip"><i data-i="check"></i>Confirmed</span></p>
   <p class="note" style="font-size:19px;font-weight:600">Tomorrow, Thu 14 Jan 2027, 9:00 to 10:00 AM</p>
-  <p>The Join button for Zoom shows here 15 minutes before the session.</p>
-  <div class="banner attn" style="margin-top:16px"><i data-i="clock"></i><div><b>Too close to the session to change it here</b>It is less than 24 hours before the session, so it can't be moved or cancelled on the website. Message or call the clinic and we'll help. Paki-message o tawagan po kami. <span class="flag">24 hours is a sample: NEEDS CLINIC APPROVAL (FR-27, booking rules Q16)</span></div></div>
+  <p>The Join button for Zoom shows here shortly before the session.</p>
+  <div class="banner attn" style="margin-top:16px"><i data-i="clock"></i><div><b>Too close to the session to change it here</b>It is less than 24 hours before the session, so it can't be moved or cancelled on the website. Message or call the clinic and we'll help. Paki-message o tawagan po kami. <span class="flag">Taglish line: NEEDS CLINIC APPROVAL</span> <span class="flag">24 hours is a sample: NEEDS CLINIC APPROVAL (FR-27, booking rules Q16)</span></div></div>
   <div class="acts"><a class="btn pri" href="#"><i data-i="chat"></i>Message us on Messenger</a><a class="btn sec" href="#"><i data-i="phone"></i>Call the clinic</a></div>
   <p class="note"><span class="flag">phone and Messenger link: NEEDS CLINIC APPROVAL</span></p>
 </div>
@@ -389,7 +393,7 @@ function viewB(s){
 function viewC(s){
   if(s==='consent'||s==='review')return '<a class="back" href="#" data-go="time"><i data-i="back"></i>Back to the free times</a><h1>Check and book</h1><div class="two"><div class="card">'+T('review')+'<div style="margin-top:22px">'+T('consent')+'</div><div class="acts">'+btn('pri','booked','Book this time')+'</div></div><aside>'+T('after')+'</aside></div>';
   var pre=s==='child'||s==='service'||s==='mode';
-  var rest=pre?'<div class="info"><i data-i="cal"></i><div>Choose online or face-to-face to see the free times.</div></div>'
+  var rest=pre?'<div class="info"><i data-i="cal"></i><div>'+(s==='child'?'Choose who the session is for to see what you can book.':'Choose online or face-to-face to see the free times.')+'</div></div>'
     :'<div style="margin-top:22px">'+timeBlock('c',s)+'</div>'+(STATE[s]?'':'<div class="acts">'+btn('pri','review','Continue with the time you chose')+'</div>');
   return '<h1>Book a session</h1><p class="lede">Pick a free time. You check everything before it is booked.</p><div class="two"><div class="card">'+T('c-setup')+rest+'</div><aside>'+T('aside')+'</aside></div>';
 }
@@ -406,6 +410,7 @@ function render(){
   var q=function(x){return v.querySelector(x)};
   if(s==='taken'||s==='move'){[].forEach.call(v.querySelectorAll('[data-taken]'),function(e){e.remove()})}
   if(s==='move'){var a=q('[data-alt]');if(a)a.checked=true}
+  if(o==='c'&&inFlow){if(s==='child'){if(q('#c-rest'))q('#c-rest').remove()}else if(q('#cc1'))q('#cc1').checked=true}
   if(o==='c'&&inFlow&&s!=='child'&&s!=='service'&&s!=='mode'&&q('#c-on'))q('#c-on').checked=true;
   if(o==='b'&&s==='consent'&&q('#md1'))q('#md1').checked=true;
   if(o==='c'&&s==='review'&&q('.consent-cb'))q('.consent-cb').checked=true;

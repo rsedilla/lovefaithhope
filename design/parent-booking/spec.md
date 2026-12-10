@@ -15,11 +15,11 @@ Status: **DRAFT for the Full-Stack Developer.** Date: 2026-12-10.
 | S1 Book a session (who, how, free times) | `/portal/book` | Book a session |
 | S2 Check and book | `/portal/book/check` | Book a session |
 | S3 Booked | `/portal/book/done` (or the appointment page with the success message) | Appointments |
-| S4 Appointment | `/portal/appointments/:id` | Appointments |
-| S5 Move | `/portal/appointments/:id/move` | Appointments |
-| S6 Cancel | `/portal/appointments/:id/cancel` | Appointments |
+| S4 Appointment | `/portal/appointment?id=…` | Appointments |
+| S5 Move | `/portal/appointment/move?id=…` | Appointments |
+| S6 Cancel | `/portal/appointment/cancel?id=…` | Appointments |
 
-Routes are suggestions; the developer names them. Not in this spec: the appointments list (FR-31, portal home in the Option B spec §4), the payment-proof upload (`design/payment-proof/`, option A), the AAC screening request (FR-29), sign-in.
+The appointment ID travels in the query string, never in the path: portal pages are static shells that fetch from `/api/v1` after sign-in (`SKILL.md` §2.3, §2.4). The page names are suggestions; the developer names them, keeping that rule. Not in this spec: the appointments list (FR-31, portal home in the Option B spec §4), the payment-proof upload (`design/payment-proof/`, option A), the AAC screening request (FR-29), sign-in.
 
 **Answers between S1 and S2 are kept in memory only**: no localStorage, sessionStorage or cookies (§1.6). Reloading S2 returns to S1 with nothing chosen.
 
@@ -32,7 +32,7 @@ Routes are suggestions; the developer names them. Not in this spec: the appointm
 - **Choice chips (child, mode):** real radio inputs; pill labels at least 52 px tall with a radio dot. Chosen = filled dot **and** a thicker border.
 - **Time buttons:** real radio inputs; labels at least 52 px tall, min 112 px wide, in a wrapping grid. Chosen = filled deep sage, white text **and** a tick.
 - **Primary buttons** 52 px tall; full width on phone. One primary per screen.
-- **Stand-alone links** ("Add another child", "How to prepare for an online session", "Change", Back): at least 44 px tall (§13.4). Links inside a sentence are inline.
+- **Every link is at least 44 px tall** (§13.4), with no exception for links inside a sentence. This covers "Add another child", "How to prepare for an online session", "Change", Back, "AAC", "Send an AAC screening request", "Move this session", "See this appointment", "See my appointments", "go back and choose face-to-face" and the Messenger link in the help line. In the mockup each link is an inline-flex box with `min-height: 44px`; where two links share a line they keep a gap so the tap areas don't touch.
 - **Help line** at the foot of every screen: "Need help booking? Message us on Messenger or call the clinic." Phone and Messenger link: `NEEDS CLINIC APPROVAL`.
 - **Page titles:** "Book a session | Love Faith Hope", "Check and book | …", "Booked | …", "[Child]'s [service] | …", "Move [Child]'s session | …", "Cancel [Child]'s session | …".
 
@@ -47,7 +47,7 @@ The card, top to bottom:
 
 | Part | Wording | Behaviour |
 |---|---|---|
-| **Who is the session for?** (group label) | One chip per child the parent may book for: "[First name] [Initial]." | Children with a confirmed link only (§1.1). One bookable child: shown chosen. Two or more: **none chosen** until the parent picks. |
+| **Who is the session for?** (group label) | One chip per child the parent may book for: "[First name] [Initial]." | Children with a confirmed link only (§1.1). One bookable child: shown chosen. Two or more: **none chosen** until the parent picks; until then the Service and mode parts are not shown, and a box says "Choose who the session is for to see what you can book." (mockup screen 1; screens 2–3 show the next state, one child chosen). |
 | Child waiting for the clinic | "[Name] is waiting for the clinic to confirm she is your child." + chip "Waiting for clinic" (clock icon). Use "he / she / they are" only if known; otherwise "[Name]'s link is waiting for the clinic to confirm." | Plain text, not a disabled control. |
 | Link | "Add another child" | To My children (FR-21). |
 | **Service** (label) | One bookable service: "**[Service name]**, [length from API]. It is [Name]'s first visit." (the last sentence only for the Initial Assessment). Several: a radio list with each name and length. | The list is `bookable_types()` for the chosen child (§5.13). Changing the child reloads it. No therapist choice (§4.23). |
@@ -65,7 +65,7 @@ The card, top to bottom:
 Side column: box "Not sure what to pick? Message us on Messenger or call. We'll help you book."
 
 ### S2. Check and book
-Rules: FR-23, FR-26, FR-30a; §5.16, §5.20, §5.23, §7.13, §14.5, §11 (`Idempotency-Key`).
+Rules: FR-23, FR-26, FR-30a; §5.16, §5.20, §5.23, §7.13, §14.5, §11.5 (`Idempotency-Key`; see "The idempotency key" under §4).
 
 Back link: "Back to the free times" (to S1, answers kept). Heading (h1): **Check and book**.
 
@@ -77,7 +77,7 @@ Back link: "Back to the free times" (to S1, answers kept). Heading (h1): **Check
 | Line | "We save that you agreed, which version you read, and the date and time. We ask again only if this text changes." `OPEN §16.26` | **Shown only when a consent is needed.** If a consent at the current version is already in force for this child (and service, per §16.26), the whole consent block is left out and the summary gains a row: Consent: "You agreed on [date]." |
 | Side column (after the card on phone) | Box, wallet icon: "**After you book** We hold this time for [Name]. To confirm it, pay the [service] fee by GCash or bank transfer, then upload a screenshot here. The clinic checks it and confirms." Fee amount: `NEEDS CLINIC APPROVAL` (§16.64); no amount until approved (§14.5). | **Only when the seat needs payment** (§5.23). Otherwise: "**After you book** The clinic checks your booking and confirms it. We'll email you." (`OPEN §16.24`). |
 | Side column | Box, clock icon: "**Plans change?** You can move or cancel here up to [notice period] before the session." `NEEDS CLINIC APPROVAL` (FR-27). | Value from the API. |
-| Primary button | "Book this time" | Sends the booking once, with an `Idempotency-Key`. While sending: disabled, spinner, label "Booking…", and a live "Booking your time." Then S3, or a state in §4. |
+| Primary button | "Book this time" | Sends the booking with the attempt's `Idempotency-Key` (§11.5; rules under §4). While sending: disabled, spinner, label "Booking…", and a live "Booking your time." Then S3, or a state in §4. |
 
 **No hold (decided, project owner, 2026-12-10):** nothing is reserved while the parent is on S2. The time is taken only by "Book this time"; if it went meanwhile, the "Just taken" state shows.
 
@@ -109,12 +109,12 @@ Back link: "Appointments". Heading (h1): "[Name]'s [service]". Card: mode chip, 
 After a move, S4 shows above the heading (takes focus): "**Moved to [day, time].** We emailed you the new time."
 
 ### S5. Move
-Rules: FR-27; §5.15; API permission case 9 (a parent changes only the slot).
+Rules: FR-27; §5.15, §5.23, §11.5; API permission case 9 (a parent changes only the slot); `db/data-model.md` line 812 (a reschedule updates the slot in place) and lines 1733–1755 (what a parent may change, and the cut-off).
 
 Back link: "Back to the appointment". Heading (h1): "Move [Name]'s session". Line: "Now: Mon 18 Jan 2027, 10:00 to 11:00 AM, online."
 
 Card: the same "Choose a day and time" block as S1 (same service and mode; the current time is not offered), then:
-- Box (mail icon): "We email you the new time. The booking keeps its status: it still waits for payment. The old time opens for other families." The middle sentence follows the status: "…it still waits for the clinic." / "…it stays confirmed." (`OPEN` C5: clinic confirms that a booking waiting for payment may be moved and that a proof already sent stays with it.)
+- Box (mail icon): "We email you the new time. The booking keeps its status: it still waits for payment. The old time opens for other families." The middle sentence follows the status: "…it still waits for the clinic." / "…it stays confirmed." Why the status is kept: a move changes the time of the same appointment and the same seat (`db/data-model.md` line 812, lines 1733–1755), and payment belongs to the seat (`SKILL.md` §5.23). `OPEN` C5: the clinic still confirms that this is what it wants for a booking that waits for payment, and the wording; the flag shows on screen.
 - "To change between online and face-to-face, please message the clinic."
 - Primary: "Move to [day, time]" (the label names the chosen time; before a choice: "Move to the time you choose", and pressing it shows the "Missing choice" message). Link: "Keep the current time" (back to S4).
 
@@ -131,7 +131,7 @@ Card:
 - Box (wallet icon), **only if a proof was sent or approved for this seat**: "**Already paid?** Please message the clinic about your payment. Refunds are handled by the clinic, outside this website." `NEEDS CLINIC APPROVAL` (refund policy).
 - Primary: **Cancel this session**. Secondary: **Keep this session** (back to S4).
 
-**No reason is asked (decided, project owner, 2026-12-10).** A full page, not a pop-up.
+**No reason is asked (decided, project owner, 2026-12-10).** The API records `cancellation_reason = 'parent_request'` itself (`db/data-model.md` line 807); the parent is not asked and sends none. A full page, not a pop-up. Sent with an `Idempotency-Key` (§11.5).
 
 After cancelling: heading (h1) "Session cancelled"; message (takes focus): "**Cancelled: [Name]'s [service], [day, time].** We emailed you a note. Nothing else is needed from you." Primary: **Book a new time** (to S1). Link: "See my appointments".
 
@@ -147,13 +147,24 @@ After cancelling: heading (h1) "Session cancelled"; message (takes focus): "**Ca
 | **Consent not ticked** (§5.20) | S2 | Under the checkbox, alert icon, dark peach: "Tick the box to agree to online sessions. Or go back and choose face-to-face." ("go back and choose face-to-face" is a link to S1's mode group, shown only if the service allows face-to-face.) The checkbox gets `aria-invalid` and `aria-describedby`. Nothing is sent. | Focus goes to the checkbox; the message is read with it. |
 | **Just taken** (FR-24; §6.11 `409 slot_taken`) | Returns to S1 (or stays on S5) | Above "Next free times", alert box: "**Just taken, please choose another time** Someone booked [day, time] a moment ago. Nothing was booked for you, and your other answers are kept." Wording: designer proposes, clinic approves (`OPEN §16.19`). The list is reloaded without that time; no time is chosen. A consent already ticked stays ticked. Never says who took it. | `role="alert"`, takes focus. |
 | **Child already booked at that time** (§6.11 `409 child_already_booked`; `OPEN §16.25`) | Returns to S1 (or stays on S5) | Alert box: "**[Name] already has a session at that time** Choose another time, or open your appointments to move or cancel the other one." + link "See my appointments". Nothing is booked. It speaks only about the parent's own child. | `role="alert"`, takes focus. |
-| **Save failed** (network or server error) | S2, S5, S6 | Alert box above the button: "**Your booking wasn't saved** The connection dropped or something went wrong on our side. Your answers are still here. Check your signal or Wi-Fi, then try again." Button label becomes "Try booking again" (same `Idempotency-Key`, so a retry can't book twice, §11). After two failures, add: "Still not working? Message us or call the clinic." For S5: "Your session wasn't moved … Try moving again". For S6: "Your session wasn't cancelled … Try cancelling again". | `role="alert"`, takes focus. |
+| **Save failed** (network or server error) | S2, S5, S6 | Alert box above the button: "**Your booking wasn't saved** The connection dropped or something went wrong on our side. Your answers are still here. Check your signal or Wi-Fi, then try again." Button label becomes "Try booking again". The retry sends **the same `Idempotency-Key`** as long as no answer changed (§11.5; rules below the table), so a retry can't book twice. After two failures, add: "Still not working? Message us or call the clinic." For S5: "Your session wasn't moved … Try moving again". For S6: "Your session wasn't cancelled … Try cancelling again". | `role="alert"`, takes focus. |
+| **Still being saved** (`409 request_in_progress`, `architecture/api-contracts.md` line 82) | S2, S5, S6 | The first request with this key is still running. Box (clock icon): "**We're still saving this** Please wait a moment. Then check My appointments before you try again, so it isn't booked twice." + link "See my appointments". The button stays disabled for a few seconds, then returns with its normal label and the same key. For S5: "…so it isn't moved twice." For S6: "…before you try again." | `role="alert"`, takes focus. |
+| **Key already used with other answers** (`422 idempotency_key_reused`, `architecture/api-contracts.md` line 83) | S2, S5, S6 | Should not happen if the key rules below are followed; shown so the parent is never left guessing. Box (alert icon): "**We couldn't tell if this was saved** Please check My appointments first. If the booking isn't there, start again." + **See my appointments** (primary) and link "Start again" (to S1 with nothing chosen and a new key; on S5 and S6, back to S4). Nothing is retried automatically. | `role="alert"`, takes focus. |
 | **Online closed: no approved consent text** (§5.20) | S1 | "Online by Zoom" is not a choice. In its place, plain text with the clock icon: "Online booking isn't open yet. Choose face-to-face, or message us and we'll help." If the service is online only, the times block is replaced by that message plus Messenger and Call. If the API reports it only at booking time: return to S1 with the same words as an alert. | Plain text in reading order; as an alert only in the booking-time case. |
 | **Nothing bookable for this child** (§5.12) | S1 | Under "Service": "There is nothing to book for [Name] online right now. Message us and we'll help." + Messenger, Call. No times block. | Politely. |
 | **No child can be booked** | S1 | "**No child to book for yet** You can book once the clinic confirms your child." + link "See my children". | |
 | **Signed out mid-flow** (§3) | any | The sign-in screen; after sign-in, back to S1 with nothing chosen (answers are not stored, §1.6). | |
 | **Offline** (§9.10) | any | Opening a screen offline: the generic offline page (clinic phone, Messenger); no cached names or times. Going offline with S1 or S2 already open: a line above the primary button, "You're offline. Your choices are still here. Book when you're back online.", and the button is disabled until the connection returns; then the free times are reloaded. | The line politely, once. |
 | **Success** | S3, S4 after move, S6 after cancel | As in §3. | `role="status"`, takes focus. |
+
+### The idempotency key (`SKILL.md` §11.5; `architecture/api-contracts.md` lines 82–83)
+`Idempotency-Key` is required on booking, moving and cancelling. The web app follows these rules; the server's own behaviour (how long keys are kept, what a reuse returns) is §11.5 and is not repeated here.
+- **One key per attempt.** A booking attempt is one set of answers (child, service, mode, time, consent). A move attempt is one appointment and one new time. A cancel attempt is one appointment.
+- **Same key on retry while the answers are unchanged:** after a network error, a timeout, a `5xx`, or `409 request_in_progress`.
+- **A new key only** (a) after the parent changes any answer, or (b) after a definite answer from the server about that attempt: success, `409 slot_taken`, `409 child_already_booked`, or a refusal such as the cut-off. After `slot_taken` the parent picks another time, which is a changed answer anyway.
+- **Never a new key just because the button is pressed again**, and never one generated on each request.
+- The key lives in memory with the answers (§1.6); a reload starts a new attempt.
+- A second press while the first request is running is ignored in the browser; if it still reaches the server, the "Still being saved" state shows.
 
 ## 5. Keyboard, focus and screen readers
 
@@ -172,7 +183,7 @@ Rules:
 - **Buttons while sending** stay focusable, are `aria-disabled`, and ignore a second press.
 - **Focus ring:** 3 px navy, 3 px offset, on the label for chips and time buttons; peach inside the menu (Option B spec).
 - **Groups** are `fieldset` + `legend`. The summary is a `dl`. The track is an `ol` with hidden "(done)", "(to do now)", "(not yet)".
-- **Targets:** every control at least 44 × 44 px (§13.4); measured on the mockup at 390 px. Inline links inside a sentence are exempt (WCAG 2.5.8).
+- **Targets:** every control and every link at least 44 px (§13.4), links inside sentences included; measured on the mockup at 390 px.
 - **No drag, swipe or timed step** anywhere. No session time limit inside the flow beyond the sign-in rules (§3).
 - **Zoom:** usable at 200% and at 320 px wide with no sideways scrolling (time buttons wrap).
 - **Colour:** never the only signal (see §2); no red or green (§13.5–13.7).
@@ -208,7 +219,7 @@ Rules:
 | C2 | "Just taken" wording (§16.19); past-the-cut-off wording; the three Taglish lines. | The PRD's "Just taken, please choose another time"; the rest as written here. |
 | C3 | Consent text; asked once per child or once per service (§16.26). | Designer draft from the booking-rules outline; asked whenever the API says a consent is needed. |
 | C4 | Initial Assessment description; the "losing skills" line and where it sits; both modes for the Initial Assessment; the AAC glossary entry. | Booking rules §2.7 text; the line inside the disclosure; both modes only if the API offers them. |
-| C5 | May a booking waiting for payment be moved, and does a proof already sent stay with it? What a family reads about refunds. | Yes, status kept (as on staff screen 27); "Refunds are handled by the clinic, outside this website." |
+| C5 | May a booking waiting for payment be moved, and does a proof already sent stay with it? What a family reads about refunds. | Yes, status kept: a move changes the time of the same appointment and seat (`db/data-model.md` line 812, lines 1733–1755), and payment belongs to the seat (`SKILL.md` §5.23). "Refunds are handled by the clinic, outside this website." |
 | C6 | Bookings that need no payment: confirmed at once, or waiting for the clinic (§16.24)? | Waiting for the clinic (§5.16); the "confirmed at once" screen is specified for when the setting changes. |
 | C7 | Unpaid bookings at the start time (§16.58). | No deadline shown; nothing is cancelled automatically. |
 | C8 | Therapist display name and title; clinic phone; Messenger link. | "The clinic's therapist"; placeholders. |
