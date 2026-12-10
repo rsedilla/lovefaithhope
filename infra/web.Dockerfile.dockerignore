@@ -5,6 +5,7 @@
 apps/web/node_modules
 apps/web/.next
 apps/web/out
+apps/web/out-production
 apps/web/.sw-build
 apps/web/test-results
 apps/web/playwright-report

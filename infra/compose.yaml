@@ -15,6 +15,10 @@ services:
   web:
     image: ${WEB_IMAGE:?}:${IMAGE_TAG:?}
     restart: unless-stopped
+    # Picks the build inside the one image: prod -> /srv/prod (production build), staging -> /srv/staging
+    # (web/Caddyfile). Checked by test/compose-check.sh.
+    environment:
+      LFH_ENV: ${LFH_ENV:?}
     read_only: true
     tmpfs:
       - /data:mode=1777

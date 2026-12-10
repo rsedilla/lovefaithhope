@@ -21,7 +21,7 @@ Every `.env` is `chmod 600`, holds the real values and is never committed (§1.1
 
 ## Images
 
-CI (GitHub Actions) builds `web`, `api` and `migrate` from the repo root with `infra/web.Dockerfile`, `infra/api.Dockerfile` and `infra/migrate.Dockerfile`, tags them with the **full commit SHA** and pushes them to `ghcr.io/<owner>/lfh-web`, `lfh-api` and `lfh-migrate`. Servers only pull (§2.14). Staging and production run the same images; only `.env` differs. `IMAGE_TAG` in each `.env` is that full SHA, for all three, so the migrations a server runs always belong to the code it runs.
+CI (GitHub Actions) builds `web`, `api` and `migrate` from the repo root with `infra/web.Dockerfile`, `infra/api.Dockerfile` and `infra/migrate.Dockerfile`, tags them with the **full commit SHA** and pushes them to `ghcr.io/<owner>/lfh-web`, `lfh-api` and `lfh-migrate`. Servers only pull (§2.14). Staging and production run the same images; only `.env` differs. The web image holds two builds of the site, and the web container's `LFH_ENV` picks one: `prod` serves the production build (no approval flags, no sample content, no account pages, `SKILL.md` §3.1), `staging` the staging build (`web.Dockerfile`, `web/Caddyfile`). `IMAGE_TAG` in each `.env` is that full SHA, for all three, so the migrations a server runs always belong to the code it runs.
 
 ## 1. First setup on the server: staging only (once)
 

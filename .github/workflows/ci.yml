@@ -124,7 +124,9 @@ jobs:
       - run: npm test
         working-directory: apps/web
       # The build includes the precache check: it fails if a private path is cached (SKILL.md §9).
-      - run: npm run build
+      # build:all = the production build (out-production/, no flags, no accounts) and the staging build (out/),
+      # the same two the web image holds (infra/web.Dockerfile); Playwright checks both.
+      - run: npm run build:all
         working-directory: apps/web
       - run: npx playwright install --with-deps chromium
         working-directory: apps/web
@@ -216,6 +218,10 @@ jobs:
         run: |
           docker run --rm -v "$PWD/infra/web/Caddyfile:/etc/caddy/Caddyfile:ro" \
             "$CADDY_IMAGE" caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+      # The one web image holds both builds; LFH_ENV picks one. prod must serve the production build, staging
+      # the staging build, and no LFH_ENV must serve nothing (infra/web.Dockerfile, ADR 0003, ADR 0020).
+      - name: Web image serves the right build per environment
+        run: bash infra/test/web-root-check.sh
       # Each compose file with its .env example (copied into the CI workspace only, never committed).
       - name: Compose files
         run: |
