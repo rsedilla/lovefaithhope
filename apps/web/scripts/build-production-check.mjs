@@ -1,5 +1,6 @@
 // Builds the site as production would (NEXT_PUBLIC_LFH_SITE=production) into out-production/, for the e2e test
-// that checks a production build has no flags, no sample stories and no staging-only pages (spec-option-b §1).
+// that checks a production build has no sample content and no staging-only pages, and still shows the approval
+// flags (ADR 0029 Decisions 3-4).
 // Accounts stay off there (SKILL.md §3.1) unless LFH_PROD_ACCOUNTS=on is set for the run.
 // Then `npm run build` makes the normal (staging) out/ again. Used by `npm run build:all`.
 import { execSync } from 'node:child_process';

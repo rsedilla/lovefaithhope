@@ -44,7 +44,8 @@ export default defineConfig({
       env: { PORT: '8080', API_ORIGIN: `http://127.0.0.1:${API_PORT}`, SW_TEST_HOOK: '1', E2E_CLIENT_IP: '1' },
     },
     {
-      // The production check build (npm run build:all): e2e/option-b.spec.ts proves it has no flags or samples.
+      // The production check build (npm run build:all): e2e/option-b.spec.ts proves it has no sample content and no
+      // account pages, and that the approval flags still show (ADR 0029 Decision 3).
       command: 'node scripts/serve.mjs',
       url: 'http://localhost:8081',
       reuseExistingServer: false,

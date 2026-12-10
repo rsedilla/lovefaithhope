@@ -1,10 +1,12 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { type Page, expect, test } from '@playwright/test';
 import { expectNoAxeViolations, shot, watchConsole } from './helpers';
 
 // The Option B look (design/emc-style/spec-option-b.md; build plan step 1b). The hero carousel's keyboard order
-// and reduced motion, parent stories hidden while there are none, the sign-in paste and error rules, flags and
-// samples absent from a production build, and the spec §8 checks automation can do: 3 px focus, 44 px targets,
+// and reduced motion, parent stories hidden while there are none, the sign-in paste and error rules, a
+// production build with no samples or account pages but with its approval flags, and the spec §8 checks automation can do: 3 px focus, 44 px targets,
 // no sideways scrolling at 320 px and at 200 % zoom, forced colours. Synthetic data only (SKILL.md §1.3).
 
 const PROD = 'http://localhost:8081';
@@ -289,21 +291,74 @@ test.describe('staff Today frame (spec §5)', () => {
   });
 });
 
-test.describe('production build (spec §1: flags are staging only)', () => {
+test.describe('production build (ADR 0029: no samples, no account pages; approval flags stay)', () => {
   // Needs out-production/ from `npm run build:all` (scripts/build-production-check.mjs), served on port 8081.
   const paths = [...PUBLIC.filter((p) => !p.needsStories || STORIES.length > 0).map((p) => p.path), '/?stories=sample'];
 
-  test('no flag, no sample story, no therapist placeholder on any public page', async ({ page }) => {
+  /** The text of every approval flag on the page, in order, leaving out staging-only sample and placeholder slots. */
+  async function flagsOn(page: Page): Promise<string[]> {
+    return page.evaluate(() =>
+      [...document.querySelectorAll('.flag')]
+        .filter((el) => !el.closest('.therapist, [data-sample]'))
+        .map((el) => `${el.getAttribute('data-flag')}|${(el.textContent ?? '').trim()}`),
+    );
+  }
+
+  test('no sample story, no sample flag, no therapist placeholder on any public page', async ({ page }) => {
     for (const p of paths) {
       const res = await page.goto(`${PROD}${p}`, { waitUntil: 'networkidle' });
       expect(res?.status(), p).toBe(200);
-      await expect(page.locator('.flag'), p).toHaveCount(0);
       const text = await page.locator('body').innerText();
-      expect(text, p).not.toMatch(/NEEDS (SLP|CLINIC|COUNSEL)|SAMPLE LAYOUT|OWNER \+ CLINIC QUESTION/);
+      expect(text, p).not.toMatch(/SAMPLE LAYOUT/);
       expect(text, p).not.toMatch(/\[Parent’s own words|\[First name or initials\]/);
+      await expect(page.locator('.flag[data-flag="sample"]'), p).toHaveCount(0);
       await expect(page.locator('.therapist'), p).toHaveCount(0);
       await expect(page.locator('section[data-sample]'), p).toHaveCount(0);
     }
+  });
+
+  test('approval flags show in production exactly as in staging: no build hides a flag (SKILL.md §14.1, §2.7)', async ({ page }) => {
+    let total = 0;
+    for (const p of paths) {
+      await page.goto(p, { waitUntil: 'networkidle' });
+      const staging = await flagsOn(page);
+      await page.goto(`${PROD}${p}`, { waitUntil: 'networkidle' });
+      const production = await flagsOn(page);
+      expect(production, `flags on ${p}`).toEqual(staging);
+      // A flag in the page is a flag a reader can see: none is display:none or emptied.
+      const unseen = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>('.flag')].filter(
+          (el) => getComputedStyle(el).display === 'none' || getComputedStyle(el).visibility === 'hidden' || !(el.textContent ?? '').trim(),
+        ).length,
+      );
+      expect(unseen, `hidden or empty flags on ${p}`).toBe(0);
+      total += production.length;
+    }
+    expect(total).toBeGreaterThan(0);
+  });
+
+  test('home, vision and story still carry their flags and draft notes in production', async ({ page }, info) => {
+    const problems = watchConsole(page);
+    await page.goto(`${PROD}/about/vision`, { waitUntil: 'networkidle' });
+    await expect(page.getByText('Draft for the clinic owner.')).toBeVisible();
+    await expect(page.locator('.callout .flag[data-flag="slp"]')).toBeVisible();
+    await page.goto(`${PROD}/about/story`, { waitUntil: 'networkidle' });
+    await expect(page.getByText('Layout only.')).toBeVisible();
+    await expect(page.locator('.callout .flag[data-flag="clinic"]')).toBeVisible();
+    await page.goto(`${PROD}/team`, { waitUntil: 'networkidle' });
+    await expect(page.locator('.slot .flag[data-flag="clinic"]').first()).toBeVisible();
+
+    await page.goto(`${PROD}/`, { waitUntil: 'networkidle' });
+    await expect(page.locator('.facts-flag .flag')).toHaveText(/NEEDS CLINIC APPROVAL/);
+    await expect(page.locator('.facts-flag .flag')).toBeVisible();
+    // "Every service starts with an Initial Assessment" is open (SKILL.md §16.29), so it is flagged.
+    const lede = page.locator('section[aria-labelledby="svc-h"] .sec-head .lede');
+    await expect(lede).toContainText('Every service starts with an Initial Assessment.');
+    await expect(lede.locator('.flag[data-flag="slp"]')).toBeVisible();
+    await expect(page.locator('.svc-flag .flag')).toHaveText(/NEEDS SLP APPROVAL/);
+    await expectNoAxeViolations(page);
+    await shot(page, info, '50-home-production-build');
+    expect(problems).toEqual([]);
   });
 
   test('the staging-only staff preview is not in a production build', async ({ page }) => {
@@ -329,6 +384,22 @@ test.describe('production build (spec §1: flags are staging only)', () => {
     expect(sitemap).not.toMatch(/sign-in|sign-up|portal|staff|forgot-password/);
     const sw = await (await page.request.get(`${PROD}/sw.js`)).text();
     expect(sw).not.toMatch(/"\/(sign-in|sign-up|portal|staff|forgot-password)/);
+  });
+
+  test('the scripts carry no account screen and no sample data (compiled out, not only unlinked)', async ({}, info) => {
+    test.skip(info.project.name !== 'laptop', 'Reads the built files; once is enough');
+    // Words from the sign-in, sign-up, portal and staff screens, the sign-in API paths, and the staging samples.
+    const marks = ['paste your password', 'Waiting for you', 'Signed in as', 'sign-in/code', 'Family portal', 'auth/sign-in', 'Therapist 1', 'Child A1', '[Parent’s own words'];
+    const found = (dir: string): string[] => {
+      const root = fileURLToPath(new URL(`../${dir}/_next/static`, import.meta.url));
+      const files = (readdirSync(root, { recursive: true }) as string[]).filter((f) => f.endsWith('.js'));
+      expect(files.length, `${dir} has scripts`).toBeGreaterThan(5);
+      const all = files.map((f) => readFileSync(path.join(root, f), 'utf8')).join('\n');
+      return marks.filter((m) => all.includes(m));
+    };
+    // The staging build holds every one of them, so the check below is not passing on a typo.
+    expect(found('out')).toEqual(marks);
+    expect(found('out-production')).toEqual([]);
   });
 });
 

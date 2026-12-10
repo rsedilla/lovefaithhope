@@ -98,7 +98,7 @@ export default function HomePage() {
         <div className="hero-art">
           <HeroCarousel slides={SLIDES} label="Pictures of the clinic and our services" />
           {/* Therapist card (SKILL.md §14.3): photo, name, title and PRC number only after the clinic verifies
-              them. Until then a flagged slot in staging, and nothing at all in production (spec §3.1). */}
+              them. Until then a flagged placeholder slot in staging; a production build has no slot (spec §3.1). */}
           {process.env.NEXT_PUBLIC_LFH_SITE === 'production' ? null : (
             <div className="therapist">
               <span className="ph" aria-hidden="true" />
@@ -116,8 +116,10 @@ export default function HomePage() {
           <h2 id="svc-h">
             How we can <span className="grad">help</span>
           </h2>
+          {/* Flagged: whether AAC starts with a screening or the Initial Assessment is open (SKILL.md §16.29). */}
           <p className="lede">
-            Every service starts with an Initial Assessment. &quot;Not sure yet&quot; is fine: we help you choose.
+            Every service starts with an Initial Assessment. &quot;Not sure yet&quot; is fine: we help you choose.{' '}
+            <Flag kind="slp" />
           </p>
         </div>
         <Picker

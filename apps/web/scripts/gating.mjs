@@ -13,7 +13,7 @@ export function hasStories() {
   return Array.isArray(stories) && stories.length > 0;
 }
 
-/** True for a production build: no flags, no samples, no staging-only pages (src/lib/site.ts). */
+/** True for a production build: no samples, no staging-only pages; approval flags stay (src/lib/site.ts). */
 export function isProductionBuild(env = process.env) {
   return env.NEXT_PUBLIC_LFH_SITE === 'production';
 }

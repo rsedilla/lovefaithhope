@@ -3,7 +3,7 @@ import type { ParentStory } from './stories';
 // STAGING-ONLY SAMPLE LAYOUT (design/emc-style/notes.md "Parent stories"). Bracketed placeholders, never real
 // words and never read as a quote. They show only on a staging build, only when the address asks for them
 // (/?stories=sample), always under the SAMPLE LAYOUT flag. A production build compiles this list to nothing
-// (src/lib/site.ts), so sample stories never ship (PRD FR-06).
+// (the comparison below is folded at build time), so sample stories never ship (PRD FR-06).
 export const SAMPLE_STORIES: readonly ParentStory[] =
   process.env.NEXT_PUBLIC_LFH_SITE === 'production'
     ? []
