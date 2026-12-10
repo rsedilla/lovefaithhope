@@ -40,9 +40,9 @@ Each record explains one hard-to-reverse choice: the options, what we picked, wh
 | 0034 | The first staff account is created by a one-time setup step with no password; its first password code goes by email, never shown at the server | **Accepted** (project owner, 2026-12-11) | 2026-12-11 | [2026-12-11-0034-first-staff-account.md](2026-12-11-0034-first-staff-account.md) |
 | 0035 | First staff sign-in is built one step per screen (design Option A); "Forgot password" is the only way to ask for the first password code, with the same answer in every case | **Accepted** (project owner for the screens, Chief AI for the code request, 2026-12-11) | 2026-12-11 | [2026-12-11-0035-first-staff-sign-in-flow.md](2026-12-11-0035-first-staff-sign-in-flow.md) |
 | 0036 | The authenticator setup QR code is drawn in the browser with `qrcode.react`, a new web library used for nothing else | **Accepted** (Chief AI, 2026-12-11) | 2026-12-11 | [2026-12-11-0036-qr-code-library.md](2026-12-11-0036-qr-code-library.md) |
-| 0037 | The Brevo account is the clinic's, on the Free plan (300 emails a day) for Launch 2 | **Accepted** (project owner, 2026-12-11) | 2026-12-11 | [2026-12-11-0037-brevo-account-and-plan.md](2026-12-11-0037-brevo-account-and-plan.md) |
+| 0037 | The Brevo account is the clinic's, on the Free plan for Launch 2 | **Accepted** (project owner for the account owner and the plan; Chief AI for two-step sign-in and when to move to Starter; 2026-12-11) | 2026-12-11 | [2026-12-11-0037-brevo-account-and-plan.md](2026-12-11-0037-brevo-account-and-plan.md) |
 
-## Estimated monthly cost (from ADR 0003 and 0005, checked 2026-12-02)
+## Estimated monthly cost (from ADR 0003, 0005 and 0037; prices checked 2026-12-02, Brevo plan decided 2026-12-11)
 - **Launch 1:** about **₱1,250/month** (VPS ₱529 promo, domain about ₱85, uptime monitor about ₱630, Brevo Free and backups ₱0).
 - **Launch 2:** about **₱1,250/month** (Brevo stays on the Free plan, ADR 0037, 2026-12-11; Starter, from US$9, about ₱567, would make it about ₱1,810). Notification channels: email always, Web Push for parents who opt in.
 - After the VPS promo ends: add about ₱290 (VPS renews at ₱819).

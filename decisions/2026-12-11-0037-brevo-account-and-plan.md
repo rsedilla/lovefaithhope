@@ -1,9 +1,9 @@
 # ADR 0037: The Brevo account is the clinic's, on the Free plan
 
-- **Status:** Accepted (project owner, 2026-12-11).
+- **Status:** Accepted (2026-12-11): the project owner for who owns the account and for the plan; the Chief AI for two-step sign-in, Decision 3 and Decision 4, which the project owner may overrule.
 - **Changes:** `SKILL.md` §2.22 and §16.2. Settles two follow-ups of ADR 0005 (the Launch 2 plan; who owns the account) and the Brevo line of the monthly estimate (`decisions/README.md`, ADR 0003 Cost).
 - **Date:** 2026-12-11
-- **Deciders:** Project owner.
+- **Deciders:** Project owner (Decisions 1 and 2, except two-step sign-in). Chief AI (two-step sign-in, Decisions 3 and 4).
 
 ## Context
 - ADR 0005 chose Brevo and left two questions open: Free or Starter for Launch 2, and who owns the account (`SKILL.md` §16.2).
@@ -22,10 +22,10 @@
 | The project owner | Faster to set up. | The clinic's email sending and its families' addresses would sit in someone else's account. |
 
 ## Decision
-1. **The Brevo account belongs to the clinic.** The clinic owner creates it herself, with her own email address, and sets its password. Two-step sign-in is turned on. Her address is not written in this repository.
-2. **The plan is Free** for Launch 2: ₱0, 300 emails a day.
+1. **The Brevo account belongs to the clinic.** The clinic owner creates it herself, with her own email address, and sets its password. Two-step sign-in is turned on, as ADR 0005 recommended and as the hosting account already has (§2.11); whether the Free plan offers it was not checked. Her address is not written in this repository.
+2. **The plan is Free** for Launch 2: ₱0, 300 emails a day (the limit was not confirmed on 2026-12-11; see Checked).
 3. **No agent creates the account or handles its password.** The SMTP key and the webhook secret go straight onto the server (ADR 0003 Secrets); they never pass through chat or the repository.
-4. **When to move to Starter:** if a day's sending comes near the limit, or the clinic owner does not want a Brevo footer on the emails. That is the project owner's call, and it needs only a note here and a new estimate, not a new decision record.
+4. **When to move to Starter:** if a day's sending comes near the limit, or the clinic owner does not want a Brevo footer on the emails. That is the project owner's call. Because §2.22 names the plan, the move is made in one change: a dated amendment of this record, the §2.22 edit, and a new estimate in `decisions/README.md`.
 5. Everything else in ADR 0005 stands: SMTP relay, the clinic's own sending domain, tracking off, no marketing features for families (§2.22, §8.13, §8.14).
 
 ## Checked
@@ -38,7 +38,8 @@
 
 ## Consequences
 - **Good:** no monthly cost for email; the clinic holds its own account.
-- **Bad:** a daily limit. If it were reached, later emails that day, sign-in codes included, would wait or fail. At the expected volume this is unlikely, and undelivered emails are listed for staff (§8.15).
+- **Bad:** a daily limit. If it were reached, a code email refused that day is not delivered in time: a code lasts 15 minutes. The notice that tells staff about a failed email is itself an email under the same limit, and the one staff user could be unable to sign in until the next day. At the expected volume this is unlikely.
+- **Owed by the build:** whether the outbox treats a limit refusal as a temporary error (retried) or a permanent one is not defined yet. It is settled when the sending of code emails is built (build plan row 7).
 - **Bad:** emails may carry a Brevo footer.
 - Setup waits for the clinic owner to create the account.
 
@@ -49,3 +50,4 @@
 | Date | Change | By |
 |---|---|---|
 | 2026-12-11 | First version | Chief AI, on the project owner's decision |
+| 2026-12-11 | Guardian run 1: who decided what; a move to Starter also edits §2.22; what a reached limit really does; the 300-a-day figure marked unconfirmed | Chief AI |

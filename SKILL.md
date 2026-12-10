@@ -66,7 +66,7 @@ Brief = `00 Project Brief.md` · PRD = `03 Release Plan (PRD).md` · ADR 000N = 
 - **2.19** A restore test runs monthly and its date and result go in `RELEASE.md`. An alert fires if the nightly job fails or no snapshot appears in 26 hours. [ADR 0003 Backups]
 - **2.20** A paid external monitor checks `/` and `/api/v1/health` every minute. [ADR 0003 Monitoring]
 - **2.21** No outside error-tracking service at launch; adding one needs an ADR. [ADR 0003 Logs]
-- **2.22** Email goes through Brevo's SMTP relay with `nodemailer` behind a small `Mailer` interface. Brevo marketing features are never used for families. The Brevo account is the clinic's, created by the clinic owner herself, with two-step sign-in on, on the Free plan for Launch 2. [ADR 0005 §1, §2; ADR 0037]
+- **2.22** Email goes through Brevo's SMTP relay with `nodemailer` behind a small `Mailer` interface. Brevo marketing features are never used for families. The Brevo account is the clinic's, created by the clinic owner herself, with two-step sign-in on, on the Free plan for Launch 2 (a change of plan edits this rule and amends ADR 0037). [ADR 0005 §1, §2; ADR 0037]
 - **2.23** Every ADR has a Cost section in ₱. The current monthly estimate is kept in `decisions/README.md`. [decisions/README Estimated monthly cost, How to use]
 - **2.24** Staging updates itself:
   - A timer on the server checks the latest commit on `main`. When all three of its images exist, it moves staging to that SHA: pull, pre-deploy dump, `migrate`, switch. It checks health and rolls back the images if a check fails. A failed `migrate` means no switch.

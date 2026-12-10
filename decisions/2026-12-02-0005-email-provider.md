@@ -30,7 +30,7 @@
 ## Decision
 1. **Provider: Brevo, transactional email only.** No Brevo marketing features (contact lists, campaigns, automations) are used for families.
 2. **Connection: SMTP relay with `nodemailer`** behind a small `Mailer` interface in NestJS. The SMTP key lives only in the server env (ADR 0003). Brevo webhooks for hard bounce, soft bounce, blocked and invalid email are received by the API (signed or secret-path endpoint) and flag the address on the parent's profile.
-3. **Plan:** **Free** for Launch 1 (300 emails/day, includes transactional SMTP/API). For Launch 2, **Starter** (from about US$9/month) is recommended to remove the "Powered by Brevo" footer and add headroom. Owner may keep Free if the footer is acceptable (see follow-ups).
+3. **Plan:** **Free** for Launch 1 (300 emails/day, includes transactional SMTP/API). For Launch 2, **Starter** (from about US$9/month) is recommended to remove the "Powered by Brevo" footer and add headroom. Owner may keep Free if the footer is acceptable (see follow-ups). **Amended 2026-12-11 (ADR 0037):** Free for Launch 2.
 4. **Sender domain authentication (required by Brevo since Feb 2024 for Gmail/Yahoo rules):** send from the clinic's own domain (for example `notify@<domain>`), never Gmail. Publish the **Brevo code** TXT record, **DKIM**, **SPF** and one **DMARC** record (start at `p=none` with reports, move to `p=quarantine` after two clean weeks). `Reply-To` goes to the clinic's inbox.
 5. **Tracking OFF for all mail.** These are health-related transactional emails, so we don't track opens or clicks.
    - Set "Anonymous email tracking" to Yes for transactional emails in Brevo settings.
@@ -62,7 +62,7 @@
 | Item | Launch 1 | Launch 2 | Note |
 |---|---|---|---|
 | Brevo Free | ₱0 | ₱0 | 300 emails/day; "Powered by Brevo" footer (third-party source) |
-| Brevo Starter (recommended for Launch 2) | – | about ₱567 | From US$9/month; lowest volume tier is reported as 5,000 or 20,000 emails/month depending on source (**unverified**); either covers ~1,500 |
+| Brevo Starter (recommended for Launch 2; **amended 2026-12-11, ADR 0037: Free was chosen**) | – | about ₱567 | From US$9/month; lowest volume tier is reported as 5,000 or 20,000 emails/month depending on source (**unverified**); either covers ~1,500 |
 
 ## Follow-ups / open questions
 - **Owner: Zoom link in the email body?** The brief (Teleconsult section) says the link goes to the parent in the confirmation and reminder.
@@ -74,7 +74,7 @@
 - **Owner (follow-up, not a decision):** a second email provider as standby is **not** recommended now; outbox retries cover short outages. Revisit if Brevo has an outage longer than a day or if deliverability is poor.
 - **Clinic / counsel (NEEDS COUNSEL REVIEW):** Brevo's DPA (Appendix 3 of its Terms of Use), its sub-processors (including any US ones), how long Brevo keeps email logs and content, and the cross-border note in ADR 0004.
 - **Clinic (NEEDS CLINIC APPROVAL):** email wording, form warning text, reminder timing.
-- ~~**Clinic:** who owns the Brevo account (recommend clinic-owned, owner as admin, 2FA on).~~ Decided 2026-12-11 (ADR 0037): the clinic, with two-step sign-in on. How the project owner helps with setup is still open (`SKILL.md` §16.2).
+- ~~**Clinic:** who owns the Brevo account (recommend clinic-owned, owner as admin, 2FA on).~~ Decided 2026-12-11 (ADR 0037): the clinic (project owner), with two-step sign-in on (Chief AI). How the project owner helps with setup is still open (`SKILL.md` §16.2).
 - Architect/DevOps: ask Brevo support to disable click and open tracking; check whether Brevo can restrict the SMTP key or API by IP address.
 - DevOps: DNS records (Brevo code, DKIM, SPF, DMARC). Developer: outbox, worker, bounce webhook.
 
