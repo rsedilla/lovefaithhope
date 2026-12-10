@@ -131,6 +131,33 @@ Staging gets every merge to `main`. Production only after QA GO and clinic appro
 
 **Staging updates itself** once section 6 is installed: within a few minutes of CI publishing both images for a new `main` commit (§2.24). The commands below stay for production, and for staging only as a fallback. **Before changing staging by hand, pause the timer** (section 6.4, "Pause"), or the next run may move staging again to the latest `main`. Resume it when you are done.
 
+**Production: a new `compose.yaml` first** (ADR 0039). Production uses `compose.yaml` only. If `infra/compose.yaml` changed between the version production runs and the release commit, install it **before the pull** below; otherwise the new images start with the old file. The Chief AI says in the release whether it changed, and gives the release commit SHA (`<SHA>`) and the `sha256` of `compose.yaml` at it. Same rules as section 6: one box at a time, no typed domain names.
+
+1. Download it at the release commit. Replace `<SHA>`; change nothing else:
+   ```
+   curl -fsSL --create-dirs -o ~/lfh-prod-install/compose-yaml "https://$(printf '%s.%s' raw.githubusercontent com)/rsedilla/lovefaithhope/<SHA>/infra/compose.yaml"
+   ```
+2. Check it. The value must match the one from the Chief AI. **If it differs, stop here.**
+   ```
+   sha256sum ~/lfh-prod-install/compose-yaml
+   ```
+3. Keep the old one, in case you need to go back:
+   ```
+   cp /opt/lfh/prod/compose.yaml ~/lfh-prod-install/old-compose-yaml
+   ```
+4. Put the new one in place:
+   ```
+   sudo install -o root -g root -m 644 ~/lfh-prod-install/compose-yaml /opt/lfh/prod/compose.yaml
+   ```
+5. Then the commands below. If you roll back (end of this section), put the old file back first:
+   ```
+   sudo install -o root -g root -m 644 ~/lfh-prod-install/old-compose-yaml /opt/lfh/prod/compose.yaml
+   ```
+6. Once the release is healthy (section 4) and no rollback is needed, remove the copies:
+   ```
+   rm -r ~/lfh-prod-install
+   ```
+
 ```
 cd /opt/lfh/staging     # or /opt/lfh/prod
 # set IMAGE_TAG=<new full sha> in .env
@@ -293,16 +320,20 @@ Run the script only through systemd (`systemctl start`), not by typing `lfh-stag
   ```
   A failed pull is not written to `failed-shas`; it is tried again on the next run.
 - **New compose files** (`SKILL.md` §2.24, ADR 0039). The update never installs a compose file itself: before it pulls, it compares the server's `compose.yaml` and `compose.staging.yaml` with the ones at the new SHA, and stops if one differs (the "do not match" line above). The Chief AI tells you after merging a pull request that changes one, with the merge commit SHA and the two `sha256` values. To install them:
-  1. Do section 7.2 steps 1–4 with that merge commit SHA as `<SHA>` (the SHA in the log line is the same commit, or a later one; use the one the Chief AI gives you).
-  2. Wait for the next run (within 3 minutes), or start one now:
+  1. Pause the timer ("Pause" above), then check that no run is busy. This must print `inactive` (or `failed`). If it prints `activating`, a run is busy: wait a minute and run it again.
+     ```
+     systemctl is-active lfh-staging-deploy.service
+     ```
+  2. Do section 7.2 steps 1–4 with that merge commit SHA as `<SHA>` (the SHA in the log line is the same commit, or a later one; use the one the Chief AI gives you).
+  3. Resume the timer ("Resume" above). The next run (within 3 minutes) deploys the SHA. To see it at once, start one now:
      ```
      sudo systemctl start lfh-staging-deploy.service
      ```
-  3. Read what it did; it must end with `<sha>: healthy, staging updated`:
+  4. Read what it did; it must end with `<sha>: healthy, staging updated`:
      ```
      sudo journalctl -u lfh-staging-deploy -n 30 --no-pager
      ```
-  4. Remove the downloaded copies (the old ones are in there too; keep them until staging is healthy):
+  5. Remove the downloaded copies (the old ones are in there too; keep them until staging is healthy):
      ```
      rm -r ~/lfh-db-install
      ```
@@ -322,7 +353,12 @@ Changes to `infra/deploy/` do not install themselves (ADR 0020 Decision 3). Afte
 
 The database pull request (ADR 0020 Decision 5) changed the script and the service: install them with section 7, which ends with these steps.
 
-The compose-file guard (ADR 0039) changed the script and the service (`TimeoutStartSec` 47 to 50 minutes): install both with steps 1–3 above. Until the new script is installed, the old one runs and does not check the compose files. If the same merge also changed a compose file, install those too ("New compose files" in 6.4, step 1) before you resume the timer.
+The compose-file guard (ADR 0039) changed the script and the service (`TimeoutStartSec` 47 to 50 minutes). Until the new script is installed, the old one runs and does not check the compose files. Install it in this order:
+
+1. Steps 1 and 2 above (pause, busy check, download and check the three files).
+2. 6.3 steps 1–3 (script, service and timer files, `daemon-reload`).
+3. Only if the same merge also changed a compose file: section 7.2 steps 1–4 with the same merge commit SHA.
+4. 6.3 steps 6–8 (resume the timer, check it, remove the downloaded copies). Steps 4 and 5 of 6.3 are optional, as above.
 
 ## 7. Staging database (once)
 

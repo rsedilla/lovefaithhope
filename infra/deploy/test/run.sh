@@ -109,18 +109,32 @@ EOF
 cat > "$BIN/curl" <<'EOF'
 #!/usr/bin/env bash
 echo "curl $*" >> "$CALLS"
-out=""; url=""
-while (( $# )); do case "$1" in -o) out="$2"; shift 2 ;; *) url="$1"; shift ;; esac; done
+out=""; url=""; wfmt=""
+while (( $# )); do case "$1" in -o) out="$2"; shift 2 ;; -w) wfmt="$2"; shift 2 ;; *) url="$1"; shift ;; esac; done
+code() { [[ "$wfmt" == '%{http_code}' ]] && printf '%s' "$1"; return 0; }
 file="${url##*/}"; rel="${url#"$LFH_RAW_BASE"/}"; sha="${rel%%/*}"
 if [[ -n "${FAKE_CURL_RC:-}" || " ${FAKE_CURL_FAIL_FILES:-} " == *" $file "* ]]; then
   # Like an error that quotes something private: must never reach the log.
   echo "curl: (6) could not resolve $(grep '^CLINIC_INBOX=' "$LFH_STAGING_DIR/.env")" >&2
-  exit "${FAKE_CURL_RC:-22}"
+  code 000; exit "${FAKE_CURL_RC:-6}"
+fi
+if [[ -n "${FAKE_CURL_REDIRECT:-}" ]]; then
+  # Without -L, curl -f exits 0 on a 3xx and writes the redirect page as the body.
+  printf '<html>%s Moved %s</html>\n' "$FAKE_CURL_REDIRECT" "$COMPOSE_MARK" > "$out"
+  code "$FAKE_CURL_REDIRECT"; exit 0
 fi
 if [[ "$url" != "$LFH_RAW_BASE/$sha/infra/$file" || ! -f "$FAKE_RAW_DIR/$sha/$file" || -z "$out" ]]; then
-  echo "curl: (22) The requested URL returned error: 404" >&2; exit 22
+  echo "curl: (22) The requested URL returned error: 404" >&2; code 404; exit 22
 fi
 cp "$FAKE_RAW_DIR/$sha/$file" "$out"
+code 200
+EOF
+# sha256sum fails on demand (ADR 0039 "could not read"); otherwise the real one.
+REAL_SHA256SUM="$(command -v sha256sum)"; export REAL_SHA256SUM
+cat > "$BIN/sha256sum" <<'EOF'
+#!/usr/bin/env bash
+if [[ -n "${FAKE_SHA256_RC:-}" ]]; then echo "sha256sum: read error" >&2; exit "$FAKE_SHA256_RC"; fi
+exec "$REAL_SHA256SUM" "$@"
 EOF
 REAL_FLOCK=""
 if command -v flock >/dev/null; then
@@ -146,7 +160,7 @@ setup() {
   export FAKE_SHA="$NEW"
   export LFH_RAW_BASE="https://raw.example.invalid/owner/repo" FAKE_RAW_DIR="$CASE/raw" TMPDIR="$CASE/tmp"
   unset FAKE_GIT_OUTPUT FAKE_GIT_RC FAKE_MISSING FAKE_REGISTRY_DENIED FAKE_PULL_RC FAKE_UP_RC FAKE_BAD_TAG FAKE_STUCK FAKE_PS_OUTPUT FAKE_UP_FAIL_TAGS FAKE_UP_SLEEP_TAG \
-    FAKE_DB_UP_RC FAKE_DUMP_RC FAKE_DUMP_EMPTY FAKE_MIGRATE_RC FAKE_MIGRATE_SLEEP FAKE_INFO_RC FAKE_CURL_RC FAKE_CURL_FAIL_FILES
+    FAKE_DB_UP_RC FAKE_DUMP_RC FAKE_DUMP_EMPTY FAKE_MIGRATE_RC FAKE_MIGRATE_SLEEP FAKE_INFO_RC FAKE_CURL_RC FAKE_CURL_FAIL_FILES FAKE_CURL_REDIRECT FAKE_SHA256_RC
   mkdir -p "$LFH_STAGING_DIR" "$LFH_DEPLOY_STATE_DIR" "$TMPDIR"; : > "$CALLS"
   # The server's compose files, and the same bytes at the new SHA on the raw host (ADR 0039).
   for f in compose.yaml compose.staging.yaml; do
@@ -229,8 +243,8 @@ p="$(line_of 'pull args')"; d="$(line_of 'db-up')"; x="$(line_of 'compose exec')
 [[ "$OUT" == *"$NEW: pre-deploy dump written"* && "$OUT" == *"$NEW: migrations applied"* ]] && ok "logs dump and migrate" || bad "no dump/migrate lines: $OUT"
 # ADR 0039: both compose files read at the new SHA, after the image checks and before the pull.
 for f in compose.yaml compose.staging.yaml; do
-  grep -qx "curl -q -fsS --proto =https --max-filesize 1048576 -o $TMPDIR/[^ ]* $LFH_RAW_BASE/$NEW/infra/$f" "$CALLS" \
-    && ok "ADR 0039: $f fetched at the new SHA (fail on HTTP error, https only)" || bad "no fetch of $f: $(grep '^curl' "$CALLS")"
+  grep -qx "curl -q -fsS --proto =https --max-filesize 1048576 -o $TMPDIR/[^ ]* -w %{http_code} $LFH_RAW_BASE/$NEW/infra/$f" "$CALLS" \
+    && ok "ADR 0039: $f fetched at the new SHA (fail on HTTP error, https only, status read)" || bad "no fetch of $f: $(grep '^curl' "$CALLS")"
 done
 ! grep -qiE '^curl .*(-u |--user|-n |--netrc|authorization|token)' "$CALLS" && ok "ADR 0039: no credentials sent to the raw host" || bad "credentials in curl call"
 mi="$(grep -n 'manifest inspect' "$CALLS" | tail -n1 | cut -d: -f1)"; c="$(line_of 'curl ')"; p="$(line_of 'pull args')"
@@ -286,6 +300,29 @@ setup "ADR 0039: compose.staging.yaml not found at the SHA (HTTP error): unit fa
 rm "$FAKE_RAW_DIR/$NEW/compose.staging.yaml"; deploy
 rc_is 1; env_unchanged; not_failed; no_compose; no_secret
 [[ "$OUT" == "error: compose file check for $NEW failed: could not download compose.staging.yaml" ]] && ok "names the file" || bad "unexpected output: $OUT"
+
+setup "ADR 0039: only compose.staging.yaml fails to download: unit fails, names it, nothing pulled"
+export FAKE_CURL_FAIL_FILES="compose.staging.yaml"; deploy
+rc_is 1; env_unchanged; not_failed; no_compose; no_marker; no_secret
+[[ "$OUT" == "error: compose file check for $NEW failed: could not download compose.staging.yaml" ]] && ok "names the file, no curl output" || bad "unexpected output: $OUT"
+[[ "$(grep -c '^curl ' "$CALLS")" == 2 ]] && ok "compose.yaml was fetched first" || bad "curl calls: $(grep '^curl' "$CALLS")"
+[[ -z "$(ls -A "$TMPDIR")" ]] && ok "downloaded copies removed" || bad "temp files left: $(ls -A "$TMPDIR")"
+
+for status in 301 302; do
+  setup "ADR 0039: raw host answers $status (curl -f exits 0 without -L): a download failure, not recorded, nothing pulled"
+  export FAKE_CURL_REDIRECT="$status"; deploy
+  rc_is 1; env_unchanged; not_failed; no_compose; no_marker; no_secret
+  [[ "$OUT" == "error: compose file check for $NEW failed: could not download compose.yaml" ]] && ok "refused as a download failure" || bad "unexpected output: $OUT"
+  [[ "$OUT" != *"$COMPOSE_MARK"* ]] && ok "redirect body not logged" || bad "body printed"
+  [[ -z "$(ls -A "$TMPDIR")" ]] && ok "downloaded copies removed" || bad "temp files left: $(ls -A "$TMPDIR")"
+  : > "$CALLS"; unset FAKE_CURL_REDIRECT; deploy
+  rc_is 0; tag_is "$NEW"
+done
+
+setup "ADR 0039: sha256sum fails: stops with 'could not read', not recorded, nothing pulled"
+export FAKE_SHA256_RC=1; deploy
+rc_is 1; env_unchanged; not_failed; no_compose; no_marker; no_secret
+[[ "$OUT" == "error: compose file check for $NEW failed: could not read compose.yaml" ]] && ok "one short line, no sha256sum output" || bad "unexpected output: $OUT"
 
 setup "ADR 0039: LFH_RAW_BASE that is not a plain https URL: refuse before any call"
 for base in "http://raw.example.invalid/owner/repo" "https://user:pw@raw.example.invalid/owner/repo" \

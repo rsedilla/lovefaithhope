@@ -18,9 +18,9 @@ step "git ls-remote over HTTPS works"
 
 # The compose file check (ADR 0039): curl to the public raw host into a temp file, then sha256sum.
 raw="$(mktemp)"
-timeout 60 curl -q -fsS --proto =https --max-filesize 1048576 -o "$raw" \
-  "https://raw.githubusercontent.com/rsedilla/lovefaithhope/$sha/infra/compose.yaml"
-[[ -s "$raw" && "$(sha256sum < "$raw" | cut -d' ' -f1)" =~ ^[0-9a-f]{64}$ ]]
+code="$(timeout 60 curl -q -fsS --proto =https --max-filesize 1048576 -o "$raw" -w '%{http_code}' \
+  "https://raw.githubusercontent.com/rsedilla/lovefaithhope/$sha/infra/compose.yaml")"
+[[ "$code" == "200" && -s "$raw" &&"$(sha256sum < "$raw" | cut -d' ' -f1)" =~ ^[0-9a-f]{64}$ ]]
 rm -f -- "$raw"
 step "curl of a compose file at the latest SHA into a temp file, and sha256sum, work"
 

@@ -326,15 +326,17 @@ done
 #     changes nothing and ends as a failed run, but the SHA is not to blame and is not recorded:
 #     once the files are installed, the next run deploys it. A failed download is retried too.
 #     Neither curl's output nor the files' contents are ever logged.
-file_sum() { sha256sum < "$1" | cut -d' ' -f1; }
+file_sum() { sha256sum < "$1" 2>/dev/null | cut -d' ' -f1; }
 declare -A remote_copy=()
 # shellcheck disable=SC2086  # COMPOSE_FILES is a fixed list of words
 for file in $COMPOSE_FILES; do
   tmp="$(mktemp)"
   TMP_FILES+=("$tmp")
-  timeout -k "$KILL_AFTER" "$NET_TIMEOUT" curl -q -fsS --proto =https --max-filesize 1048576 \
-    -o "$tmp" "$RAW_BASE/$sha/infra/$file" >/dev/null 2>&1 \
-    || die "compose file check for $sha failed: could not download $file"
+  # Only a 200 counts: without -L a redirect (3xx) exits 0 with a body that is not the file.
+  # The body goes to the temp file; stdout holds only the status code; stderr is dropped.
+  http_code="$(timeout -k "$KILL_AFTER" "$NET_TIMEOUT" curl -q -fsS --proto =https --max-filesize 1048576 \
+    -o "$tmp" -w '%{http_code}' "$RAW_BASE/$sha/infra/$file" 2>/dev/null)" || http_code=""
+  [[ "$http_code" == "200" ]] || die "compose file check for $sha failed: could not download $file"
   remote_copy[$file]="$tmp"
 done
 differs=""
@@ -342,10 +344,10 @@ for file in $COMPOSE_FILES; do
   if [[ ! -f "$STAGING_DIR/$file" ]]; then
     differs="${differs:+$differs, }$file missing"
   else
-    # Assigned one at a time so a failed sha256sum stops the run (set -e) instead of comparing
-    # two empty strings as equal.
-    server_sum="$(file_sum "$STAGING_DIR/$file")"
-    sha_sum="$(file_sum "${remote_copy[$file]}")"
+    # A failed sha256sum leaves a sum empty, and the check below stops the run, so two empty
+    # strings are never compared as equal.
+    server_sum="$(file_sum "$STAGING_DIR/$file")" || server_sum=""
+    sha_sum="$(file_sum "${remote_copy[$file]}")" || sha_sum=""
     [[ "$server_sum" =~ ^[0-9a-f]{64}$ && "$sha_sum" =~ ^[0-9a-f]{64}$ ]] \
       || die "compose file check for $sha failed: could not read $file"
     [[ "$server_sum" == "$sha_sum" ]] || differs="${differs:+$differs, }$file differs"
