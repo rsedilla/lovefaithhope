@@ -54,3 +54,4 @@ Elsewhere:
 | 2026-12-11 | First version | Chief AI / project owner |
 | 2026-12-11 | Guardian run 1: Decision 5 reworked (typed twice, refusals per environment, undo); status and display name named; the code is never created by the step; open points moved to §16.75 | Chief AI |
 | 2026-12-11 | Guardian run 2: the undo is a separate named step; unknown environment refuses | Chief AI |
+| 2026-12-11 | Guardian run 3: the undo scoped to Launch 2 (§4.23) | Chief AI |
