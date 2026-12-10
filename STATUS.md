@@ -16,11 +16,13 @@ Owner: Chief AI · Last updated: 2026-12-11 · Phase: **1, Plan and decisions** 
 
 ## In progress
 - [ ] **First staff sign-in on a real database (2026-12-11).** ADR 0034 (owner; `SKILL.md` §4.23): a one-time setup step creates the one staff account with no password, and its first password code goes by email, never shown at the server. Nothing is built yet. Needed before any staff account can sign in on staging or production:
-  - the Brevo account (project owner);
+  - the Brevo account (owner / clinic, `SKILL.md` §16.2);
   - sending of code emails (moves ahead of the rest of build plan row 7);
-  - the setup step that creates the account (ADR 0033 conditions);
+  - the setup step that creates the account (ADR 0033 conditions; ADR 0034 Decision 5: email typed twice, refusals per environment, undo for a wrong address);
+  - the way she asks for her first code while signed out (§16.75a);
   - the set-password screen and route, and the screens and routes for setting up the second sign-in step and showing recovery codes (§3.13, §16.15); design first (§13.14);
-  - an answer to how staging testers receive code emails.
+  - on staging, which inbox a staff test account uses (§16.75b; project owner).
+  - Guardian run 1 (6abda1b): FAIL, 1 High (a mistyped email could leave a claimable admin account), 3 Medium, 6 Low; all in the wording of the decision, fixed.
 - [x] **Staff account's therapist record: one-time setup step (2026-12-10)**, merged to `main` as PR #29 (4d7742d). Run it after the account exists.
   - **ADR 0033 (owner, 2026-12-10; `SKILL.md` §4.7):** the owner database login may run named, reviewed one-time setup steps through the database job, as well as migrations. Decision 5 (owner, 2026-12-11): the step links every active one-client booking type that is not a class.
   - Built by the developer: `staff-therapist` in the database job (`infra/README.md` section 9). It asks for the email, the display name and a typed "yes"; it is safe to run twice; it refuses a missing, disabled or erased account and any account that is not an admin. No migration, no grant, no compose change.
@@ -89,10 +91,10 @@ Owner: Chief AI · Last updated: 2026-12-11 · Phase: **1, Plan and decisions** 
   - **Launch 2 build started (2026-12-08).** Order of work in `architecture/launch-2-build-plan.md` (8 increments); routes and error codes in the new `architecture/api-contracts.md`.
     - **Increment 1, accounts and sign-in** (branch `feat/launch-2-auth`): built by the developer. Staff sign-in with TOTP and recovery codes, sessions, cool-down, parent sign-up with an invite, forgot password, staff shell. Tests: API 137/0, web 14/0, Playwright 115, DB 694/0; permission cases 8, 10, 11, 13, 14. Screenshots in `qa/dev-screens/launch-2-auth/` (not committed). CI api and web jobs now start PostgreSQL 18.7.
     - **PR #19 merged 2026-12-09** after Ranee approved (merge commit dc2f671; Guardian run 4 on the merge of `main`: PASS). The first publish failed on a GHCR `unknown blob` error during the push (tests all green); re-running the publish job worked. Staging switched to dc2f671 by itself: database dump and migration 0008 ran, `postgres`, `api` and `web` healthy, no rollback.
-    - **Not built yet:** TOTP enrolment and recovery-code screens, creating the first admin (ADR 0018), change password while signed in, the sessions list (§3.10), change-email screen (API done).
+    - **Not built yet:** TOTP enrolment and recovery-code screens, creating the first admin (ADR 0034), change password while signed in, the sessions list (§3.10), change-email screen (API done).
     - **Before merging (done 2026-12-09, see the staging database line above):** staging needs a database and new env values (`infra/env/staging.env.example`), or the auto-deploy can't start the new API (it exits at start-up without `DB_HOST`; the deploy rolls back and won't retry that commit). Guardian run 1 (2026-12-08): FAIL, 9 findings (1 High: staging has no database, so a separate infra PR with PostgreSQL and the `migrate` step must merge first).
     - **Invite-only sign-up** (ADR 0027, owner 2026-12-09): migration 0008 `lfh.check_invite()` for `lfh_auth`; sign-up refuses a made-up code; the check matches by code first, so it never reveals whether an email was invited (Guardian run 2, High, fixed in b7f2ff6). DB 725/0, API 144/0, account Playwright 20/20. `review-migration` on 0008 (2026-12-09): no blocking, no should-fix; creates one read-only function, no table locks; down drops only the function (§12.13); verdict safe to merge. Guardian run 2 on the branch: FAIL, 3 findings (1 High), all fixed.
-    - **Open questions** (developer): how staging testers get email codes; first admin and enrolment; breached-password list source (SecLists, MIT); one HMAC key for email and invite codes.
+    - **Open questions** (developer): how staging testers get email codes (§16.75b); first admin (decided, ADR 0034) and how she asks for her first code (§16.75a); breached-password list source (SecLists, MIT); one HMAC key for email and invite codes.
   - **PR #11 merged** (5d4e203). **PR #12 merged** 2026-12-08 after Ranee approved (merge commit 69038c1, CI all green). **Staging runs 69038c1** (owner ran the one-line update at the console, both containers healthy).
   - **Staging one-line update** (hPanel console, as the admin user), **fallback only** once the auto-deploy timer is installed: pause the timer first (`infra/README.md` §6.4). It pulls first and saves the tag only if the pull worked:
     `cd /opt/lfh/staging && T=$(git ls-remote "https://$(printf '%s.%s' github com)/rsedilla/lovefaithhope" refs/heads/main | cut -c1-40) && IMAGE_TAG=$T docker compose pull && sed -i "s#^IMAGE_TAG=.*#IMAGE_TAG=$T#" .env && docker compose up -d && docker compose ps`
