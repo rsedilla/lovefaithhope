@@ -569,13 +569,15 @@ Same rules as section 6: the hPanel web console, signed in as the admin user, on
    - `lfh-db: staff-therapist: therapist record created: yes; services linked now: 5; services linked in total: 5` (the numbers depend on the booking types in that database): done.
    - `... created: no (already there); services linked now: 0; ...`: it was done before, and nothing changed. Running it twice is safe.
    - An extra line `no booking type to link yet; run this again once booking types exist`: the record was made, but the database has no booking types (a new production database). Run the same command again after they are entered.
-4. Check that no job container is left. A container stays behind only if the console dropped or the browser tab closed in the middle of the step. This must print nothing:
+4. Check that no job container of **this environment** is left. A container stays behind only if the console dropped or the browser tab closed in the middle of the step. The commands name the Compose project (`COMPOSE_PROJECT_NAME` in that environment's `.env`), so they never match the other environment's jobs. On staging this must print nothing:
    ```
-   docker ps -aq --filter label=com.docker.compose.oneoff=True --filter label=com.docker.compose.service=migrate
+   docker ps -aq --filter label=com.docker.compose.project=lfh-staging --filter label=com.docker.compose.oneoff=True --filter label=com.docker.compose.service=migrate
    ```
-   If it prints an ID, first check that the self-update is not busy with its own `migrate` (section 7.1 step 3 must print `inactive` or `failed`). Then remove the leftover, which also deletes its log, and run the check again:
+   On production, use `lfh-prod` in place of `lfh-staging`, here and in the next command.
+
+   If it prints an ID on staging, first check that the self-update is not busy with its own `migrate` (section 7.1 step 3 must print `inactive` or `failed`); production has no self-update. Then remove the leftover, which also deletes its log, and run the check again:
    ```
-   docker ps -aq --filter label=com.docker.compose.oneoff=True --filter label=com.docker.compose.service=migrate | xargs -r docker rm -f
+   docker ps -aq --filter label=com.docker.compose.project=lfh-staging --filter label=com.docker.compose.oneoff=True --filter label=com.docker.compose.service=migrate | xargs -r docker rm -f
    ```
    Then run step 1 again if the step did not reach its last line; a second run is safe.
 5. Write the date, the environment and the step name (`staff-therapist`) in `RELEASE.md` (ADR 0033 Decision 2 and 3).
