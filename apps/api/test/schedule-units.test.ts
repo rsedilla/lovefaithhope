@@ -10,6 +10,7 @@ import {
   isInstant,
   isZoomHost,
   linkProblem,
+  shownHost,
   viewRange,
 } from '../src/schedule/time.js';
 
@@ -98,6 +99,49 @@ describe('meeting link shape (SKILL.md §7.2)', () => {
   it('refuses a user name in front of the host, which would show the wrong site name', () => {
     assert.equal(linkProblem('https://zoom.us@example.invalid/j/1'), 'not_a_link');
     assert.equal(linkProblem('https://zoom.us:x@example.invalid/j/1'), 'not_a_link');
+  });
+
+  it('refuses a backslash or an "@" anywhere, and any host a browser would read differently (§7.2, §16.16)', () => {
+    // Browsers read "\" as "/": the first link opens evil.example while its text shows a zoom.us host.
+    for (const link of [
+      'https://evil.example\\.zoom.us/j/1',
+      'https://evil.example\\@zoom.us/j/1',
+      'https://zoom.us\\@evil.example/j/1',
+      'https://zoom.us/j/1\\..\\x',
+      'https://zoom.us/j/1?pwd=a\\b',
+      'https://zoom.us/j/1?email=a@example.invalid',
+      'https://zoom.us/j/1#@x',
+      'https://zoom.us/@room',
+      'https://evil.example%2f.zoom.us/j/1',
+      'https://zoom%2eus/j/1',
+      'https://[::1]/j/1',
+      'https://0x7f.1/j/1',
+      'https://zoom。us/j/1',
+      'https://zoom.us\u0000.example.invalid/j/1',
+      'https://:443/j/1',
+    ]) {
+      assert.equal(linkProblem(link), 'not_a_link', JSON.stringify(link));
+    }
+  });
+
+  it('for every link that passes, the host the database shows is the host the link opens', () => {
+    for (const link of [
+      'https://zoom.us/j/1',
+      'https://US02WEB.Zoom.US/j/1?pwd=abc',
+      'https://us02web.zoom.us:443/j/1',
+      'https://zoom.us?pwd=abc',
+      'https://zoom.us#start',
+      'https://zoom.us./j/1',
+      'https://xn--bcher-kva.example.invalid/j/1',
+      'https://127.0.0.1/j/1',
+      'https://meet.example.invalid/room/a:b;c,d',
+    ]) {
+      assert.equal(linkProblem(link), null, link);
+      assert.equal(shownHost(link)?.toLowerCase(), new URL(link).hostname, link);
+    }
+    assert.equal(shownHost('https://evil.example\\.zoom.us/j/1'), 'evil.example\\.zoom.us', 'what the database would have shown');
+    assert.equal(new URL('https://evil.example\\.zoom.us/j/1').hostname, 'evil.example', 'what a browser opens');
+    assert.ok(!isZoomHost(new URL('https://evil.example\\.zoom.us/j/1').hostname));
   });
 
   it('knows zoom.us and its subdomains, for the warning only (§16.16)', () => {

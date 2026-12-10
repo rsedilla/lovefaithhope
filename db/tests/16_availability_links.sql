@@ -152,8 +152,8 @@ SELECT test.throws($$DELETE FROM lfh.therapist_weekly_hours$$, '42501', 'SKILL.m
 SELECT test.throws($$UPDATE lfh.meeting_link SET url = 'https://example.invalid/w'$$, '42501', 'SKILL.md §7.4: the worker login can''t write Zoom links');
 
 :as_auth
-SELECT test.throws($$SELECT 1 FROM lfh.therapist_weekly_hours$$, '42501', 'SKILL.md §4.9: the sign-in login can''t read weekly hours');
-SELECT test.throws($$SELECT 1 FROM lfh.therapist_time_off$$,     '42501', 'SKILL.md §4.9: the sign-in login can''t read time off');
+SELECT test.throws($$SELECT 1 FROM lfh.therapist_weekly_hours$$, '42501', 'SKILL.md §4.10: the sign-in login can''t read weekly hours');
+SELECT test.throws($$SELECT 1 FROM lfh.therapist_time_off$$,     '42501', 'SKILL.md §4.10: the sign-in login can''t read time off');
 SELECT test.throws($$UPDATE lfh.meeting_link SET url = 'https://example.invalid/a'$$, '42501', 'case 13: the sign-in login can''t write Zoom links');
 
 -- ---- office: any therapist ----

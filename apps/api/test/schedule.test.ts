@@ -228,9 +228,11 @@ describe('time off (PRD FR-33, SKILL.md §6.13)', () => {
 
     // A cancelled session is not a conflict.
     await owner.query("UPDATE lfh.appointment_participant SET status = 'cancelled', cancelled_at = now() WHERE appointment_id = $1", [appt.id]);
-    if ((await appointmentStatus(owner, appt.id)) === 'cancelled') {
-      assert.deepEqual(((await t.get(`${ME}/time-off/conflicts?${period}`)).body as Json).conflicts, []);
-    }
+    await owner.query("UPDATE lfh.appointment SET status = 'cancelled' WHERE id = $1 AND status <> 'cancelled'", [appt.id]);
+    assert.equal(await appointmentStatus(owner, appt.id), 'cancelled');
+    const after = await t.get(`${ME}/time-off/conflicts?${period}`);
+    assert.equal(after.status, 200);
+    assert.deepEqual((after.body as Json).conflicts, []);
   });
 
   it('time off that overlaps time off is refused by the database: 409 time_off_overlaps', async () => {
@@ -329,11 +331,72 @@ describe('the usual Zoom link (SKILL.md §7.2, §7.8)', () => {
       assert.deepEqual((r.body as Json).errors, [{ field: 'url', code }]);
       assert.ok(!JSON.stringify(r.body).includes('example.invalid'), 'the answer never repeats the value sent');
     }
+    // A backslash or an "@" anywhere: a browser would open another host than the one shown (§7.2, §16.16).
+    for (const url of ['https://evil.example\\.zoom.us/j/1', 'https://zoom.us/j/1?to=a@example.invalid', 'https://zoom%2eus/j/1']) {
+      const r = await put(t, `${ME}/zoom-link`, { url });
+      assert.equal(r.status, 400, url);
+      assert.deepEqual((r.body as Json).errors, [{ field: 'url', code: 'not_a_link' }]);
+      assert.ok(!JSON.stringify(r.body).includes('evil.example'));
+    }
     assert.equal((await put(t, `${ME}/zoom-link`, {})).status, 400);
     assert.equal((await put(t, `${ME}/zoom-link`, { url: LINK, updatedByUserId: therapist.id })).status, 400);
     assert.equal((await put(t, `${ME}/zoom-link`, { url: LINK, therapistId: therapist.therapistId })).status, 400);
     const row = await owner.query<{ url: string }>('SELECT url FROM lfh.meeting_link WHERE therapist_id = $1', [therapist.therapistId]);
     assert.equal(row.rows[0]!.url, LINK);
+  });
+});
+
+describe('the site name shown is the site the link opens (SKILL.md §7.2, §16.16)', () => {
+  it('for links that pass, the host the database reads out is the host a browser opens, for both link kinds', async () => {
+    const staff = await createTherapist(owner);
+    const s = await signedIn(server, staff);
+    const appt = await makeAppointment(owner, { therapistId: staff.therapistId, child: 'B1', date: freshDay(), seat: 'confirmed' });
+    const links: [string, boolean][] = [
+      ['https://example.invalid/j/1', false],
+      ['https://MEET.Example.INVALID/j/1?pwd=abc', false],
+      ['https://meet.example.invalid:443/j/1', false],
+      ['https://example.invalid?pwd=abc', false],
+      ['https://example.invalid#start', false],
+      ['https://zoom.us.example.invalid/j/1', false],
+      ['https://xn--bcher-kva.example.invalid/room/a:b;c,d', false],
+      ['https://US02WEB.zoom.us/j/0000000000', true],
+    ];
+    for (const [url, zoom] of links) {
+      const opens = new URL(url).hostname;
+      const usual = await put(s, `${ME}/zoom-link`, { url });
+      assert.equal(usual.status, 200, url);
+      assert.equal((usual.body as Json).host.toLowerCase(), opens, url);
+      assert.equal((usual.body as Json).zoomHost, zoom, url);
+      const own = await put(s, `/staff/appointments/${appt.id}/zoom-link`, { url });
+      assert.equal(own.status, 200, url);
+      assert.equal((own.body as Json).host.toLowerCase(), opens, url);
+      assert.equal((own.body as Json).zoomHost, zoom, url);
+      // The change log's host is taken out by the same pattern (migration 0002 audit.redact).
+      const logged = await owner.query<{ host: string }>(
+        `SELECT new_row->'url'->>'host' AS host FROM audit.change_log
+         WHERE table_name = 'meeting_link' AND new_row->>'therapist_id' = $1 ORDER BY id DESC LIMIT 1`,
+        [staff.therapistId],
+      );
+      assert.equal(logged.rows[0]!.host.toLowerCase(), opens, url);
+    }
+  });
+
+  it('a link with a backslash never shows a zoom.us site name: it is refused and nothing is saved', async () => {
+    const staff = await createTherapist(owner);
+    const s = await signedIn(server, staff);
+    const appt = await makeAppointment(owner, { therapistId: staff.therapistId, child: 'A1', date: freshDay(), seat: 'confirmed' });
+    const url = 'https://evil.example\\.zoom.us/j/1';
+    assert.equal(new URL(url).hostname, 'evil.example', 'what a browser would open');
+    for (const path of [`${ME}/zoom-link`, `/staff/appointments/${appt.id}/zoom-link`]) {
+      const r = await put(s, path, { url });
+      assert.equal(r.status, 400, path);
+      assert.deepEqual((r.body as Json).errors, [{ field: 'url', code: 'not_a_link' }]);
+    }
+    const rows = await owner.query(
+      'SELECT 1 FROM lfh.meeting_link WHERE therapist_id = $1 OR appointment_id = $2',
+      [staff.therapistId, appt.id],
+    );
+    assert.equal(rows.rowCount, 0);
   });
 });
 

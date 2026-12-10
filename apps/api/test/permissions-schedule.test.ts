@@ -290,6 +290,126 @@ describe('case 5: Therapist 2 never reaches Therapist 1’s schedule, links or c
   });
 });
 
+describe('case 5 and 14: a refused look at sessions is in the access log, with no link (SKILL.md §10.5, §7.8)', () => {
+  interface AccessRow {
+    action: string;
+    resource: string;
+    appointment_id: string | null;
+    outcome: string;
+    request_id: string | null;
+    text: string;
+  }
+
+  /** The access-log rows one call left for one actor: everything after `fromId`. */
+  async function rowsOf(userId: string, call: () => Promise<Answer>): Promise<{ answer: Answer; rows: AccessRow[] }> {
+    const from = (await owner.query<{ id: string }>('SELECT coalesce(max(id), 0)::text AS id FROM audit.access_log')).rows[0]!.id;
+    const answer = await call();
+    const r = await owner.query<AccessRow>(
+      `SELECT a.action::text, a.resource::text, a.appointment_id, a.outcome::text, a.request_id, a::text AS text
+       FROM audit.access_log a WHERE a.actor_user_id = $1 AND a.id > $2 ORDER BY a.id`,
+      [userId, from],
+    );
+    return { answer, rows: r.rows };
+  }
+
+  function assertOneRow(rows: AccessRow[], want: { action: string; appointmentId: string | null; outcome: string }, what: string): void {
+    assert.equal(rows.length, 1, `${what}: one access-log row, got ${rows.length}`);
+    const row = rows[0]!;
+    assert.deepEqual(
+      { action: row.action, resource: row.resource, appointmentId: row.appointment_id, outcome: row.outcome },
+      { resource: 'appointment', ...want },
+      what,
+    );
+    assert.ok(row.request_id, `${what}: the row names the request`);
+    for (const never of ['example.invalid', 'https://', 'pwd', '/j/', 'synthetic-secret', 'Child']) {
+      assert.ok(!row.text.includes(never), `${what}: the access log holds ${never}`);
+    }
+  }
+
+  const day = (): string => confirmedOnline.start.slice(0, 10);
+  const period = (): string => `start=${encodeURIComponent(at(day(), '00:00'))}&end=${encodeURIComponent(at(day(), '23:59'))}`;
+
+  it('case 5: Therapist 2 asking for Therapist 1’s appointment link leaves one denied row; so does an ID that does not exist', async () => {
+    const theirs = await rowsOf(t2.id, () => b2.get(`/staff/appointments/${confirmedOnline.id}/zoom-link`));
+    const missing = await rowsOf(t2.id, () => b2.get(`/staff/appointments/${NIL}/zoom-link`));
+    assertLooksNotFound(theirs.answer, missing.answer, 'appointment link');
+    assertOneRow(theirs.rows, { action: 'view', appointmentId: confirmedOnline.id, outcome: 'denied' }, 'not yours');
+    assertOneRow(missing.rows, { action: 'view', appointmentId: NIL, outcome: 'denied' }, 'does not exist');
+  });
+
+  it('case 5: Therapist 2 asking for Therapist 1’s calendar leaves one denied row; so does an ID that does not exist', async () => {
+    const theirs = await rowsOf(t2.id, () => b2.get(`/staff/therapists/${t1.therapistId}/calendar?view=day&date=${day()}`));
+    const missing = await rowsOf(t2.id, () => b2.get(`/staff/therapists/${NIL}/calendar?view=day&date=${day()}`));
+    assertLooksNotFound(theirs.answer, missing.answer, 'calendar');
+    assertOneRow(theirs.rows, { action: 'list', appointmentId: null, outcome: 'denied' }, 'not yours');
+    assertOneRow(missing.rows, { action: 'list', appointmentId: null, outcome: 'denied' }, 'does not exist');
+  });
+
+  it('case 5: Therapist 2 asking for Therapist 1’s conflicts leaves one denied row; so does an ID that does not exist', async () => {
+    const theirs = await rowsOf(t2.id, () => b2.get(`/staff/therapists/${t1.therapistId}/time-off/conflicts?${period()}`));
+    const missing = await rowsOf(t2.id, () => b2.get(`/staff/therapists/${NIL}/time-off/conflicts?${period()}`));
+    assertLooksNotFound(theirs.answer, missing.answer, 'conflicts');
+    assertOneRow(theirs.rows, { action: 'list', appointmentId: null, outcome: 'denied' }, 'not yours');
+    assertOneRow(missing.rows, { action: 'list', appointmentId: null, outcome: 'denied' }, 'does not exist');
+  });
+
+  it('case 5: time off Therapist 2 tries to add for Therapist 1 leaves one denied row and no time off', async () => {
+    const body = { start: at(manilaDate(97), '08:00'), end: at(manilaDate(97), '12:00'), kind: 'leave' };
+    const count = async (): Promise<number> =>
+      (await owner.query('SELECT 1 FROM lfh.therapist_time_off WHERE therapist_id = $1', [t1.therapistId])).rowCount ?? 0;
+    const before = await count();
+    const { answer, rows } = await rowsOf(t2.id, () => b2.post(`/staff/therapists/${t1.therapistId}/time-off`, body));
+    assert.equal(answer.status, 404);
+    assert.equal(answer.body?.code, 'not_found');
+    assertOneRow(rows, { action: 'list', appointmentId: null, outcome: 'denied' }, 'add time off');
+    assert.equal(await count(), before);
+  });
+
+  it('an account with no calendar asking for its own calendar gets 404 not_on_calendar and one not_found row', async () => {
+    const { answer, rows } = await rowsOf(coordinator.id, () => office.get(`/staff/therapists/me/calendar?view=day&date=${day()}`));
+    assert.equal(answer.status, 404);
+    assert.equal(answer.body?.code, 'not_on_calendar');
+    assertOneRow(rows, { action: 'list', appointmentId: null, outcome: 'not_found' }, 'no calendar');
+  });
+
+  it('case 14: saving and removing a session’s own link each leave one row with the appointment and no link', async () => {
+    const path = `/staff/appointments/${pendingOnline.id}/zoom-link`;
+    const own = 'https://example.invalid/j/own-4471?pwd=synthetic-secret-logged';
+    const saved = await rowsOf(t1.id, () => put(b1, path, { url: own }));
+    assert.equal(saved.answer.status, 200, JSON.stringify(saved.answer.body));
+    assert.deepEqual((saved.answer.body as Json).clients, ['Child'], 'the answer names the child, so it is a view');
+    assertOneRow(saved.rows, { action: 'view', appointmentId: pendingOnline.id, outcome: 'allowed' }, 'PUT');
+    const removed = await rowsOf(t1.id, () => del(b1, path));
+    assert.equal(removed.answer.status, 200);
+    assertOneRow(removed.rows, { action: 'view', appointmentId: pendingOnline.id, outcome: 'allowed' }, 'DELETE');
+  });
+
+  it('case 5 and 14: Therapist 2’s PUT and DELETE on Therapist 1’s session each leave one denied row and no link', async () => {
+    const path = `/staff/appointments/${confirmedOnline.id}/zoom-link`;
+    const tried = await rowsOf(t2.id, () => put(b2, path, { url: 'https://example.invalid/j/t2-tries-6602?pwd=synthetic-secret-t2' }));
+    assert.equal(tried.answer.status, 404);
+    assertOneRow(tried.rows, { action: 'view', appointmentId: confirmedOnline.id, outcome: 'denied' }, 'PUT');
+    const removed = await rowsOf(t2.id, () => del(b2, path));
+    assert.equal(removed.answer.status, 404);
+    assertOneRow(removed.rows, { action: 'view', appointmentId: confirmedOnline.id, outcome: 'denied' }, 'DELETE');
+    const missing = await rowsOf(t2.id, () => del(b2, `/staff/appointments/${NIL}/zoom-link`));
+    assertLooksNotFound(removed.answer, missing.answer, 'DELETE');
+    assertOneRow(missing.rows, { action: 'view', appointmentId: NIL, outcome: 'denied' }, 'DELETE, does not exist');
+    const links = await owner.query('SELECT 1 FROM lfh.meeting_link WHERE appointment_id = $1', [confirmedOnline.id]);
+    assert.equal(links.rowCount, 0, 'nothing was saved');
+  });
+
+  it('a save the API refuses (400, 409) answers with no session and leaves no row', async () => {
+    const bad = await rowsOf(t1.id, () => put(b1, `/staff/appointments/${confirmedOnline.id}/zoom-link`, { url: 'http://example.invalid/j/1' }));
+    assert.equal(bad.answer.status, 400);
+    assert.equal(bad.rows.length, 0);
+    const closed = await rowsOf(t1.id, () => put(b1, `/staff/appointments/${faceToFace.id}/zoom-link`, { url: 'https://example.invalid/j/1' }));
+    assert.equal(closed.answer.status, 409);
+    assert.ok(!JSON.stringify(closed.answer.body).includes('Child'));
+    assert.equal(closed.rows.length, 0);
+  });
+});
+
 describe('case 10: the schedule routes are staff routes (SKILL.md §3.13, §4.3)', () => {
   // permissions-auth.test.ts sends a parent, a step-1 staff session and no session to every staff route it
   // finds. This checks that the routes of this increment are in that list, so none can be missed.

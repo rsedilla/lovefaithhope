@@ -124,9 +124,21 @@ export const LINK_MAX = 500;
 export type LinkProblem = 'not_https' | 'too_long' | 'not_a_link';
 
 /**
- * Shape of a meeting link (SKILL.md §7.2, DM 1.8): https://, at most 500 characters, no spaces. Also refused: a
- * link with a user name or password in front of the host ("https://zoom.us:x@other.example/"), because the
- * screens show only the host and that form would show a host the link doesn't go to.
+ * The host as the database reads it out of a saved link: the same pattern as the SQL in schedule.sql.ts and
+ * the change log (migration 0002 audit.redact). Null when the text has no host there.
+ */
+export function shownHost(value: string): string | null {
+  return /^https:\/\/([^/:?#]+)/.exec(value)?.[1] ?? null;
+}
+
+/**
+ * Shape of a meeting link (SKILL.md §7.2, DM 1.8): https://, at most 500 characters, no spaces. The screens
+ * show only the host, taken out by the database (shownHost above), so a link is also refused when a browser
+ * would open a different host than the one shown:
+ * - a backslash anywhere: browsers read "\" as "/", so "https://other.example\.zoom.us/" opens other.example;
+ * - an "@" anywhere: "https://zoom.us@other.example/" opens other.example;
+ * - any other form where the shown host is not, letter for letter, the host the URL parser finds (a host in
+ *   percent-escapes, in non-ASCII letters, in brackets, or a number the parser rewrites).
  */
 export function linkProblem(value: string): LinkProblem | null {
   if (value.length > LINK_MAX) {
@@ -135,7 +147,7 @@ export function linkProblem(value: string): LinkProblem | null {
   if (!value.startsWith('https://')) {
     return 'not_https';
   }
-  if (/[\s\p{Cc}]/u.test(value)) {
+  if (/[\s\p{Cc}\\@]/u.test(value)) {
     return 'not_a_link';
   }
   let url: URL;
@@ -145,6 +157,9 @@ export function linkProblem(value: string): LinkProblem | null {
     return 'not_a_link';
   }
   if (url.protocol !== 'https:' || url.hostname === '' || url.username !== '' || url.password !== '') {
+    return 'not_a_link';
+  }
+  if (shownHost(value)?.toLowerCase() !== url.hostname) {
     return 'not_a_link';
   }
   return null;

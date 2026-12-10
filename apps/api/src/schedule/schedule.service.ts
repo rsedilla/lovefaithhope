@@ -30,7 +30,9 @@ import { type CalendarView, blocksProblem, clinicIso, isZoomHost, linkProblem, v
 // Availability, time off, Zoom links and the staff calendar (build plan Increment 2; PRD FR-33, FR-34).
 // Every method runs in one transaction as the signed-in actor (SKILL.md §4.11, §11.10). The service checks the
 // scope first (own therapist row, or office: §4.2) and row-level security checks it again. "Not allowed" and
-// "not found" give the same 404 (§4.4), so an ID never shows whether another therapist's row exists.
+// "not found" give the same 404 (§4.4), so an ID never shows whether another therapist's row exists. A route
+// that answers with sessions (children's first names) writes one audit.access_log row per call, also when it
+// refuses: that 404 is thrown after the transaction commits, so the row stays (§10.5).
 
 const notFound = (): ProblemException => new ProblemException(404, 'not_found', 'We couldn’t find that.');
 
@@ -172,14 +174,40 @@ export class ScheduleService {
     return row ? { id: row.id, displayName: row.display_name } : null;
   }
 
+  /** The 404 for a therapist the actor can't act for. By ID it is the same for "not yours" and "no such row" (§4.4). */
+  private noTherapist(therapistId: string): ProblemException {
+    return therapistId === 'me' ? new ProblemException(404, 'not_on_calendar', 'This account has no calendar.') : notFound();
+  }
+
   private async therapistOr404(c: Queryable, therapistId: string): Promise<TherapistRef> {
     const t = await this.therapist(c, therapistId);
     if (!t) {
-      throw therapistId === 'me'
-        ? new ProblemException(404, 'not_on_calendar', 'This account has no calendar.')
-        : notFound();
+      throw this.noTherapist(therapistId);
     }
     return t;
+  }
+
+  /**
+   * A refused look at sessions, which carry children's first names: one access-log row (§10.5). The caller then
+   * returns null so the transaction commits and the row stays, and throws its 404 outside run(), as
+   * openUsualLink does. The actor's scope can't tell "not yours" from "no such row" (row-level security hides
+   * both), so both are written as `denied`; an account with no calendar asking for "me" is `not_found`. The
+   * appointment ID is the one asked for, as lfh.join_link() writes it.
+   */
+  private async logRefused(
+    c: Queryable,
+    action: 'view' | 'list',
+    appointmentId: string | null,
+    outcome: 'denied' | 'not_found' = 'denied',
+  ): Promise<null> {
+    await c.query(SQL.ACCESS_LOG, [action, 'appointment', appointmentId, outcome]);
+    return null;
+  }
+
+  /** The therapist for a read or write that answers with sessions; null after the refusal is logged. */
+  private async therapistForSessions(c: Queryable, therapistId: string): Promise<TherapistRef | null> {
+    const t = await this.therapist(c, therapistId);
+    return t ?? this.logRefused(c, 'list', null, therapistId === 'me' ? 'not_found' : 'denied');
   }
 
   /** Whose schedule the actor may open (§4.2): the own row for a therapist, every active therapist for the office. */
@@ -298,19 +326,26 @@ export class ScheduleService {
   }
 
   /** The booked sessions a period would cover, for the warning before saving (§6.13). */
-  conflicts(principal: Principal, reqId: string, therapistId: string, start: string, end: string): Promise<BookedSession[]> {
-    return this.run(principal, reqId, async (c) => {
-      const therapist = await this.therapistOr404(c, therapistId);
+  async conflicts(principal: Principal, reqId: string, therapistId: string, start: string, end: string): Promise<BookedSession[]> {
+    const found = await this.run(principal, reqId, async (c) => {
+      const therapist = await this.therapistForSessions(c, therapistId);
+      if (!therapist) {
+        return null;
+      }
       await this.period(c, start, end, false);
       return this.bookedIn(c, therapist.id, start, end);
     });
+    if (!found) {
+      throw this.noTherapist(therapistId);
+    }
+    return found;
   }
 
   /**
    * Adds time off. It may cover booked sessions: the answer lists them and nothing is moved or cancelled
    * (§6.13). A repeat of the same request meets the no-overlap key and gets 409, so it never adds a second row.
    */
-  addTimeOff(
+  async addTimeOff(
     principal: Principal,
     reqId: string,
     therapistId: string,
@@ -318,13 +353,20 @@ export class ScheduleService {
     end: string,
     kind: TimeOffKind,
   ): Promise<TimeOffAdded> {
-    return this.run(principal, reqId, async (c) => {
-      const therapist = await this.therapistOr404(c, therapistId);
+    const added = await this.run(principal, reqId, async (c) => {
+      const therapist = await this.therapistForSessions(c, therapistId);
+      if (!therapist) {
+        return null;
+      }
       await this.period(c, start, end, true);
       const r = await c.query<PeriodRow & { kind: TimeOffKind }>(SQL.TIME_OFF_INSERT, [therapist.id, start, end, kind]);
       const conflicts = await this.bookedIn(c, therapist.id, start, end);
       return { ...this.timeOffItem(r.rows[0]!), conflicts };
     });
+    if (!added) {
+      throw this.noTherapist(therapistId);
+    }
+    return added;
   }
 
   removeTimeOff(principal: Principal, reqId: string, therapistId: string, timeOffId: string): Promise<void> {
@@ -403,25 +445,33 @@ export class ScheduleService {
     };
   }
 
-  appointmentLink(principal: Principal, reqId: string, appointmentId: string): Promise<AppointmentLink> {
-    return this.run(principal, reqId, async (c) => {
+  async appointmentLink(principal: Principal, reqId: string, appointmentId: string): Promise<AppointmentLink> {
+    const found = await this.run(principal, reqId, async (c) => {
       const info = await this.appointmentLinkIn(c, appointmentId);
       if (!info) {
-        throw notFound();
+        return this.logRefused(c, 'view', appointmentId);
       }
       // The answer names the child in the session: one access-log row (§10.5).
       await c.query(SQL.ACCESS_LOG, ['view', 'appointment', appointmentId, 'allowed']);
       return info;
     });
+    if (!found) {
+      throw notFound();
+    }
+    return found;
   }
 
-  /** `url` null = "use your usual link again": the session's own link is removed (§7.6). */
-  setAppointmentLink(principal: Principal, reqId: string, appointmentId: string, url: string | null): Promise<AppointmentLink> {
+  /**
+   * `url` null = "use your usual link again": the session's own link is removed (§7.6). The answer names the
+   * child in the session, so a save or a removal writes one access-log row like a read does, also when the
+   * session is not the actor's (§10.5). A refused save (409) answers with no session and writes none.
+   */
+  async setAppointmentLink(principal: Principal, reqId: string, appointmentId: string, url: string | null): Promise<AppointmentLink> {
     const link = url === null ? null : checkedLink(url);
-    return this.run(principal, reqId, async (c) => {
+    const saved = await this.run(principal, reqId, async (c) => {
       const before = await this.appointmentLinkIn(c, appointmentId);
       if (!before) {
-        throw notFound();
+        return this.logRefused(c, 'view', appointmentId);
       }
       if (link === null) {
         await c.query(SQL.LINK_OVERRIDE_DELETE, [appointmentId]);
@@ -434,8 +484,13 @@ export class ScheduleService {
         }
         await c.query(SQL.LINK_OVERRIDE_SAVE, [appointmentId, link]);
       }
+      await c.query(SQL.ACCESS_LOG, ['view', 'appointment', appointmentId, 'allowed']);
       return (await this.appointmentLinkIn(c, appointmentId))!;
     });
+    if (!saved) {
+      throw notFound();
+    }
+    return saved;
   }
 
   /**
@@ -451,10 +506,13 @@ export class ScheduleService {
 
   // ---- calendar ----
 
-  calendar(principal: Principal, reqId: string, therapistId: string, view: CalendarView, date: string): Promise<Calendar> {
+  async calendar(principal: Principal, reqId: string, therapistId: string, view: CalendarView, date: string): Promise<Calendar> {
     const { from, to } = viewRange(view, date);
-    return this.run(principal, reqId, async (c) => {
-      const therapist = await this.therapistOr404(c, therapistId);
+    const found = await this.run(principal, reqId, async (c): Promise<Calendar | null> => {
+      const therapist = await this.therapistForSessions(c, therapistId);
+      if (!therapist) {
+        return null;
+      }
       const clock = (await c.query<{ today: string; now: Date }>(SQL.CLINIC_NOW)).rows[0]!;
       const range = (await c.query<{ from_ts: Date; to_ts: Date }>(SQL.RANGE_INSTANTS, [from, to])).rows[0]!;
       const span = [range.from_ts, range.to_ts];
@@ -513,5 +571,9 @@ export class ScheduleService {
       ].sort((x, y) => x.start.localeCompare(y.start));
       return { therapist, view, from, to, today: clock.today, now: clinicIso(clock.now), appointments, blocked };
     });
+    if (!found) {
+      throw this.noTherapist(therapistId);
+    }
+    return found;
   }
 }
