@@ -15,6 +15,12 @@ Owner: Chief AI · Last updated: 2026-12-10 · Phase: **1, Plan and decisions** 
 - [x] ~~GitHub: Ranee Nicole (`@raneenicole`) accepted as approver; `main` needs her approval on every PR (owner keeps admin bypass)~~ (2026-12-02)
 
 ## In progress
+- [ ] **Parent booking screens designed (2026-12-10)**, branch `design/parent-booking`: research (`SKILL.md` §13.14), three options in one mockup, and the build spec, in `design/parent-booking/`.
+  - **Owner decisions 2026-12-10:** option C, free times first (two pages: choose, then "Check and book"); no hold on a time while the parent reads the review (a clash shows "just taken"); no reason asked on cancel; parents on a phone use the top bar with Menu, so the bottom tabs in `design/payment-proof/` are superseded (its mockup still draws them: designer follow-up).
+  - Only the layout and flow are chosen. Clinical wording is `NEEDS SLP APPROVAL` and policy values are `NEEDS CLINIC APPROVAL`; the times, booking window and cut-off on screen are flagged samples.
+  - Limits: research from public pages and search summaries, no product used hands-on; screenshots taken from a hand copy of the mockup (the browser refuses local files; the Chief AI checked that the real file opens on option C); axe, 200% zoom and screen readers not checked; the extra states in `spec.md` §8 are specified in words, not drawn.
+  - Build: after Increment 3 (the booking API), on that API.
+  - For the clinic: booking window and notice period, the "just taken" and cut-off wording, the consent text and how often it is asked, whether a booking waiting for payment may be moved, what a family reads about refunds on cancel, and whether the "losing words or skills" line sits outside the Initial Assessment disclosure.
 - [ ] **Launch 2 Increment 2 built (2026-12-10): availability, time off, Zoom links, staff calendar**, branch `feat/availability-calendar`, in the Option B style (build plan row 2; FR-33, FR-34).
   - Built by the developer: 15 staff routes (`architecture/api-contracts.md`), the Availability screen (screens 47-50), one session's own link (54), and the day, week and month calendar. No migration. Staging build only (§3.1).
   - Checks (developer's run after the fixes, on the committed state): API 213 tests pass with the permission suite (cases 3, 5, 10, 14 for the new routes); database 785 checks pass; web unit 48 pass; both builds; Playwright + axe 204 passed / 20 skipped (full suite).
