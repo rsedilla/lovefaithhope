@@ -72,10 +72,11 @@ Brief = `00 Project Brief.md` · PRD = `03 Release Plan (PRD).md` · ADR 000N = 
   - A timer on the server checks the latest commit on `main`. When all three of its images exist, it moves staging to that SHA: pull, pre-deploy dump, `migrate`, switch. It checks health and rolls back the images if a check fails. A failed `migrate` means no switch.
   - GitHub gets no key or access to the server.
   - The update touches only the staging images and the staging database, never production, the edge or the compose files.
+  - A compose-file change is installed on the server by hand, by the project owner, from the merge commit. Before it pulls, the update compares the server's compose files with those at the new SHA. If one differs, it changes nothing, logs one line naming the file, and ends as a failed run. The SHA is not recorded as failed and is tried again on the next run (ADR 0039).
   - A SHA that failed is not retried. A timeout or Docker fault in `migrate` counts as a server fault and is retried (ADR 0026).
   - Production never deploys itself (§2.15, §2.16).
   
-  [ADR 0020; ADR 0026]
+  [ADR 0020; ADR 0026; ADR 0039]
 
 ## §3 Accounts and sign-in
 
