@@ -75,7 +75,7 @@ All are **Staff** routes under `/staff`. `:therapistId` is `me` or a therapist's
 - A parent reaches only clients they have a confirmed link to, and only their own appointments; anything else answers 404 `not_found` (§4, cases 1, 2 and 4).
 - A parent may only book, move the time, or cancel, inside the booking rules and the cut-off (§5.15, case 9). Staff are not bound by hours or the booking window (§5.14, §5.19). Only a coordinator or admin may book an exception, with a reason (§5.17); the rules in §5.18 are never set aside.
 - A taken time answers `409 slot_taken` from the database constraint, never from a check in the app alone (§6.11, cases 6 and 7).
-- Confirmations and cancellations are queued in the outbox; nothing is sent until Increment 7.
+- Confirmations and cancellations are queued in the outbox; they are not sent until Increment 7. Code and change-of-email emails are sent by the outbox worker when `MAIL_TRANSPORT` is `smtp` (ADR 0038, `SKILL.md` §8.24); no route's answer changes, and none says whether an email was sent (§3.15).
 
 | Route | Access | Does | Answers |
 |---|---|---|---|

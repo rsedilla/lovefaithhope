@@ -27,9 +27,11 @@
 ## Decision
 1. **Where it runs.** The worker runs inside the API process (ADR 0005 §8) on the `lfh_worker` login (`SKILL.md` §4.7). It starts only when `MAIL_TRANSPORT` is `smtp`. With `memory`, rows stay queued as they are today, and the API says so once at start-up.
 2. **What it sends for now.** Until the rest of build plan row 7 is built, the worker picks only the code and change-of-email kinds: `verify_email_code`, `reset_password_code`, `set_password_code`, `change_email_code`, `change_email_notice`. Every other kind stays queued.
-3. **A code email is sent only if the account still fits the code** (`db/data-model.md` 3.7). If it does not, nothing is sent, the row ends as `cancelled` and its `payload` is cleared.
+3. **A code email is sent only if the account still fits the code** (`db/data-model.md` 3.7, which lists the fit for each kind). If it does not, nothing is sent, the row ends as `cancelled` and its `payload` is cleared.
 4. **A code email is sent only while its code can still be used.** A row found after that time, never tried, ends as `cancelled`. A row that was tried and could not be sent in time ends as `failed`. In both cases `payload` is cleared and nothing is sent.
 5. **Errors.** No connection, a timeout or an SMTP `4xx` reply is temporary: the row is retried on the §8.6 schedule, within the limit of Decision 4 for a kind that carries a code. An SMTP `5xx` reply is permanent: the row is `failed` at once (§8.6).
+   - After a temporary error, if the next try on the schedule would fall after the code runs out, the row is `failed` at once. It is not left waiting with a plain code in it.
+   - `5xx` is taken as written. A wrong SMTP key (`535`) therefore fails every code email at once, with the short code in the API log.
 6. **A sending-limit refusal gets no special handling.** It is treated by its reply class under Decision 5.
 7. **No new status and no new grant unless the build shows one is needed.** `cancelled` and `failed` are used as above. If the worker cannot tell "still unclaimed" from `role` and `status`, the developer proposes the smallest change by migration, with a `review-migration` check and a full Guardian review (CLAUDE.md "Migrations").
 8. **Tests use a fake SMTP server on the test machine.** The `smtp-server` package may be added to `apps/api` as a development dependency for this (`SKILL.md` §1.10). It is never in the production image. The developer checks its licence and current version before adding it, and may write the fake with Node's built-in modules instead.
@@ -43,6 +45,8 @@
 - **Good:** nobody receives a code that cannot work; a plain code leaves the outbox within minutes, sent or not.
 - **Good:** the undo step for a mistyped staff address also stops the email (ADR 0034).
 - **Bad:** if Brevo is down or over its limit for longer than a code lasts, the email is lost and the person has to ask again. "Forgot password" does not tell them (§3.15), and until row 7 nothing tells staff either. A failed code email shows only in the worker's counts and logs.
+- **Bad:** when a server is switched from `memory` to `smtp`, code emails queued earlier than a code lasts are ended unsent on the first pass (Decision 4). That is intended; the runbook says so (`infra/README.md`).
+- **For part 4 (the set-password route):** the worker tells "still unclaimed" from `role` and `status` alone. That holds only while the statement that sets a first password also makes the account `active` in the same statement (`db/data-model.md` 1.1, 3.7). It is a rule of the sign-in statements, not a database constraint.
 - **Bad:** on the Free plan a reached limit could keep the one staff user from signing in until the next day (ADR 0037 Consequences). Unchanged by this record.
 
 ## Cost
@@ -52,3 +56,4 @@
 | Date | Change | By |
 |---|---|---|
 | 2026-12-11 | First version | Chief AI |
+| 2026-12-11 | After the build: fail at once when the next try would be too late; `5xx` as written; the `memory` to `smtp` switch; what part 4 must keep | Chief AI |
