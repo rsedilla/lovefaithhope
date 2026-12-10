@@ -66,7 +66,7 @@ Brief = `00 Project Brief.md` · PRD = `03 Release Plan (PRD).md` · ADR 000N = 
 - **2.19** A restore test runs monthly and its date and result go in `RELEASE.md`. An alert fires if the nightly job fails or no snapshot appears in 26 hours. [ADR 0003 Backups]
 - **2.20** A paid external monitor checks `/` and `/api/v1/health` every minute. [ADR 0003 Monitoring]
 - **2.21** No outside error-tracking service at launch; adding one needs an ADR. [ADR 0003 Logs]
-- **2.22** Email goes through Brevo's SMTP relay with `nodemailer` behind a small `Mailer` interface. Brevo marketing features are never used for families. [ADR 0005 §1, §2]
+- **2.22** Email goes through Brevo's SMTP relay with `nodemailer` behind a small `Mailer` interface. Brevo marketing features are never used for families. The Brevo account is the clinic's, created by the clinic owner herself, with two-step sign-in on, on the Free plan for Launch 2 (a change of plan edits this rule and amends ADR 0037). [ADR 0005 §1, §2; ADR 0037]
 - **2.23** Every ADR has a Cost section in ₱. The current monthly estimate is kept in `decisions/README.md`. [decisions/README Estimated monthly cost, How to use]
 - **2.24** Staging updates itself:
   - A timer on the server checks the latest commit on `main`. When all three of its images exist, it moves staging to that SHA: pull, pre-deploy dump, `migrate`, switch. It checks health and rolls back the images if a check fails. A failed `migrate` means no switch.
@@ -368,7 +368,7 @@ Where the sources are silent or disagree. Do not build a guess. Build behind a s
 
 ### Owner
 - **16.1** Zoom link in the email body: the Brief says it goes in the confirmation and reminder; ADR 0005 makes it an open owner question (recommends portal only). Build behind the setting, default off (§7.9). **Owner.**
-- **16.2** Brevo Free or Starter (about ₱567/month) for Launch 2, and who owns the Brevo account (clinic-owned recommended). [ADR 0005 Follow-ups; STATUS] **Owner / clinic.**
+- **16.2** ~~Brevo Free or Starter for Launch 2, and who owns the Brevo account.~~ Decided 2026-12-11 (ADR 0037, §2.22): the clinic's account, Free plan. Still open: how the project owner helps with setup (the sending domain's DNS records, the SMTP key, the webhook): as a second user if the Free plan allows one, or by guiding the clinic owner through each step. [ADR 0037 Not decided] **Owner / clinic.**
 - **16.3** Parent password rule (15 characters, no parent 2FA) and session lifetimes: ADR 0002 is Accepted but its follow-ups and STATUS still list both as open. Build as §3.3/§3.9 with lifetimes as settings. **Owner.**
 - **16.4** Decided 2026-12-07 (ADR 0016): KVM 2 in Malaysia on a 12-month term (§2.9), staging on the same VPS (§2.13), in the project owner's Hostinger account until it is handed over to the clinic. Still open: when the handover happens (**owner, with the clinic**); and who holds the clinic's data, under what agreement, while the server sits in the owner's account, alongside the processor agreements in §16.36 (**clinic + counsel**).
 - **16.5** Cloudflare in front of the site: needs its own ADR. [ADR 0003 Follow-ups] **Owner.**

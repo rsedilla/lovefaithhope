@@ -16,7 +16,7 @@ Owner: Chief AI · Last updated: 2026-12-11 · Phase: **1, Plan and decisions** 
 
 ## In progress
 - [ ] **First staff sign-in on a real database (2026-12-11).** ADR 0034 (owner; `SKILL.md` §4.23): a one-time setup step creates the one staff account with no password, and its first password code goes by email, never shown at the server. Nothing is built yet. Needed before any staff account can sign in on staging or production:
-  - the Brevo account (owner / clinic, `SKILL.md` §16.2);
+  - the Brevo account: decided 2026-12-11 (ADR 0037), the clinic's own account on the Free plan; the clinic owner still has to create it, and how the project owner helps with its setup is open (`SKILL.md` §16.2);
   - sending of code emails (moves ahead of the rest of build plan row 7);
   - the setup step that creates the account (ADR 0033 conditions; ADR 0034 Decision 5: email typed twice, refusals per environment, undo for a wrong address);
   - the forgot-password request also sending the first code (ADR 0035 Decision 2; decided, not built). **It needs a migration first:** the data model requires the database to refuse a first-password code for a claimed or parent account, but that policy was never built (migration 0007 lets the sign-in login insert any code). Found by the Guardian on 2026-12-11; nothing uses first-password codes yet;
@@ -151,7 +151,7 @@ Owner: Chief AI · Last updated: 2026-12-11 · Phase: **1, Plan and decisions** 
 
 ## Owner decisions still open
 - Zoom link in the email body, or only an "Open in portal" button? (architect recommends portal only; ADR 0005)
-- Brevo Free or Starter (~₱567/month) for Launch 2; who owns the Brevo account
+- ~~Brevo Free or Starter for Launch 2; who owns the Brevo account~~ Decided 2026-12-11 (ADR 0037): the clinic's account, Free plan. Open: how the project owner helps with setup (§16.2)
 - VPS and domain (ADR 0016, 2026-12-07): KVM 2, Malaysia, 12-month term, staging on the same VPS, domain `lfhspeechtherapy.com`, all in the owner's Hostinger account, **handed over to the clinic later**. Still open: price paid (for the cost table, §2.23); when the handover happens (owner with the clinic); who holds the clinic's data until then (clinic + counsel, §16.4, §16.36). Owner to verify the domain by Hostinger's email.
 - Parent password rule (15+ chars, no second factor) and session lengths (ADR 0002)
 - "Migrations never drop history" for operational tables such as the outbox (`SKILL.md` §16.44; down sections and pre-launch migrations decided 2026-12-05, ADR 0015)

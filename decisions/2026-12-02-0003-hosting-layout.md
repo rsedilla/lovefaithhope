@@ -124,6 +124,8 @@ Rough memory need: Caddy ~50 MB, two web containers ~40 MB, two API processes ~2
 | Email: Brevo (ADR 0005) | ₱0 | about ₱567 | Free plan in Launch 1; Starter (from US$9) recommended for Launch 2, ₱0 if the owner keeps Free |
 | **Total** | **about ₱1,250** | **about ₱1,810** | about ₱2,100 after the VPS renews at ₱819 (₱1,250 / ₱1,540 if Brevo stays Free) |
 
+Decided 2026-12-11 (ADR 0037): Brevo stays on the Free plan for Launch 2, so the Launch 2 figures are the "if Brevo stays Free" ones: about ₱1,250, and about ₱1,540 after the VPS renews.
+
 Exchange rate: ₱63 per US$ is a planning figure from October 2026 forecasts (**unverified**; check BSP rate before budgeting). Not included: VAT where prices exclude it, a domain mailbox (owner choice), optional Hostinger daily-backup add-on (not needed).
 
 ## Follow-ups / open questions
@@ -151,3 +153,4 @@ Exchange rate: ₱63 per US$ is a planning figure from October 2026 forecasts (*
 | 2026-12-02 | Database roles: added `lfh_worker` and `lfh_auth` logins (instead of pseudo-roles via `app.role`), bootstrap script steps, `lfh_readonly` deferred. Accepted from data model review (`db/data-model-review.md`) | System Architect |
 | 2026-12-07 | VPS bought on a 12-month term, staging on the same VPS, owner's account until handover: follow-ups marked decided (ADR 0016) | Owner / Chief AI |
 | 2026-12-10 | Status note: "Database roles" amended by ADR 0033 (`lfh_owner` also runs named one-time setup steps) | Owner / Chief AI |
+| 2026-12-11 | Cost note: Brevo stays Free for Launch 2 (ADR 0037) | Owner / Chief AI |
