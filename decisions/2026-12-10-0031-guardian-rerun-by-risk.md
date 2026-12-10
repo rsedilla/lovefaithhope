@@ -1,6 +1,6 @@
 # ADR 0031: Architecture Guardian re-runs follow the risk of the fix
 
-- **Status:** Accepted (project owner, 2026-12-10: "Yes, change it"). The Low-document-fix test in Decision 3 was narrowed after the Guardian's review of this change; the owner sees that narrower wording in the PR.
+- **Status:** Accepted (project owner, 2026-12-10: "Yes, change it"). The Low-document-fix test in Decision 3 was narrowed after the Guardian's review of this change; the owner confirmed the narrower rule and added Decision 7 on 2026-12-10 ("Yes, keep and add").
 - **Changes:** `CLAUDE.md` "Mandatory review" and "Definition of Done" (the rule text lives there, once); `SKILL.md` §15.14 now points to it; `.github/pull_request_template.md`; the agent files and `01 Agent Team.md` point to `CLAUDE.md`. Amends ADR 0007 Decision 3 (the review on every PR stays; only the re-run rule changes).
 - **Date:** 2026-12-10
 - **Deciders:** Project owner.
@@ -24,6 +24,7 @@ The rule text is in `CLAUDE.md` "Mandatory review"; this is the decision behind 
 4. **Fixes are batched, then one re-run on the final commit.**
 5. **The PR names the commit of the last Guardian run.** Every later commit must be a listed Low document fix; anything else, a merge from `main` included, needs a re-run.
 6. The severity is the Guardian's rating. If the Chief AI disagrees, the higher rating applies.
+7. **A re-run is a delta review.** The Guardian gets its earlier findings and the commit it last read, and reviews the commits since then as new work, with whatever they touch or cite; it does not re-read the whole change. A full review is run again only when the fixes rework the change or the Chief AI or the owner asks for one. (Owner, 2026-12-10, after a search of current practice: re-reviews answer "what changed since the last look", and a fix counts as a new change, not a trusted correction.)
 
 ## Consequences
 - **Good:** fewer runs spent on one-line document fixes (on the three PRs of 2026-12-10, roughly 4 of the 12 runs would not have been needed); the human reviewer can see which commit the Guardian last read.
@@ -39,3 +40,4 @@ The rule text is in `CLAUDE.md` "Mandatory review"; this is the decision behind 
 | 2026-12-10 | First version | Chief AI / project owner |
 | 2026-12-10 | Guardian run 1: `SKILL.md` §15.14 edited; the exception defined by what it allows; the last-run commit named in the PR; a merge from `main` needs a re-run | Chief AI |
 | 2026-12-10 | Guardian run 2: a decision status or approval state is never a Low document fix | Chief AI |
+| 2026-12-10 | Owner confirmed the narrowed rule; Decision 7 added (a re-run is a delta review) | Project owner / Chief AI |

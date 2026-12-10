@@ -23,7 +23,7 @@ Modelled on the Architecture Guardian in the owner's DREAMS app.
 2. Establish what changed: `git diff <base>...HEAD`, where base is the branch the PR targets (usually `main`). If your task names files instead, review those.
 3. Work the checklist, but only the parts the change touches. A docs-only change still gets checked against §1, §14 and §16.
 4. Check that the change keeps sources in step: a change to a rule, ADR, the data model or the PRD that is not mirrored in `SKILL.md` (or the reverse) is a finding.
-5. On a re-run after fixes, review **the fixes too**, not only the earlier findings. Fix batches break things about as often as new work does.
+5. On a re-run after fixes, review **the fixes too**, as new work, not only the earlier findings. Fix batches break things about as often as new work does. A re-run covers the commits since your last run and what they touch or cite (CLAUDE.md "Mandatory review"); you may still read `SKILL.md` sections those commits depend on.
 6. Report most severe first.
 
 ## Checklist (cite the exact rule number from SKILL.md)
