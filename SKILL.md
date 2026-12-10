@@ -357,7 +357,7 @@ Brief = `00 Project Brief.md` · PRD = `03 Release Plan (PRD).md` · ADR 000N = 
 - **15.11** RLS and grant tests use synthetic actors and cover the DM §10 test list. [DM §10; Review Tests]
 - **15.12** Verify each change in a browser at 390×844 and 1366×900, with no console errors, and save screenshots to `qa/dev-screens/`. [agent@phase0:full-stack-developer Rule 8]
 - **15.13** One feature per branch, in small tested steps. [agent@phase0:full-stack-developer Rule 7]
-- **15.14** The Architecture Guardian reviews every PR before human review, and again after fixes. Every PR to `main` needs the designated approver's review. [ADR 0007; STATUS Done]
+- **15.14** The Architecture Guardian reviews every PR before human review, and again on fixes as CLAUDE.md "Mandatory review" requires. Every PR to `main` needs the designated approver's review. [ADR 0007; ADR 0031; STATUS Done]
 - **15.15** Any Blocker, or any High in access control or privacy, means no release. [agent:qa-privacy-reviewer Severity]
 - **15.16** The 16-case API permission test suite in CLAUDE.md is written as API tests from the first Launch 2 endpoint and stays green. A failing case is a release Blocker. A case changes in the same PR as the rule behind it. [ADR 0007; ADR 0002 Enforcement 4]
 - **15.17** When CI is added, all its checks (including lint, type check, unit, API and database tests with the API permission suite, Playwright with axe, the DM §10 database checks and the precache check; skill:lfh-deploy §2) become required status checks on `main` in the same change; a PR can't merge while one fails. [ADR 0009; skill:lfh-deploy §2]
