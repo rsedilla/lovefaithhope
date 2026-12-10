@@ -28,7 +28,7 @@
    - on **staging**, whose seeded staff accounts are synthetic and cannot sign in (§1.3, §2.13), refuses only if the email is already in use;
    - in any other or missing environment, refuses.
 
-   **The undo for a wrong address is a separate named step**, with its own typed confirmation. It asks for no email: it disables every staff account that is still unclaimed (`pending_verification`, no password), so nobody can claim it. On production the refusal above means there is at most one. The row is kept (§12.13). A corrected run of the create step can then follow. The create step itself never disables anything.
+   **The undo for a wrong address is a separate named step**, with its own typed confirmation. It asks for no email: it disables every staff account that is still unclaimed (`pending_verification`, no password), so nobody can claim it. On production the refusal above means there is at most one. The row is kept (§12.13). A corrected run of the create step can then follow. The create step itself never disables anything. This fits Launch 2's one staff account (§4.23). The multi-therapist ADR revisits it, because the undo would also disable unclaimed accounts an admin created.
 
 ## Not decided
 These are `SKILL.md` §16.75:

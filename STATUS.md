@@ -22,7 +22,7 @@ Owner: Chief AI · Last updated: 2026-12-11 · Phase: **1, Plan and decisions** 
   - the way she asks for her first code while signed out (§16.75a);
   - the set-password screen and route, and the screens and routes for setting up the second sign-in step and showing recovery codes (§3.13, §16.15); design first (§13.14);
   - on staging, which inbox a staff test account uses (§16.75b; project owner).
-  - Guardian run 1 (6abda1b): FAIL, 1 High (a mistyped email could leave a claimable admin account), 3 Medium, 6 Low, fixed in 748fb92. Run 2 (delta): 1 Medium (the undo contradicted the "already exists" refusal; it is now a separate named step), 4 Low.
+  - Guardian run 1 (6abda1b): FAIL, 1 High (a mistyped email could leave a claimable admin account), 3 Medium, 6 Low, fixed in 748fb92. Run 2 (delta): 1 Medium (the undo contradicted the "already exists" refusal; it is now a separate named step), 4 Low, fixed in 8b17003. Run 3 (delta): 2 Low (the undo's reach beyond Launch 2; one data-model line), fixed.
 - [x] **Staff account's therapist record: one-time setup step (2026-12-10)**, merged to `main` as PR #29 (4d7742d). Run it after the account exists.
   - **ADR 0033 (owner, 2026-12-10; `SKILL.md` §4.7):** the owner database login may run named, reviewed one-time setup steps through the database job, as well as migrations. Decision 5 (owner, 2026-12-11): the step links every active one-client booking type that is not a class.
   - Built by the developer: `staff-therapist` in the database job (`infra/README.md` section 9). It asks for the email, the display name and a typed "yes"; it is safe to run twice; it refuses a missing, disabled or erased account and any account that is not an admin. No migration, no grant, no compose change.
