@@ -20,7 +20,7 @@
 The rule text is in `CLAUDE.md` "Mandatory review"; this is the decision behind it.
 1. **First run: always**, before the PR goes to a human reviewer (unchanged, ADR 0007).
 2. **A re-run is the default** for every fix: anything in code, tests, the database, a migration, configuration, CI, an agent file, `SKILL.md` or `CLAUDE.md`, and any fix to a Blocker, High or Medium finding.
-3. **The one exception is a Low document fix.** All of these must be true: the Guardian rated the finding Low; the fix only corrects a reference, citation, status note, date or typo so a document matches what the source of truth already says; it changes no rule, fact, number, approval tag, command or instruction; and it touches nothing in `SKILL.md`, `CLAUDE.md`, `clinical/`, `content/`, `apps/`, `db/`, `infra/`, `.github/` or `.claude/`. The Chief AI fixes it, searches the repository for every other mention, and lists it in the PR as "fixed, not re-run".
+3. **The one exception is a Low document fix.** All of these must be true: the Guardian rated the finding Low; the fix only corrects a reference, citation, status note, date or typo so a document matches what the source of truth already says; it changes no rule, fact, number, approval tag, decision status or approval state, command or instruction; and it touches nothing in `SKILL.md`, `CLAUDE.md`, `clinical/`, `content/`, `apps/`, `db/`, `infra/`, `.github/` or `.claude/`. The Chief AI fixes it, searches the repository for every other mention, and lists it in the PR as "fixed, not re-run".
 4. **Fixes are batched, then one re-run on the final commit.**
 5. **The PR names the commit of the last Guardian run.** Every later commit must be a listed Low document fix; anything else, a merge from `main` included, needs a re-run.
 6. The severity is the Guardian's rating. If the Chief AI disagrees, the higher rating applies.
@@ -38,3 +38,4 @@ The rule text is in `CLAUDE.md` "Mandatory review"; this is the decision behind 
 |---|---|---|
 | 2026-12-10 | First version | Chief AI / project owner |
 | 2026-12-10 | Guardian run 1: `SKILL.md` §15.14 edited; the exception defined by what it allows; the last-run commit named in the PR; a merge from `main` needs a re-run | Chief AI |
+| 2026-12-10 | Guardian run 2: a decision status or approval state is never a Low document fix | Chief AI |

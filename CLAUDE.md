@@ -61,7 +61,7 @@ Previews and tests use synthetic data only. Health information is sensitive pers
   - **Low document fix, no re-run.** All of these must be true:
     - the Guardian rated the finding Low;
     - the fix only corrects a reference, a citation, a status note, a date or a typo, so that a document matches what the source of truth already says;
-    - it changes no rule, fact, number, approval tag, command or instruction;
+    - it changes no rule, fact, number, approval tag, decision status or approval state, command or instruction;
     - it touches nothing in `SKILL.md`, this file, `clinical/`, `content/`, `apps/`, `db/`, `infra/`, `.github/` or `.claude/`.
 
     The Chief AI fixes it, searches the repository for every other mention of the same rule, fact or number, and lists it in the PR as "fixed, not re-run".
