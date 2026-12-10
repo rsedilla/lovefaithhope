@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Tests for infra/db/lfh-db.sh (the migrate image's entry point) against a real PostgreSQL 18:
 # bootstrap, migrations, staging seeds once, no seeds outside staging, the pre-deploy dump's grants,
-# refusals (also bootstrap without the superuser password, ADR 0026 Decision 4). Synthetic data only.
+# refusals (also bootstrap without the superuser password, ADR 0026 Decision 4), and the one-time
+# staff-therapist step (infra/README.md section 9). Synthetic data only.
 #
 # Runs the script itself with local psql and dbmate in place of the image's, against the project's
 # test cluster (db/tests/run.sh settings: PG_BIN, PGPORT, DBMATE). Every database it makes is called
@@ -38,7 +39,8 @@ export DB_HOST=127.0.0.1 DB_PORT="$PGPORT"
 export POSTGRES_PASSWORD="$(pw)" DB_OWNER_PASSWORD="$(pw)" DB_APP_PASSWORD="$(pw)" DB_WORKER_PASSWORD="$(pw)" \
   DB_AUTH_PASSWORD="$(pw)" DB_BACKUP_PASSWORD="$(pw)"
 export LFH_MIGRATIONS_DIR="$REPO/db/migrations" LFH_SEEDS_DIR="$REPO/db/seeds" \
-  LFH_BOOTSTRAP_SQL="$REPO/infra/bootstrap.sql" LFH_DBMATE="$DBMATE" LFH_PSQL="$PSQL"
+  LFH_BOOTSTRAP_SQL="$REPO/infra/bootstrap.sql" LFH_STAFF_THERAPIST_SQL="$REPO/infra/staff-therapist.sql" \
+  LFH_DBMATE="$DBMATE" LFH_PSQL="$PSQL"
 run() { OUT="$(bash "$SCRIPT" "$@" 2>&1)"; RC=$?; }
 secret_free() {
   local v
@@ -99,6 +101,39 @@ LFH_ENV=prod LFH_SEED_SYNTHETIC=yes DB_NAME="$PROD" run migrate
 LFH_ENV=staging DB_NAME="$PROD" run migrate
 [[ "$(users "$PROD")" == 0 ]] && ok "LFH_ENV=staging without compose.staging.yaml's flag: no seeds" || bad "seeded without the flag"
 [[ "$(su "SELECT to_regclass('public.seed_migrations') IS NULL" "$PROD")" == t ]] && ok "no seed table outside staging" || bad "seed table made"
+
+# The one-time staff-therapist step (SKILL.md 4.23): what the owner sees. The rows themselves are checked in
+# db/tests/18_staff_therapist_setup.sql. No terminal here, so the two values come from the environment.
+echo "staff-therapist"
+therapists() { su "SELECT count(*) FROM lfh.therapist" "$1"; }
+quiet() {  # $1 = label: the output repeats neither value, nor a password
+  [[ "$OUT" != *example.invalid* && "${OUT,,}" != *"test therapist"* ]] && ok "$1: no email or name in the output" || bad "$1: output holds the email or the name: $OUT"
+}
+before="$(therapists "$STAGE")"
+STAFF_EMAIL=admin.1@example.invalid STAFF_DISPLAY_NAME='Test Therapist' DB_NAME="$STAGE" run staff-therapist
+[[ $RC == 0 && "$OUT" =~ ^"lfh-db: staff-therapist: therapist record created: yes; services linked now: "([1-9][0-9]*)"; services linked in total: "([1-9][0-9]*)$ && "${BASH_REMATCH[1]}" == "${BASH_REMATCH[2]}" ]] && ok "first run creates the record and says so in one line" || bad "first run: $OUT"
+quiet "first run"; secret_free "staff-therapist"
+[[ "$(therapists "$STAGE")" == $((before + 1)) ]] && ok "one therapist row added" || bad "therapist rows: $(therapists "$STAGE")"
+STAFF_EMAIL=admin.1@example.invalid STAFF_DISPLAY_NAME='Test Therapist' DB_NAME="$STAGE" run staff-therapist
+[[ $RC == 0 && "$OUT" =~ ^"lfh-db: staff-therapist: therapist record created: no (already there); services linked now: 0; services linked in total: "[1-9][0-9]*$ ]] && ok "second run changes nothing and says so" || bad "second run: $OUT"
+[[ "$(therapists "$STAGE")" == $((before + 1)) ]] && ok "no second therapist row" || bad "therapist rows after the second run: $(therapists "$STAGE")"
+STAFF_EMAIL=nobody@example.invalid STAFF_DISPLAY_NAME='Test Therapist' DB_NAME="$STAGE" run staff-therapist
+[[ $RC != 0 && "$OUT" == *"no account has that email; nothing changed"*"lfh-db: staff-therapist: refused or failed; nothing changed"* ]] && ok "missing account refused, non-zero exit" || bad "missing account: $OUT"
+quiet "missing account"
+STAFF_EMAIL=parent.a@example.invalid STAFF_DISPLAY_NAME='Test Therapist' DB_NAME="$STAGE" run staff-therapist
+[[ $RC != 0 && "$OUT" == *"that account is a parent account, not staff; nothing changed"* ]] && ok "parent account refused, non-zero exit" || bad "parent account: $OUT"
+quiet "parent account"
+[[ "$(therapists "$STAGE")" == $((before + 1)) ]] && ok "the refusals added no therapist row" || bad "a refusal added a row"
+STAFF_EMAIL=admin.1@example.invalid DB_NAME="$STAGE" run staff-therapist
+[[ $RC != 0 && "$OUT" == *"the display name is empty; nothing changed"* ]] && ok "a missing display name is refused" || bad "missing display name: $OUT"
+OUT="$(DB_NAME="$STAGE" bash "$SCRIPT" staff-therapist 2>&1 </dev/null)"; RC=$?
+[[ $RC != 0 && "$OUT" == *"no terminal to ask at; set STAFF_EMAIL and STAFF_DISPLAY_NAME"* ]] && ok "no values and no terminal: refused, nothing asked" || bad "no terminal: $OUT"
+# A database with no accounts and no booking types (production before the first account exists).
+STAFF_EMAIL=admin.1@example.invalid STAFF_DISPLAY_NAME='Test Therapist' DB_NAME="$PROD" run staff-therapist
+[[ $RC != 0 && "$OUT" == *"no account has that email; nothing changed"* && "$(therapists "$PROD")" == 0 ]] && ok "empty database: refused, nothing created" || bad "empty database: $OUT"
+# The default command is still migrate, and it never runs this step.
+LFH_ENV=prod DB_NAME="$PROD" STAFF_EMAIL=admin.1@example.invalid STAFF_DISPLAY_NAME='Test Therapist' run
+[[ $RC == 0 && "$OUT" == *"migrations applied"* && "$OUT" != *staff-therapist* ]] && ok "the default (migrate) does not run it, even with the two values set" || bad "default command: $OUT"
 
 echo "refusals"
 DB_NAME="$STAGE" DB_OWNER_PASSWORD=CHANGE_ME run migrate

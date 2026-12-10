@@ -3,4 +3,5 @@
 !db/migrations/
 !db/seeds/
 !infra/bootstrap.sql
+!infra/staff-therapist.sql
 !infra/db/lfh-db.sh

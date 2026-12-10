@@ -4,8 +4,11 @@
 #   lfh-db migrate     dbmate migrations as lfh_owner (SKILL.md §2.15, §12.1), then, on staging only,
 #                      the synthetic seeds (§1.3, §12.12). The default.
 #   lfh-db bootstrap   infra/bootstrap.sql as the postgres superuser, once per environment (§12.10).
+#   lfh-db staff-therapist   infra/staff-therapist.sql as lfh_owner: the one staff account's therapist
+#                      record (§4.23), once per environment and safe to run again. Never run by a deploy.
 #
-# Run by `docker compose run --rm migrate` / `docker compose run --rm db-bootstrap` (infra/compose.yaml).
+# Run by `docker compose run --rm migrate` / `docker compose run --rm db-bootstrap` (infra/compose.yaml);
+# the third by hand, `docker compose run --rm migrate staff-therapist` (infra/README.md section 9).
 # Settings come only from the environment that compose passes from the server .env (§1.11, §2.17).
 # Messages name a variable, never its value. Passwords never go on a command line except psql's -v for
 # bootstrap.sql (inside this short-lived container only); dbmate reads its URL from DATABASE_URL.
@@ -17,6 +20,7 @@ umask 077
 MIGRATIONS_DIR="${LFH_MIGRATIONS_DIR:-/db/migrations}"
 SEEDS_DIR="${LFH_SEEDS_DIR:-/db/seeds}"
 BOOTSTRAP_SQL="${LFH_BOOTSTRAP_SQL:-/db/bootstrap.sql}"
+STAFF_THERAPIST_SQL="${LFH_STAFF_THERAPIST_SQL:-/db/staff-therapist.sql}"
 DBMATE="${LFH_DBMATE:-dbmate}"
 PSQL="${LFH_PSQL:-psql}"
 
@@ -93,8 +97,37 @@ migrate() {
   fi
 }
 
+# The email and the display name are asked for at the terminal, so they are in no file, no command line
+# and no shell history. Without a terminal (tests, a scripted run) they come from STAFF_EMAIL and
+# STAFF_DISPLAY_NAME. No message here, and none in staff-therapist.sql, repeats either value.
+staff_therapist() {
+  password DB_OWNER_PASSWORD
+  local email="${STAFF_EMAIL:-}" name="${STAFF_DISPLAY_NAME:-}" answer out
+  if [[ -z "$email" && -z "$name" ]]; then
+    [[ -t 0 ]] || die "staff-therapist: no terminal to ask at; set STAFF_EMAIL and STAFF_DISPLAY_NAME"
+    read -r -p 'Email of the staff account: ' email
+    read -r -p 'Name that families will see: ' name
+    read -r -p 'Give this account its therapist record? Type yes to go on: ' answer
+    [[ "$answer" == "yes" ]] || die "staff-therapist: stopped; nothing changed"
+  fi
+  [[ -n "$email" ]] || die "staff-therapist: the email is empty; nothing changed"
+  [[ -n "$name" ]] || die "staff-therapist: the display name is empty; nothing changed"
+  [[ "$email" != *[[:cntrl:]]* && "$name" != *[[:cntrl:]]* ]] \
+    || die "staff-therapist: the email or the display name holds a control character; nothing changed"
+  export PGPASSWORD="$DB_OWNER_PASSWORD" PGCONNECT_TIMEOUT=10
+  # psql reads the two values from its environment (\getenv in the SQL file), not from -v.
+  out="$(STAFF_EMAIL="$email" STAFF_DISPLAY_NAME="$name" \
+    "$PSQL" -X -q -At -v ON_ERROR_STOP=1 -h "$DB_HOST" -p "$DB_PORT" -U lfh_owner -d "$DB_NAME" -f "$STAFF_THERAPIST_SQL")" \
+    || die "staff-therapist: refused or failed; nothing changed (the line above says why)"
+  [[ "$out" == "therapist record created: "* && "$out" != *$'\n'* ]] \
+    || die "staff-therapist: unexpected answer from the database; check before running again"
+  log "staff-therapist: $out"
+  [[ "$out" != *"in total: 0" ]] || log "staff-therapist: no booking type to link yet; run this again once booking types exist"
+}
+
 case "${1:-migrate}" in
   migrate) migrate ;;
   bootstrap) bootstrap ;;
-  *) die "usage: lfh-db [migrate|bootstrap]" ;;
+  staff-therapist) staff_therapist ;;
+  *) die "usage: lfh-db [migrate|bootstrap|staff-therapist]" ;;
 esac
