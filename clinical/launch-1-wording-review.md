@@ -43,7 +43,7 @@ Placement: add the child line to the Play Group and Dyad pages and under the pic
 **Your answer:**
 
 ## 4. Session length and the 24-session program
-**Question:** Does "60 minutes" apply to every service? Which services are a 24-session program? May the number 24 appear on the public site?
+**Question:** ~~Does "60 minutes" apply to every service?~~ (Answered 2026-12-10 through the project owner: yes, every session is 1 hour, the Initial Assessment included; `clinical/booking-rules.md` S12. Please confirm we recorded it correctly, and that it is the same online and face-to-face: the question did not name the two modes. Advisor's advice on the sentence below, which is on the site now as a flagged draft: keep "usually" until you sign. The answer reached us second-hand, the online / face-to-face point is still to be confirmed, and "usually" says nothing more than you told us. When you sign, please choose: "Sessions are 60 minutes." or keep "Sessions are usually 60 minutes." Either is accurate if every session type is 1 hour; the choice is yours.) Which services are a 24-session program? May the number 24 appear on the public site?
 **Current draft:** "Sessions are 60 minutes. Therapy runs as a program of 24 sessions."
 **Suggested (NEEDS SLP APPROVAL), until you answer:** "Sessions are usually 60 minutes. After the first visit, the therapist explains the plan for your child, including how many sessions."
 **Your answer:**
