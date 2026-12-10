@@ -1109,6 +1109,11 @@
   .bk-picked { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 16px; margin: 0 !important; }
   .bk-picked b { font-weight: 600; color: var(--head); }
   .bk-none { margin: 0 !important; font-weight: 500; }
+  .bk-picked:focus-visible { outline: 3px solid var(--focus-c); outline-offset: 4px; border-radius: 8px; }
+  .bk-fams { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .bk-fams li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; min-height: 60px; padding: 10px 16px; border: 1.5px solid var(--input-line); border-radius: 18px; background: var(--surf); }
+  .bk-fam-who { flex: 1 1 200px; min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
+  .bk-fam-who small { display: block; font-size: var(--text-label); font-weight: 400; }
   .bk-note { display: flex; gap: 8px; align-items: flex-start; margin: 0 !important; }
   .bk-note .ic { width: 18px; height: 18px; margin-top: 3px; flex: none; }
   .bk-over { margin-top: 0; }

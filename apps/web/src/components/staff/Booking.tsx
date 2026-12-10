@@ -314,6 +314,14 @@ function BookForm({ onDone }: { onDone: (a: StaffAppointment) => void }) {
   const [banner, setBanner] = useState<{ title: string; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [keys] = useState(newKeys);
+  // Where the keyboard goes when step 1 swaps the list for the chosen family, or back (WCAG 2.4.3).
+  const pickedRef = useRef<HTMLParagraphElement>(null);
+  const focusNext = useRef<'picked' | 'search' | null>(null);
+  useEffect(() => {
+    if (focusNext.current === 'picked') pickedRef.current?.focus();
+    if (focusNext.current === 'search') document.getElementById('bk-q')?.focus();
+    focusNext.current = null;
+  }, [family]);
 
   const term = q.trim().toLowerCase();
   useEffect(() => {
@@ -379,6 +387,7 @@ function BookForm({ onDone }: { onDone: (a: StaffAppointment) => void }) {
 
   function pickFamily(f: FamilyChoice) {
     clearFrom('family');
+    focusNext.current = 'picked';
     setFamily(f);
     setClient(f.clients.length === 1 ? f.clients[0]! : null);
   }
@@ -483,11 +492,18 @@ function BookForm({ onDone }: { onDone: (a: StaffAppointment) => void }) {
               Family
             </StepHead>
             {family ? (
-              <p className="bk-picked">
+              <p className="bk-picked" tabIndex={-1} ref={pickedRef}>
                 <span>
                   <b>{family.name}</b>, {family.hasAccount ? 'has a portal account' : 'no portal account yet'}
                 </span>
-                <button className="link-btn" type="button" onClick={() => clearFrom('family')}>
+                <button
+                  className="link-btn"
+                  type="button"
+                  onClick={() => {
+                    focusNext.current = 'search';
+                    clearFrom('family');
+                  }}
+                >
                   Change<span className="sr"> the family</span>
                 </button>
               </p>
@@ -521,25 +537,24 @@ function BookForm({ onDone }: { onDone: (a: StaffAppointment) => void }) {
                   ) : null}
                 </div>
                 {found?.families && found.families.length > 0 ? (
-                  <fieldset className="field">
-                    <legend className="sr">Families</legend>
-                    <div className="radios">
-                      {found.families.map((f) => (
-                        <div className="radio" key={f.guardianId}>
-                          <input type="radio" name="bk-fam" id={`bk-fam-${f.guardianId}`} checked={false} onChange={() => pickFamily(f)} />
-                          <label htmlFor={`bk-fam-${f.guardianId}`}>
-                            <span>
-                              {f.name}
-                              <small>
-                                {f.hasAccount ? 'Has a portal account' : 'No portal account yet'}. {f.clients.length === 1 ? 'Client' : 'Clients'}:{' '}
-                                {f.clients.map((c) => `${c.firstName} ${c.familyName}`).join(', ')}
-                              </small>
-                            </span>
-                          </label>
-                        </div>
-                      ))}
-                    </div>
-                  </fieldset>
+                  // Each family has its own button: choosing closes the list, so it must be a press, never the
+                  // arrow keys of a radio group (WCAG 3.2.2 On Input, 2.1.1 Keyboard; SKILL.md §13.1).
+                  <ul className="bk-fams" aria-label="Families">
+                    {found.families.map((f) => (
+                      <li key={f.guardianId}>
+                        <span className="bk-fam-who">
+                          {f.name}
+                          <small>
+                            {f.hasAccount ? 'Has a portal account' : 'No portal account yet'}. {f.clients.length === 1 ? 'Client' : 'Clients'}:{' '}
+                            {f.clients.map((c) => `${c.firstName} ${c.familyName}`).join(', ')}
+                          </small>
+                        </span>
+                        <button className="btn btn-ghost btn-sm" type="button" onClick={() => pickFamily(f)}>
+                          Choose<span className="sr"> {f.name}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
                 ) : null}
               </>
             )}
@@ -894,7 +909,7 @@ function Booked({ appointment: a, onAnother }: { appointment: StaffAppointment; 
                 </p>
                 <p className="hint">
                   Shown only once: it is gone when you leave this page. It works until {whenText(code.expiresAt)} and stops after several wrong tries.
-                  Read it out on the phone or send it on Messenger.
+                  Read it out on the phone or send it on Messenger. <Flag kind="clinic" note="how codes are given out" />
                 </p>
                 <div className="info-box">
                   <Icon name="chat" />
@@ -1136,8 +1151,9 @@ function MoveForm({ a, onMoved }: { a: StaffAppointment; onMoved: (a: StaffAppoi
         <div className="info-box">
           <Icon name="mail" />
           <p>
-            {parentsOf(a)} will get the new time by email, and old reminders are cancelled. The status stays as it is
-            {waiting ? ': the session still waits for payment' : ''}. The service and the mode stay the same. {EMAIL_LATER}
+            Tell {parentsOf(a)} the new time yourself: the email with the new time isn’t sent yet (sending emails comes in a later update). Old
+            reminders are cancelled. The status stays as it is{waiting ? ': the session still waits for payment' : ''}. The service and the mode
+            stay the same.
           </p>
         </div>
         <div className="bk-actions row">
@@ -1236,7 +1252,8 @@ function CancelForm({ a, onCancelled }: { a: StaffAppointment; onCancelled: (a: 
         <div className="info-box">
           <Icon name="mail" />
           <p>
-            {parentsOf(a)} will be told by email. The email doesn’t give the reason. <Flag kind="clinic" note="email wording" /> {EMAIL_LATER}
+            Tell {parentsOf(a)} yourself: the email about the cancellation isn’t sent yet (sending emails comes in a later update). When it is
+            sent, it won’t give the reason. <Flag kind="clinic" note="email wording" />
           </p>
         </div>
         <div className="info-box">

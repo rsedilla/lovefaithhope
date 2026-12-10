@@ -32,9 +32,9 @@ function dayLabel(ymd: string): string {
 
 let familyNo = 0;
 /** A family the clinic knows by phone: one parent without a portal account, one child aged 4 y 1 m, linked. */
-function addFamily(parentFirst: string, childFirst: string): { guardianId: string; clientId: string; surname: string } {
+function addFamily(parentFirst: string, childFirst: string, sameSurname?: string): { guardianId: string; clientId: string; surname: string } {
   familyNo += 1;
-  const surname = `Halimbawa${'abcdefghij'[familyNo % 10]}${randomUUID().replace(/-/g, '').slice(0, 8).replace(/\d/g, (d) => 'klmnopqrst'[Number(d)]!)}`;
+  const surname = sameSurname ?? `Halimbawa${'abcdefghij'[familyNo % 10]}${randomUUID().replace(/-/g, '').slice(0, 8).replace(/\d/g, (d) => 'klmnopqrst'[Number(d)]!)}`;
   const out = sql(
     `WITH co AS (SELECT id FROM lfh.app_user WHERE email = 'coordinator@example.invalid'),
           g AS (INSERT INTO lfh.guardian (full_name, mobile_phone, created_by_user_id) SELECT :'parent', :'phone', co.id FROM co RETURNING id),
@@ -83,10 +83,15 @@ async function expectVisibleFocus(page: Page): Promise<void> {
   expect(ring, 'focus ring').not.toBe('none');
 }
 
+/** The "Choose" button of one family in step 1; its name carries the parent's name. */
+function chooseButton(page: Page, parentName: string) {
+  return page.getByRole('button', { name: `Choose ${parentName}`, exact: true });
+}
+
 async function chooseFamily(page: Page, surname: string): Promise<void> {
   await page.getByLabel('Parent’s or client’s name').fill(surname);
-  // The list is a choice that closes itself: the radio is gone once it is picked.
-  await page.getByRole('radio', { name: new RegExp(surname) }).click();
+  // The list closes once a family is chosen, so each family is a button, not a radio (WCAG 3.2.2).
+  await page.getByRole('button', { name: new RegExp(`^Choose .*${surname}$`) }).click();
   await expect(page.locator('#bk-family .bk-picked')).toContainText(surname);
 }
 
@@ -106,12 +111,13 @@ test.describe('Book for a family (screens 24-26)', () => {
     await expect(page.getByLabel(/therapist/i)).toHaveCount(0);
     await expect(page.getByRole('heading', { name: /Service/ })).toHaveCount(0);
 
-    // Step 1 by keyboard: type, Tab to the list, Space picks.
+    // Step 1 by keyboard: type, Tab to the family's button, Space presses it.
     await page.getByLabel('Parent’s or client’s name').fill(fam.surname);
-    const familyRadio = page.getByRole('radio', { name: new RegExp(`Ana ${fam.surname}`) });
-    await expect(familyRadio).toBeVisible();
+    const choose = chooseButton(page, `Ana ${fam.surname}`);
+    await expect(choose).toBeVisible();
     await expect(page.getByText('No portal account yet').first()).toBeVisible();
-    await familyRadio.focus();
+    await expect(page.locator('#bk-family input[type="radio"]')).toHaveCount(0);
+    await choose.focus();
     await expectVisibleFocus(page);
     await page.keyboard.press('Space');
     await expect(page.locator('#bk-family .bk-picked')).toContainText(`Ana ${fam.surname}, no portal account yet`);
@@ -180,6 +186,8 @@ test.describe('Book for a family (screens 24-26)', () => {
     await expect(code).toBeVisible();
     expect(((await code.textContent()) ?? '').replace(/\s/g, '')).toMatch(/^[A-Z0-9]{8,16}$/);
     await expect(invite).toContainText('Shown only once');
+    // How a code reaches a family is the clinic's to decide (SKILL.md §1.9; ADR 0027 follow-up).
+    await expect(invite.locator('.hint .flag[data-flag="clinic"]')).toContainText('how codes are given out');
     expect(sql(`SELECT count(*) FROM lfh.link_invite WHERE guardian_id = :'g';`, { g: fam.guardianId })).toBe('1');
     const stored = await page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]));
     expect(stored).toBe('[{},{}]');
@@ -195,6 +203,68 @@ test.describe('Book for a family (screens 24-26)', () => {
     await expect(details.getByRole('link', { name: 'Move', exact: true })).toHaveAttribute('href', /\/staff\/move\?id=/);
     await expect(details.getByRole('link', { name: 'Cancel session' })).toHaveAttribute('href', /\/staff\/cancel\?id=/);
     await shot(page, info, '26c-calendar-session-move-cancel', false, SHOTS);
+    expect(problems).toEqual([]);
+  });
+
+  // SKILL.md §13.1 (WCAG 2.1.1 Keyboard, 3.2.2 On Input, 2.4.3 Focus Order): with several families listed, a
+  // keyboard user reaches and chooses any of them, here the third. Moving along the list chooses nothing.
+  test('24a: by keyboard only, the third of several families is reached and chosen; arrow keys choose nothing', async ({ page }, info) => {
+    const problems = watchConsole(page);
+    const t = await createTherapist('admin');
+    setUsualHours(t);
+    const first = addFamily('Alma', 'Uno');
+    const { surname } = first;
+    addFamily('Bea', 'Dos', surname);
+    const third = addFamily('Cora', 'Tres', surname);
+    await signInStaff(page, t);
+    await page.goto('/staff/book', { waitUntil: 'networkidle' });
+
+    const search = page.getByLabel('Parent’s or client’s name');
+    await search.focus();
+    await page.keyboard.type(surname);
+    const list = page.getByRole('list', { name: 'Families' });
+    await expect(list.getByRole('listitem')).toHaveCount(3);
+    await expect(list.getByRole('button')).toHaveText([`Choose Alma ${surname}`, `Choose Bea ${surname}`, `Choose Cora ${surname}`]);
+
+    // Tab walks the families one by one. Nothing is chosen on the way, and arrow keys do nothing.
+    await page.keyboard.press('Tab');
+    await expect(chooseButton(page, `Alma ${surname}`)).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowRight');
+    await expect(list.getByRole('listitem')).toHaveCount(3);
+    await expect(page.locator('#bk-family .bk-picked')).toHaveCount(0);
+    await page.keyboard.press('Tab');
+    await expect(chooseButton(page, `Bea ${surname}`)).toBeFocused();
+    await expect(page.locator('#bk-family .bk-picked')).toHaveCount(0);
+    await page.keyboard.press('Tab');
+    await expect(chooseButton(page, `Cora ${surname}`)).toBeFocused();
+    await expectVisibleFocus(page);
+    await expect(list.getByRole('listitem')).toHaveCount(3);
+    await expectNoAxeViolations(page);
+    await expectTargets(page);
+    await noSidewaysScroll(page, '24a');
+    await shot(page, info, '24a-book-choose-a-family', true, SHOTS);
+
+    // Enter chooses the third family, and only that one. Focus lands on what was chosen, not on the page top.
+    await page.keyboard.press('Enter');
+    const picked = page.locator('#bk-family .bk-picked');
+    await expect(picked).toContainText(`Cora ${surname}, no portal account yet`);
+    await expect(picked).toBeFocused();
+    await expectVisibleFocus(page);
+    await expect(page.locator('#bk-client .bk-picked')).toContainText(`Tres ${surname}`);
+    await expect(list).toHaveCount(0);
+
+    // The services asked for are the third family's own.
+    await expect(page.getByRole('radio', { name: /^Initial Assessment/ })).toBeVisible();
+    expect(sql(`SELECT count(*) FROM lfh.appointment_participant WHERE client_id IN (:'a', :'c');`, { a: first.clientId, c: third.clientId })).toBe('0');
+
+    // "Change" is the next stop; it reopens the list with the keyboard back in the search box.
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: 'Change the family' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(search).toBeFocused();
+    await expect(list.getByRole('listitem')).toHaveCount(3);
+    await expectNoAxeViolations(page);
     expect(problems).toEqual([]);
   });
 
