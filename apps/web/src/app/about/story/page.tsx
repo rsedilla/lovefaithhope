@@ -1,22 +1,15 @@
 import Link from 'next/link';
 import { PageHead } from '@/components/Crumbs';
-import { Flag, Flags } from '@/components/Flag';
+import { Flag } from '@/components/Flag';
 import { Icon } from '@/components/Icon';
+import { ABOUT_ME } from '@/content/clinic-owner';
 import { pageMetadata } from '@/content/seo';
 
 export const metadata = pageMetadata('/about/story');
 
-// Our story: layout only. The text, photo, name and title come from the clinic owner
-// (SKILL.md §14.3, §14.17, §16.57). Grey lines mark where her text goes; nothing is invented.
-function Lines({ widths }: { widths: readonly string[] }) {
-  return (
-    <div aria-hidden="true">
-      {widths.map((w, i) => (
-        <span key={i} className={`ph-line ${w}`} />
-      ))}
-    </div>
-  );
-}
+// Our story: the clinic owner's own "About me", from content/clinic-owner.ts (the only copy; do not edit it).
+// Her photo and first name are published with the owner's decision of 2026-12-10. Her text names her title, so
+// the callout says the title waits for her PRC licence number, as the aside does (SKILL.md §14.2, §14.3, §16.57).
 
 export default function StoryPage() {
   return (
@@ -32,29 +25,38 @@ export default function StoryPage() {
             <Icon name="alert" />
             <div>
               <p>
-                <b>Layout only.</b> The story comes from the clinic owner. Grey lines show where her text goes.{' '}
-                <Flags kinds={['clinic', 'slp']} />
+                <b>The clinic owner&apos;s own words.</b> Shown as she sent them, and waiting for her final sign-off.{' '}
+                <Flag kind="slp" />
+              </p>
+              <p>
+                Her title in the text waits for her PRC licence number. <Flag kind="clinic" />
               </p>
             </div>
           </div>
-          <h2>How it started</h2>
-          <Lines widths={['', '', 'w-[70%]']} />
-          <h2>Why Parent Coaching</h2>
-          <Lines widths={['', '', '', 'w-[55%]']} />
-          <p className="pull text-navy">A short quote from her story goes here.</p>
-          <h2>Where we are today</h2>
-          <Lines widths={['', 'w-[80%]']} />
+          <h2>About me</h2>
+          {ABOUT_ME.map((text) => (
+            <p key={text} data-owner-text="about-me">
+              {text}
+            </p>
+          ))}
           <p>
             <Link href="/about/vision">Read our vision and mission</Link>
           </p>
         </div>
         <aside className="aside-card">
-          <div className="photo-ph photo-wide" aria-hidden="true" />
-          <p className="note-muted mt-2.5">
-            Photo of the clinic owner, with her consent. <Flag kind="clinic" />
+          <img
+            className="mx-auto block h-auto w-full max-w-[400px] rounded-xl"
+            src="/images/kim-clinic-owner.webp"
+            alt="Kim, clinic owner of Love Faith Hope Speech Therapy"
+            width={400}
+            height={533}
+          />
+          <p className="mt-2.5">
+            <b>Kim</b>
           </p>
-          <p className="mt-2">
-            <b>Name and title</b> <Flag kind="clinic" />
+          <p className="note-muted mt-2">
+            Her title and PRC licence number will be shown here once the clinic has confirmed them.{' '}
+            <Flag kind="clinic" />
           </p>
           <Link className="btn btn-primary btn-block" href="/services/parent-coaching">
             About Parent Coaching
