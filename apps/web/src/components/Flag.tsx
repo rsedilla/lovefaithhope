@@ -3,7 +3,7 @@
 // clinic's written approval), in the same change that replaces the placeholder.
 //
 // Flags show in every build, staging and production alike (ADR 0029 Decision 3, SKILL.md §2.7): a build never
-// hides a flag while it still ships the flagged text. Production is not released while a flag remains (§14.14).
+// hides a flag while it still ships the flagged text. Production is not released while a flag remains (§2.7).
 
 const LABELS: Record<FlagKind, string> = {
   clinic: 'NEEDS CLINIC APPROVAL',

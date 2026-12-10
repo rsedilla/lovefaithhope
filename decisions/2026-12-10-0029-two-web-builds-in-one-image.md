@@ -1,7 +1,7 @@
 # ADR 0029: The web image holds two builds of the site; the environment picks one
 
 - **Status:** Accepted (project owner, 2026-12-10: "Yes, accept ADR 0029").
-- **Changes:** `SKILL.md` §2.7 (one sentence). Amends ADR 0003 ("staging and production run the same images; only `.env` differs": still true for the image, no longer for the files served) and ADR 0001 §4.7.
+- **Changes:** `SKILL.md` §2.7, §2.16 and new Stop Condition §16.73. Amends ADR 0003 ("staging and production run the same images; only `.env` differs": still true for the image, no longer for the files served) and ADR 0001 §4.7.
 - **Date:** 2026-12-10
 - **Deciders:** Project owner.
 
@@ -51,3 +51,4 @@
 |---|---|---|
 | 2026-12-10 | First version | Chief AI |
 | 2026-12-10 | Accepted by the project owner | Chief AI / project owner |
+| 2026-12-10 | Guardian runs 2-3: Decisions 3-5 also in `SKILL.md` §2.7 and §2.16; the QA access follow-up is §16.73 | Chief AI |
