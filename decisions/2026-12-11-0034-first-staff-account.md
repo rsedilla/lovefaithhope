@@ -26,7 +26,9 @@
    - asks for the email twice and refuses if the two differ, because it never prints the email back;
    - on **production**, refuses if any staff account (any role but `parent`) already exists, not counting `erased` ones and `disabled` ones that never had a password. If the existing one is an unclaimed account with the same email, it reports "already exists" and changes nothing;
    - on **staging**, whose seeded staff accounts are synthetic and cannot sign in (§1.3, §2.13), refuses only if the email is already in use;
-   - can **undo a wrong address**: run with that address again, it disables the unclaimed account (no password, so nobody can claim it; the row is kept, §12.13). A corrected run can then follow.
+   - in any other or missing environment, refuses.
+
+   **The undo for a wrong address is a separate named step**, with its own typed confirmation. It asks for no email: it disables every staff account that is still unclaimed (`pending_verification`, no password), so nobody can claim it. On production the refusal above means there is at most one. The row is kept (§12.13). A corrected run of the create step can then follow. The create step itself never disables anything.
 
 ## Not decided
 These are `SKILL.md` §16.75:
@@ -51,3 +53,4 @@ Elsewhere:
 |---|---|---|
 | 2026-12-11 | First version | Chief AI / project owner |
 | 2026-12-11 | Guardian run 1: Decision 5 reworked (typed twice, refusals per environment, undo); status and display name named; the code is never created by the step; open points moved to §16.75 | Chief AI |
+| 2026-12-11 | Guardian run 2: the undo is a separate named step; unknown environment refuses | Chief AI |
