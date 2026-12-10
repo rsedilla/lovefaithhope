@@ -83,6 +83,26 @@ async function expectVisibleFocus(page: Page): Promise<void> {
   expect(ring, 'focus ring').not.toBe('none');
 }
 
+/**
+ * The secondary line under a choice (a family's details, a service's note, the consent version) is body text:
+ * at least 16 px (SKILL.md §13.4; ADR 0024). `kinds` are the selectors that must each have a visible line here.
+ */
+async function expectSecondaryLines(page: Page, kinds: readonly string[]): Promise<void> {
+  for (const kind of kinds) {
+    const sizes = await page.evaluate((sel) => {
+      const out: string[] = [];
+      for (const el of document.querySelectorAll<HTMLElement>(`main ${sel}`)) {
+        const r = el.getBoundingClientRect();
+        if (r.width === 0 || r.height === 0) continue;
+        out.push(`${parseFloat(getComputedStyle(el).fontSize)}|${(el.textContent ?? '').trim().slice(0, 40)}`);
+      }
+      return out;
+    }, kind);
+    expect(sizes.length, `${kind}: a secondary line is shown`).toBeGreaterThan(0);
+    expect(sizes.filter((x) => Number(x.split('|')[0]) < 16), `${kind}: secondary lines under 16 px`).toEqual([]);
+  }
+}
+
 /** The "Choose" button of one family in step 1; its name carries the parent's name. */
 function chooseButton(page: Page, parentName: string) {
   return page.getByRole('button', { name: `Choose ${parentName}`, exact: true });
@@ -147,6 +167,7 @@ test.describe('Book for a family (screens 24-26)', () => {
     await page.getByRole('radio', { name: '10:00 AM', exact: true }).check();
     await expectNoAxeViolations(page);
     await expectTargets(page);
+    await expectSecondaryLines(page, ['.radio label small', '.check small']);
     await noSidewaysScroll(page, '24');
     await shot(page, info, '24-book-for-a-family-exception', true, SHOTS);
 
@@ -242,6 +263,7 @@ test.describe('Book for a family (screens 24-26)', () => {
     await expect(list.getByRole('listitem')).toHaveCount(3);
     await expectNoAxeViolations(page);
     await expectTargets(page);
+    await expectSecondaryLines(page, ['.bk-fam-who small']);
     await noSidewaysScroll(page, '24a');
     await shot(page, info, '24a-book-choose-a-family', true, SHOTS);
 
