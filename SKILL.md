@@ -231,6 +231,7 @@ Brief = `00 Project Brief.md` · PRD = `03 Release Plan (PRD).md` · ADR 000N = 
 - **8.21** Push permission is asked only after a tap on a clear button, never on page load. `push_enabled` defaults to false. [ADR 0006 Web Push; DM 1.9; PRD FR-38]
 - **8.22** A push subscription is stored per user per device, tied to the session that made it, and deleted with that session, on a 404/410 from the push service, or when another user registers the same browser endpoint. [ADR 0006 Web Push (amended); ADR 0014 Decision 6; DM 1.9]
 - **8.23** The page re-posts its push subscription after each sign-in when permission is already granted. [ADR 0006 Web Push (amended)]
+- **8.24** A code email is sent only while its code can still be used and only if the account still fits the code. Otherwise nothing is sent, the row ends and its `payload` is cleared (§8.8). A temporary error is retried (§8.6) only within that time. A sending-limit refusal is treated like any other refusal, by its SMTP reply class. [ADR 0038; DM 3.7]
 
 ## §9 PWA and offline caching
 

@@ -39,7 +39,7 @@
 ## Consequences
 - **Good:** no monthly cost for email; the clinic holds its own account.
 - **Bad:** a daily limit. If it were reached, a code email refused that day is not delivered in time: a code lasts 15 minutes. The notice that tells staff about a failed email is itself an email under the same limit, and the one staff user could be unable to sign in until the next day. At the expected volume this is unlikely.
-- **Owed by the build:** whether the outbox treats a limit refusal as a temporary error (retried) or a permanent one is not defined yet. It is settled when the sending of code emails is built (build plan row 7).
+- **Owed by the build:** whether the outbox treats a limit refusal as a temporary error (retried) or a permanent one is not defined yet. It is settled when the sending of code emails is built (build plan row 7). **Settled 2026-12-11 by ADR 0038:** by its SMTP reply class, like any other refusal.
 - **Bad:** emails may carry a Brevo footer.
 - Setup waits for the clinic owner to create the account.
 
@@ -51,3 +51,4 @@
 |---|---|---|
 | 2026-12-11 | First version | Chief AI, on the project owner's decision |
 | 2026-12-11 | Guardian run 1: who decided what; a move to Starter also edits §2.22; what a reached limit really does; the 300-a-day figure marked unconfirmed | Chief AI |
+| 2026-12-11 | Consequences: the limit-refusal point is settled by ADR 0038 | Chief AI |
