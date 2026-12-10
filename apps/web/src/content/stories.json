@@ -1,0 +1,4 @@
+{
+  "$comment": "Approved parent stories (PRD FR-06, FR-07a; SKILL.md §1.8, §14.6, §14.17, §16.51). Add a story only when ALL of these exist: the parent's signed consent (clinical/form-lists-draft.md item 10), the parent's OK on the exact words, the licensed SLP's sign-off, and the PRC ethics check. Fields: id (any short unique label), words (the parent's own words), name (first name or initials only), approvedOn (YYYY-MM-DD), approvedBy (the SLP's initials). The consent record ID stays in the clinic's own records and is NEVER written here: this repository is public. No child's name, age, diagnosis, service or photo. To take a story down (consent withdrawn), delete its entry and rebuild: it disappears everywhere. With an empty list the home section, the footer and menu links and the Testimonials page are all left out of the build.",
+  "stories": []
+}

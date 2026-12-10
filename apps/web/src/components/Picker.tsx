@@ -122,7 +122,7 @@ const adultMsg = (
   </>
 );
 
-export function Picker() {
+export function Picker({ head }: { head?: ReactNode }) {
   const [who, setWho] = useState<Who>();
   const [age, setAge] = useState<AgeBand>();
   const [concern, setConcern] = useState<string>();
@@ -171,7 +171,8 @@ export function Picker() {
 
   return (
     <>
-      <div className="pk-body">
+      <div className="pk-box pk">
+        {head}
         <Chips
           name="who"
           options={[

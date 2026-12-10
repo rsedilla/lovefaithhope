@@ -1,12 +1,16 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Flag } from '@/components/Flag';
+import type { IconName } from '@/components/Icon';
 import { SafetyBox } from '@/components/SafetyBox';
 
 // The public services from one data file (design notes: "Build the service pages from one
 // data file"). One patient per session, so no group formats (SKILL.md §5.30, ADR 0019).
 // Ages and modes: `00 Project Brief.md` (Services offered), which SKILL.md §14.13 ties to clinical/booking-rules.md. Every "who it is for" and "what a
 // session involves" text is NEEDS SLP APPROVAL. Session length is shown flagged.
+// This file is the ONE place the site writes a service's ages (design/emc-style/spec-option-b.md F6): the home
+// cards, service pages, footer and request form all read `ages` from here. Change an age here only, after the SLP
+// approves it (NEEDS SLP APPROVAL, §14.13).
 
 export type ServiceKey = 'coaching' | 'speech' | 'aac';
 export type ModeTag = 'online' | 'clinic' | 'clinic-only';
@@ -18,6 +22,8 @@ export interface Service {
   /** Short name used in "About …" links and menus. */
   readonly shortName: string;
   readonly ages: string;
+  /** Icon on the home card (decorative). */
+  readonly icon: IconName;
   /**
    * Age bar position on a 0–15+adult scale, as Tailwind classes (left %, width %). Written out in
    * full so Tailwind finds them, and kept out of style attributes for the CSP.
@@ -39,6 +45,7 @@ export const SERVICES: readonly Service[] = [
     name: 'Parent Coaching Program',
     shortName: 'Parent Coaching Program',
     ages: 'Ages 0 to 5',
+    icon: 'heart',
     fillClass: 'left-[0%] w-[31%]',
     modes: ['online', 'clinic'],
     short:
@@ -78,6 +85,7 @@ export const SERVICES: readonly Service[] = [
     name: 'Speech Therapy',
     shortName: 'Speech Therapy',
     ages: 'Ages 3 to 12',
+    icon: 'chat',
     fillClass: 'left-[19%] w-[56%]',
     modes: ['online', 'clinic'],
     short:
@@ -116,6 +124,7 @@ export const SERVICES: readonly Service[] = [
     name: 'AAC Intervention',
     shortName: 'AAC Intervention',
     ages: 'All ages, children to older adults',
+    icon: 'board',
     fillClass: 'left-[0%] w-[100%]',
     modes: ['online', 'clinic'],
     note: 'Screening first',
@@ -166,4 +175,25 @@ export function serviceByKey(key: ServiceKey): Service {
     throw new Error(`Unknown service ${key}`);
   }
   return found;
+}
+
+/** "Online or face-to-face" from the service's modes (the same data as the mode tags). */
+export function modesText(service: Service): string {
+  if (service.modes.includes('clinic-only')) return 'Face-to-face in Binondo only';
+  const online = service.modes.includes('online');
+  const clinic = service.modes.includes('clinic');
+  if (online && clinic) return 'Online or face-to-face';
+  return online ? 'Online only' : 'Face-to-face';
+}
+
+/** The ages + modes line on a card (spec §3.1): "Ages 0 to 5. Online or face-to-face." */
+export function agesModesLine(service: Service): string {
+  const first = service.note ? ` ${service.note === 'Screening first' ? 'Starts with a screening.' : `${service.note}.`}` : '';
+  return `${service.ages}.${first} ${modesText(service)}.`;
+}
+
+/** The request form's label for a service, built from the same ages (never typed twice). */
+export function requestLabel(service: Service): string {
+  const note = service.note ? `, ${service.note.toLowerCase()}` : '';
+  return `${service.name}${note} (${service.ages.toLowerCase()})`;
 }

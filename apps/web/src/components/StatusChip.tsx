@@ -1,0 +1,26 @@
+import { Icon, type IconName } from './Icon';
+
+// Status chips (design/emc-style/spec-option-b.md §2): always an icon plus a word, never colour alone
+// (SKILL.md §1.7, §13.5–13.6). Two neutral tokens only: "attention" (peach) for something that needs an action,
+// "info" (mist) for everything else. No red or green.
+
+export type ChipKind = 'payment' | 'clinic' | 'linked' | 'online' | 'f2f' | 'cancelled';
+
+const CHIPS: Record<ChipKind, { icon: IconName; label: string; tone: 'a' | 'i' }> = {
+  payment: { icon: 'wallet', label: 'Waiting for payment', tone: 'a' },
+  clinic: { icon: 'clock', label: 'Waiting for clinic', tone: 'i' },
+  linked: { icon: 'check', label: 'Linked', tone: 'i' },
+  online: { icon: 'video', label: 'Online', tone: 'i' },
+  f2f: { icon: 'pin', label: 'Face-to-face', tone: 'i' },
+  cancelled: { icon: 'x', label: 'Cancelled', tone: 'i' },
+};
+
+export function StatusChip({ kind }: { kind: ChipKind }) {
+  const c = CHIPS[kind];
+  return (
+    <span className={`chip-status chip-${c.tone}`}>
+      <Icon name={c.icon} />
+      {c.label}
+    </span>
+  );
+}

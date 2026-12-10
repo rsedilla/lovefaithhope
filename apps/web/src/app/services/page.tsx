@@ -35,7 +35,7 @@ export default function ServicesPage() {
         </div>
         <div className="services">
           {SERVICES.map((s) => (
-            <ServiceCard key={s.key} service={s} />
+            <ServiceCard key={s.key} service={s} detail />
           ))}
         </div>
         <div className="callout info mt-5">

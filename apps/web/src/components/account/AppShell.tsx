@@ -1,0 +1,216 @@
+'use client';
+
+import Link from 'next/link';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { type SessionInfo, signOut } from '@/lib/auth';
+import { Icon, type IconName } from '../Icon';
+
+// The app shell for the signed-in areas (design/emc-style/spec-option-b.md §2 "App shell"): a deep-sage sidebar,
+// 264 px, from 900 px; under 900 px a deep-sage top bar with a Menu button that opens a drawer. Counts sit at the
+// right of an item, as text. One staff user, the clinic owner (SKILL.md §4.23, ADR 0018).
+//
+// Staff items whose screens don't exist yet link to one "coming in a later update" page (/staff/soon), so the
+// clinic owner sees the menu's final shape. Parent items whose screens don't exist yet are left out, so families
+// never meet a dead end; they are added with their increments.
+
+export type StaffItem =
+  | 'today'
+  | 'mycal'
+  | 'breq'
+  | 'aac'
+  | 'proofs'
+  | 'links'
+  | 'emails'
+  | 'clients'
+  | 'hist'
+  | 'avail';
+
+interface MenuItem {
+  readonly id: string;
+  readonly icon: IconName;
+  readonly label: string;
+  readonly href: string;
+}
+
+export const STAFF_MENU: readonly MenuItem[] = [
+  { id: 'today', icon: 'today', label: 'Today', href: '/staff' },
+  { id: 'mycal', icon: 'cal', label: 'My calendar', href: '/staff/soon?page=mycal' },
+  { id: 'breq', icon: 'clock', label: 'Booking requests', href: '/staff/soon?page=breq' },
+  { id: 'aac', icon: 'chatq', label: 'AAC screening', href: '/staff/soon?page=aac' },
+  { id: 'proofs', icon: 'wallet', label: 'Payment proofs', href: '/staff/soon?page=proofs' },
+  { id: 'links', icon: 'link', label: 'Child links', href: '/staff/soon?page=links' },
+  { id: 'emails', icon: 'mail', label: 'Emails not sent', href: '/staff/soon?page=emails' },
+  { id: 'clients', icon: 'users', label: 'Clients', href: '/staff/soon?page=clients' },
+  { id: 'hist', icon: 'hist', label: 'Session history', href: '/staff/soon?page=hist' },
+  { id: 'avail', icon: 'sun', label: 'Availability', href: '/staff/soon?page=avail' },
+];
+
+const PARENT_MENU: readonly MenuItem[] = [{ id: 'appointments', icon: 'cal', label: 'Appointments', href: '/portal' }];
+
+const ROLE_LABEL: Record<SessionInfo['role'], string> = {
+  admin: 'Clinic admin',
+  coordinator: 'Coordinator',
+  therapist: 'Therapist',
+  parent: 'Parent',
+};
+
+function ShellLogo({ kind }: { kind: 'staff' | 'parent' }) {
+  return (
+    <Link className="side-logo" href={kind === 'staff' ? '/staff' : '/portal'}>
+      <span className="logo-mark" aria-hidden="true">
+        <img src="/images/logo.png" alt="" width={389} height={315} />
+      </span>
+      <span>
+        <b>Love Faith Hope</b>
+        <small>{kind === 'staff' ? 'Staff' : 'Family portal'}</small>
+      </span>
+    </Link>
+  );
+}
+
+function MenuItems({
+  items,
+  active,
+  counts,
+}: {
+  items: readonly MenuItem[];
+  active: string;
+  counts?: Readonly<Partial<Record<string, number>>>;
+}) {
+  return (
+    <ul className="s-nav-list">
+      {items.map((m) => {
+        const n = counts?.[m.id];
+        return (
+          <li key={m.id}>
+            <Link className="s-nav" href={m.href} aria-current={active === m.id ? 'page' : undefined}>
+              <Icon name={m.icon} />
+              {m.label}
+              {n !== undefined && n > 0 ? (
+                <span className="cnt">
+                  {n}
+                  <span className="sr"> waiting</span>
+                </span>
+              ) : null}
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function Me({ session, onSignOut }: { session: SessionInfo; onSignOut: () => void }) {
+  return (
+    <div className="s-me">
+      <p>
+        Signed in as <b>{session.displayName}</b>
+        <br />
+        {ROLE_LABEL[session.role]}
+      </p>
+      <button className="s-nav" type="button" onClick={onSignOut}>
+        <Icon name="out" />
+        Sign out
+      </button>
+    </div>
+  );
+}
+
+export function AppShell({
+  kind,
+  active,
+  session,
+  counts,
+  children,
+}: {
+  kind: 'staff' | 'parent';
+  active: string;
+  session: SessionInfo;
+  counts?: Readonly<Partial<Record<string, number>>>;
+  children: ReactNode;
+}) {
+  const [drawer, setDrawer] = useState(false);
+  const menuBtn = useRef<HTMLButtonElement>(null);
+  const drawerRef = useRef<HTMLElement>(null);
+  const wasOpen = useRef(false);
+  const closeDrawer = useCallback(() => setDrawer(false), []);
+  const items = kind === 'staff' ? STAFF_MENU : PARENT_MENU;
+  const menuName = kind === 'staff' ? 'Staff menu' : 'Family menu';
+  const drawerId = kind === 'staff' ? 'staff-drawer' : 'family-drawer';
+
+  // The drawer is modal: the rest of the page is inert, Escape closes it, focus goes in and comes back to
+  // the Menu button once the page is no longer inert.
+  useEffect(() => {
+    if (!drawer) {
+      if (wasOpen.current) menuBtn.current?.focus();
+      wasOpen.current = false;
+      return;
+    }
+    wasOpen.current = true;
+    drawerRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeDrawer();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [drawer, closeDrawer]);
+
+  const onSignOut = () => void signOut();
+
+  return (
+    <>
+      <div className="shell" inert={drawer || undefined}>
+        <header className="s-top">
+          <ShellLogo kind={kind} />
+          <button
+            className="icon-btn"
+            type="button"
+            ref={menuBtn}
+            aria-expanded={drawer}
+            aria-controls={drawerId}
+            onClick={() => setDrawer(true)}
+          >
+            <Icon name="menu" />
+            Menu
+          </button>
+        </header>
+        <nav className="s-side" aria-label={menuName}>
+          <ShellLogo kind={kind} />
+          <MenuItems items={items} active={active} counts={counts} />
+          <Me session={session} onSignOut={onSignOut} />
+        </nav>
+        <main id="main" tabIndex={-1} className="s-main">
+          {children}
+        </main>
+      </div>
+      {drawer ? (
+        <>
+          <button className="shell-scrim" type="button" aria-label="Close menu" tabIndex={-1} onClick={closeDrawer} />
+          <nav className="drawer" id={drawerId} aria-label={menuName} tabIndex={-1} ref={drawerRef}>
+            <div className="drawer-head">
+              <ShellLogo kind={kind} />
+              <button className="icon-btn" type="button" aria-label="Close menu" onClick={closeDrawer}>
+                <Icon name="x" />
+              </button>
+            </div>
+            <MenuItems items={items} active={active} counts={counts} />
+            <Me session={session} onSignOut={onSignOut} />
+          </nav>
+        </>
+      ) : null}
+    </>
+  );
+}
+
+/** Shown while the private page asks the API who is signed in. Nothing personal, nothing cached. */
+export function ShellLoading() {
+  return (
+    <main id="main" className="auth" aria-busy="true">
+      <div className="auth-body">
+        <p className="sub" role="status">
+          Loading…
+        </p>
+      </div>
+    </main>
+  );
+}

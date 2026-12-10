@@ -41,7 +41,7 @@ export default function StoryPage() {
           <Lines widths={['', '', 'w-[70%]']} />
           <h2>Why Parent Coaching</h2>
           <Lines widths={['', '', '', 'w-[55%]']} />
-          <p className="pull text-muted">A short quote from her story goes here.</p>
+          <p className="pull text-navy">A short quote from her story goes here.</p>
           <h2>Where we are today</h2>
           <Lines widths={['', 'w-[80%]']} />
           <p>

@@ -1,26 +1,23 @@
 import { PageHead } from '@/components/Crumbs';
 import { Flags } from '@/components/Flag';
-import { Icon } from '@/components/Icon';
+import { StoryCards } from '@/components/StoryCards';
+import { APPROVED_STORIES } from '@/content/stories';
 import { pageMetadata } from '@/content/seo';
 
 export const metadata = pageMetadata('/testimonials');
 
-// Testimonials: empty state only. Stories appear only when real and consented (SKILL.md §1.8,
-// §14.6); the consent form and the ethics check are open (§16.51). Kept out of search and the
-// sitemap while empty (content/public-pages.json).
+// Parent stories, all of them (SKILL.md §1.8, §14.6, §14.17; spec-option-b §3.1). Only real, consented,
+// SLP-approved stories (content/stories.json). With zero stories this page is not shipped at all: the build
+// deletes it (scripts/postbuild-gating.mjs) and no link points to it (nav.ts, Footer.tsx).
 export default function TestimonialsPage() {
   return (
     <>
-      <PageHead crumbs={[{ label: 'Testimonials' }]} title="Family stories" />
+      <PageHead crumbs={[{ label: 'Parent stories' }]} title="Parent stories" />
       <div className="wrap page-body">
-        <div className="empty">
-          <Icon name="chat" />
-          <h2>No stories to show</h2>
-          <p>We only share real stories from families, with their written permission, and never a child&apos;s details.</p>
-          <p>
-            <Flags kinds={['clinic', 'counsel']} />
-          </p>
-        </div>
+        <p>
+          <Flags kinds={['clinic', 'slp']} />
+        </p>
+        <StoryCards stories={APPROVED_STORIES} max={APPROVED_STORIES.length} />
       </div>
     </>
   );

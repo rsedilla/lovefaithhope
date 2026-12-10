@@ -1,282 +1,142 @@
-import Link from 'next/link';
-import { Flag, Flags } from '@/components/Flag';
-import { HeroArt } from '@/components/HeroArt';
-import { Icon } from '@/components/Icon';
+import { ArtAac, ArtCoaching, ArtOnline, ArtRoom } from '@/components/CarouselArt';
+import { Flag } from '@/components/Flag';
+import { HeroCarousel, type Slide } from '@/components/HeroCarousel';
 import { ClinicJsonLd } from '@/components/JsonLd';
-import { MapPlaceholder } from '@/components/MapPlaceholder';
 import { MessengerLink } from '@/components/Messenger';
+import { ParentStories } from '@/components/ParentStories';
 import { Picker } from '@/components/Picker';
-import { CLINIC } from '@/content/clinic';
 import { pageMetadata } from '@/content/seo';
+import Link from 'next/link';
 
 export const metadata = pageMetadata('/');
 
-// Home, option A "button first" (owner's choice 2026-12-05, design/launch-1).
+// Home, Option B (design/emc-style/spec-option-b.md §3.1; owner 2026-12-09):
+// header → hero → services (with the "Who is this for?" picker, PRD FR-02) → parent stories (only if any) →
+// footer → phone bar. The picker stays on the home page because the PRD asks for it (FR-02); the Option B spec
+// order does not list it, so it sits inside the services section where it filters the three cards.
+
+// Slides and captions: notes.md "Hero carousel" table. Captions 3 and 4 are new wording (NEEDS SLP APPROVAL);
+// every photo is NEEDS CLINIC APPROVAL (F4). Placeholder drawings until the clinic supplies photos.
+const SLIDES: readonly Slide[] = [
+  {
+    id: 'room',
+    art: <ArtRoom />,
+    tag: 'Photo to be supplied',
+    caption: 'Face-to-face sessions at our clinic in Binondo, Manila',
+    flag: <Flag kind="clinic" note="clinic-room photo, no clients in frame" />,
+  },
+  {
+    id: 'online',
+    art: <ArtOnline />,
+    tag: 'Photo to be supplied',
+    caption: 'Online sessions by Zoom, from home',
+    flag: <Flag kind="clinic" note="photo staged with staff or consented adults, no child's face unless consented" />,
+  },
+  {
+    id: 'coaching',
+    art: <ArtCoaching />,
+    tag: 'Drawing, or consented photo',
+    caption: 'Parent Coaching: parents learn ways to help at home',
+    flag: <Flag kind="slp" note="caption; a photo only with written consent (form item 10)" />,
+  },
+  {
+    id: 'aac',
+    art: <ArtAac />,
+    tag: 'Photo to be supplied',
+    caption: 'AAC: other ways to communicate, for children and adults',
+    flag: (
+      <>
+        <Flag kind="slp" note="caption" /> <Flag kind="clinic" note="photo" />
+      </>
+    ),
+  },
+];
+
 export default function HomePage() {
   return (
     <>
       <ClinicJsonLd />
-      <section className="hero">
-        <div className="wrap hero-grid">
-          <HeroArt />
-          <div className="hero-text">
-            <h1 tabIndex={-1}>Training Parents, Empowering Families</h1>
-            <p className="lede">
-              Speech therapy and communication support for children and adults. Face-to-face at our Binondo clinic,
-              or online by Zoom.
-            </p>
-            <div className="hero-actions">
-              <Link className="btn btn-primary btn-block" href="/request">
-                Request an assessment
-              </Link>
-              <p className="sub">
-                Not sure yet? <MessengerLink>Message us on Messenger</MessengerLink>. <span lang="fil">Pwede ang Taglish!</span>
-              </p>
-            </div>
-            <ul className="facts">
-              <li className="fact">
-                <span className="photo-ph" aria-hidden="true" />
-                <div>
-                  <b>Therapist photo and PRC license no.</b>
-                  <span>
-                    <Flag kind="clinic" />
-                  </span>
-                </div>
-              </li>
-              <li className="fact">
-                <span className="fact-ic">
-                  <Icon name="peso" />
-                </span>
-                <div>
-                  <b>
-                    First visit: Initial Assessment <Flag kind="slp" />
-                  </b>
-                  <span>
-                    <Link href="/fees">Fees emailed after you send a request</Link> <Flag kind="clinic" />
-                  </span>
-                </div>
-              </li>
-              <li className="fact">
-                <span className="fact-ic">
-                  <Icon name="pin" />
-                </span>
-                <div>
-                  <b>Binondo, Manila or online</b>
-                  <span>By appointment only</span>
-                </div>
-              </li>
-            </ul>
-          </div>
-        </div>
-      </section>
-
-      <div className="trust-band">
-        <div className="wrap trust">
-          <ul>
-            <li>
-              <Icon name="video" />
-              Online and face-to-face
-            </li>
-            <li>
-              <Icon name="family" />
-              <span>
-                Parents learn ways to help at home <Flag kind="slp" />
-              </span>
-            </li>
-            <li>
-              <Icon name="lang" />
-              Bilingual families welcome
-            </li>
-            <li>
-              <Icon name="board" />
-              Children and adults
-            </li>
-          </ul>
-        </div>
-      </div>
-      <div className="strip-wrap" aria-hidden="true">
-        <div className="strip" />
-      </div>
-
-      <section className="block alt-mist" aria-labelledby="who-h">
-        <div className="wrap pk">
-          <h2 id="who-h">Who is this for?</h2>
-          <p className="intro">
-            Answer two quick questions and we&apos;ll show the services that may fit. It&apos;s a guide, not a test.{' '}
-            <Flag kind="slp" />
+      <div className="wrap hero">
+        <div>
+          <p className="badge">
+            <span className="dot" aria-hidden="true" />
+            In Binondo, Manila and online by Zoom
           </p>
-          <Picker />
-        </div>
-      </section>
-
-      <section className="block" aria-labelledby="far-h">
-        <div className="wrap">
-          <h2 id="far-h">Far from Manila? Join online.</h2>
-          <p className="intro">
-            Many of our families join from the provinces, including Masbate, Mindoro, Batangas, Catanduanes and
-            Laguna. <Flag kind="clinic" />
+          <h1 tabIndex={-1}>
+            Training Parents, <span className="grad">Empowering Families</span>
+          </h1>
+          <p className="lede">
+            Speech therapy and communication support for children and adults. Face-to-face at our Binondo clinic, or
+            online by Zoom.
           </p>
-          <div className="duo">
-            <div className="duo-card">
-              <h3>
-                <Icon name="video" />
-                Online, by Zoom
-              </h3>
-              <p>
-                Sessions with the therapist over Zoom, from home. A phone works; a laptop or tablet is easier.{' '}
-                <Link href="/prepare-online">How to prepare</Link>
-              </p>
-            </div>
-            <div className="duo-card">
-              <h3>
-                <Icon name="home" />
-                Face-to-face in Binondo
-              </h3>
-              <p>
-                At our clinic in Binondo, Manila.{' '}
-                <Link href="/contact">Find us</Link>
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-      <div className="strip-wrap" aria-hidden="true">
-        <div className="strip" />
-      </div>
-
-      <section className="block alt-blush" aria-labelledby="how-h">
-        <div className="wrap">
-          <h2 id="how-h">How it works</h2>
-          <p className="intro">
-            From your first message to your first session. <Link href="/how-it-works">See every step</Link>
-          </p>
-          <ol className="steps">
-            <li>
-              <div>
-                <h3>Send a request</h3>
-                <p>A short form, a Messenger chat or a call. No documents needed.</p>
-              </div>
-            </li>
-            <li>
-              <div>
-                <h3>We get back to you</h3>
-                <p>By phone or email, to find a time for the first visit, online or in Binondo.</p>
-              </div>
-            </li>
-            <li>
-              <div>
-                <h3>First visit</h3>
-                <p>An Initial Assessment, so the therapist can get to know you and hear your concerns.</p>
-              </div>
-            </li>
-            <li>
-              <div>
-                <h3>Sessions and home practice</h3>
-                <p>You learn activities to use at home between sessions.</p>
-              </div>
-            </li>
-          </ol>
-          <div className="fam">
-            <div className="fam-ic">
-              <Icon name="family" />
-            </div>
-            <div>
-              <b>Bring the whole family</b>
-              <p>
-                Does a lola, lolo or yaya spend the most time with your child? They are welcome to join, so everyone at
-                home uses the same activities.
-              </p>
-              <Flags kinds={['clinic', 'slp']} />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="block" aria-labelledby="know-h">
-        <div className="wrap">
-          <h2 id="know-h">Get to know us</h2>
-          <div className="articles">
-            <article className="art">
-              <span className="topic">Our story</span>
-              <h3>
-                <Link href="/about/story">Why our clinic focuses on Parent Coaching</Link>
-              </h3>
-              <p>
-                In the clinic owner&apos;s own words. <Flag kind="clinic" />
-              </p>
-            </article>
-            <article className="art">
-              <span className="topic">Learning Center: AAC</span>
-              <h3>
-                <Link href="/learn/what-is-aac">What is AAC? A short guide for families</Link>
-              </h3>
-              <p>
-                Pictures, signs and devices that help people communicate. <Flag kind="slp" />
-              </p>
-            </article>
-            <article className="art">
-              <span className="topic">Learning Center: Parent Coaching</span>
-              <h3>
-                <Link href="/learn">Talking during everyday routines</Link>
-              </h3>
-              <p>
-                Simple ideas for meals, bath time and play. <Flag kind="slp" />
-              </p>
-            </article>
-          </div>
-        </div>
-      </section>
-      <div className="strip-wrap" aria-hidden="true">
-        <div className="strip" />
-      </div>
-
-      <section className="block alt-blush" aria-labelledby="visit-h">
-        <div className="wrap">
-          <h2 id="visit-h">Visit us in Binondo</h2>
-          <div className="loc">
-            <MapPlaceholder label="Map placeholder" />
-            <div>
-              <address className="addr">{CLINIC.address}</address>
-              <div className="addr-meta">
-                <span>By appointment only</span>
-                <span>
-                  Clinic hours: <Flag kind="clinic" />
-                </span>
-              </div>
-              <div className="loc-actions">
-                <Link className="btn btn-ghost" href="/contact">
-                  <Icon name="pin" />
-                  Directions
-                </Link>
-                <a className="btn btn-ghost" href={CLINIC.phoneTel}>
-                  <Icon name="phone" />
-                  Call
-                </a>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="block pb-7" aria-labelledby="close-h">
-        <div className="wrap">
-          <div className="closing">
-            <div>
-              <h2 id="close-h">Ready when you are</h2>
-              <p className="tara" lang="fil">
-                Tara, usap tayo.
-              </p>
-              <p>Send a request and we&apos;ll get back to you by phone or email.</p>
-              <p>
-                Not sure where to start? <MessengerLink>Message us</MessengerLink>.
-              </p>
-            </div>
-            <Link className="btn" href="/request">
+          <div className="cta-row">
+            <Link className="btn btn-primary" href="/request">
               Request an assessment
             </Link>
+            <span>
+              Not sure yet? <MessengerLink className="link-btn">Message us on Messenger</MessengerLink>
+            </span>
           </div>
+          <ul className="facts">
+            <li>
+              <b>Online or face-to-face</b>
+              <span className="eyebrow">How we meet</span>
+            </li>
+            <li>
+              <b>Binondo, Manila</b>
+              <span className="eyebrow">By appointment only</span>
+            </li>
+            <li>
+              <b>Fees by email</b>
+              <span className="eyebrow">After you send a request</span>
+            </li>
+          </ul>
+          <p className="facts-flag">
+            <Flag kind="clinic" note="fees emailed after a request (SKILL 14.5)" />
+          </p>
         </div>
+        <div className="hero-art">
+          <HeroCarousel slides={SLIDES} label="Pictures of the clinic and our services" />
+          {/* Therapist card (SKILL.md §14.3): photo, name, title and PRC number only after the clinic verifies
+              them. Until then a flagged slot in staging, and nothing at all in production (spec §3.1). */}
+          {process.env.NEXT_PUBLIC_LFH_SITE === 'production' ? null : (
+            <div className="therapist">
+              <span className="ph" aria-hidden="true" />
+              <div>
+                <b>Therapist photo and PRC license no.</b>
+                <Flag kind="clinic" />
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <section className="wrap sec" aria-labelledby="svc-h">
+        <div className="sec-head">
+          <h2 id="svc-h">
+            How we can <span className="grad">help</span>
+          </h2>
+          <p className="lede">
+            Every service starts with an Initial Assessment. &quot;Not sure yet&quot; is fine: we help you choose.
+          </p>
+        </div>
+        <Picker
+          head={
+            <>
+              <h3 id="who-h">Who is this for?</h3>
+              <p className="intro">
+                Answer two quick questions and we&apos;ll show the services that may fit. It&apos;s a guide, not a test.{' '}
+                <Flag kind="slp" />
+              </p>
+            </>
+          }
+        />
+        <p className="svc-flag">
+          <Flag kind="slp" note="ages and modes as in clinical/booking-rules.md (SKILL 14.13)" />
+        </p>
       </section>
+
+      <ParentStories />
     </>
   );
 }

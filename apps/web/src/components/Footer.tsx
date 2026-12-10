@@ -1,50 +1,45 @@
 import Link from 'next/link';
 import { CLINIC } from '@/content/clinic';
-import { SERVICES } from '@/content/services';
+import { HAS_STORIES } from '@/content/stories';
+import { Icon } from './Icon';
 import { InstallLink } from './Install';
-import { FooterLogo } from './Logo';
 import { MessengerLink } from './Messenger';
-import { ABOUT_LINKS } from './nav';
+
+// Public footer (design/emc-style/spec-option-b.md §2): clinic name, tagline and address exactly as on the Google
+// profile and Facebook (NAP rule), phone, Messenger, and a short Pages list. "Parent stories" shows only when
+// approved stories exist (FR-06). The install item shows itself only where installing works (SKILL.md §9.13).
+const BUILD_YEAR = new Date().getFullYear();
 
 export function Footer() {
   return (
     <footer className="site-foot">
-      <div className="wrap cols">
+      <div className="wrap foot-in">
         <div>
-          <FooterLogo />
-          <p className="mt-1">{CLINIC.tagline}.</p>
-          <address className="foot-links mt-2 not-italic">
-            {CLINIC.address}
-            <br />
-            <a href={CLINIC.phoneTel}>{CLINIC.phoneDisplay}</a>
-            <br />
-            <MessengerLink>Facebook Messenger</MessengerLink>
+          <h2>{CLINIC.name}</h2>
+          <p>{CLINIC.tagline}</p>
+          <address className="not-italic">
+            {CLINIC.address}. By appointment only.
           </address>
         </div>
         <div>
-          <h2>Services</h2>
+          <h2>Talk to us</h2>
           <ul>
-            {SERVICES.map((s) => (
-              <li key={s.key}>
-                <Link href={`/services/${s.slug}`}>
-                  {s.key === 'coaching' ? 'Parent Coaching' : s.shortName}
-                </Link>
-              </li>
-            ))}
+            <li>
+              <a href={CLINIC.phoneTel}>
+                <Icon name="phone" />
+                {CLINIC.phoneDisplay}
+              </a>
+            </li>
+            <li>
+              <MessengerLink>
+                <Icon name="chat" />
+                Message us on Messenger
+              </MessengerLink>
+            </li>
           </ul>
         </div>
         <div>
-          <h2>About us</h2>
-          <ul>
-            {ABOUT_LINKS.map((l) => (
-              <li key={l.href}>
-                <Link href={l.href}>{l.label}</Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <div>
-          <h2>Help</h2>
+          <h2>Pages</h2>
           <ul>
             <li>
               <Link href="/how-it-works">How it works</Link>
@@ -52,29 +47,22 @@ export function Footer() {
             <li>
               <Link href="/fees">Fees &amp; FAQ</Link>
             </li>
+            {HAS_STORIES ? (
+              <li>
+                <Link href="/testimonials">Parent stories</Link>
+              </li>
+            ) : null}
             <li>
-              <Link href="/learn">Learning Center</Link>
-            </li>
-            <li>
-              <Link href="/prepare-online">Online sessions</Link>
+              <Link href="/privacy">Privacy notice</Link>
             </li>
             <InstallLink />
           </ul>
         </div>
-        <div>
-          <h2>Contact</h2>
-          <ul>
-            <li>
-              <Link href="/contact">Visit us</Link>
-            </li>
-            <li>
-              <Link href="/request">Request an assessment</Link>
-            </li>
-            <li>
-              <Link href="/privacy">Privacy notice</Link>
-            </li>
-          </ul>
-        </div>
+      </div>
+      <div className="wrap">
+        <p className="copy">
+          © {BUILD_YEAR} {CLINIC.name}
+        </p>
       </div>
     </footer>
   );

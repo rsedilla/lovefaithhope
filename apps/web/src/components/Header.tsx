@@ -70,6 +70,9 @@ export function Header() {
 
   const aboutCurrent = ABOUT_LINKS.some((l) => l.href === path);
 
+  // One primary per screen (spec §2): the request form has its own primary, so the header leaves its button out.
+  const showRequest = path !== '/request';
+
   return (
     <header className="topbar">
       <div className="wrap bar">
@@ -107,21 +110,28 @@ export function Header() {
                   {l.label}
                 </Link>
               ))}
-              <Link className="btn btn-primary" href="/request">
-                Request an assessment
-              </Link>
             </nav>
-            <button
-              ref={menuBtn}
-              className="icon-btn menu-btn"
-              type="button"
-              aria-expanded={menuOpen}
-              aria-controls="m-menu"
-              onClick={() => setMenuOpen((o) => !o)}
-            >
-              <Icon name={menuOpen ? 'x' : 'menu'} />
-              <span>{menuOpen ? 'Close' : 'Menu'}</span>
-            </button>
+            <div className="hact">
+              <Link className="lnk-si" href="/sign-in">
+                Sign in
+              </Link>
+              {showRequest ? (
+                <Link className="btn btn-primary btn-hdr" href="/request">
+                  Request an assessment
+                </Link>
+              ) : null}
+              <button
+                ref={menuBtn}
+                className="icon-btn menu-btn"
+                type="button"
+                aria-expanded={menuOpen}
+                aria-controls="m-menu"
+                onClick={() => setMenuOpen((o) => !o)}
+              >
+                <Icon name={menuOpen ? 'x' : 'menu'} />
+                <span>{menuOpen ? 'Close' : 'Menu'}</span>
+              </button>
+            </div>
           </>
         )}
       </div>
@@ -134,9 +144,13 @@ export function Header() {
             <MenuList links={ABOUT_LINKS} path={path} />
             <h2>Help</h2>
             <MenuList links={MENU_HELP} path={path} />
-            <Link className="btn btn-primary btn-block" href="/request">
-              Request an assessment
-            </Link>
+            <h2>Families and staff</h2>
+            <MenuList links={[{ href: '/sign-in', label: 'Sign in' }]} path={path} />
+            {showRequest ? (
+              <Link className="btn btn-primary btn-block" href="/request">
+                Request an assessment
+              </Link>
+            ) : null}
           </div>
         </nav>
       )}

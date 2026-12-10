@@ -1,4 +1,5 @@
 import { SERVICES } from '@/content/services';
+import { HAS_STORIES } from '@/content/stories';
 
 export interface NavLink {
   readonly href: string;
@@ -9,7 +10,8 @@ export const ABOUT_LINKS: readonly NavLink[] = [
   { href: '/about/story', label: 'Our story' },
   { href: '/about/vision', label: 'Vision and mission' },
   { href: '/team', label: 'Meet the team' },
-  { href: '/testimonials', label: 'Testimonials' },
+  // Hidden when there are no approved stories (FR-06, design/emc-style/spec-option-b.md §3.1).
+  ...(HAS_STORIES ? [{ href: '/testimonials', label: 'Testimonials' }] : []),
   { href: '/careers', label: 'Join our team' },
 ];
 

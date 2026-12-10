@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api } from '@/api/client';
 import { problemOf, retryAt, signOut } from '@/lib/auth';
 import { Icon } from '../Icon';
-import { AuthFrame } from './AuthFrame';
+import { AppShell, ShellLoading } from './AppShell';
 import { ClinicContact } from './CodeHelp';
 import { TextField } from './Fields';
 import { usePrivatePage } from './PrivateGuard';
@@ -78,26 +78,19 @@ export function PortalHome() {
     }
   }
 
-  if (!session) {
-    return (
-      <main id="main" className="auth" aria-busy="true">
-        <p className="sub" role="status">
-          Loading…
-        </p>
-      </main>
-    );
-  }
+  if (!session) return <ShellLoading />;
 
+  // In the parent app shell (design/emc-style/spec-option-b.md §2). The portal home's own content (spec §4) comes
+  // with its increment; this keeps Increment 1's linking card.
   return (
-    <AuthFrame
-      foot={
-        <button className="link-btn" type="button" onClick={() => void signOut(true)}>
-          Sign out on all devices
-        </button>
-      }
-    >
-      <h1>Hello, {session.displayName}</h1>
-      <p className="sub">Signed in as {session.email}.</p>
+    <AppShell kind="parent" active="appointments" session={session}>
+      <div className="phead">
+        <div>
+          <h1 tabIndex={-1}>Hello, {session.displayName}</h1>
+          <p>Signed in as {session.email}.</p>
+        </div>
+      </div>
+      <section className="card portal-card" aria-label="Your account">
       {linked === true ? (
         <div className="alert-box ok" role="status" tabIndex={-1} ref={done}>
           <Icon name="check" />
@@ -137,11 +130,16 @@ export function PortalHome() {
           <ClinicContact className="in-card" lead="No invite code? Call or message the clinic." />
         </>
       ) : null}
-      <div className="auth-links stack">
+      </section>
+      {/* Under the card, so the card keeps one main action; §3.10 keeps "all devices" reachable. */}
+      <div className="auth-links stack portal-foot">
         <button className="link-btn" type="button" onClick={() => void signOut()}>
           Sign out
         </button>
+        <button className="link-btn" type="button" onClick={() => void signOut(true)}>
+          Sign out on all devices
+        </button>
       </div>
-    </AuthFrame>
+    </AppShell>
   );
 }
