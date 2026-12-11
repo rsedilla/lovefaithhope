@@ -41,6 +41,8 @@ These rules apply to every route:
 | `GET /staff/today` | Staff | "Today" home (placeholder in Increment 1) | 200 |
 | `GET /portal/me` | Parent | The parent's own portal summary | 200 |
 
+**Part 4 (first staff sign-in, ADR 0044; routes named when built).** Setting a first password with its code, like `reset-password`, answers 204 and starts no session: she then signs in (`SKILL.md` §3.15). Finishing authenticator set-up takes the first code and, only when the session started 5 minutes or more ago, the current password; without it on an older session it answers 400 `password_required`, and the page then shows the password field. The page never sends a time or a "recent" flag: the API and the database decide from when the session started (§3.13). Making new recovery codes always needs the current password. A wrong password in any of these counts toward the cool-down (§3.18).
+
 ## Routes (Launch 2, Increment 2: availability, time off, Zoom links, calendar)
 
 All are **Staff** routes under `/staff`. `:therapistId` is `me` or a therapist's id.
@@ -117,7 +119,8 @@ All are **Staff** routes under `/staff`. `:therapistId` is `me` or a therapist's
 | 400 | `second_factor_required` | `reset-password` for a staff account without the authenticator or recovery code (§3.16) |
 | 400 | `second_factor_invalid` | Wrong authenticator or recovery code |
 | 400 | `code_invalid` | Wrong, used, replaced or expired email code (§3.5, §3.6) |
-| 400 | `password_wrong` | Wrong current password on change of email (§3.17) |
+| 400 | `password_wrong` | Wrong current password on a re-check: change of email (§3.17), first authenticator set-up, or new recovery codes (ADR 0044). It counts toward the cool-down (ADR 0015) |
+| 400 | `password_required` | First authenticator set-up without the current password on a session 5 minutes old or older; new recovery codes without it at any time (`SKILL.md` §3.13, ADR 0044) |
 | 409 | `email_unavailable` | The new email can't be used. It doesn't say why |
 | 400 | `invite_invalid` | Invite code wrong, used, expired, voided, or recorded for another email. One answer for every reason. On sign-up the field error is on `inviteCode` |
 | 429 | `invite_locked` | Too many wrong invite codes |

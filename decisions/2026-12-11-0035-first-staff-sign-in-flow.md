@@ -36,7 +36,7 @@
 3. **Setting the first password with that code** verifies the email and makes the account active (§16.15). To a caller without a valid code, the answer must not show which kind of account the email is.
 
 ## Not decided
-- The open questions in `design/first-staff-sign-in/notes.md` §4, among them: whether saving the first password signs her in; the password asked again at authenticator set-up (DM 1.1 requires it today); where the setup key waits before the first code is confirmed; a screen to make new recovery codes; the "open in authenticator app" link.
+- The open questions in `design/first-staff-sign-in/notes.md` §4, among them: whether saving the first password signs her in; the password asked again at authenticator set-up (DM 1.1 requires it today); where the setup key waits before the first code is confirmed; a screen to make new recovery codes; the "open in authenticator app" link. **Partly decided 2026-12-11 by ADR 0044:** saving the first password does not sign her in; no third password at first set-up after a recent sign-in; a new recovery codes screen; no `otpauth://` link for now.
 - **A staff account with a password but no authenticator app yet, whose password is forgotten** (she stopped after setting the password, or after a lost-phone reset). A staff reset needs the authenticator code (§3.16), which she does not have. `SKILL.md` §16.76. Chief AI; project owner if it needs a new login.
 - **How the QR code is drawn:** the web app has no QR library, and a new library needs its own decision record (§1.10, §15.3). Chief AI, before the build. **Decided 2026-12-11 by ADR 0036:** `qrcode.react`, drawn in the browser.
 - `SKILL.md` §16.75(b): which inbox a staging staff account uses. Project owner. **Decided 2026-12-11 by ADR 0041.**
@@ -60,3 +60,4 @@
 | 2026-12-11 | Guardian run 1: the `auth_code` policy is not built and needs a migration; the row-lock case; two more open points (§16.76, the QR code) | Chief AI |
 | 2026-12-11 | Status note: how the QR code is drawn decided by ADR 0036 | Chief AI |
 | 2026-12-11 | Status note: the staging inbox (§16.75b) decided by ADR 0041 | Chief AI |
+| 2026-12-11 | Status note: four of the design questions decided by ADR 0044 | Chief AI |

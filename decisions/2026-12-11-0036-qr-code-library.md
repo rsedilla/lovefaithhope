@@ -21,7 +21,7 @@
 ## Decision
 1. The web app adds **`qrcode.react`**, pinned to an exact version like every other library, and uses its SVG component only.
 2. **It is used for one thing:** the authenticator setup QR code on the staff sign-in screens. Any other use needs a new decision.
-3. **The QR code is drawn in the browser.** The secret and the `otpauth` address are never sent to an outside service, never put in the page address (path or query string, §2.4), and never kept in browser storage (§9.9). This record does not decide the "open in my authenticator app" link, which is itself an `otpauth://` address: that stays open (ADR 0035 "Not decided"; design question Q7).
+3. **The QR code is drawn in the browser.** The secret and the `otpauth` address are never sent to an outside service, never put in the page address (path or query string, §2.4), and never kept in browser storage (§9.9). This record does not decide the "open in my authenticator app" link, which is itself an `otpauth://` address: that stays open (ADR 0035 "Not decided"; design question Q7). *Later: ADR 0044 Decision 4 (owner, 2026-12-11) leaves the link out for now.*
 4. The setup key shown as text stays on the screen as the text alternative, and the SVG carries a title for screen readers (§13).
 5. The library is added in the pull request that builds the screen, not before.
 
@@ -30,7 +30,7 @@ On 2026-12-11, from the npm registry and the library's documentation: version 4.
 
 ## Not decided
 - Whether the Content Security Policy needs any change. None is expected: the policy's `style-src 'self'` has no `'unsafe-inline'`, so the component is used without a `style` property and only in the browser, after sign-in, never in pre-built HTML. The existing end-to-end check for policy violations confirms it at build time.
-- The "open in my authenticator app" link (design question Q7).
+- ~~The "open in my authenticator app" link (design question Q7).~~ Decided by ADR 0044 Decision 4: left out for now.
 
 ## Consequences
 - **Good:** a proven encoder, with the secret staying in the browser.
@@ -45,3 +45,4 @@ On 2026-12-11, from the npm registry and the library's documentation: version 4.
 |---|---|---|
 | 2026-12-11 | First version | Chief AI |
 | 2026-12-11 | Guardian run 1: "a URL" narrowed to the page address so the open link question (Q7) is not decided by accident; the policy reason corrected | Chief AI |
+| 2026-12-11 | Status notes: Q7 decided by ADR 0044 Decision 4 (no link for now) | Chief AI |

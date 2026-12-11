@@ -1,6 +1,8 @@
 # First staff sign-in: design notes
 
-Status: **Option A chosen by the project owner on 2026-12-11 ("Yes, Option A"). §16.75(a) decided by the Chief AI as way 1 (ADR 0035).** Options B and C are kept below as the options not chosen. Chosen is not approved: every open question in section 4 except Q1 and Q10 (both decided by ADR 0035), Q12 (decided by ADR 0041) and Q18 (decided by ADR 0036), and every wording flag in section 5, stays as it is. 2026-12-11, UI/UX & Content Designer. Launch 2.
+Status: **Option A chosen by the project owner on 2026-12-11 ("Yes, Option A"). §16.75(a) decided by the Chief AI as way 1 (ADR 0035).** Options B and C are kept below as the options not chosen. Chosen is not approved: every open question in section 4 except Q1 and Q10 (both decided by ADR 0035), Q12 (decided by ADR 0041), Q18 (decided by ADR 0036) and Q2, Q3, Q5 and Q7 (decided by ADR 0044), and every wording flag in section 5, stays as it is. 2026-12-11, UI/UX & Content Designer. Launch 2.
+
+**ADR 0044 changes, text only (2026-12-11).** The mockup and the screenshots were not redrawn. Where they differ from this file and `spec.md`, the text wins: screen A-06 draws the password field, which now shows only in one case (Q3), and screen A-05 draws the "Or try opening my authenticator app" link, which is left out (Q7).
 
 - Mockup: `mockup.html` (one file; Option A, B, C buttons at the top, a screen list, and "Next screen"). `mockup.html?view=all&o=a` shows every screen of one option on one page.
 - Research: `research-comparison.md`. Build spec for Option A: `spec.md`.
@@ -59,25 +61,26 @@ Three things answer 1 needs from the API (for the Chief AI's contract):
 
 ## 3. Assumptions made (no questions could be asked mid-way)
 
-1. Saving the first password does **not** sign her in; she signs in with it once, as after a reset today (Q2).
-2. The password is asked again when the first authenticator code is confirmed, because `db/data-model.md` 1.1 says so (Q3).
+1. Saving the first password does **not** sign her in; she signs in with it once, as after a reset today (Q2). **Decided by ADR 0044 Decision 1:** saving a password with a code never signs anyone in. Step 4 (A-04) stays.
+2. ~~The password is asked again when the first authenticator code is confirmed, because `db/data-model.md` 1.1 says so (Q3).~~ **Replaced by ADR 0044 Decision 2:** the password is not asked again if she signed in with it less than 5 minutes before she confirms the first code. So the password field on A-06 normally does not show. It shows only when the API asks for it, because the page waited longer.
 3. A new setup key is made each time the set-up screen is opened. The wording works either way (Q4).
-4. Recovery codes are shown once, at the end of set-up, and never again (§3.13).
-5. No SMS, no security questions, no links in emails (§1.4, §3.5).
-6. The project owner tells her, outside the site, that her account is ready and where to start. The site itself never says an account exists.
-7. Look: Option B of `design/emc-style`, the built `AuthFrame`, fields, alert boxes and "paused" box. The only new parts are the step line, the numbered how-to list, the key box, the fold-outs, the codes list and the tick row.
+4. Recovery codes are shown once, at the end of set-up, and never again (§3.13). If they are lost, she makes a new set on the "Make new recovery codes" screen (ADR 0044 Decision 3; not designed yet, Q5).
+5. Setup is by setup key or QR code only. No "open my authenticator app" link (ADR 0044 Decision 4, Q7).
+6. No SMS, no security questions, no links in emails (§1.4, §3.5).
+7. The project owner tells her, outside the site, that her account is ready and where to start. The site itself never says an account exists.
+8. Look: Option B of `design/emc-style`, the built `AuthFrame`, fields, alert boxes and "paused" box. The only new parts are the step line, the numbered how-to list, the key box, the fold-outs, the codes list and the tick row.
 
 ## 4. Open questions
 
 | # | Question | Who | What the mockup does meanwhile |
 |---|---|---|---|
 | Q1 | §16.75(a): which way she asks for the first code. **Decided 2026-12-11: way 1 (ADR 0035).** | Chief AI (decision record + `SKILL.md`) | Section 2: answer 1, as drawn in Option A. **The `OPEN §16.75(a)` flag drawn at the foot of screen A-02 (`a-02-ask-code`, phone and laptop screenshots, and the mockup) is void since ADR 0035**; the build does not show it. The same flags on the B and C screens stay as the record of the options not chosen. |
-| Q2 | Does saving the first password sign her in, or does she sign in afterwards? Not written anywhere. | Chief AI | Signs in afterwards. |
-| Q3 | The password re-check at first authenticator set-up (DM 1.1). Following the rules as written she types her new password **three times in a few minutes**: to set it, to sign in, and to confirm the app. The rule guards against a stolen session; a password manager fills the field. Keep it, or count a sign-in made moments ago? | Chief AI (a rule; not decided here) | The field is drawn, with a flag. |
+| Q2 | Does saving the first password sign her in, or does she sign in afterwards? Not written anywhere. **Decided 2026-12-11 by the project owner (ADR 0044 Decision 1): she signs in once with the new password.** Saving a password with a code never signs anyone in. | Chief AI | Signs in afterwards (A-04). Matches the decision; step 4 stays. |
+| Q3 | The password re-check at first authenticator set-up (DM 1.1). Following the rules as written she types her new password **three times in a few minutes**: to set it, to sign in, and to confirm the app. The rule guards against a stolen session; a password manager fills the field. Keep it, or count a sign-in made moments ago? **Decided 2026-12-11 by the project owner (ADR 0044 Decision 2): no re-check if she signed in with her password less than 5 minutes earlier.** First set-up only; password change, email change and new recovery codes always re-check. The owner accepted a risk with this (ADR 0044 "Bad / accepted risk"): someone with her session cookie could finish set-up first with their own app. So if set-up turns out to be finished already, A-06 does not move on quietly. It says so plainly. If it wasn't her, it tells her to contact the project owner straight away. If it was, it offers the 6-digit step (`spec.md` A-06, "Set-up already finished elsewhere"; new, not drawn). | Chief AI | The field is drawn, with a flag. **The build shows it only when the API asks for it** (she confirms the code 5 minutes or more after signing in); `spec.md` A-06. Its hint, W16, still needs the owner's OK for that case. |
 | Q4 | Where the setup key waits between "show the key" and "confirm the first code": on the server with the session, or in page memory and sent back. Never in browser storage (§1.6). Does a reload make a new key? | Chief AI | A new key per visit; "delete the earlier entry" wording covers both. |
-| Q5 | **If she closes the page on the recovery codes before saving them, the second step is on and the codes are gone.** `db/data-model.md` 1.1 allows "new recovery codes" (signed in, password re-checked), but no screen for it is designed or built, and the lost-phone reset is not built either (§16.71). Recommended: build a small "Make new recovery codes" screen in the staff account area with this flow. | Chief AI / owner (scope) | The screen warns twice and asks before leaving. |
+| Q5 | **If she closes the page on the recovery codes before saving them, the second step is on and the codes are gone.** `db/data-model.md` 1.1 allows "new recovery codes" (signed in, password re-checked), but no screen for it is designed or built, and the lost-phone reset is not built either (§16.71). Recommended: build a small "Make new recovery codes" screen in the staff account area with this flow. **Decided 2026-12-11 by the project owner (ADR 0044 Decision 3): the screen is part of this build.** Signed in with the second step done, password always re-checked, a new set of 10 shown once, the old codes stop working in the same step. | Chief AI / owner (scope) | The screen warns twice and asks before leaving. **The new screen is owed:** the designer designs it in option A's style, on a later brief, before the developer builds it. Not drawn yet. |
 | Q6 | Recovery code format: length, grouping, letters used. The built sign-in takes 8 to 24 characters and ignores spaces and dashes. | Chief AI / developer | 8 characters as `XXXX-XXXX`, sample values. |
-| Q7 | The "Or try opening my authenticator app" link (`otpauth://`). Research says it is unreliable on Android. It needs a test on her phone and her app. If it stays, the label inside it puts her email into the authenticator app (Q14). | Owner (test), Chief AI | Drawn as a second way with a flag. The spec says leave it out until tested. |
+| Q7 | The "Or try opening my authenticator app" link (`otpauth://`). Research says it is unreliable on Android. It needs a test on her phone and her app. If it stays, the label inside it puts her email into the authenticator app (Q14). **Decided 2026-12-11 by the project owner (ADR 0044 Decision 4): no link for now.** Setup is by QR code or setup key only. Adding it later needs a test on her phone and app, and a new decision. | Owner (test), Chief AI | Drawn as a second way with a flag (not redrawn). **The build leaves it out**; `spec.md` A-05. |
 | Q8 | Which authenticator apps we name. Naming one reads as a recommendation. | Owner | Google Authenticator and Microsoft Authenticator, flagged. No store links. |
 | Q9 | The downloaded file: its name, what it says, and whether a file of codes on her phone is acceptable. §1.6 is about what the site stores; this is her own download, but it is worth a yes. | Chief AI / owner | `love-faith-hope-recovery-codes.txt`: clinic name, "Each code works once.", the codes. No email, no name. |
 | Q10 | Does "send a code" answer the same when the account is over 5 sends an hour? And do first-password and reset sends share one count? **Decided, ADR 0035 Decision 2:** the same answer in every case, the send limit included; one count for every code type. | Chief AI | As decided. |
@@ -111,7 +114,8 @@ None of it is clinical: no claim, fee, credential or outcome. **Nothing here nee
 | W13 | "Clinic staff, first time here? Set your password"; "If … has a staff account that is waiting for its first password, we sent it a 6-digit code."; "The project owner sends you this page's address. It is not linked from the website." | B and C only | `OPEN §16.75(a)` |
 | W14 | "A wrong code here doesn't lock you out." | First-code error | Owner. True today (§3.18); it must change if that rule does. |
 | W15 | "This is the only time we show them." / "We can't show them again." | Recovery codes, Done | Owner. True by §3.13. |
-| W16 | "We ask once more, to be sure it's you." | Password re-check | Owner, after Q3 |
+| W16 | "We ask once more, to be sure it's you." | Password re-check | Owner. Q3 is decided (ADR 0044): the field shows only when she confirms the code 5 minutes or more after signing in. The wording still needs the owner's OK for that case. |
+| W17 | "An authenticator app is already set up for this account. Did you just set it up yourself, maybe in another tab or on another phone? Then go on and type the 6-digit code from your app. If it wasn't you, stop here. Contact the project owner straight away." | A-06 "Set-up already finished elsewhere" (spec only, not drawn) | `NEEDS CLINIC APPROVAL` (ADR 0044 "Bad / accepted risk") |
 
 Flags drawn in the mockup: `NEEDS CLINIC APPROVAL`, `NEEDS OWNER APPROVAL`, `OPEN §16.75(a)`, `OPEN: CHIEF AI`.
 
@@ -162,7 +166,7 @@ Language: English only. A Taglish line was considered for the app steps and left
 - One staff account; no role or title shown (§4.23, §14.2).
 
 ## 7. What could not be checked
-- **A real phone and a real authenticator app.** The app steps (W4) and the tap-to-open link (Q7) are written from help pages, not from a device.
+- **A real phone and a real authenticator app.** The app steps (W4) and the tap-to-open link (Q7, now left out by ADR 0044) are written from help pages, not from a device.
 - **The browser dropping the page** when she switches apps on a budget Android phone (Q16).
 - **The mockup loads its two fonts from Google Fonts.** The built site hosts them itself (`design/emc-style/spec-option-b.md` §1.2).
 - **The QR code is a drawing**, so its real size and scan distance are not tested. 216 px is the drawn size.
@@ -184,5 +188,8 @@ Saved in the main checkout's `.playwright-mcp\first-staff-sign-in\` for the Chie
 59 files. Error states not drawn (they reuse built boxes and are listed in `spec.md` §3): "new code sent", "wait before asking for another code", wrong password at the re-check, copy refused, loading.
 
 ## 9. Next
-1. Done 2026-12-11: the owner picked A, and the Chief AI settled §16.75(a) as way 1 (ADR 0035). Q10 is decided too (ADR 0035 Decision 2). Q18 is decided by ADR 0036 (`qrcode.react`, drawn in the browser). Q12 is decided by ADR 0041 (a test inbox the project owner owns on staging). Still open: Q2 to Q9, Q11 and Q13 to Q17, with Q2, Q3, Q4, Q5 and Q7 needed before or during the build. Q17 stays open but does not block the build: it is `SKILL.md` §16.76, to be decided with the lost-phone reset, and until then the reset call keeps asking every staff account for the second factor.
-2. On the next brief: a `ui-design-review:review` pass on the chosen option, fixes, the final spec, and the first-password email text (Q11).
+1. Done 2026-12-11: the owner picked A, and the Chief AI settled §16.75(a) as way 1 (ADR 0035). Q10 is decided too (ADR 0035 Decision 2). Q18 is decided by ADR 0036 (`qrcode.react`, drawn in the browser). Q12 is decided by ADR 0041 (a test inbox the project owner owns on staging).
+2. Done 2026-12-11: the project owner answered Q2, Q3, Q5 and Q7 (ADR 0044). She signs in once with the new password; no password re-check at first set-up within 5 minutes of signing in; a "Make new recovery codes" screen is part of the build; no "open my authenticator app" link for now.
+3. Still open: Q4, Q6, Q8, Q9, Q11 and Q13 to Q17. Q4 is needed before or during the build. W16 still needs the owner's OK for the case where the re-check shows. Q17 stays open but does not block the build: it is `SKILL.md` §16.76, to be decided with the lost-phone reset, and until then the reset call keeps asking every staff account for the second factor.
+4. Owed by the designer, before the developer builds it: **the "Make new recovery codes" screen** (ADR 0044 Decision 3), in option A's style, with its states.
+5. On the next brief: a `ui-design-review:review` pass on the chosen option, fixes, the final spec, and the first-password email text (Q11). Redraw A-05 without the open-app link and A-06 without the password field (and the field's one case as a state).
