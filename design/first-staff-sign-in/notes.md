@@ -115,6 +115,7 @@ None of it is clinical: no claim, fee, credential or outcome. **Nothing here nee
 | W14 | "A wrong code here doesn't lock you out." | First-code error | Owner. True today (§3.18); it must change if that rule does. |
 | W15 | "This is the only time we show them." / "We can't show them again." | Recovery codes, Done | Owner. True by §3.13. |
 | W16 | "We ask once more, to be sure it's you." | Password re-check | Owner. Q3 is decided (ADR 0044): the field shows only when she confirms the code 5 minutes or more after signing in. The wording still needs the owner's OK for that case. |
+| W17 | "An authenticator app is already set up for this account. Did you just set it up yourself, maybe in another tab or on another phone? Then go on and type the 6-digit code from your app. If it wasn't you, stop here. Contact the project owner straight away." | A-06 "Set-up already finished elsewhere" (spec only, not drawn) | `NEEDS CLINIC APPROVAL` (ADR 0044 "Bad / accepted risk") |
 
 Flags drawn in the mockup: `NEEDS CLINIC APPROVAL`, `NEEDS OWNER APPROVAL`, `OPEN §16.75(a)`, `OPEN: CHIEF AI`.
 

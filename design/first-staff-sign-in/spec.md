@@ -3,7 +3,7 @@
 Status: **Build spec for Option A.** The project owner picked Option A on 2026-12-11. It follows ADR 0034 (the first staff account is made by a setup step, with no password; its first password code goes by email) and ADR 0035 (`SKILL.md` §16.75(a): the "Forgot your password?" page also serves a staff account with no password yet). Chosen is not approved: nothing here is approved by the clinic, the open questions in `notes.md` stay open (Q4 in particular), and every flag below stays visible in every build (§2.7, §14.1). Q2, Q3, Q5 and Q7 are decided by ADR 0044 (2026-12-11); this spec follows them. The mockup and screenshots were not redrawn for ADR 0044: where they differ (A-05's open-app link, A-06's password field), this text wins.
 
 - Mockup: `design/first-staff-sign-in/mockup.html?o=a`. Screens: `screens/a-*.png`.
-- Background: `research-comparison.md` (R1–R8, X1–X7), `notes.md` (open questions Q4, Q6, Q8, Q9, Q11 and Q13–Q17; Q1 and Q10 are decided by ADR 0035, Q18 by ADR 0036, Q12 by ADR 0041, Q2, Q3, Q5 and Q7 by ADR 0044; wording flags W1–W16).
+- Background: `research-comparison.md` (R1–R8, X1–X7), `notes.md` (open questions Q4, Q6, Q8, Q9, Q11 and Q13–Q17; Q1 and Q10 are decided by ADR 0035, Q18 by ADR 0036, Q12 by ADR 0041, Q2, Q3, Q5 and Q7 by ADR 0044; wording flags W1–W17).
 - Look: `design/emc-style/spec-option-b.md` §1–§2 and §3.3. No new tokens or colours.
 - This spec decides no rule. Where a rule is missing it says "open" and points to `notes.md`.
 - The API calls are named in words. The Chief AI writes the contracts.
