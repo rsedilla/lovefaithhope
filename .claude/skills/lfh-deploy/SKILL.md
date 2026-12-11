@@ -32,7 +32,7 @@ Staging updates itself (§2.24, ADR 0020), but never installs compose files: aft
 4. One-shot `migrate` container as `lfh_owner` (dbmate).
 5. `up -d api web`.
 6. Playwright smoke checks: home, services, the request form, `/api/v1/health`, no console errors. While the production build has no account pages (§3.1, ADR 0029): `/sign-in` answers 404. Once accounts are on in production: also sign-in, booking and the staff dashboard.
-7. **If a smoke check fails: roll back** to the previous SHA tag and alert. Rolling back code does not undo a migration: follow that migration's recovery note (§12.2, §12.4).
+7. **If a smoke check fails: roll back.** If step 3 installed a compose file, put the old one back first (`infra/README.md` §5). Then go back to the previous SHA tag and alert. Rolling back code does not undo a migration: follow that migration's recovery note (§12.2, §12.4).
 
 ## 4. Backups and restore
 - Nightly `pg_dump -Fc` → restic (encrypted) → Backblaze B2; keep 14 daily, 8 weekly, 12 monthly. Staging is not backed up (§2.18).
