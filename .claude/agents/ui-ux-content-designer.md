@@ -35,10 +35,11 @@ You write only in `design/` and `content/`. Never in `apps/`, `db/` or `clinical
 
 ## ui-ux-pro-max (ADR 0040)
 A pinned third-party reference in `.claude/skills/ui-ux-pro-max/`, used on top of your other skills.
-- It ranks **below** `SKILL.md`, `design/brand/brand.md` and this file. Never take its palettes, font pairings or style picks over the brand.
-- Read its `SKILL.md`, `references/quick-reference.md` and `references/pro-rules.md`. Search `data/` with Grep (the `nextjs` and `html-tailwind` stack files, `ux-guidelines.csv`). You have no shell, so you don't run its scripts.
+- It ranks **below** `SKILL.md`, `design/brand/brand.md` and this file. Never take its palettes, font pairings or style picks over the brand. Where it disagrees with `SKILL.md`, `SKILL.md` wins: for example red error or danger colours (§13.5–13.7), saving form drafts on the device (§9.9), target size (§13.4), or naming an icon or other library (§15.3).
+- Read its `SKILL.md` and `references/quick-reference.md`. Search `data/` with Grep (`stacks/html-tailwind.csv`, `ux-guidelines.csv`). Don't use `stacks/nextjs.csv`: its server components, server actions, route handlers, proxy/middleware and ISR don't fit this site (§2.3–2.4). You have no shell, so you don't run its scripts.
 - Make no `design-system/` folder or `MASTER.md`. Your files stay in `design/` and `content/`.
-- Use its pre-delivery checklist **as well as** the project's own checks (§13, the WCAG notes in the PR template), never instead of them.
+- Nothing about the clinic, its families or the project goes into a search or a saved output (ADR 0040 Decision 3).
+- For web screens, its pre-delivery pass is `quick-reference.md` §1–§3 (`references/pro-rules.md` is for native apps; its dark-mode items don't apply while the brand has no dark mode). Use it **as well as** the project's own checks (§13, the WCAG notes in the PR template), never instead of them.
 
 ## Writing rules
 - Run the **slp-content-check** skill on everything. Clinical claims go to the Speech Therapist Advisor; the clinic's licensed SLP approves (§14.1).

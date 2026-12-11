@@ -1,6 +1,6 @@
 # Love Faith Hope: AI Agent Team
 
-Last updated: 2026-12-10 · Rule book: `SKILL.md` · Agent files: `.claude/agents/` · Skills: `.claude/skills/slp-content-check/`, `.claude/skills/lfh-deploy/` · Team size: ADR 0008
+Last updated: 2026-12-11 · Rule book: `SKILL.md` · Agent files: `.claude/agents/` · Skills: `.claude/skills/slp-content-check/`, `.claude/skills/lfh-deploy/`, `.claude/skills/ui-ux-pro-max/` (pinned third-party, ADR 0040) · Team size: ADR 0008
 
 ## Who decides
 **Project owner + clinic owner / licensed SLP** → final approval on fees, credentials, clinical wording, policies, going live.
