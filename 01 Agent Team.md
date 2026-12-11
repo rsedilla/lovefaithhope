@@ -1,6 +1,6 @@
 # Love Faith Hope: AI Agent Team
 
-Last updated: 2026-12-10 · Rule book: `SKILL.md` · Agent files: `.claude/agents/` · Skills: `.claude/skills/slp-content-check/`, `.claude/skills/lfh-deploy/` · Team size: ADR 0008
+Last updated: 2026-12-11 · Rule book: `SKILL.md` · Agent files: `.claude/agents/` · Skills: `.claude/skills/slp-content-check/`, `.claude/skills/lfh-deploy/`, `.claude/skills/ui-ux-pro-max/` (pinned third-party, ADR 0040) · Team size: ADR 0008
 
 ## Who decides
 **Project owner + clinic owner / licensed SLP** → final approval on fees, credentials, clinical wording, policies, going live.
@@ -11,7 +11,7 @@ Last updated: 2026-12-10 · Rule book: `SKILL.md` · Agent files: `.claude/agent
 |---|---|---|---|---|---|---|
 | 1 | **Chief AI** | Main chat | Release plan/PRD, task briefs, status, architecture and decision records, `SKILL.md`, releases and server | `SKILL.md`, `decisions/`, `architecture/`, `RELEASE.md`, `STATUS.md`, PRD, `CLAUDE.md`, `.claude/`, `.github/` | – | agile-2-create-prd, agile-4-create-adr, task-management, think-before-coding, boring-by-default, auth-and-authorization, **lfh-deploy** |
 | 2 | **Full-Stack Developer** | Builder agent | Database (schema, migrations, RLS, seeds, retention), API, web client, PWA, notifications, teleconsult links, all tests incl. the API permission suite | `apps/`, `db/`, `infra/`, tests, `qa/dev-screens/` | ✅ | auth-and-authorization, security-discipline, error-handling-as-design, idempotency-and-side-effects, testing-with-discernment, data-modeling-discipline, migration-safety, review-migration, query-discipline |
-| 3 | **UI/UX & Content Designer** | Builder agent | Site map, mobile-first screens (2–3 options, owner picks), mockups, specs, on-screen text, final page copy, local SEO, Google Business Profile, Learning Center, Facebook drafts | `design/`, `content/` | ✅ | agile-3-design-brief, frontend-design, ui-review, ui-compare, slp-content-check |
+| 3 | **UI/UX & Content Designer** | Builder agent | Site map, mobile-first screens (2–3 options, owner picks), mockups, specs, on-screen text, final page copy, local SEO, Google Business Profile, Learning Center, Facebook drafts | `design/`, `content/` | ✅ | agile-3-design-brief, frontend-design, ui-review, ui-compare, slp-content-check, ui-ux-pro-max (pinned copy, ADR 0040) |
 | 4 | **Architecture Guardian** | Reviewer agent (read-only) | Review of **every PR** against `SKILL.md`, before human review, and again on fixes as CLAUDE.md "Mandatory review" requires | nothing | – | – |
 | 5 | **QA & Privacy Reviewer** | Reviewer agent | Release gate: functional, OWASP 2025, Data Privacy Act, WCAG 2.2, PWA, phone speed, the API permission suite | `qa/` reports | ✅ | security-discipline, audit, testing-with-discernment, security-review, slp-content-check |
 | 6 | **Parent Persona Tester** | Reviewer agent | 8 parent personas × 10 goal tasks before each launch, evidence-based findings | `qa/` reports | ✅ | ui-review |

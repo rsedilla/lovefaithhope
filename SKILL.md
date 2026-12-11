@@ -59,7 +59,7 @@ Brief = `00 Project Brief.md` · PRD = `03 Release Plan (PRD).md` · ADR 000N = 
 - **2.12** The PostgreSQL volume is mounted at `/var/lib/postgresql`, never `/var/lib/postgresql/data`. [ADR 0003 Context; agent@phase0:devops-release-engineer]
 - **2.13** Staging is a separate Compose project on the same VPS with its own database and secrets, synthetic data only, HTTP basic auth, `X-Robots-Tag: noindex`, and CPU/memory limits. [ADR 0003 Layout]
 - **2.14** CI on GitHub Actions runs lint and tests and builds the `web`, `api` and `migrate` images tagged with the commit SHA. Nothing is built on the VPS. [ADR 0003 Updates and rollback; ADR 0026]
-- **2.15** Deploy order: pre-deploy dump, pull images, one-shot `migrate` container as `lfh_owner`, `up -d api web`, smoke checks. A failed smoke check rolls back to the previous SHA tag. Production deploys run in quiet hours. Staging pulls first, then dumps and migrates, so a failed pull changes nothing (§2.24). A rollback restores images only; a migration is never rolled back (§12.13). [ADR 0003 Updates and rollback; ADR 0020; ADR 0026]
+- **2.15** Deploy order: pre-deploy dump, any changed compose file installed by hand from the release commit (ADR 0039), pull images, one-shot `migrate` container as `lfh_owner`, `up -d api web`, smoke checks. A failed smoke check rolls back to the previous SHA tag. Production deploys run in quiet hours. Staging pulls first, then dumps and migrates, so a failed pull changes nothing (§2.24). A rollback restores the previous images and, on production, any compose file installed for the release (staging's automatic rollback restores images only, §2.24); a migration is never rolled back (§12.13). [ADR 0003 Updates and rollback; ADR 0020; ADR 0026; ADR 0039]
 - **2.16** Staging gets every merge to `main`. Production gets a release only after QA GO and clinic approval. QA GO is given on the production build (§2.7), which CI also builds and tests on every commit (§15.17); how QA opens it on the server is open, §16.73. [ADR 0003 Updates and rollback; agent:chief-ai; ADR 0029]
 - **2.17** Each environment has one env file on the server (for example `/opt/lfh/prod/.env`, mode 600). GitHub Actions holds only the SSH deploy key and the registry token. [ADR 0003 Secrets]
 - **2.18** Backups: nightly `pg_dump -Fc`, encrypted by restic on the server, stored in Backblaze B2; 14 daily, 8 weekly, 12 monthly. Extra dump before each production deploy. Staging is not backed up. [ADR 0003 Backups]
@@ -72,10 +72,11 @@ Brief = `00 Project Brief.md` · PRD = `03 Release Plan (PRD).md` · ADR 000N = 
   - A timer on the server checks the latest commit on `main`. When all three of its images exist, it moves staging to that SHA: pull, pre-deploy dump, `migrate`, switch. It checks health and rolls back the images if a check fails. A failed `migrate` means no switch.
   - GitHub gets no key or access to the server.
   - The update touches only the staging images and the staging database, never production, the edge or the compose files.
+  - A compose-file change is installed on the server by hand, by the project owner, from the merge commit. Before it pulls, the update compares the server's compose files with those at the new SHA. If one differs, it changes nothing, logs one line naming the file, and ends as a failed run. The SHA is not recorded as failed and is tried again on the next run (ADR 0039).
   - A SHA that failed is not retried. A timeout or Docker fault in `migrate` counts as a server fault and is retried (ADR 0026).
   - Production never deploys itself (§2.15, §2.16).
   
-  [ADR 0020; ADR 0026]
+  [ADR 0020; ADR 0026; ADR 0039]
 
 ## §3 Accounts and sign-in
 
