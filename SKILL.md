@@ -79,7 +79,7 @@ Brief = `00 Project Brief.md` · PRD = `03 Release Plan (PRD).md` · ADR 000N = 
 
 ## §3 Accounts and sign-in
 
-- **3.1** Launch 1 has no logins. Accounts start in Launch 2. [ADR 0002 Applies from]
+- **3.1** Launch 1 has no logins. Accounts start in Launch 2. While accounts are off on production, the API answers none of its account routes (`/api/v1/auth`), so production sends no code email. [ADR 0002 Applies from; ADR 0042]
 - **3.2** Everyone signs in with email + password. An account sees nothing until its email is verified. [ADR 0002 Sign-in]
 - **3.3** Passwords: at least 15 characters, no forced symbols or expiry, paste and password managers allowed, checked against a bundled breached-password list. Owner question open, see §16.3. [ADR 0002 Sign-in, Follow-ups]
 - **3.4** Passwords are hashed with Argon2id (m = 19 MiB, t = 2, p = 1) via the `argon2` package. A password is never stored or logged in plain text. [ADR 0002 Sign-in]
@@ -405,7 +405,7 @@ Where the sources are silent or disagree. Do not build a guess. Build behind a s
 - **16.29** Rooms and Play Group room (C2), prerequisites and whether AAC Screening replaces the Initial Assessment (C3, S5), seat notice recipients (C5). [DM 11] **Clinic / SLP.**
 - **16.30** Dyad first names and weekly series (C7), buffers (C8), waitlist and cut-off (C9), clock-aligned start times (C11). [DM 11] **Clinic / SLP.**
 - **16.31** Staff who are also parents (C13), reminder offsets (C14), Initial Assessment "main concern" field on the booking form (C15; the Launch 1 inquiry form's concern field is §16.56). ~~Online session length (C16).~~ Settled 2026-12-10: the same as face-to-face, read from the clinic owner's "all" and confirmed when she signs the booking rules (ADR 0032 Decision 1). [DM 11] **Clinic / SLP.**
-- **16.32** Wording approvals: emails, form warning, offline page, notification text, telepractice consent, AAC safety text. [ADR 0005, 0006 Follow-ups; BR] **Clinic / SLP.**
+- **16.32** Wording approvals: emails, form warning, offline page, notification text, telepractice consent, AAC safety text. The code and change-of-email emails are approved before accounts open on production (Launch 2), not before the Launch 1 production start (ADR 0042). [ADR 0005, 0006 Follow-ups; BR; ADR 0042] **Clinic / SLP.**
 - **16.33** Logo as SVG or high-resolution PNG; PWA icons are blocked until it arrives. [ADR 0006 Manifest; Brand] **Clinic.**
 
 ### Counsel
