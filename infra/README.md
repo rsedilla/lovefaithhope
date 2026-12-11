@@ -84,7 +84,7 @@ Only one container can hold ports 80 and 443, so the edge Caddy takes over from 
 - [ ] The backup job is built and its first restore test is written in `RELEASE.md` (section 8; §2.18, §2.19). `compose.yaml` now includes `postgres`, so production cannot start without a database.
 - [ ] Written approval from the clinic owner and from the project owner to go live.
 - [ ] Brevo: processor agreement settled and the account owner decided (§16.2, §16.36). Until then production cannot send the request emails.
-- [ ] The wording of the code and change-of-email emails in `apps/api/src/notifications/code-emails.ts` approved by the clinic / SLP (`SKILL.md` §16.32). Production always sends by SMTP, so the text in that file is what people receive; today it is a developer's first draft.
+- [ ] Production answers none of the account routes (`/api/v1/auth`) while accounts are off, built and tested (`SKILL.md` §3.1, ADR 0042). Not built yet. Production always sends by SMTP, so until this is met a direct request could send a code email. The approval of the code-email wording is no longer on this list: it is on the PRD "Done when: Launch 2" list, before accounts open on production (§16.32, ADR 0042).
 - [ ] Logo and PWA icons approved. The current icons are an interim crop of `logo.png`, fine for staging only (§16.33).
 - [ ] The Facebook Messenger (`m.me`) link confirmed by the clinic (it carries a `NEEDS CLINIC APPROVAL` flag on the contact page).
 - [ ] The PRD's "Done when: Launch 1" items (`03 Release Plan (PRD).md`), in particular:
