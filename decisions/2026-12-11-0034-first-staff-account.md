@@ -33,7 +33,7 @@
 ## Not decided
 These are `SKILL.md` §16.75:
 - **How the account holder asks for her first `set_password` code** while signed out. It is a new public sign-in path, so it needs the "same answer" pattern (§3.15) and the send limits (§3.18). Chief AI, recorded by a decision record and `SKILL.md`, with the design. **Decided 2026-12-11 by ADR 0035:** through "Forgot password"; no new public path.
-- **Which inbox a staging staff account uses**, given that staging holds synthetic data only. Project owner.
+- **Which inbox a staging staff account uses**, given that staging holds synthetic data only. Project owner. **Decided 2026-12-11 by ADR 0041:** a test inbox the project owner owns; the clinic owner's address only on production.
 
 Elsewhere:
 - **The Brevo account and plan** (owner / clinic, `SKILL.md` §16.2).
@@ -56,4 +56,5 @@ Elsewhere:
 | 2026-12-11 | Guardian run 2: the undo is a separate named step; unknown environment refuses | Chief AI |
 | 2026-12-11 | Guardian run 3: the undo scoped to Launch 2 (§4.23) | Chief AI |
 | 2026-12-11 | Status note: how the first code is asked for decided by ADR 0035 | Chief AI |
+| 2026-12-11 | Status note: the staging inbox decided by ADR 0041 | Chief AI |
 | 2026-12-11 | Build note (Chief AI; no rule changed): as built, the "already exists, changes nothing" answer for an unclaimed account with the same email applies on staging too, and the undo step also refuses an unknown environment. The first is equal in effect to Decision 5's staging refusal (nothing changes) and is what ADR 0033 Decision 2's "safe to run twice" needs; the second is stricter, where Decision 5 is silent | Chief AI |
