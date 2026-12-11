@@ -166,7 +166,7 @@ docker compose pull && docker compose up -d
 
 With the database (section 7), staging's order is: pull, database up, pre-deploy dump, `docker compose run --rm migrate`, then `up -d` (§2.15). The script in section 6 does exactly that. Production does not get the database until the backup job exists (section 8).
 
-**Roll back** means the images only: set `IMAGE_TAG` back to the previous SHA and run the same two commands. **Migrations are never rolled back**, by the script or by hand (`dbmate rollback` is not used; §12.13). The previous version keeps working on the newer schema, because every migration is expand-then-contract (§12.4). A wrong migration is fixed by a new migration. On staging, a broken database is recreated instead (section 7.6).
+**Roll back** on production: if a new `compose.yaml` was installed for this release, put the old one back first (step 5 above); then set `IMAGE_TAG` back to the previous SHA and run the same two commands. On staging, the script's rollback (section 6) puts back the images only: it never touches the compose files, which the owner installs outside the run (6.4, "New compose files"). **Migrations are never rolled back**, by the script or by hand (`dbmate rollback` is not used; §12.13). The previous version keeps working on the newer schema, because every migration is expand-then-contract (§12.4). A wrong migration is fixed by a new migration. On staging, a broken database is recreated instead (section 7.6).
 
 ## 6. Staging updates itself (once)
 
@@ -358,7 +358,10 @@ The compose-file guard (ADR 0039) changed the script and the service (`TimeoutSt
 1. Steps 1 and 2 above (pause, busy check, download and check the three files).
 2. 6.3 steps 1–3 (script, service and timer files, `daemon-reload`).
 3. Only if the same merge also changed a compose file: section 7.2 steps 1–4 with the same merge commit SHA.
-4. 6.3 steps 6–8 (resume the timer, check it, remove the downloaded copies). Steps 4 and 5 of 6.3 are optional, as above.
+4. 6.3 steps 6–8 (resume the timer, check it, remove the downloaded copies). Steps 4 and 5 of 6.3 are optional, as above. If you did item 3, also remove the compose downloads (the old copies are in there too) once staging is healthy (`<sha>: healthy, staging updated` in the journal):
+   ```
+   rm -r ~/lfh-db-install
+   ```
 
 ## 7. Staging database (once)
 

@@ -20,7 +20,7 @@ step "git ls-remote over HTTPS works"
 raw="$(mktemp)"
 code="$(timeout 60 curl -q -fsS --proto =https --max-filesize 1048576 -o "$raw" -w '%{http_code}' \
   "https://raw.githubusercontent.com/rsedilla/lovefaithhope/$sha/infra/compose.yaml")"
-[[ "$code" == "200" && -s "$raw" &&"$(sha256sum < "$raw" | cut -d' ' -f1)" =~ ^[0-9a-f]{64}$ ]]
+[[ "$code" == "200" && -s "$raw" && "$(sha256sum < "$raw" | cut -d' ' -f1)" =~ ^[0-9a-f]{64}$ ]]
 rm -f -- "$raw"
 step "curl of a compose file at the latest SHA into a temp file, and sha256sum, work"
 
