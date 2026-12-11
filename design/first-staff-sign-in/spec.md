@@ -1,9 +1,9 @@
 # First staff sign-in: build spec for Option A
 
-Status: **Build spec for Option A.** The project owner picked Option A on 2026-12-11. It follows ADR 0034 (the first staff account is made by a setup step, with no password; its first password code goes by email) and ADR 0035 (`SKILL.md` §16.75(a): the "Forgot your password?" page also serves a staff account with no password yet). Chosen is not approved: nothing here is approved by the clinic, the open questions in `notes.md` stay open (Q2, Q3, Q4, Q5 and Q7 in particular), and every flag below stays visible in every build (§2.7, §14.1).
+Status: **Build spec for Option A.** The project owner picked Option A on 2026-12-11. It follows ADR 0034 (the first staff account is made by a setup step, with no password; its first password code goes by email) and ADR 0035 (`SKILL.md` §16.75(a): the "Forgot your password?" page also serves a staff account with no password yet). Chosen is not approved: nothing here is approved by the clinic, the open questions in `notes.md` stay open (Q4 in particular), and every flag below stays visible in every build (§2.7, §14.1). Q2, Q3, Q5 and Q7 are decided by ADR 0044 (2026-12-11); this spec follows them. The mockup and screenshots were not redrawn for ADR 0044: where they differ (A-05's open-app link, A-06's password field), this text wins.
 
 - Mockup: `design/first-staff-sign-in/mockup.html?o=a`. Screens: `screens/a-*.png`.
-- Background: `research-comparison.md` (R1–R8, X1–X7), `notes.md` (open questions Q2–Q9 and Q11–Q17; Q1 and Q10 are decided by ADR 0035, Q18 by ADR 0036; wording flags W1–W16).
+- Background: `research-comparison.md` (R1–R8, X1–X7), `notes.md` (open questions Q4, Q6, Q8, Q9, Q11 and Q13–Q17; Q1 and Q10 are decided by ADR 0035, Q18 by ADR 0036, Q12 by ADR 0041, Q2, Q3, Q5 and Q7 by ADR 0044; wording flags W1–W16).
 - Look: `design/emc-style/spec-option-b.md` §1–§2 and §3.3. No new tokens or colours.
 - This spec decides no rule. Where a rule is missing it says "open" and points to `notes.md`.
 - The API calls are named in words. The Chief AI writes the contracts.
@@ -93,7 +93,7 @@ Status: **Build spec for Option A.** The project owner picked Option A on 2026-1
 ### A-04 Sign in again (`/sign-in?done=set`)
 - The built sign-in screen with one new notice: "Your password is set. Sign in to continue." (`alert-box ok`, `role="status"`).
 - **API call:** *sign in* (as built). The answer says the session is at the "set up the second step" stage, and the page goes to `/sign-in/code?step=app`.
-- Whether saving the first password could sign her in directly is open (Q2). This spec assumes it does not, as a reset does not today.
+- Saving the first password does not sign her in; she signs in once with it here. Decided by ADR 0044 Decision 1 (Q2): saving a password with a code never signs anyone in.
 
 ### A-05 Authenticator app: setup key (`/sign-in/code?step=app`)
 - Step line: Step 2 of 4, Authenticator app.
@@ -102,7 +102,8 @@ Status: **Build spec for Option A.** The project owner picked Option A on 2026-1
 - Numbered list (it is a real sequence):
   1. "**Copy this setup key.**" The key in groups of four, selectable text. Button **Copy setup key** (tonal). After the press, a `role="status"` line: "Setup key copied. Now open your authenticator app." If the clipboard is refused: "Couldn't copy. Press and hold the key to copy it."
   2. "**Open your authenticator app** on this phone. Tap + or Add account, then Enter a setup key."
-  3. "**Paste the key.** For the account name, type "Love Faith Hope". Keep "Time based"." Then the link "Or try opening my authenticator app" (an `otpauth://` link) with the hint "This works on some phones. If nothing opens, use the setup key above." **The link is open (Q7): leave it out until it is tested on real phones.**
+  3. "**Paste the key.** For the account name, type "Love Faith Hope". Keep "Time based"."
+- **No "Or try opening my authenticator app" (`otpauth://`) link.** Decided by ADR 0044 Decision 4 (Q7): setup is by setup key or QR code only. The mockup still draws the link; do not build it. Adding it later needs a test on her phone and app, and a new decision.
 - Fold-out 1, "The app is on another phone or tablet? Scan a QR code": instructions, the QR code (an SVG with `role="img"` and a `title`, "QR code to scan with your authenticator app"), and "Can't scan it? Type the setup key on this page into the app." The key is the QR code's text alternative.
   - The QR code is drawn in the browser from the key. No request to any outside service, ever. Decided by ADR 0036 (Q18): it is drawn with `qrcode.react`'s SVG component, with an accessible title.
   - **From 900 px wide** (probably a computer): the fold-out is open and comes first, and step 2 reads "on your phone" (W11).
@@ -118,16 +119,17 @@ Status: **Build spec for Option A.** The project owner picked Option A on 2026-1
 - H1 "Type the 6-digit code from the app". Sub: "Open your authenticator app and find "Love Faith Hope"."
 - Fields:
   - Code from your authenticator app (code field). Hint: "The code changes every 30 seconds. Type the newest one."
-  - Your password (`autocomplete=current-password`). Hint: "We ask once more, to be sure it's you." DM 1.1 requires the re-check; whether it stays, right after a sign-in, is open (Q3).
+  - Your password (`autocomplete=current-password`). Hint: "We ask once more, to be sure it's you." (W16, needs the owner's OK). **Not shown by default.** Decided by ADR 0044 Decision 2 (Q3): no re-check if her session started with a password sign-in less than 5 minutes before the code is confirmed. The field shows only when the API answers that the password is needed (the page waited longer). The mockup still draws it; build it hidden.
 - Primary: **Confirm code**. Link: "Back to the setup key".
-- **API call:** *finish authenticator set-up* with the first code and the current password (and the key, if Q4 says the page holds it). On success the answer carries the 10 recovery codes, once, and this session becomes usable.
+- **API call:** *finish authenticator set-up* with the first code, plus the current password only when the field is shown (and the key, if Q4 says the page holds it). The API decides from the session's start time; the page never sends a time or a "recent" flag. On success the answer carries the 10 recovery codes, once, and this session becomes usable.
 - **States:**
 
   | State | What shows | Screen |
   |---|---|---|
   | Code not 6 digits | "Type the 6 numbers from your authenticator app." (as built) | not drawn |
   | First code wrong | Under the code field: "That code didn't work. Check that your phone sets its time automatically, then type the newest code. A wrong code here doesn't lock you out." It does not count toward the cool-down (§3.18). The field is cleared and focused; the password is kept. | `a-e4` |
-  | Password wrong | Under the password field: "That password doesn't match." (W12). This **does** count toward the cool-down (ADR 0015). | not drawn |
+  | Password needed (session started 5 minutes or more ago) | The password field appears with its hint (W16). Focus moves to it; the code stays as typed. If the code has gone stale meanwhile, the next try gets the "first code wrong" message. | not drawn |
+  | Password wrong (only when the field is shown) | Under the password field: "That password doesn't match." (W12). This **does** count toward the cool-down (ADR 0015). | not drawn |
   | Cool-down (§3.18) | `Paused`: "**Sign-in is paused for 15 minutes** There were too many wrong tries on this account. This protects children's records. Try again at 10:55 AM. You can finish setting up after the pause." Both fields disabled, with the hint "You can type a code again after the pause."; the button is `aria-disabled`. The time comes from the API's answer. | `a-e5` |
   | Session ended meanwhile | Go to `/sign-in`. | A-01 |
   | Set-up already finished elsewhere | Go to the existing 6-digit screen. | as built |
@@ -146,8 +148,8 @@ Status: **Build spec for Option A.** The project owner picked Option A on 2026-1
 - Primary: **Continue**. It is `aria-disabled` until the box is ticked. Pressed before that, it shows "Tick the box once your codes are saved. We can't show them again." under the checkbox (tied with `aria-describedby`) and moves focus to the checkbox.
 - No time limit on this screen. Nothing is sent when she continues; the codes leave page memory.
 - **States:**
-  - leaving the page (close, back, reload) before ticking: ask the browser for its standard "Leave this page?" prompt. If she leaves anyway the second step is already on and the codes are gone; see Q5;
-  - no codes in memory (she reloaded): go to `/staff`. **Until the "make new recovery codes" screen exists (Q5), there is no screen to send her to**;
+  - leaving the page (close, back, reload) before ticking: ask the browser for its standard "Leave this page?" prompt. If she leaves anyway the second step is already on and the codes are gone. She can make a new set on the "Make new recovery codes" screen (ADR 0044 Decision 3, Q5);
+  - no codes in memory (she reloaded): go to `/staff`. The "Make new recovery codes" screen is part of this build (ADR 0044) but **not designed yet**; the designer owes it before the developer builds it. Whether `/staff` then points her to it is for that design;
   - copy refused: "Couldn't copy. Press and hold the codes to copy them."
 
 ### A-08 Done (`/sign-in/code?step=done`)
@@ -169,17 +171,17 @@ Status: **Build spec for Option A.** The project owner picked Option A on 2026-1
 | 3 | Sign in | no | yes | Unchanged. An account with no password answers like a wrong password. The answer already carries the "set up the second step" stage. |
 | 4 | Read the current session | yes | yes | Unchanged. |
 | 5 | Start authenticator set-up | yes, second step not done | **no** | Gives a new setup key and the label. Refused in a cool-down. Open: where the key waits (Q4). |
-| 6 | Finish authenticator set-up (first code, current password) | yes, second step not done | **no** | Wrong first code: not counted. Wrong password: counted. Cool-down: refused with the time it ends. Success: the 10 recovery codes, once; this session becomes usable (DM 1.1 "First enrolment"). |
+| 6 | Finish authenticator set-up (first code; current password only if the session started 5 minutes or more ago) | yes, second step not done | **no** | No password needed when the session started with a password sign-in less than 5 minutes earlier, checked by the API from the session's own start time (ADR 0044 Decision 2). Otherwise it answers "password needed". Wrong first code: not counted. Wrong password: counted. Cool-down: refused with the time it ends. Success: the 10 recovery codes, once; this session becomes usable (DM 1.1 "First enrolment"). |
 | 7 | Sign out on this device | yes | yes | Unchanged. |
 
-Not in this flow but needed beside it: **make new recovery codes** (DM 1.1; Q5), and the lost-phone reset (§16.71).
+Not in this flow but needed beside it: **make new recovery codes** (DM 1.1; part of this build by ADR 0044 Decision 3; password always re-checked; screen owed by the designer, not designed yet), and the lost-phone reset (§16.71, not in this build).
 
 ## 5. Accessibility checklist for the PR
 
-- Keyboard: tab order is the reading order on every screen. A-05: Copy, the open-app link (if kept), fold-out 1, fold-out 2, Next, Sign out. A-07: Copy, Download, Print, checkbox, Continue. The fold-outs are native `details`, so Enter and Space work. The 3 px navy focus ring shows on every control, the checkbox row included.
+- Keyboard: tab order is the reading order on every screen. A-05: Copy, fold-out 1, fold-out 2, Next, Sign out. A-07: Copy, Download, Print, checkbox, Continue. The fold-outs are native `details`, so Enter and Space work. The 3 px navy focus ring shows on every control, the checkbox row included.
 - Targets: every control at least 44 × 44 px (§13.4): fields and buttons 52 px, links 44 px, fold-out headers 52 px, checkbox row 56 px, Show/Hide 44 px.
 - Text: 16 px or more everywhere. The one 14 px size is used only for the step chip and the flags.
-- Paste, password managers and one-time-code fill work on all five fields (code from email, new password, sign-in password, authenticator code, password re-check). No `onpaste` handler, no split code boxes (WCAG 3.3.8).
+- Paste, password managers and one-time-code fill work on all five fields (code from email, new password, sign-in password, authenticator code, password re-check when shown). No `onpaste` handler, no split code boxes (WCAG 3.3.8).
 - Timing (WCAG 2.2.1): the page sets no time limit. The email code's 15 minutes is said before she starts; an expired code costs nothing but a new one. The 30-second authenticator code is said under its field. The 60-second wait before "Send a new code" is written under the link and is not read out every second.
 - Errors: text under the field, an alert icon, dark peach on white (5.2:1), `aria-invalid`, focus moved to the field. Pauses and notices are icon + words, never colour alone.
 - Status lines ("copied", "new code sent") use `role="status"`.
