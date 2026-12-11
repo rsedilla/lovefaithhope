@@ -37,7 +37,7 @@
 8. **Tests use a fake SMTP server on the test machine.** The `smtp-server` package may be added to `apps/api` as a development dependency for this (`SKILL.md` §1.10). It is never in the production image. The developer checks its licence and current version before adding it, and may write the fake with Node's built-in modules instead.
 
 ## Not decided
-- **What Brevo really answers at the daily limit.** To be read from the clinic's account or the first refusal on staging (staging sends only once `SKILL.md` §16.77 allows it, ADR 0041). If the answer shows Decision 6 is wrong, this record is amended.
+- **What Brevo really answers at the daily limit.** To be read from the clinic's account or the first refusal on staging (staging sends only once the three conditions of ADR 0043 are true, `SKILL.md` §2.13). If the answer shows Decision 6 is wrong, this record is amended.
 - **Telling staff about a failed email** (`staff_delivery_failed`, the "Emails not sent" screen, §8.15) comes with the rest of build plan row 7.
 - **Rows of other kinds queued before row 7 is built** (for example booking confirmations on staging) must not all go out late when it is. Row 7 decides how they are ended.
 
@@ -59,3 +59,4 @@
 | 2026-12-11 | After the build: fail at once when the next try would be too late; `5xx` as written; the `memory` to `smtp` switch; what part 4 must keep | Chief AI |
 | 2026-12-11 | Guardian run 1: a code replaced by a newer one is not emailed either (Decision 4) | Chief AI |
 | 2026-12-11 | Status note: staging sends only once `SKILL.md` §16.77 allows it (ADR 0041) | Chief AI |
+| 2026-12-11 | Status note: §16.77 decided by ADR 0043; staging sends once its three conditions are true | Chief AI |

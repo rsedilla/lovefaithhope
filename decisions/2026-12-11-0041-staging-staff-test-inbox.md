@@ -24,7 +24,7 @@
 
 ## Consequences
 - **Good:** the staff sign-in can be tested on staging before launch without real people's data.
-- **Still needed before a staging staff account can sign in:** sending of code emails on staging, once §16.77 decides how (the account, the sender, the key on the server; ADR 0037, ADR 0038), and the set-password and authenticator screens.
+- **Still needed before a staging staff account can sign in:** sending of code emails on staging, once the three conditions of ADR 0043 are true (`SKILL.md` §2.13; ADR 0037, ADR 0038), and the set-password and authenticator screens.
 - **Bad:** codes for the staging account go to an inbox only the project owner reads. Agents never see them (§3.5).
 - **Not testable by code:** the setup step cannot tell a test address from a real one, and the address is never stored in the repository. The rule is kept by the runbook (`infra/README.md` section 10) and by whoever runs the step.
 
@@ -39,3 +39,4 @@
 |---|---|---|
 | 2026-12-11 | First version | Chief AI, on the project owner's decision |
 | 2026-12-11 | Guardian run 1: "dedicated" test inbox; ADR 0038 cited with its PR; why the rule has no code test; new open point §16.77 | Chief AI |
+| 2026-12-11 | Status note: §16.77 decided by ADR 0043 | Chief AI |
