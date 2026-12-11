@@ -455,7 +455,7 @@ function shell(id, inner, o = {}) {
 const backLink = () => `<a class="link-btn back" href="#"${go('a-10-sign-in-settings')}>${ic('back')}Sign-in settings</a>`;
 const pageHead = (title, sub) => `<h1 tabindex="-1">${title}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}`;
 /* W36 (ADR 0045 Decision 2): the number of unused codes, never a code. A hint at 3 or fewer, another at 0. */
-const countLine = n => `<div class="count"><p>${ic(n === 0 ? 'alert' : 'key')}<b>${n === 0 ? 'No recovery codes left.' : `${n} of 10 recovery codes left.`}</b></p>${n === 0 ? '<p class="hint">Make a new set now, so you can still sign in if you lose your phone.</p>' : n <= 3 ? '<p class="hint">Running low. Make a new set soon.</p>' : ''}${flag('owner')}</div>`;
+const countLine = n => `<div class="count"><p>${ic(n === 0 ? 'alert' : 'key')}<b>${n === 0 ? 'No recovery codes left.' : `${n} of 10 recovery codes left.`}</b></p>${n === 0 ? '<p class="hint">Make a new set now, so you can still sign in if you lose your phone.</p>' : n <= 3 ? '<p class="hint">Running low. Make a new set soon.</p>' : ''}</div>`; // W36 owner-approved 2026-12-11
 function aSettings(id, o = {}) {
   return shell(id, `${pageHead('Sign-in settings', `Signed in as ${EMAIL}.`)}
     <div style="margin-top:22px">${o.notice || ''}</div>

@@ -180,7 +180,7 @@ She replaces lost or used-up recovery codes while signed in. `SKILL.md` §3.13: 
 ### A-10 Sign-in settings (`/staff/account`)
 - H1 **Sign-in settings**. Sub: "Signed in as {email}." (W19)
 - Card "Recovery codes" (`h2`, key tile): "If you lose your phone, a recovery code signs you in. Each code works once. We show a set only once, when it is made." (W20)
-- **Codes left** (ADR 0045 Decision 2; W36, `NEEDS OWNER APPROVAL`): a cream panel inside the card, icon + words, the number only, never a code:
+- **Codes left** (ADR 0045 Decision 2; W36, owner-approved 2026-12-11): a cream panel inside the card, icon + words, the number only, never a code:
   - 4 to 10 left: key icon, "**7 of 10 recovery codes left.**" (`a-10`);
   - 1 to 3 left: key icon, "**2 of 10 recovery codes left.**" and under it "Running low. Make a new set soon." (`a-10c`, mockup only);
   - 0 left: alert icon, "**No recovery codes left.**" and "Make a new set now, so you can still sign in if you lose your phone." (`a-10d`, mockup only).
@@ -200,7 +200,7 @@ She replaces lost or used-up recovery codes while signed in. `SKILL.md` §3.13: 
   4. Your password (`PasswordField` as built, `autocomplete=current-password`, Show/Hide). Hint: "We ask for it every time you make new codes." (W24)
   5. Primary **Make new recovery codes**; link **Keep my current codes** → A-10. (W25)
 - **API call:** *make new recovery codes* with the current password. Always the password, at any session age (ADR 0044 Decision 2 and 3). One transaction (DM 1.1): the old set is deleted and 10 new ones are stored hashed. The answer carries the 10 codes once; it must be `Cache-Control: no-store`. No idempotency key: a repeat makes another set, which is what the network-error wording below tells her.
-- **Notice email (ADR 0045 Decision 1; W37, `NEEDS CLINIC APPROVAL`):** in the same transaction as the new codes, `lfh_auth` writes one outbox row for the "new recovery codes" notice to her account email; the outbox worker sends it like the code emails. Only on success: a wrong or missing password, a cool-down or a rolled-back attempt queues nothing. Never for the first set at first set-up (A-06/A-07). The payload holds when the set was made, nothing more: no code, no count, no IP address, no device (§8.9, permission case 14). The screen says nothing about the email (an environment without email sending sends none, ADR 0045 "Bad").
+- **Notice email (ADR 0045 Decision 1; W37, `NEEDS CLINIC APPROVAL`):** in the same transaction as the new codes, `lfh_auth` writes one outbox row for the "new recovery codes" notice to her account email; the outbox worker sends it like the code emails. The same replacement also writes one `audit.auth_event` row, `recovery_codes_replaced` (no IP address, code or count; ADR 0045 Decision 1); no new screen. Only on success: a wrong or missing password, a cool-down or a rolled-back attempt queues nothing. Never for the first set at first set-up (A-06/A-07). The payload holds when the set was made, nothing more: no code, no count, no IP address, no device (§8.9, permission case 14). The screen says nothing about the email (an environment without email sending sends none, ADR 0045 "Bad").
 - **States:**
 
   | State | API answer | What shows | Screen |
