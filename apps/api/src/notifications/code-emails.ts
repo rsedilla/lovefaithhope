@@ -2,7 +2,8 @@ import { EMAIL_CODE_MINUTES } from '../auth/limits.js';
 import { CLINIC } from '../clinic.js';
 import type { OutgoingMail } from '../mail/mailer.js';
 
-// The five code and change-of-email emails (ADR 0038 Decision 2; SKILL.md §3.5, §3.17, §8.9, §8.14).
+// The five code and change-of-email emails (ADR 0038 Decision 2; SKILL.md §3.5, §3.17, §8.9, §8.14), and the
+// recovery codes notice (ADR 0045; part 4), whose wording is W37 below.
 //
 // WORDING NOT APPROVED: every sentence here is a plain first draft written by the developer, because no text
 // exists in design/ or content/ yet (design/first-staff-sign-in/notes.md Q11). NEEDS CLINIC / SLP APPROVAL
@@ -21,12 +22,21 @@ export const CODE_EMAIL_KINDS = [
   'set_password_code',
   'change_email_code',
   'change_email_notice',
+  'recovery_codes_notice',
 ] as const;
 
 export type CodeEmailKind = (typeof CODE_EMAIL_KINDS)[number];
 
-/** The four kinds that carry a code. `change_email_notice` carries none. */
-export type CodeKind = Exclude<CodeEmailKind, 'change_email_notice'>;
+/** The two notices: no code, the whole §8.6 schedule (24 hours), never replaced by a newer row (DM 3.7). */
+export const NOTICE_KINDS = ['change_email_notice', 'recovery_codes_notice'] as const;
+export type NoticeKind = (typeof NOTICE_KINDS)[number];
+
+/** The four kinds that carry a code. The two notices carry none. */
+export type CodeKind = Exclude<CodeEmailKind, NoticeKind>;
+
+export function isNoticeKind(kind: CodeEmailKind): kind is NoticeKind {
+  return (NOTICE_KINDS as readonly string[]).includes(kind);
+}
 
 export function isCodeEmailKind(kind: string): kind is CodeEmailKind {
   return (CODE_EMAIL_KINDS as readonly string[]).includes(kind);
@@ -116,7 +126,40 @@ export function emailChangedNotice(to: string, replyTo: string): OutgoingMail {
   return { to, replyTo, subject: NOTICE_SUBJECT, text, html };
 }
 
+// ---- the recovery codes notice (ADR 0045 Decision 1; SKILL.md §3.13, §8.9) --------------------------------
+// W37 from design/first-staff-sign-in/notes.md §5, word for word. NEEDS CLINIC APPROVAL (ADR 0045 Decision 5):
+// an email the clinic sends, naming the project owner as the contact. Not shipped as approved (SKILL.md §14).
+// It holds no code, no number of codes, no IP address, no device and no link: the row has no payload (CHECK
+// notification_recovery_notice), and the worker can't read recovery codes or sessions (permission case 14).
+const RECOVERY_SUBJECT = 'A change to your Love Faith Hope sign-in';
+const RECOVERY_PREVIEW = 'Please check that this was you.';
+const RECOVERY_DONT = 'If this was you, you don’t need to do anything.';
+const RECOVERY_NOT_YOU = 'If it wasn’t you, contact the project owner straight away.';
+const RECOVERY_NEVER = 'We will never ask you for your password, your recovery codes or the 6-digit code from your app.';
+
+/** {date} and {time} in Manila time, from the outbox row's created_at (the time of the new set). */
+export function manilaDateTime(at: Date): { date: string; time: string } {
+  const date = new Intl.DateTimeFormat('en-PH', { timeZone: 'Asia/Manila', year: 'numeric', month: 'long', day: 'numeric' }).format(at);
+  const time = new Intl.DateTimeFormat('en-PH', { timeZone: 'Asia/Manila', hour: 'numeric', minute: '2-digit', hour12: true }).format(at);
+  return { date, time };
+}
+
+/** Sent when new recovery codes replaced a set (not for the first set). To the account email, read at send time. */
+export function recoveryCodesNotice(to: string, madeAt: Date, replyTo: string): OutgoingMail {
+  const { date, time } = manilaDateTime(madeAt);
+  const what = `New recovery codes were made for your Love Faith Hope staff account on ${date} at ${time} (Manila time). The codes you had before no longer work.`;
+  const text = [GREETING, '', what, '', RECOVERY_DONT, '', RECOVERY_NOT_YOU, '', RECOVERY_NEVER, '', CLINIC.name].join('\n');
+  const html = page(RECOVERY_PREVIEW, [p(GREETING), p(what), p(RECOVERY_DONT), p(RECOVERY_NOT_YOU), p(RECOVERY_NEVER)]);
+  return { to, replyTo, subject: RECOVERY_SUBJECT, text, html };
+}
+
 /** The preview line of a kind, for tests that check it is generic (§8.9). */
 export function previewLine(kind: CodeEmailKind): string {
-  return kind === 'change_email_notice' ? NOTICE_PREVIEW : CODE_WORDING[kind].preview;
+  if (kind === 'change_email_notice') {
+    return NOTICE_PREVIEW;
+  }
+  if (kind === 'recovery_codes_notice') {
+    return RECOVERY_PREVIEW;
+  }
+  return CODE_WORDING[kind].preview;
 }

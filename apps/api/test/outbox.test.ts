@@ -9,7 +9,14 @@ import { sqlState } from '../src/db/pool.js';
 import { ConfigError, loadConfig } from '../src/config/config.js';
 import { SmtpMailer } from '../src/mail/smtp-mailer.js';
 import { MailSendError } from '../src/mail/mailer.js';
-import { CODE_EMAIL_KINDS, type CodeEmailKind, codeEmail, emailChangedNotice, previewLine } from '../src/notifications/code-emails.js';
+import {
+  CODE_EMAIL_KINDS,
+  type CodeEmailKind,
+  codeEmail,
+  emailChangedNotice,
+  previewLine,
+  recoveryCodesNotice,
+} from '../src/notifications/code-emails.js';
 import { OutboxRunner } from '../src/notifications/outbox.runner.js';
 import { WorkerDb } from '../src/notifications/worker-db.js';
 import { BATCH, CODE_MINUTES, NOTICE_MINUTES, OutboxWorker, accountFits, classify, retryDelaySeconds } from '../src/notifications/outbox.worker.js';
@@ -166,7 +173,9 @@ describe('code email text (SKILL.md §3.5, §8.9, §8.10, §8.14)', () => {
       const mail =
         kind === 'change_email_notice'
           ? emailChangedNotice('old.address@example.test', CLINIC_INBOX)
-          : codeEmail(kind, 'someone@example.test', code, CLINIC_INBOX);
+          : kind === 'recovery_codes_notice'
+            ? recoveryCodesNotice('someone@example.test', new Date(), CLINIC_INBOX)
+            : codeEmail(kind, 'someone@example.test', code, CLINIC_INBOX);
       assert.equal(mail.replyTo, CLINIC_INBOX, `${kind}: Reply-To is the clinic inbox`);
       assert.doesNotMatch(mail.subject, /\d/, `${kind}: the subject holds no digit, so no code`);
       assert.doesNotMatch(previewLine(kind), /\d/, `${kind}: the preview line holds no code`);
@@ -175,7 +184,7 @@ describe('code email text (SKILL.md §3.5, §8.9, §8.10, §8.14)', () => {
         assert.doesNotMatch(part, /https?:|href=|www\./i, `${kind}: no link (§3.5)`);
         assert.ok(!part.includes('someone@example.test') && !part.includes('old.address@example.test'), `${kind}: no address in the text`);
       }
-      if (kind === 'change_email_notice') {
+      if (kind === 'change_email_notice' || kind === 'recovery_codes_notice') {
         assert.doesNotMatch(mail.text, /\d{6}/, 'the notice holds no code');
       } else {
         assert.equal(mail.text.split(code).length - 1, 1, `${kind}: the code once in the text part`);
@@ -228,6 +237,11 @@ describe('outbox worker rules without a database (ADR 0038 Decisions 3, 5, 6; SK
         assert.equal(fits(kind, 'parent', status), false, `${kind} ${status}`);
       }
     }
+    // recovery_codes_notice (ADR 0045, DM 3.7): no code, so anything but erased, as the change-of-email notice.
+    for (const status of ['active', 'pending_verification', 'disabled']) {
+      assert.equal(fits('recovery_codes_notice', 'therapist', status), true, `recovery_codes_notice ${status}`);
+    }
+    assert.equal(fits('recovery_codes_notice', 'therapist', 'erased'), false);
     assert.equal(fits('verify_email_code', 'parent', 'pending_verification'), true);
     assert.equal(fits('verify_email_code', 'parent', 'active'), false);
     assert.equal(fits('verify_email_code', 'parent', 'disabled'), false);
@@ -665,6 +679,103 @@ describe('SKILL.md §8.24: a code email is sent only while its code can still be
     assertEndedClean(await state(newest), 'sent', 1);
     assert.deepEqual(fake.messages.map((m) => codeIn(m.raw))[1], newestCode);
     assert.equal(fake.messages.length, 2);
+  });
+});
+
+describe('the recovery codes notice (ADR 0045; SKILL.md §3.13, §8.2, §8.6, §8.9; DM 3.7)', () => {
+  /** Queues a notice on the owner login, as the lfh_auth statement would (no payload, CHECK). */
+  async function queueNotice(userId: string): Promise<string> {
+    const r = await owner.query<{ id: string }>(
+      `INSERT INTO lfh.notification (kind, channel, recipient_user_id) VALUES ('recovery_codes_notice', 'email', $1) RETURNING id`,
+      [userId],
+    );
+    return r.rows[0]!.id;
+  }
+
+  it('through the real API: new recovery codes queue one notice, which goes to the account email with W37 and no code, count, IP or device', async () => {
+    const staff = await createAccount(owner, 'therapist', { recoveryCodes: 4 });
+    usedAddresses.push(staff.email);
+    const b = new Browser(server);
+    await b.signInFully(staff);
+    const made = await b.post('/auth/recovery-codes', { currentPassword: PASSWORD });
+    assert.equal(made.status, 200);
+    const codes = made.body!.codes as string[];
+    usedCodes.push(...codes);
+    const queued = await owner.query<{ id: string; created_at: Date }>(
+      `SELECT id, created_at FROM lfh.notification WHERE recipient_user_id = $1 AND kind = 'recovery_codes_notice'`,
+      [staff.id],
+    );
+    assert.equal(queued.rows.length, 1, 'exactly one notice');
+
+    assert.deepEqual(await worker.runOnce(), { sent: 1, failed: 0, retries: 0, cancelled: 0 });
+    assertEndedClean(await state(queued.rows[0]!.id), 'sent', 1);
+    assert.equal(fake.messages.length, 1);
+    const m = fake.messages[0]!;
+    assert.deepEqual(m.to, [staff.email], 'the account email, read at send time');
+    assert.equal(header(m.raw, 'Subject'), 'A change to your Love Faith Hope sign-in', 'W37 subject, generic (§8.9)');
+    const body = m.raw.replace(/=\r?\n/g, '');
+    assert.ok(body.includes('Please check that this was you.'), 'W37 preview line');
+    assert.ok(body.includes('New recovery codes were made for your Love Faith Hope staff account on'), 'W37 body');
+    assert.ok(body.includes('(Manila time). The codes you had before no longer work.'));
+    assert.ok(body.includes('contact the project owner straight away'));
+    for (const code of codes) {
+      assert.ok(!body.includes(code) && !body.includes(code.replace('-', '')), 'no recovery code in the email');
+    }
+    assert.doesNotMatch(body, /\b10\b|\bten\b/i, 'no number of codes');
+    assert.doesNotMatch(body, /https?:|href=|www\./i, 'no link');
+    assert.doesNotMatch(body, /\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b|device|browser/i, 'no IP address and no device');
+  });
+
+  it('two replacements send two notices: a newer notice never replaces an older one', async () => {
+    const staff = await account('admin');
+    const first = await queueNotice(staff.id);
+    const second = await queueNotice(staff.id);
+    assert.deepEqual(await worker.runOnce(), { sent: 2, failed: 0, retries: 0, cancelled: 0 });
+    assertEndedClean(await state(first), 'sent', 1);
+    assertEndedClean(await state(second), 'sent', 1);
+  });
+
+  it('sent for any account status but erased: a disabled account still gets it, an erased one does not', async () => {
+    const disabled = await account('admin');
+    const erased = await account('admin');
+    await owner.query("UPDATE lfh.app_user SET status = 'disabled' WHERE id = $1", [disabled.id]);
+    const a = await queueNotice(disabled.id);
+    const b = await queueNotice(erased.id);
+    await owner.query("UPDATE lfh.app_user SET status = 'erased', erased_at = now() WHERE id = $1", [erased.id]);
+    const r = await worker.runOnce();
+    assert.equal(r.sent, 1);
+    assertEndedClean(await state(a), 'sent', 1);
+    assert.equal((await state(b)).status, 'cancelled');
+    assert.deepEqual(fake.messages.map((m) => m.to[0]), [disabled.email]);
+  });
+
+  it('SKILL.md §8.6: retried past 15 minutes on the backoff; not tried within 24 hours, it is cancelled and never sent late', async () => {
+    const staff = await account('admin');
+    const id = await queueNotice(staff.id);
+    await queuedMinutesAgo(id, 20);
+    fake.reply = { rcpt: `451 4.7.1 ${REPLY_MARKER} later {to}` };
+    assert.deepEqual(await worker.runOnce(), { sent: 0, failed: 0, retries: 1, cancelled: 0 });
+    const s = await state(id);
+    assert.equal(s.status, 'pending', 'not bound by the 15 minutes of a code');
+    assert.ok(s.wait_seconds > 50 && s.wait_seconds <= 60, 'next try in 1 minute');
+    fake.reset();
+    await makeDue(id);
+    assert.deepEqual(await worker.runOnce(), { sent: 1, failed: 0, retries: 0, cancelled: 0 });
+
+    const late = await queueNotice(staff.id);
+    await queuedMinutesAgo(late, 24 * 60 + 1);
+    assert.deepEqual(await worker.runOnce(), { sent: 0, failed: 0, retries: 0, cancelled: 1 });
+    assertEndedClean(await state(late), 'cancelled', 0);
+  });
+
+  it('SMTP 5xx: failed at once and kept for the failed list (§8.6)', async () => {
+    const staff = await account('admin');
+    const id = await queueNotice(staff.id);
+    fake.reply = { rcpt: `550 5.1.1 ${REPLY_MARKER} no such user {to}` };
+    assert.deepEqual(await worker.runOnce(), { sent: 0, failed: 1, retries: 0, cancelled: 0 });
+    const s = await state(id);
+    assertEndedClean(s, 'failed', 1);
+    assert.equal(s.last_error_code, 'smtp_550');
   });
 });
 

@@ -3,6 +3,7 @@ import {
   createDecipheriv,
   createHash,
   createHmac,
+  hkdfSync,
   randomBytes,
   randomInt,
   timingSafeEqual,
@@ -134,7 +135,7 @@ export function decryptSecret(key: Buffer, sealed: Buffer): Buffer {
   return Buffer.concat([decipher.update(sealed.subarray(29)), decipher.final()]);
 }
 
-/** RFC 4648 base32, for showing a TOTP secret to an authenticator app (enrolment, later). */
+/** RFC 4648 base32, for showing a TOTP secret to an authenticator app (enrolment). */
 export function base32(bytes: Buffer): string {
   const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
   let bits = 0;
@@ -152,4 +153,71 @@ export function base32(bytes: Buffer): string {
     out += alphabet[(value << (5 - bits)) & 31];
   }
   return out;
+}
+
+// ---- the authenticator set-up key, held in page memory (ADR 0044 Decision 1, Q4; SKILL.md §3.13) ----------------
+// Between "start" and "finish" the new TOTP secret is kept nowhere on the server. The page holds a sealed copy:
+// AES-256-GCM under a key derived (HKDF-SHA-256) from TOTP_ENC_KEY, so it is never the key that seals stored
+// secrets; bound to the session (the SHA-256 of the session cookie is the additional data), so a copy taken to
+// another session opens to nothing; good for 10 minutes (the end time is inside the sealed text, so it can't be
+// changed). Any failure gives null: the API answers 400 `setup_expired` and the page starts again.
+
+export const TOTP_SECRET_BYTES = 20;
+export const SETUP_KEY_MINUTES = 10;
+const SETUP_VERSION = 1;
+const SETUP_INFO = 'lfh totp setup key v1';
+
+function setupKey(totpEncKey: Buffer): Buffer {
+  return Buffer.from(hkdfSync('sha256', totpEncKey, Buffer.alloc(0), SETUP_INFO, 32));
+}
+
+/** A new random TOTP secret (160 bits, RFC 4226 §4 recommends at least 128). */
+export function newTotpSecret(): Buffer {
+  return randomBytes(TOTP_SECRET_BYTES);
+}
+
+/** The sealed copy for the page: base64url(version | iv | tag | AES-GCM(expiry ms as 8 bytes | secret)). */
+export function sealSetupKey(totpEncKey: Buffer, sessionHashValue: Buffer, secret: Buffer, nowMs: number): string {
+  const plain = Buffer.alloc(8 + secret.length);
+  plain.writeBigUInt64BE(BigInt(nowMs + SETUP_KEY_MINUTES * 60_000));
+  secret.copy(plain, 8);
+  const iv = randomBytes(12);
+  const cipher = createCipheriv('aes-256-gcm', setupKey(totpEncKey), iv);
+  cipher.setAAD(sessionHashValue);
+  const body = Buffer.concat([cipher.update(plain), cipher.final()]);
+  return Buffer.concat([Buffer.from([SETUP_VERSION]), iv, cipher.getAuthTag(), body]).toString('base64url');
+}
+
+/** The secret, or null when the copy is tampered with, from another session or key, or past its 10 minutes. */
+export function openSetupKey(totpEncKey: Buffer, sessionHashValue: Buffer, sealed: string, nowMs: number): Buffer | null {
+  if (!/^[A-Za-z0-9_-]{1,200}$/.test(sealed)) {
+    return null;
+  }
+  const raw = Buffer.from(sealed, 'base64url');
+  if (raw.length !== 1 + 12 + 16 + 8 + TOTP_SECRET_BYTES || raw[0] !== SETUP_VERSION) {
+    return null;
+  }
+  try {
+    const decipher = createDecipheriv('aes-256-gcm', setupKey(totpEncKey), raw.subarray(1, 13));
+    decipher.setAuthTag(raw.subarray(13, 29));
+    decipher.setAAD(sessionHashValue);
+    const plain = Buffer.concat([decipher.update(raw.subarray(29)), decipher.final()]);
+    if (Number(plain.readBigUInt64BE(0)) <= nowMs) {
+      return null;
+    }
+    return plain.subarray(8);
+  } catch {
+    return null;
+  }
+}
+
+/** The otpauth URI for the QR code. The account label is the clinic name only, never the email (spec Q14). */
+export function otpauthUri(secret: Buffer): string {
+  const label = encodeURIComponent('Love Faith Hope');
+  return `otpauth://totp/${label}?secret=${base32(secret)}&issuer=${label}&algorithm=SHA1&digits=6&period=30`;
+}
+
+/** A recovery code as shown: 10 characters in two groups of five (XXXXX-XXXXX). */
+export function showRecoveryCode(code: string): string {
+  return `${code.slice(0, 5)}-${code.slice(5)}`;
 }

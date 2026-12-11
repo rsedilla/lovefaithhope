@@ -2,7 +2,15 @@ import { EMAIL_CODE_MINUTES } from '../auth/limits.js';
 import { log } from '../common/logger.js';
 import { type Queryable, sqlState } from '../db/pool.js';
 import { MailSendError, type Mailer, type OutgoingMail } from '../mail/mailer.js';
-import { CODE_EMAIL_KINDS, type CodeEmailKind, codeEmail, emailChangedNotice, isCodeEmailKind } from './code-emails.js';
+import {
+  CODE_EMAIL_KINDS,
+  type CodeEmailKind,
+  codeEmail,
+  emailChangedNotice,
+  isCodeEmailKind,
+  isNoticeKind,
+  recoveryCodesNotice,
+} from './code-emails.js';
 import * as SQL from './outbox.sql.js';
 
 // The outbox worker for code emails (ADR 0038; SKILL.md §8.5, §8.6, §8.8, §8.24; DM 3.7).
@@ -28,7 +36,7 @@ import * as SQL from './outbox.sql.js';
 
 /** How long a row of each sort is worked on, in minutes from when it was queued. */
 export const CODE_MINUTES = EMAIL_CODE_MINUTES;
-/** §8.6: "then hourly up to 24 hours". Only `change_email_notice` (no code) gets the whole schedule. */
+/** §8.6: "then hourly up to 24 hours". Only the two notices (no code) get the whole schedule (DM 3.7, ADR 0045). */
 export const NOTICE_MINUTES = 24 * 60;
 
 /** Rows claimed per statement. Small on purpose: 10 slow sends still end well inside the 10-minute lock. */
@@ -52,6 +60,8 @@ export function retryDelaySeconds(attempts: number): number {
  *   - `verify_email_code`: only an account still waiting to be verified can use it.
  *   - `change_email_notice`: no code. It tells the old address about a change that already happened, so it
  *     goes out unless the account was erased.
+ *   - `recovery_codes_notice` (ADR 0045): no code. A notice about a security change should reach her even if the
+ *     office disabled the account or reset her second factor meanwhile: anything but erased.
  */
 export function accountFits(kind: CodeEmailKind, role: string, status: string): boolean {
   switch (kind) {
@@ -63,6 +73,7 @@ export function accountFits(kind: CodeEmailKind, role: string, status: string): 
     case 'change_email_code':
       return status === 'active';
     case 'change_email_notice':
+    case 'recovery_codes_notice':
       return status !== 'erased';
   }
 }
@@ -103,6 +114,7 @@ interface ClaimedRow {
   attempts: number;
   recipient_user_id: string | null;
   payload: unknown;
+  created_at: Date;
   expired: boolean;
   superseded: boolean;
 }
@@ -202,7 +214,7 @@ export class OutboxWorker {
       await this.end(row, 'cancelled', true, null, 'account_changed');
       return;
     }
-    const mail = this.render(kind, account.email, row.payload);
+    const mail = this.render(kind, account.email, row.payload, row.created_at);
     if (mail === null) {
       await this.end(row, 'failed', true, 'bad_row', 'bad_row');
       return;
@@ -220,7 +232,11 @@ export class OutboxWorker {
   }
 
   /** The address (DM 3.7: the account email, or `payload.to` for the two change-of-email kinds) and the text. */
-  private render(kind: CodeEmailKind, accountEmail: string, payload: unknown): OutgoingMail | null {
+  private render(kind: CodeEmailKind, accountEmail: string, payload: unknown, createdAt: Date): OutgoingMail | null {
+    if (kind === 'recovery_codes_notice') {
+      // The address is the account email, read just now; the row holds nothing (DM 3.7). A payload: bad_row.
+      return payload === null && ADDRESS.test(accountEmail) ? recoveryCodesNotice(accountEmail, createdAt, this.replyTo) : null;
+    }
     if (kind === 'change_email_notice') {
       const to = payloadField(payload, 'to');
       return to !== null && ADDRESS.test(to) ? emailChangedNotice(to, this.replyTo) : null;
@@ -246,7 +262,7 @@ export class OutboxWorker {
       await this.end(row, 'failed', false, failure.code, 'permanent');
       return;
     }
-    const minutes = kind === 'change_email_notice' ? NOTICE_MINUTES : CODE_MINUTES;
+    const minutes = isNoticeKind(kind) ? NOTICE_MINUTES : CODE_MINUTES;
     const r = await this.db.query<{ status: string }>(SQL.RETRY_OR_FAIL, [
       row.id,
       row.attempts,

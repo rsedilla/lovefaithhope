@@ -7,15 +7,20 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
-import { type Principal, Public, Roles, SessionStage } from '../common/access.js';
+import { type Principal, Public, Roles, STAFF_ROLES, SessionStage } from '../common/access.js';
 import { ApiProblems } from '../common/openapi.js';
 import {
   Accepted,
+  AuthenticatorFinishDto,
+  AuthenticatorStartResult,
   ChangeEmailDto,
   ConfirmEmailDto,
   EmailOnlyDto,
   InviteDto,
   InviteResult,
+  NewRecoveryCodesDto,
+  RecoveryCodeCount,
+  RecoveryCodesResult,
   ResetPasswordDto,
   SecondFactorDto,
   SessionInfo,
@@ -71,6 +76,65 @@ export class AuthController {
   ): Promise<SignInResult> {
     await this.auth.secondFactor(principal, body.code, body.recoveryCode, reqIdOf(res));
     return { stage: 'ready', area: 'staff' };
+  }
+
+  /**
+   * First authenticator set-up, step 1 (§3.13, ADR 0044): a new key for the QR code and the setup key. Nothing is
+   * stored; the page keeps `sealedKey` in memory. 409 `authenticator_already_set_up` once set up (A-06c).
+   */
+  @SessionStage('enrol', 'second_factor', 'ready')
+  @Post('authenticator/start')
+  @HttpCode(200)
+  @ApiOkResponse({ type: AuthenticatorStartResult })
+  @ApiProblems(401, 403, 409, 415, 429)
+  startAuthenticator(@CurrentPrincipal() principal: Principal): Promise<AuthenticatorStartResult> {
+    return this.auth.startAuthenticator(principal);
+  }
+
+  /**
+   * First authenticator set-up, step 2: the first code and the sealed key; the current password only when this
+   * session is 5 minutes old or more (400 `password_required`). Verifies this session and answers the first 10
+   * recovery codes, shown once. 400 `setup_expired`, `second_factor_invalid` (not counted), `password_wrong`.
+   */
+  @SessionStage('enrol', 'second_factor', 'ready')
+  @Post('authenticator/finish')
+  @HttpCode(200)
+  @UseGuards(AuthIpLimitGuard)
+  @ApiOkResponse({ type: RecoveryCodesResult })
+  @ApiProblems(400, 401, 403, 409, 415, 429)
+  async finishAuthenticator(
+    @Body() body: AuthenticatorFinishDto,
+    @CurrentPrincipal() principal: Principal,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<RecoveryCodesResult> {
+    return { codes: await this.auth.finishAuthenticator(principal, body.code, body.sealedKey, body.currentPassword, reqIdOf(res)) };
+  }
+
+  /** How many recovery codes are left, and the size of the set (ADR 0045 Decision 2). Numbers only. */
+  @Roles(...STAFF_ROLES)
+  @Get('recovery-codes')
+  @ApiOkResponse({ type: RecoveryCodeCount })
+  @ApiProblems(401, 403)
+  recoveryCodeCount(@CurrentPrincipal() principal: Principal): Promise<RecoveryCodeCount> {
+    return this.auth.recoveryCodeCount(principal);
+  }
+
+  /**
+   * A new set of 10 recovery codes; the old set stops working and a notice email is queued (§3.13, ADR 0045).
+   * Always needs the current password. No Idempotency-Key: a retry makes another set, which the page shows.
+   */
+  @Roles(...STAFF_ROLES)
+  @Post('recovery-codes')
+  @HttpCode(200)
+  @UseGuards(AuthIpLimitGuard)
+  @ApiOkResponse({ type: RecoveryCodesResult })
+  @ApiProblems(400, 401, 403, 415, 429)
+  async newRecoveryCodes(
+    @Body() body: NewRecoveryCodesDto,
+    @CurrentPrincipal() principal: Principal,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<RecoveryCodesResult> {
+    return { codes: await this.auth.newRecoveryCodes(principal, body.currentPassword, reqIdOf(res)) };
   }
 
   /** Ends this device's session (§3.10). Works with or without a live session; always clears the cookie. */
@@ -166,7 +230,11 @@ export class AuthController {
     return { status: 'accepted' };
   }
 
-  /** Sets a new password with the emailed code; staff also give the second factor (§3.16). Ends all sessions. */
+  /**
+   * Sets a new password with the emailed code; staff also give the second factor (§3.16). Ends all sessions.
+   * For a staff account nobody has claimed yet, the code is its set_password code: this sets the first
+   * password and activates the account, and starts no session (ADR 0035, ADR 0044 Decision 1).
+   */
   @Public()
   @Post('reset-password')
   @HttpCode(204)

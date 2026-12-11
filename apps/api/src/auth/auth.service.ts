@@ -10,15 +10,24 @@ import { tooManyAttempts } from './answers.js';
 import { AuthDb, BUSY } from './auth-db.js';
 import {
   INVITE_CODE_LENGTH,
+  RECOVERY_CODE_LENGTH,
+  base32,
   decryptSecret,
+  encryptSecret,
   hmac,
   isCodeOfLength,
   matchTotp,
+  newAlphabetCode,
   newEmailCode,
   newSessionId,
+  newTotpSecret,
   normaliseTypedCode,
+  openSetupKey,
+  otpauthUri,
   sameHash,
+  sealSetupKey,
   sessionHash,
+  showRecoveryCode,
 } from './crypto.js';
 import { CODE_SENDS_PER_HOUR, UnknownEmailCooldown } from './limits.js';
 import { hashPassword, passwordProblem, spendTimeLikeAVerify, verifyPassword } from './passwords.js';
@@ -38,7 +47,9 @@ type AuthEventKind =
   | 'code_failed'
   | 'email_verified'
   | 'password_reset'
+  | 'password_set'
   | 'email_changed'
+  | 'mfa_enrolled'
   | 'mfa_failed'
   | 'recovery_code_used'
   | 'recheck_failed'
@@ -76,6 +87,31 @@ const SIGN_IN_FAILED = (): ProblemException =>
   new ProblemException(401, 'sign_in_failed', 'That email and password don’t match an account.');
 const CODE_INVALID = (): ProblemException =>
   new ProblemException(400, 'code_invalid', 'That code didn’t work, or it has expired.');
+
+/** A set is 10 codes (SKILL.md §3.13). */
+export const RECOVERY_SET_SIZE = 10;
+
+const PASSWORD_WRONG = (): ProblemException =>
+  new ProblemException(400, 'password_wrong', 'That isn’t your current password.', [
+    { field: 'currentPassword', code: 'password_wrong' },
+  ]);
+const PASSWORD_REQUIRED = (): ProblemException =>
+  new ProblemException(400, 'password_required', 'Please type your current password.', [
+    { field: 'currentPassword', code: 'password_required' },
+  ]);
+const ALREADY_SET_UP = (): ProblemException =>
+  new ProblemException(
+    409,
+    'authenticator_already_set_up',
+    'Your authenticator app is already set up for this account. Sign in with a code from it.',
+  );
+const UNAUTHORIZED = (): ProblemException => new ProblemException(401, 'unauthorized', 'Please sign in.');
+
+export interface AuthenticatorStart {
+  readonly setupKey: string;
+  readonly otpauthUri: string;
+  readonly sealedKey: string;
+}
 
 const INVITE_TEXT = 'That invite code didn’t work. Check it, or ask the clinic for a new one.';
 /** One answer for every reason an invite code fails (wrong, used, expired, voided, another email; ADR 0027). */
@@ -576,8 +612,13 @@ export class AuthService {
       | { kind: 'wrong_second_factor'; until: Date | null }
       | { kind: 'ok'; userId: string };
 
-    const outcome = await this.db.tx<Outcome>(async (c) => {
-      const user = (await c.query<{ id: string; role: HumanRole }>(SQL.LOCK_ACTIVE_USER_BY_EMAIL, [email])).rows[0];
+    const outcome = await this.db.tx<Outcome | { kind: 'first'; userId: string }>(async (c) => {
+      const any = (await c.query<UserRow>(SQL.LOCK_USER_BY_EMAIL, [email])).rows[0];
+      if (any && any.status === 'pending_verification' && any.role !== 'parent' && any.password_hash === null) {
+        // A staff account nobody has claimed: the code from "Forgot password" is a set_password code (ADR 0035).
+        return this.setFirstPassword(c, any.id, code, hash, reqId);
+      }
+      const user = any?.status === 'active' ? { id: any.id, role: any.role } : undefined;
       if (!user) {
         return { kind: 'invalid' };
       }
@@ -628,6 +669,9 @@ export class AuthService {
       case 'ok':
         log('info', 'auth.reset_password', { reqId, userId: outcome.userId, outcome: 'ok' });
         return;
+      case 'first':
+        log('info', 'auth.set_password', { reqId, userId: outcome.userId, outcome: 'ok' });
+        return;
       case 'invalid':
         throw CODE_INVALID();
       case 'cooldown':
@@ -644,6 +688,226 @@ export class AuthService {
         }
         throw new ProblemException(400, 'second_factor_invalid', 'That authenticator or recovery code didn’t work.');
     }
+  }
+
+  /**
+   * The first password of an unclaimed staff account, from its set_password code (ADR 0035, ADR 0044 Decision 1;
+   * DM 1.1 F8). The caller holds the app_user row locked. One statement sets the password, email_verified_at and
+   * status = 'active'; no session is made (the person signs in next, so every staff session starts with a
+   * password sign-in, ADR 0044). A wrong code uses one of its 5 tries (§3.6). Under the cool-down like a reset.
+   */
+  private async setFirstPassword(
+    c: pg.PoolClient,
+    userId: string,
+    code: string,
+    hash: string,
+    reqId: string,
+  ): Promise<{ kind: 'invalid' } | { kind: 'cooldown'; until: Date | null } | { kind: 'first'; userId: string }> {
+    const live = (await c.query<{ id: string }>(SQL.LOCK_LIVE_CODE, [userId, 'set_password'])).rows[0];
+    if (!live) {
+      return { kind: 'invalid' };
+    }
+    const until = await this.cooldownUntil(c, userId);
+    if (until) {
+      await this.event(c, userId, 'cooldown_refused', null, reqId);
+      return { kind: 'cooldown', until };
+    }
+    const ok = await this.checkCode(c, userId, 'set_password', code, reqId);
+    if (!ok) {
+      return { kind: 'invalid' };
+    }
+    const changed = await c.query(SQL.SET_FIRST_PASSWORD, [ok.id, hash]);
+    if (changed.rowCount !== 1) {
+      throw new Error('set password: not set');
+    }
+    await c.query(SQL.MARK_CODE_USED, [ok.id]);
+    await this.event(c, userId, 'password_set', null, reqId);
+    return { kind: 'first', userId };
+  }
+
+  // ---- first authenticator set-up (§3.13; ADR 0044; DM 1.1 "TOTP enrolment") -------------------------------
+  /**
+   * A new secret for the QR code and the setup key. Nothing is stored: the page keeps the sealed copy in memory
+   * and sends it back with the first code (ADR 0044 Decision 1, Q4). Refused during a cool-down; the cool-down
+   * is only read here, no row is written (no password or code was checked).
+   */
+  async startAuthenticator(principal: Principal): Promise<AuthenticatorStart> {
+    if (principal.role === 'parent') {
+      throw new ProblemException(403, 'forbidden');
+    }
+    if (principal.stage !== 'enrol') {
+      throw ALREADY_SET_UP();
+    }
+    const until = (await this.db.query<{ until: Date | null }>(SQL.COOLDOWN_UNTIL, [principal.userId])).rows[0]?.until;
+    if (until) {
+      throw tooManyAttempts(until);
+    }
+    const secret = newTotpSecret();
+    return {
+      setupKey: base32(secret),
+      otpauthUri: otpauthUri(secret),
+      sealedKey: sealSetupKey(this.config.keys.totpEnc, principal.sessionHash, secret, Date.now()),
+    };
+  }
+
+  /**
+   * Finishes the set-up: the first code from the new secret, and the current password unless this session was
+   * started less than 5 minutes ago (decided by the database from user_session.created_at, ADR 0044 Decision 2).
+   * In one transaction: enrol, verify this session, make the first 10 recovery codes. Returns the codes, shown once.
+   */
+  async finishAuthenticator(
+    principal: Principal,
+    code: string,
+    sealedKey: string,
+    currentPassword: string | undefined,
+    reqId: string,
+  ): Promise<string[]> {
+    if (principal.role === 'parent') {
+      throw new ProblemException(403, 'forbidden');
+    }
+    const secret = openSetupKey(this.config.keys.totpEnc, principal.sessionHash, sealedKey, Date.now());
+    if (!secret) {
+      throw new ProblemException(400, 'setup_expired', 'This set-up has expired. Please start again.');
+    }
+    type Outcome =
+      | { kind: 'gone' }
+      | { kind: 'already' }
+      | { kind: 'cooldown' | 'wrong_password'; until: Date | null }
+      | { kind: 'password_required' }
+      | { kind: 'bad_code' }
+      | { kind: 'ok'; userId: string; codes: string[]; rechecked: boolean };
+
+    const outcome = await this.db.tx<Outcome>(async (c) => {
+      const row = (
+        await c.query<{ id: string; password_hash: string | null; fresh: boolean; enrolled: boolean }>(SQL.ENROL_LOCK, [
+          principal.sessionHash,
+        ])
+      ).rows[0];
+      if (!row) {
+        return { kind: 'gone' };
+      }
+      if (row.enrolled) {
+        return { kind: 'already' };
+      }
+      const until = await this.cooldownUntil(c, row.id);
+      if (until) {
+        await this.event(c, row.id, 'cooldown_refused', row.id, reqId);
+        return { kind: 'cooldown', until };
+      }
+      let rechecked = false;
+      if (!row.fresh) {
+        if (currentPassword === undefined) {
+          return { kind: 'password_required' };
+        }
+        if (!(await verifyPassword(row.password_hash, currentPassword))) {
+          await this.event(c, row.id, 'recheck_failed', row.id, reqId);
+          return { kind: 'wrong_password', until: await this.failureCooldown(c, row.id, reqId) };
+        }
+        rechecked = true;
+      }
+      // The first code from the new secret. A wrong one is not counted (whoever enrols holds the new secret).
+      const step = matchTotp(secret, code, Date.now(), null);
+      if (step === null) {
+        return { kind: 'bad_code' };
+      }
+      const inserted = await c.query(SQL.ENROL_INSERT, [
+        principal.sessionHash,
+        encryptSecret(this.config.keys.totpEnc, secret),
+        rechecked,
+      ]);
+      if (inserted.rowCount !== 1) {
+        return { kind: 'already' };
+      }
+      // The code just used can't be used again to sign in (time-step rule, DM 1.1).
+      await c.query(SQL.SPEND_TOTP_STEP, [row.id, step]);
+      const verified = await c.query(SQL.ENROL_VERIFY, [principal.sessionHash]);
+      if (verified.rowCount !== 1) {
+        throw new Error('enrol: session not verified');
+      }
+      await this.event(c, row.id, 'mfa_enrolled', row.id, reqId);
+      const codes = await this.makeRecoveryCodes(c, principal.sessionHash, reqId);
+      return { kind: 'ok', userId: row.id, codes, rechecked };
+    });
+
+    switch (outcome.kind) {
+      case 'ok':
+        log('info', 'auth.enrol', { reqId, userId: outcome.userId, outcome: 'ok', password: outcome.rechecked });
+        return outcome.codes;
+      case 'gone':
+        throw UNAUTHORIZED();
+      case 'already':
+        throw ALREADY_SET_UP();
+      case 'cooldown':
+        log('info', 'auth.enrol', { reqId, userId: principal.userId, outcome: 'cooldown' });
+        throw tooManyAttempts(outcome.until);
+      case 'password_required':
+        throw PASSWORD_REQUIRED();
+      case 'wrong_password':
+        log('info', 'auth.enrol', { reqId, userId: principal.userId, outcome: outcome.until ? 'cooldown_started' : 'password_wrong' });
+        throw outcome.until ? tooManyAttempts(outcome.until) : PASSWORD_WRONG();
+      case 'bad_code':
+        log('info', 'auth.enrol', { reqId, userId: principal.userId, outcome: 'code_wrong' });
+        throw new ProblemException(
+          400,
+          'second_factor_invalid',
+          'That code didn’t work. Check that your phone sets its time automatically, then type the newest code.',
+          [{ field: 'code', code: 'second_factor_invalid' }],
+        );
+    }
+  }
+
+  /**
+   * DM 1.1 "New recovery codes" steps 2 and 3 in the caller's transaction (the account row is locked). The old
+   * set, if any, is deleted and its notice queued by the same statement (ADR 0045). Returns the codes as shown.
+   */
+  private async makeRecoveryCodes(c: pg.PoolClient, hash: Buffer, reqId: string): Promise<string[]> {
+    const codes = Array.from({ length: RECOVERY_SET_SIZE }, () => newAlphabetCode(RECOVERY_CODE_LENGTH));
+    await c.query(SQL.DELETE_RECOVERY_CODES, [hash, reqId]);
+    const inserted = await c.query(SQL.INSERT_RECOVERY_CODES, [
+      hash,
+      codes.map((code) => hmac(this.config.keys.recoveryHmac, code)),
+    ]);
+    if (inserted.rowCount !== RECOVERY_SET_SIZE) {
+      throw new Error('recovery codes: set not stored'); // rolls back, the old set and its notice with it
+    }
+    return codes.map(showRecoveryCode);
+  }
+
+  /** A new set of recovery codes; the old set stops working (§3.13, ADR 0044 Decision 3, ADR 0045). */
+  async newRecoveryCodes(principal: Principal, currentPassword: string | undefined, reqId: string): Promise<string[]> {
+    if (currentPassword === undefined) {
+      throw PASSWORD_REQUIRED();
+    }
+    const outcome = await this.db.tx(async (c) => {
+      const check = await this.recheck(c, principal, currentPassword, reqId);
+      if (check.kind !== 'ok') {
+        return check;
+      }
+      return { kind: 'ok' as const, codes: await this.makeRecoveryCodes(c, principal.sessionHash, reqId) };
+    });
+    switch (outcome.kind) {
+      case 'ok':
+        log('info', 'auth.recovery_codes', { reqId, userId: principal.userId, outcome: 'replaced' });
+        return outcome.codes;
+      case 'gone':
+        throw UNAUTHORIZED();
+      case 'cooldown':
+        throw tooManyAttempts(outcome.until);
+      case 'wrong':
+        log('info', 'auth.recovery_codes', { reqId, userId: principal.userId, outcome: outcome.until ? 'cooldown_started' : 'password_wrong' });
+        throw outcome.until ? tooManyAttempts(outcome.until) : PASSWORD_WRONG();
+    }
+  }
+
+  /** How many recovery codes are left, and the size of the set (ADR 0045 Decision 2). Numbers only. */
+  async recoveryCodeCount(principal: Principal): Promise<{ unused: number; setSize: number }> {
+    const row = (
+      await this.db.query<{ unused: number; set_size: number }>(SQL.COUNT_RECOVERY_CODES, [principal.sessionHash])
+    ).rows[0];
+    if (!row) {
+      throw UNAUTHORIZED();
+    }
+    return { unused: row.unused, setSize: row.set_size };
   }
 
   // ---- change of email (§3.17) ------------------------------------------------------------------------------

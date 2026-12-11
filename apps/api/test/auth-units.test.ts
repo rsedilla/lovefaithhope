@@ -10,8 +10,13 @@ import {
   newAlphabetCode,
   newEmailCode,
   newSessionId,
+  newTotpSecret,
   normaliseTypedCode,
+  openSetupKey,
+  otpauthUri,
+  sealSetupKey,
   sessionHash,
+  showRecoveryCode,
   totpCode,
   totpStep,
 } from '../src/auth/crypto.js';
@@ -154,6 +159,65 @@ describe('TOTP (RFC 6238; SKILL.md §3.13)', () => {
     tampered[tampered.length - 1] = tampered[tampered.length - 1]! ^ 1;
     assert.throws(() => decryptSecret(key, tampered));
     assert.throws(() => decryptSecret(key, Buffer.from('placeholder')));
+  });
+});
+
+describe('the sealed set-up key (ADR 0044 Decision 1, Q4; SKILL.md §3.13)', () => {
+  const key = Buffer.alloc(32, 7);
+  const sessionA = sessionHash('session-a');
+  const sessionB = sessionHash('session-b');
+  const t0 = 1_800_000_000_000;
+
+  it('opens to the same secret in the same session within 10 minutes', () => {
+    const secret = newTotpSecret();
+    assert.equal(secret.length, 20);
+    const sealed = sealSetupKey(key, sessionA, secret, t0);
+    assert.match(sealed, /^[A-Za-z0-9_-]+$/, 'base64url, safe in JSON and memory');
+    assert.deepEqual(openSetupKey(key, sessionA, sealed, t0 + 9 * 60_000), secret);
+  });
+
+  it('is refused after 10 minutes', () => {
+    const sealed = sealSetupKey(key, sessionA, newTotpSecret(), t0);
+    assert.equal(openSetupKey(key, sessionA, sealed, t0 + 10 * 60_000), null);
+    assert.equal(openSetupKey(key, sessionA, sealed, t0 + 60 * 60_000), null);
+  });
+
+  it('is refused in another session (the session hash is the additional data)', () => {
+    const sealed = sealSetupKey(key, sessionA, newTotpSecret(), t0);
+    assert.equal(openSetupKey(key, sessionB, sealed, t0 + 1000), null);
+  });
+
+  it('is refused when any byte is changed, when cut short, or under another key', () => {
+    const sealed = sealSetupKey(key, sessionA, newTotpSecret(), t0);
+    const raw = Buffer.from(sealed, 'base64url');
+    for (let i = 0; i < raw.length; i += 1) {
+      const t = Buffer.from(raw);
+      t[i] = t[i]! ^ 1;
+      assert.equal(openSetupKey(key, sessionA, t.toString('base64url'), t0 + 1000), null, `byte ${i}`);
+    }
+    assert.equal(openSetupKey(key, sessionA, sealed.slice(0, -4), t0 + 1000), null);
+    assert.equal(openSetupKey(Buffer.alloc(32, 8), sessionA, sealed, t0 + 1000), null);
+    assert.equal(openSetupKey(key, sessionA, 'not base64 !', t0), null);
+    assert.equal(openSetupKey(key, sessionA, '', t0), null);
+  });
+
+  it('is not the stored-secret key: a sealed copy does not open with decryptSecret, nor a stored secret with openSetupKey', () => {
+    const secret = newTotpSecret();
+    const sealed = Buffer.from(sealSetupKey(key, sessionA, secret, t0), 'base64url');
+    assert.throws(() => decryptSecret(key, sealed));
+    assert.equal(openSetupKey(key, sessionA, encryptSecret(key, secret).toString('base64url'), t0), null);
+  });
+
+  it('the QR address names the clinic only, never an email (spec Q14), and carries the base32 secret', () => {
+    const secret = Buffer.from('12345678901234567890');
+    const uri = otpauthUri(secret);
+    assert.equal(uri, 'otpauth://totp/Love%20Faith%20Hope?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&issuer=Love%20Faith%20Hope&algorithm=SHA1&digits=6&period=30');
+    assert.doesNotMatch(uri, /@/);
+  });
+
+  it('recovery codes are shown as XXXXX-XXXXX and typed back in any form', () => {
+    assert.equal(showRecoveryCode('ABCDE12345'), 'ABCDE-12345');
+    assert.equal(normaliseTypedCode('abcde-12345'), 'ABCDE12345');
   });
 });
 
