@@ -41,6 +41,8 @@ These rules apply to every route:
 | `GET /staff/today` | Staff | "Today" home (placeholder in Increment 1) | 200 |
 | `GET /portal/me` | Parent | The parent's own portal summary | 200 |
 
+**Part 4 (first staff sign-in, ADR 0044; routes named when built).** Setting a first password with its code, like `reset-password`, answers 204 and starts no session: she then signs in (`SKILL.md` §3.15). Finishing authenticator set-up takes the first code and, only when the session started 5 minutes or more ago, the current password; without it on an older session it answers 400 `password_required`, and the page then shows the password field. The page never sends a time or a "recent" flag: the API and the database decide from when the session started (§3.13). Making new recovery codes always needs the current password. A wrong password in any of these counts toward the cool-down (§3.18).
+
 ## Routes (Launch 2, Increment 2: availability, time off, Zoom links, calendar)
 
 All are **Staff** routes under `/staff`. `:therapistId` is `me` or a therapist's id.
