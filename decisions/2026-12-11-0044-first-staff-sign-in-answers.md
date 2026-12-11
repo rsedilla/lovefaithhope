@@ -40,3 +40,4 @@
 |---|---|---|
 | 2026-12-11 | First version | Chief AI, on the project owner's decisions |
 | 2026-12-11 | Guardian run 1: Decision 2's accepted risk written down and re-confirmed by the owner; Changes line completed | Chief AI |
+| 2026-12-12 | Design Q4 (where the setup key waits before the first code) ruled by the Chief AI: a sealed copy held in page memory, nothing stored until the code is confirmed, a new key per visit; written in `architecture/api-contracts.md` part 4 | Chief AI |
