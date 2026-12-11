@@ -39,6 +39,7 @@ import { SlidingWindowLimiter } from './assessment-requests/rate-limiter.js';
 import { HealthController } from './health/health.controller.js';
 import { MAILER, type Mailer } from './mail/mailer.js';
 import { MemoryMailer } from './mail/memory-mailer.js';
+import { NotificationsModule } from './notifications/notifications.module.js';
 import { SmtpMailer } from './mail/smtp-mailer.js';
 
 export const CONTROLLERS: readonly Type<unknown>[] = [
@@ -83,8 +84,9 @@ class AppModule {
   static register(config: AppConfig, mailer: Mailer): DynamicModule {
     return {
       module: AppModule,
-      // AuthModule holds the global session guard (deny by default, SKILL.md §4.3).
-      imports: [CoreModule.register(config, mailer), AppDbModule, AuthModule],
+      // AuthModule holds the global session guard (deny by default, SKILL.md §4.3). NotificationsModule holds
+      // the outbox worker and the lfh_worker pool; it has no route (ADR 0038 Decision 1).
+      imports: [CoreModule.register(config, mailer), AppDbModule, AuthModule, NotificationsModule],
       controllers: [...CONTROLLERS],
       providers: [
         { provide: RATE_LIMITER, useValue: new SlidingWindowLimiter() },
