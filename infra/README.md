@@ -615,7 +615,7 @@ Launch 2 has one staff account: the clinic owner's, with role `admin` (`SKILL.md
 **Before you run it:**
 
 - **Staging: a test inbox, never hers.** On staging, type a dedicated test email address the project owner owns (not a personal address), never the clinic owner's or any other real person's, and a made-up display name. Her address is typed only on production (`SKILL.md` §2.13, ADR 0041).
-- **The first code cannot arrive yet.** The outbox worker that sends code emails is built (ADR 0038), but it runs only with `MAIL_TRANSPORT=smtp`, which needs the clinic's Brevo account and the sending-domain records (ADR 0037), and the screens for the first password and the authenticator app are not built. On staging it also waits for `SKILL.md` §16.77: until it is decided, staging keeps `MAIL_TRANSPORT=memory` and sends nothing. Until then the account can be created but not used.
+- **The first code cannot arrive yet.** The outbox worker that sends code emails is built (ADR 0038), but it runs only with `MAIL_TRANSPORT=smtp`, which needs the clinic's Brevo account and the sending-domain records (ADR 0037), and the screens for the first password and the authenticator app are not built. On staging it also waits for the three conditions of ADR 0043 (`SKILL.md` §2.13, listed under "Notes" below): until they are all true, staging keeps `MAIL_TRANSPORT=memory` and sends nothing. Until then the account can be created but not used.
 - Production: you have her email address exactly, from her, in writing. Staging: you have the project owner's dedicated test address. The step never shows what you typed, so it asks for the email twice.
 - The environment runs an image that has the step. If the command below answers `usage: lfh-db [migrate|bootstrap|staff-therapist]`, it is on an older image.
 
@@ -692,7 +692,12 @@ A refusal ends with `lfh-db: first-staff-account-undo: refused or failed; nothin
 ## Notes
 
 - Logs: Docker logs rotate at 10 MB x 5 files per container. Caddy access logs (they hold IP addresses) are in the `lfh_caddy_logs` volume: a new file every 24 hours, and rolled files older than 14 days are deleted. The 14 days are `NEEDS CLINIC APPROVAL` (§10.9, §16.27). Caddy rolls on the first request after the 24 hours, so an entry can live up to about a day longer; the uptime monitor (§2.20) keeps requests coming. The API logs no names, emails or phone numbers (§10.8).
-- Staging uses `MAIL_TRANSPORT=memory`, so it sends no email: code emails stay queued and the API logs `outbox.not_started` once at start-up. It keeps `memory` and sends nothing until `SKILL.md` §16.77 is decided.
+- Staging uses `MAIL_TRANSPORT=memory`, so it sends no email: code emails stay queued and the API logs `outbox.not_started` once at start-up. It keeps `memory` and sends nothing until all three ADR 0043 conditions are true (`SKILL.md` §2.13):
+  - the clinic owner has agreed;
+  - the clinic's Brevo account, its sending-domain records and a staging-only SMTP key exist (ADR 0037);
+  - the recipient list that limits staging to the test address is built and tested. That list does not exist yet.
+
+  The staging SMTP key is separate from production's, so it can be revoked without touching production. It is typed only on the server, like every secret (`SKILL.md` §2.17).
 - Code emails (ADR 0038, `SKILL.md` §8.24). With `MAIL_TRANSPORT=smtp` the API runs the outbox worker on the `lfh_worker` login, so `.env` must hold `DB_WORKER_PASSWORD` (the API refuses to start without it) as well as the four `SMTP_` values. It looks for queued code emails every 10 seconds. A code email is sent only while its code still works (15 minutes) and only if the account still fits it; otherwise the row ends as `cancelled` or `failed` with the code cleared. So on the day `memory` is switched to `smtp`, older queued code emails are ended, not sent late. Every other kind of email stays queued until build plan row 7.
 - Watching code emails: the API log has one line per email (`outbox.sent`, `outbox.retry`, `outbox.failed`, `outbox.cancelled`) with the outbox row ID, the kind and a short error code such as `smtp_550`, never an address, a code or the mail server's reply text (§10.8). Every 5 minutes `outbox.stats` gives the counts since start-up (sent, failed, retries, cancelled) and how many code emails wait and how old the oldest is (§8.7). There is no screen for failed emails yet (build plan row 7).
 - The fee list (`FEE_LIST_JSON`) stays empty until the clinic owner approves the amounts (§14.5, §16.64).
