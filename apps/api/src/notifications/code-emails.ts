@@ -1,0 +1,122 @@
+import { EMAIL_CODE_MINUTES } from '../auth/limits.js';
+import { CLINIC } from '../clinic.js';
+import type { OutgoingMail } from '../mail/mailer.js';
+
+// The five code and change-of-email emails (ADR 0038 Decision 2; SKILL.md §3.5, §3.17, §8.9, §8.14).
+//
+// WORDING NOT APPROVED: every sentence here is a plain first draft written by the developer, because no text
+// exists in design/ or content/ yet (design/first-staff-sign-in/notes.md Q11). NEEDS CLINIC / SLP APPROVAL
+// (SKILL.md §16.32) before any production release (infra/README.md section 3). The designer writes the text;
+// the clinic / SLP approves it.
+//
+// Rules the text keeps whatever the wording becomes:
+//   - the subject and the preview line are generic and never hold the code (§8.9);
+//   - a code email holds the code and no link (§3.5); none of the five has a link;
+//   - no name, no child, no health detail (§8.10, §15.7): the greeting is the same for everyone;
+//   - Reply-To is the clinic inbox (§8.14).
+
+export const CODE_EMAIL_KINDS = [
+  'verify_email_code',
+  'reset_password_code',
+  'set_password_code',
+  'change_email_code',
+  'change_email_notice',
+] as const;
+
+export type CodeEmailKind = (typeof CODE_EMAIL_KINDS)[number];
+
+/** The four kinds that carry a code. `change_email_notice` carries none. */
+export type CodeKind = Exclude<CodeEmailKind, 'change_email_notice'>;
+
+export function isCodeEmailKind(kind: string): kind is CodeEmailKind {
+  return (CODE_EMAIL_KINDS as readonly string[]).includes(kind);
+}
+
+interface CodeWording {
+  readonly subject: string;
+  readonly preview: string;
+  readonly lead: string;
+}
+
+const CODE_WORDING: Readonly<Record<CodeKind, CodeWording>> = {
+  verify_email_code: {
+    subject: `Confirm your email - ${CLINIC.shortName}`,
+    preview: 'Here is the code to confirm your email address.',
+    lead: 'Your code to confirm your email address is:',
+  },
+  reset_password_code: {
+    subject: `Your password code - ${CLINIC.shortName}`,
+    preview: 'Here is the code to choose a new password.',
+    lead: 'Your code to choose a new password is:',
+  },
+  set_password_code: {
+    subject: `Your password code - ${CLINIC.shortName}`,
+    preview: 'Here is the code to set your password.',
+    lead: 'Your code to set your password is:',
+  },
+  change_email_code: {
+    subject: `Confirm your new email - ${CLINIC.shortName}`,
+    preview: 'Here is the code to confirm your new email address.',
+    lead: 'Your code to confirm this new email address is:',
+  },
+};
+
+const GREETING = 'Hello,';
+const CODE_HOW = `Type it on the ${CLINIC.shortName} website. It works for ${EMAIL_CODE_MINUTES} minutes from when you asked for it, and can be used once.`;
+const CODE_KEEP = 'Do not share this code with anyone.';
+const CODE_NOT_YOU = 'If you did not ask for this code, you can ignore this email.';
+
+const NOTICE_SUBJECT = `Your email address was changed - ${CLINIC.shortName}`;
+const NOTICE_PREVIEW = 'The email address for your account was changed.';
+const NOTICE_WHAT = `The email address for your ${CLINIC.shortName} account was changed. This address is no longer used to sign in.`;
+const NOTICE_NOT_YOU = `If you did not make this change, call the clinic at ${CLINIC.phoneDisplay} or reply to this email.`;
+
+const STYLE = 'font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;color:#315166';
+// The preview line as its own hidden first element, so an inbox shows it and not the start of the body (DM 1.9).
+const PREVIEW_STYLE = 'display:none;max-height:0;max-width:0;overflow:hidden;opacity:0;font-size:1px;line-height:1px';
+const CODE_STYLE = 'font-size:28px;font-weight:bold;letter-spacing:4px;margin:8px 0';
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function page(preview: string, paragraphs: readonly string[]): string {
+  return `<div style="${STYLE};max-width:640px"><div style="${PREVIEW_STYLE}">${escapeHtml(preview)}</div>${paragraphs.join('')}<p>${escapeHtml(CLINIC.name)}</p></div>`;
+}
+
+const p = (text: string): string => `<p>${escapeHtml(text)}</p>`;
+
+/**
+ * A code email. The code appears in the body only, once in the text part and once in the HTML part. The preview
+ * line is the hidden first element of the HTML part.
+ */
+export function codeEmail(kind: CodeKind, to: string, code: string, replyTo: string): OutgoingMail {
+  const w = CODE_WORDING[kind];
+  const text = [GREETING, '', w.lead, '', code, '', CODE_HOW, CODE_KEEP, '', CODE_NOT_YOU, '', CLINIC.name].join('\n');
+  const html = page(w.preview, [
+    p(GREETING),
+    p(w.lead),
+    `<p style="${CODE_STYLE}">${escapeHtml(code)}</p>`,
+    p(CODE_HOW),
+    p(CODE_KEEP),
+    p(CODE_NOT_YOU),
+  ]);
+  return { to, replyTo, subject: w.subject, text, html };
+}
+
+/** The notice to the old address after a change of email (§3.17). It never names the new address. */
+export function emailChangedNotice(to: string, replyTo: string): OutgoingMail {
+  const text = [GREETING, '', NOTICE_WHAT, '', NOTICE_NOT_YOU, '', CLINIC.name].join('\n');
+  const html = page(NOTICE_PREVIEW, [p(GREETING), p(NOTICE_WHAT), p(NOTICE_NOT_YOU)]);
+  return { to, replyTo, subject: NOTICE_SUBJECT, text, html };
+}
+
+/** The preview line of a kind, for tests that check it is generic (§8.9). */
+export function previewLine(kind: CodeEmailKind): string {
+  return kind === 'change_email_notice' ? NOTICE_PREVIEW : CODE_WORDING[kind].preview;
+}

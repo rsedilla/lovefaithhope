@@ -35,9 +35,14 @@ services:
     # Allow-list, not env_file (ADR 0026 Decision 5; SKILL.md 4.7-4.9, 2.17): the API gets exactly the
     # names apps/api/src/config/config.ts reads, filled from .env, except PORT, fixed at its default
     # (3000, as api.Dockerfile exposes). Never the superuser, migration or
-    # backup password, nor a secret a later job adds. A new setting needs a line here and in
+    # backup password, nor a secret a later job adds. It does get the lfh_worker password: the outbox
+    # worker runs inside the API (ADR 0038 Decision 1) and starts only when MAIL_TRANSPORT=smtp.
+    # A new setting needs a line here and in
     # infra/test/compose-check.sh (API_ENV), which checks this list is exact. ${X:?} = required by the
     # API; ${X:-} = optional (the API has a default, or needs it only for MAIL_TRANSPORT=smtp).
+    # One exception: DB_WORKER_PASSWORD is needed by the API only for smtp, yet is ${X:?} here, because
+    # .env always holds it (db-bootstrap below requires it) and a missing one should stop compose, not
+    # the API at start-up.
     environment:
       APP_ENV: ${APP_ENV:?}
       PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:?}
@@ -55,6 +60,7 @@ services:
       DB_NAME: ${DB_NAME:?}
       DB_APP_PASSWORD: ${DB_APP_PASSWORD:?}
       DB_AUTH_PASSWORD: ${DB_AUTH_PASSWORD:?}
+      DB_WORKER_PASSWORD: ${DB_WORKER_PASSWORD:?}
       CODE_HMAC_KEY: ${CODE_HMAC_KEY:?}
       RECOVERY_HMAC_KEY: ${RECOVERY_HMAC_KEY:?}
       TOTP_ENC_KEY: ${TOTP_ENC_KEY:?}
