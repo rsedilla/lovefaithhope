@@ -8,7 +8,7 @@
 ## Context
 - PR #35 (ADR 0038) added a production gate item in `infra/README.md` §3: the clinic / SLP approves the wording of the five code and change-of-email emails (`apps/api/src/notifications/code-emails.ts`, §16.32) before production starts. As written it also blocked the first Launch 1 production start.
 - Launch 1 is the public site. It has no logins (§3.1), and the production web build shows no account pages (ADR 0029).
-- But the API is the same in both launches, the edge sends every `/api/*` request to it, and production always sends email by SMTP (the API refuses any other transport in production). So today, a direct request to the sign-up or "forgot password" route on production would send a code email, with the draft wording, to any address typed in. That would also let anyone use the site to send unwanted emails.
+- But the API is the same in both launches, and production always sends email by SMTP (the API refuses any other transport in production). Today production is not started and its edge serves only the holding page, with no `/api/*` route. Once production is started with the real site (`PROD_SITE=site`), as built today, the edge sends every `/api/*` request to the API. A direct request to the sign-up or "forgot password" route would then send a code email, with the draft wording, to any address typed in. That would also let anyone use the site to send unwanted emails.
 
 ## Options considered
 | Option | Good | Bad |
@@ -24,7 +24,7 @@
 ## Consequences
 - **Good:** the public site can go live without waiting for the code-email wording, and production cannot send any code email before Launch 2.
 - **Owed:** the developer builds and tests Decision 2 before the Launch 1 production start. Until then the Launch 1 gate is not met.
-- **Not testable yet:** the new §3.1 sentence has no test until Decision 2 is built. Its test then must show that each account route on production, with accounts off, is refused and queues no outbox row.
+- **Not testable yet:** the new §3.1 sentence has no test until Decision 2 is built. Its test then must show that each account route on production, with accounts off, is refused, answers the same way as an unknown route (so it does not reveal that accounts exist), and queues no outbox row; and that the routes Launch 1 needs (`/api/v1/assessment-requests`, `/api/v1/health`) still answer.
 
 ## Cost
 ₱0.
@@ -33,3 +33,4 @@
 | Date | Change | By |
 |---|---|---|
 | 2026-12-11 | First version | Chief AI, on the project owner's decision |
+| 2026-12-11 | Guardian run 1: the open routes are a risk once production starts with the real site, not today; what the test must also show | Chief AI |
