@@ -23,6 +23,11 @@
 - [ ] Clinical wording checked with `slp-content-check`; nothing `NEEDS SLP APPROVAL` shipped as approved
 - [ ] `STATUS.md` updated
 
+## Server steps after merge (ADR 0039, `infra/README.md`)
+- [ ] Changes `infra/compose.yaml` or `infra/compose.staging.yaml`: <!-- no, or yes: the owner installs them on staging from the merge commit (infra/README.md 7.2) with the sha256 values the Chief AI gives, and until then the staging update refuses to switch; the next production release installs them too (infra/README.md §5) -->
+- [ ] Changes `infra/deploy/`: <!-- no, or yes: the owner installs the script, service or timer again (infra/README.md 6.5) -->
+- [ ] After merge, the owner checks that staging runs the merge commit (`IMAGE_TAG`), not only that CI is green
+
 ## Screens (only if a screen changed)
 - [ ] Keyboard only, end to end, focus always visible
 - [ ] Tap targets big enough
