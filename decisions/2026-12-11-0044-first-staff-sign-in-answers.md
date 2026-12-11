@@ -1,9 +1,9 @@
 # ADR 0044: First staff sign-in: sign in once after the first password, no third password, new recovery codes screen, no "open my app" link
 
-- **Status:** Accepted (2026-12-11): the project owner for Decisions 1–4 (design questions Q2, Q3, Q5, Q7), Decision 2 re-confirmed by the owner after the risk below ("Bad / accepted risk") was explained; the Chief AI for how Decision 2 is checked (Decision 2's last two sentences), which the project owner may overrule.
+- **Status:** Accepted (2026-12-11): the project owner for Decisions 1–4 (design questions Q2, Q3, Q5, Q7), Decision 2 re-confirmed by the owner after the risk below ("Bad / accepted risk") was explained; the Chief AI for how Decision 2 is checked (Decision 2's last two sentences), which the project owner may overrule; the Chief AI for design Q4, where the setup key waits before the first code (2026-12-12, `architecture/api-contracts.md` part 4).
 - **Changes:** `SKILL.md` §3.13 and §3.15; `db/data-model.md` 1.1 (the first-enrolment row, the re-check rule and the enrolment sketch), 3.9, 4.7 and §10 (tests); `design/first-staff-sign-in/notes.md` §4 and `spec.md` (Q2, Q3, Q5, Q7 decided); `architecture/api-contracts.md` (part-4 note, `password_required`, `password_wrong`); ADR 0035 and ADR 0036 status notes. Settles part of ADR 0035 "Not decided" (first item) and the `otpauth://` point of `SKILL.md` §3.13.
 - **Date:** 2026-12-11
-- **Deciders:** Project owner (Decisions 1–4). Chief AI (how Decision 2 is checked).
+- **Deciders:** Project owner (Decisions 1–4). Chief AI (how Decision 2 is checked; design Q4).
 
 ## Context
 - The clinic owner's first sign-in uses option A (owner, 2026-12-11; `design/first-staff-sign-in/`). Four questions in its notes had to be answered before the build (part 4: set password, authenticator with QR code, recovery codes).

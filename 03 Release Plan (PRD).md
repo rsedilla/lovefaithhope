@@ -266,7 +266,7 @@ Measurement: form counts and bookings from the database; Google Search Console; 
 
 ## Done when: Launch 2 (booking, portal, dashboard, teleconsult, push)
 - [ ] Parent sign-up, verification, sign-in and recovery work; staff use a second factor.
-- [ ] The wording of the code and change-of-email emails (`apps/api/src/notifications/code-emails.ts`) approved by the clinic / SLP before accounts open on production (`SKILL.md` §16.32, ADR 0042).
+- [ ] The wording of the code and change-of-email emails, and of the new recovery codes notice (W37, ADR 0045) (`apps/api/src/notifications/code-emails.ts`), approved by the clinic / SLP before accounts open on production (`SKILL.md` §16.32, ADR 0042).
 - [ ] A parent can only see children linked to them (tested by QA trying another family's IDs).
 - [ ] Booking works for the 3 services (Parent Coaching, Speech Therapy, AAC; ADR 0019) and the Initial Assessment, with the clinic-approved rules; online only where allowed.
 - [ ] Double booking is impossible at the database level (tested with two simultaneous bookings).
