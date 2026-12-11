@@ -672,21 +672,27 @@ Launch 2 has one staff account: the clinic owner's, with role `admin` (`SKILL.md
 
 **Before you run it:**
 
-- **Staging: do not run it yet.** Which inbox a staging staff account uses is not decided (`SKILL.md` §16.75b), and until it is, no staging staff account is created.
-- **The first code cannot arrive yet.** The outbox worker that sends code emails is built (ADR 0038), but it runs only with `MAIL_TRANSPORT=smtp`, which needs the clinic's Brevo account and the sending-domain records (ADR 0037), and the screens for the first password and the authenticator app are not built. Until then the account can be created but not used.
-- You have her email address exactly, from her, in writing. The step never shows what you typed, so it asks for the email twice.
+- **Staging: a test inbox, never hers.** On staging, type a dedicated test email address the project owner owns (not a personal address), never the clinic owner's or any other real person's, and a made-up display name. Her address is typed only on production (`SKILL.md` §2.13, ADR 0041).
+- **The first code cannot arrive yet.** The outbox worker that sends code emails is built (ADR 0038), but it runs only with `MAIL_TRANSPORT=smtp`, which needs the clinic's Brevo account and the sending-domain records (ADR 0037), and the screens for the first password and the authenticator app are not built. On staging it also waits for the three conditions of ADR 0043 (`SKILL.md` §2.13, listed under "Notes" below): until they are all true, staging keeps `MAIL_TRANSPORT=memory` and sends nothing. Until then the account can be created but not used.
+- Production: you have her email address exactly, from her, in writing. Staging: you have the project owner's dedicated test address. The step never shows what you typed, so it asks for the email twice.
 - The environment runs an image that has the step. If the command below answers `usage: lfh-db [migrate|bootstrap|staff-therapist]`, it is on an older image.
 
 Same rules as section 6: the hPanel web console, signed in as the admin user, one box at a time.
 
-1. Run it (production: `/opt/lfh/prod`, in quiet hours). **Keep `--rm`**: while the step runs, Docker's log of that one container holds what you type at the questions, and `--rm` deletes the container and its log when the step ends.
+1. Run it. **Keep `--rm`**: while the step runs, Docker's log of that one container holds what you type at the questions, and `--rm` deletes the container and its log when the step ends.
+
+   Staging:
+   ```
+   cd /opt/lfh/staging && docker compose run --rm migrate first-staff-account
+   ```
+   Production, in quiet hours:
    ```
    cd /opt/lfh/prod && docker compose run --rm migrate first-staff-account
    ```
 2. It asks four things. Type each answer and press Enter:
-   - `Email the staff account will sign in with:` her email.
+   - `Email the staff account will sign in with:` her email (production) or the project owner's dedicated test address (staging).
    - `The same email again:` the same email, typed again, not pasted from the line above.
-   - `Her name on the account:` her name, 1 to 120 characters.
+   - `Her name on the account:` her name (production) or a made-up name (staging), 1 to 120 characters.
    - `Create the first staff account on production? Type yes to go on:` check that it names the environment you mean, then type `yes`. Anything else stops with `stopped; nothing changed`.
 
    The values go straight to the database. They are in no file in the repository or the server folders, no command line and no shell history, and the step never prints them back. The only copy outside the database is that container's log, which lives until the container is removed (step 4).
@@ -720,11 +726,17 @@ On production an account does not count as "a staff account already exists" when
 
 If the account was created with a wrong email, somebody else could receive its first code. The undo is a separate step. It asks for no email: it disables **every** staff account that nobody has claimed yet (still waiting for its first password, none set), so none of them can be claimed. On production that is at most one account. It never touches an account that has a password, a parent account, or one already disabled or erased, and it deletes nothing: the row stays (`SKILL.md` §12.13).
 
-1. Run it (production: `/opt/lfh/prod`). Keep `--rm`.
+1. Run it. Keep `--rm`.
+
+   Staging:
+   ```
+   cd /opt/lfh/staging && docker compose run --rm migrate first-staff-account-undo
+   ```
+   Production:
    ```
    cd /opt/lfh/prod && docker compose run --rm migrate first-staff-account-undo
    ```
-2. It asks one thing: `Disable every staff account on production that nobody has claimed yet? Type disable to go on:` Check the environment it names, then type `disable`. Anything else stops with `lfh-db: first-staff-account-undo: stopped; nothing changed`.
+2. It asks one thing: `Disable every staff account on production that nobody has claimed yet? Type disable to go on:` (on staging it names staging). Check the environment it names, then type `disable`. Anything else stops with `lfh-db: first-staff-account-undo: stopped; nothing changed`.
 3. Read the last line:
    - `lfh-db: first-staff-account-undo: unclaimed staff accounts disabled: 1`: done.
    - `... disabled: 0`: there was nothing to disable (it was done before, or she has already set her password). Running it twice is safe.
@@ -738,7 +750,13 @@ A refusal ends with `lfh-db: first-staff-account-undo: refused or failed; nothin
 ## Notes
 
 - Logs: Docker logs rotate at 10 MB x 5 files per container. Caddy access logs (they hold IP addresses) are in the `lfh_caddy_logs` volume: a new file every 24 hours, and rolled files older than 14 days are deleted. The 14 days are `NEEDS CLINIC APPROVAL` (§10.9, §16.27). Caddy rolls on the first request after the 24 hours, so an entry can live up to about a day longer; the uptime monitor (§2.20) keeps requests coming. The API logs no names, emails or phone numbers (§10.8).
-- Staging uses `MAIL_TRANSPORT=memory`, so it sends no email: code emails stay queued and the API logs `outbox.not_started` once at start-up. To test real delivery, use `smtp` with a test inbox, never the clinic inbox.
+- Staging uses `MAIL_TRANSPORT=memory`, so it sends no email: code emails stay queued and the API logs `outbox.not_started` once at start-up. It keeps `memory` and sends nothing until all three ADR 0043 conditions are true (`SKILL.md` §2.13):
+  - the clinic owner has agreed;
+  - the clinic's Brevo account, its sending-domain records and a staging-only SMTP key exist (ADR 0037);
+  - the recipient list that limits staging to the test address is built and tested. That list does not exist yet.
+
+  The staging SMTP key is separate from production's, so it can be revoked without touching production. It is typed only on the server, like every secret (`SKILL.md` §2.17).
+- In the staging `.env`, `CLINIC_INBOX` is a test address the project owner owns, never the clinic's inbox. It is the Reply-To of staging email (`SKILL.md` §2.13, ADR 0043).
 - Code emails (ADR 0038, `SKILL.md` §8.24). With `MAIL_TRANSPORT=smtp` the API runs the outbox worker on the `lfh_worker` login, so `.env` must hold `DB_WORKER_PASSWORD` (the API refuses to start without it) as well as the four `SMTP_` values. It looks for queued code emails every 10 seconds. A code email is sent only while its code still works (15 minutes) and only if the account still fits it; otherwise the row ends as `cancelled` or `failed` with the code cleared. So on the day `memory` is switched to `smtp`, older queued code emails are ended, not sent late. Every other kind of email stays queued until build plan row 7.
 - Watching code emails: the API log has one line per email (`outbox.sent`, `outbox.retry`, `outbox.failed`, `outbox.cancelled`) with the outbox row ID, the kind and a short error code such as `smtp_550`, never an address, a code or the mail server's reply text (§10.8). Every 5 minutes `outbox.stats` gives the counts since start-up (sent, failed, retries, cancelled) and how many code emails wait and how old the oldest is (§8.7). There is no screen for failed emails yet (build plan row 7).
 - The fee list (`FEE_LIST_JSON`) stays empty until the clinic owner approves the amounts (§14.5, §16.64).
