@@ -613,17 +613,22 @@ Launch 2 has one staff account: the clinic owner's, with role `admin` (`SKILL.md
 
 **Before you run it:**
 
-- **Staging: a test inbox, never hers.** On staging, type a test email address the project owner owns, never the clinic owner's or any other real person's, and a made-up display name. Her address is typed only on production (`SKILL.md` §2.13, ADR 0041).
-- **The first code cannot arrive yet.** Code emails are not sent until the outbox worker and the clinic's Brevo account exist, and the screens for the first password and the authenticator app are not built. Until then the account can be created but not used.
+- **Staging: a test inbox, never hers.** On staging, type a dedicated test email address the project owner owns (not a personal address), never the clinic owner's or any other real person's, and a made-up display name. Her address is typed only on production (`SKILL.md` §2.13, ADR 0041).
+- **The first code cannot arrive yet.** Code emails are not sent until the outbox worker and the clinic's Brevo account exist, and the screens for the first password and the authenticator app are not built. On staging they also wait for `SKILL.md` §16.77: until it is decided, staging keeps `MAIL_TRANSPORT=memory` and sends nothing. Until then the account can be created but not used.
 - Production: you have her email address exactly, from her, in writing. Staging: you have the project owner's dedicated test address. The step never shows what you typed, so it asks for the email twice.
 - The environment runs an image that has the step. If the command below answers `usage: lfh-db [migrate|bootstrap|staff-therapist]`, it is on an older image.
 
 Same rules as section 6: the hPanel web console, signed in as the admin user, one box at a time.
 
-1. Run it (staging: `/opt/lfh/staging`; production: `/opt/lfh/prod`, in quiet hours). **Keep `--rm`**: while the step runs, Docker's log of that one container holds what you type at the questions, and `--rm` deletes the container and its log when the step ends.
+1. Run it. **Keep `--rm`**: while the step runs, Docker's log of that one container holds what you type at the questions, and `--rm` deletes the container and its log when the step ends.
+
+   Staging:
    ```
-   cd /opt/lfh/staging     # or /opt/lfh/prod
-   docker compose run --rm migrate first-staff-account
+   cd /opt/lfh/staging && docker compose run --rm migrate first-staff-account
+   ```
+   Production, in quiet hours:
+   ```
+   cd /opt/lfh/prod && docker compose run --rm migrate first-staff-account
    ```
 2. It asks four things. Type each answer and press Enter:
    - `Email the staff account will sign in with:` her email (production) or the project owner's dedicated test address (staging).
@@ -662,11 +667,17 @@ On production an account does not count as "a staff account already exists" when
 
 If the account was created with a wrong email, somebody else could receive its first code. The undo is a separate step. It asks for no email: it disables **every** staff account that nobody has claimed yet (still waiting for its first password, none set), so none of them can be claimed. On production that is at most one account. It never touches an account that has a password, a parent account, or one already disabled or erased, and it deletes nothing: the row stays (`SKILL.md` §12.13).
 
-1. Run it (production: `/opt/lfh/prod`). Keep `--rm`.
+1. Run it. Keep `--rm`.
+
+   Staging:
+   ```
+   cd /opt/lfh/staging && docker compose run --rm migrate first-staff-account-undo
+   ```
+   Production:
    ```
    cd /opt/lfh/prod && docker compose run --rm migrate first-staff-account-undo
    ```
-2. It asks one thing: `Disable every staff account on production that nobody has claimed yet? Type disable to go on:` Check the environment it names, then type `disable`. Anything else stops with `lfh-db: first-staff-account-undo: stopped; nothing changed`.
+2. It asks one thing: `Disable every staff account on production that nobody has claimed yet? Type disable to go on:` (on staging it names staging). Check the environment it names, then type `disable`. Anything else stops with `lfh-db: first-staff-account-undo: stopped; nothing changed`.
 3. Read the last line:
    - `lfh-db: first-staff-account-undo: unclaimed staff accounts disabled: 1`: done.
    - `... disabled: 0`: there was nothing to disable (it was done before, or she has already set her password). Running it twice is safe.
@@ -680,7 +691,7 @@ A refusal ends with `lfh-db: first-staff-account-undo: refused or failed; nothin
 ## Notes
 
 - Logs: Docker logs rotate at 10 MB x 5 files per container. Caddy access logs (they hold IP addresses) are in the `lfh_caddy_logs` volume: a new file every 24 hours, and rolled files older than 14 days are deleted. The 14 days are `NEEDS CLINIC APPROVAL` (§10.9, §16.27). Caddy rolls on the first request after the 24 hours, so an entry can live up to about a day longer; the uptime monitor (§2.20) keeps requests coming. The API logs no names, emails or phone numbers (§10.8).
-- Staging uses `MAIL_TRANSPORT=memory`, so it sends no email. To test real delivery, use `smtp` with a test inbox, never the clinic inbox.
+- Staging uses `MAIL_TRANSPORT=memory`, so it sends no email. It keeps `memory` and sends nothing until `SKILL.md` §16.77 is decided.
 - The fee list (`FEE_LIST_JSON`) stays empty until the clinic owner approves the amounts (§14.5, §16.64).
 - The CSP is sent by the edge Caddy. Each page also carries a stricter CSP meta tag, with hashes of its own inline scripts, written at build time (`apps/web/scripts/csp.mjs`).
 - Staging answers `/robots.txt` with `Disallow: /` and sends `X-Robots-Tag: noindex, nofollow`.
