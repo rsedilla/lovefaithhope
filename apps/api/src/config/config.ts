@@ -46,6 +46,11 @@ export interface DbSettings {
   readonly database: string;
   readonly appPassword: string;
   readonly authPassword: string;
+  /**
+   * The lfh_worker login, used only by the outbox worker (SKILL.md §4.7, §4.9; ADR 0038 Decision 1). Required
+   * when MAIL_TRANSPORT is smtp, because that is when the worker runs; null otherwise.
+   */
+  readonly workerPassword: string | null;
 }
 
 /**
@@ -208,13 +213,14 @@ function loadSessions(env: Env): SessionLifetimes {
   return Object.freeze(s);
 }
 
-function loadDb(env: Env): DbSettings {
+function loadDb(env: Env, workerRuns: boolean): DbSettings {
   return Object.freeze({
     host: required(env, 'DB_HOST'),
     port: integer(env, 'DB_PORT', 5432, 1, 65535),
     database: required(env, 'DB_NAME'),
     appPassword: required(env, 'DB_APP_PASSWORD'),
     authPassword: required(env, 'DB_AUTH_PASSWORD'),
+    workerPassword: workerRuns ? required(env, 'DB_WORKER_PASSWORD') : env.DB_WORKER_PASSWORD?.trim() || null,
   });
 }
 
@@ -275,7 +281,7 @@ export function loadConfig(env: Env): AppConfig {
     mailFrom,
     clinicInbox,
     feeList: Object.freeze(parseFeeList(env.FEE_LIST_JSON)),
-    db: loadDb(env),
+    db: loadDb(env, mailTransport === 'smtp'),
     keys: loadKeys(env),
     sessions: loadSessions(env),
   });

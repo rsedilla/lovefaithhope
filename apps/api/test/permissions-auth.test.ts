@@ -522,8 +522,10 @@ describe('case 14: no secret, code, session ID or personal data in logs or audit
   it('case 14: outbox payloads hold only the code and, for a change of email, the address (§8.8)', async () => {
     const r = await owner.query<{ kind: string; keys: string[] }>(
       `SELECT kind::text, array(SELECT jsonb_object_keys(payload) ORDER BY 1) AS keys
-       FROM lfh.notification WHERE auth_code_id IS NOT NULL`,
+       FROM lfh.notification WHERE auth_code_id IS NOT NULL AND payload IS NOT NULL`,
     );
+    // A payload the outbox worker already cleared (sent, failed or cancelled; §8.8, §8.24) holds nothing, so
+    // only rows that still have one are checked here. test/outbox.test.ts checks that ended rows have none.
     assert.ok(r.rowCount! > 0);
     assert.ok(r.rows.some((row) => row.kind === 'set_password_code'), 'a first-password code email is among them (ADR 0035)');
     for (const row of r.rows) {
