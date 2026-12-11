@@ -29,7 +29,7 @@
 - **Not testable by code:** the setup step cannot tell a test address from a real one, and the address is never stored in the repository. The rule is kept by the runbook (`infra/README.md` section 10) and by whoever runs the step.
 
 ## Not decided
-- **Whether staging may send through the clinic's Brevo account**, and if so with which sender. Staging mail would share the Free plan's daily limit with production (ADR 0037 Consequences) and go out from the clinic's sending domain (§8.14). It must be decided before staging is switched from `MAIL_TRANSPORT=memory` to `smtp`. `SKILL.md` §16.77. Project owner, with the clinic owner as the account holder (§16.2).
+- **Decided 2026-12-11 by ADR 0043** (staging sends through the clinic's Brevo account, only to the test address). Was: **Whether staging may send through the clinic's Brevo account**, and if so with which sender. Staging mail would share the Free plan's daily limit with production (ADR 0037 Consequences) and go out from the clinic's sending domain (§8.14). It must be decided before staging is switched from `MAIL_TRANSPORT=memory` to `smtp`. `SKILL.md` §16.77. Project owner, with the clinic owner as the account holder (§16.2).
 
 ## Cost
 ₱0, if the test inbox is a free email account.
