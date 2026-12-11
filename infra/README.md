@@ -613,7 +613,7 @@ Launch 2 has one staff account: the clinic owner's, with role `admin` (`SKILL.md
 
 **Before you run it:**
 
-- **Staging: do not run it yet.** Which inbox a staging staff account uses is not decided (`SKILL.md` §16.75b), and until it is, no staging staff account is created.
+- **Staging: a test inbox, never hers.** On staging, type a test email address the project owner owns, never the clinic owner's or any other real person's, and a made-up display name. Her address is typed only on production (`SKILL.md` §2.13, ADR 0041).
 - **The first code cannot arrive yet.** Code emails are not sent until the outbox worker and the clinic's Brevo account exist, and the screens for the first password and the authenticator app are not built. Until then the account can be created but not used.
 - You have her email address exactly, from her, in writing. The step never shows what you typed, so it asks for the email twice.
 - The environment runs an image that has the step. If the command below answers `usage: lfh-db [migrate|bootstrap|staff-therapist]`, it is on an older image.
