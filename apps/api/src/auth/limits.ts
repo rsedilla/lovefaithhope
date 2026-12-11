@@ -12,6 +12,13 @@ export function ipLimiter(now?: Clock): SlidingWindowLimiter {
   return new SlidingWindowLimiter(IP_ATTEMPTS, IP_WINDOW_MS, now);
 }
 
+/**
+ * §3.6: an email code can be used for 15 minutes. The database sets `auth_code.expires_at` with this same
+ * number (auth/sql.ts: `interval '15 minutes'`; a test keeps the two in step). The outbox worker uses it to
+ * stop sending a code that has run out (§8.24), because it never reads `auth_code`.
+ */
+export const EMAIL_CODE_MINUTES = 15;
+
 /** §3.18: codes, 5 sends per hour per account (counted in the database from auth_code.created_at). */
 export const CODE_SENDS_PER_HOUR = 5;
 

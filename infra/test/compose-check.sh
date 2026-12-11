@@ -23,7 +23,7 @@ check() { if eval "$2"; then printf '  ok   %s\n' "$1"; else printf '  FAIL %s\n
 # compose.yaml's api environment together; nothing else may reach the API (SKILL.md 4.7-4.9).
 API_ENV=(APP_ENV PUBLIC_ORIGIN TRUST_PROXY_HOPS MAIL_TRANSPORT MAIL_FROM CLINIC_INBOX
   SMTP_HOST SMTP_PORT SMTP_USER SMTP_PASS FEE_LIST_JSON
-  DB_HOST DB_PORT DB_NAME DB_APP_PASSWORD DB_AUTH_PASSWORD
+  DB_HOST DB_PORT DB_NAME DB_APP_PASSWORD DB_AUTH_PASSWORD DB_WORKER_PASSWORD
   CODE_HMAC_KEY RECOVERY_HMAC_KEY TOTP_ENC_KEY
   SESSION_PARENT_IDLE_HOURS SESSION_PARENT_ABSOLUTE_HOURS SESSION_STAFF_IDLE_HOURS SESSION_STAFF_ABSOLUTE_HOURS)
 api_want="$(printf '%s\n' "${API_ENV[@]}" | LC_ALL=C sort | paste -sd, -)"
@@ -58,7 +58,8 @@ for envname in prod staging; do
     check "api holds no $v" '[[ -z "$(q ".services.api.environment.$v // empty")" ]]'
   done
   check "api environment is exactly the allow-list" '[[ "$(q ".services.api.environment | keys | join(\",\")")" == "$api_want" ]]'
-  check "api gets no worker password yet (config.ts does not read it)" '[[ -z "$(q ".services.api.environment.DB_WORKER_PASSWORD // empty")" ]]'
+  # The outbox worker runs inside the API on lfh_worker (ADR 0038 Decision 1; SKILL.md 4.7).
+  check "api holds the worker password for the outbox worker" '[[ "$(q ".services.api.environment.DB_WORKER_PASSWORD")" == CHANGE_ME ]]'
   check "api keeps its own login passwords" '[[ "$(q ".services.api.environment.DB_APP_PASSWORD")" == CHANGE_ME ]]'
   check "migrate gets the owner password only" '[[ "$(q ".services.migrate.environment | keys | map(select(test(\"PASSWORD\"))) | join(\",\")")" == DB_OWNER_PASSWORD ]]'
   want=""; [[ "$envname" == staging ]] && want=yes
