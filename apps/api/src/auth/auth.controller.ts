@@ -85,6 +85,7 @@ export class AuthController {
   @SessionStage('enrol', 'second_factor', 'ready')
   @Post('authenticator/start')
   @HttpCode(200)
+  @UseGuards(AuthIpLimitGuard)
   @ApiOkResponse({ type: AuthenticatorStartResult })
   @ApiProblems(401, 403, 409, 415, 429)
   startAuthenticator(@CurrentPrincipal() principal: Principal): Promise<AuthenticatorStartResult> {

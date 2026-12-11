@@ -52,6 +52,9 @@ export function EnrolFlow() {
   const [setup, setSetup] = useState<Setup | null>(null);
   const [load, setLoad] = useState<'loading' | 'ready' | 'error'>('loading');
   const [welcomeBack, setWelcomeBack] = useState(false);
+  // "Setup key replaced" (spec A-05 states, W38): shown once a new key has loaded after `setup_expired`.
+  const [replaced, setReplaced] = useState(false);
+  const replacedBox = useRef<HTMLDivElement>(null);
   const [wide, setWide] = useState(false);
   const [copied, setCopied] = useState('');
   const [code, setCode] = useState('');
@@ -106,7 +109,13 @@ export function EnrolFlow() {
     if (focusPassword > 0) document.getElementById('current-password')?.focus();
   }, [focusPassword]);
 
-  async function start() {
+  // After the screen-change focus on the h1: the "setup key replaced" box takes focus so it is read out.
+  useEffect(() => {
+    if (replaced) replacedBox.current?.focus();
+  }, [replaced]);
+
+  /** Asks for a setup key. True when a new key is on screen. */
+  async function start(): Promise<boolean> {
     setLoad('loading');
     setAlert(null);
     try {
@@ -116,7 +125,7 @@ export function EnrolFlow() {
       if (data) {
         setSetup(data);
         setLoad('ready');
-        return;
+        return true;
       }
       if (response.status === 409) {
         setScreen('elsewhere');
@@ -131,6 +140,7 @@ export function EnrolFlow() {
     } catch {
       setLoad('error');
     }
+    return false;
   }
 
   useEffect(() => {
@@ -191,11 +201,15 @@ export function EnrolFlow() {
         setErrors({ code: TOTP_WRONG });
         document.getElementById('totp')?.focus();
       } else if (problem === 'setup_expired') {
-        // Wording written by the developer, not in the spec: it needs the designer's line (notes.md).
+        // Spec A-05 "setup key replaced": drop the old key and its sealed copy first, so a failed reload can never
+        // send the expired copy again; the typed code is not kept. Then fetch a new key; only once it is on screen
+        // does the W38 box show. If it can't be loaded, the "key could not be loaded" state shows instead.
+        setSetup(null);
         setCode('');
+        setPassword('');
+        setReplaced(false);
         setScreen('app');
-        setAlert('This set-up has expired. Please start again with the new setup key below.');
-        void start();
+        if (await start()) setReplaced(true);
       } else {
         setAlert(SERVER);
       }
@@ -373,7 +387,17 @@ export function EnrolFlow() {
   return (
     <AuthFrame>
       <StepLine n={2} />
-      {welcomeBack && !isPaused ? (
+      {replaced && !isPaused ? (
+        // W38, owner-approved 2026-12-12. It names no cause: expired, altered and other-session get the same words.
+        <div className="alert-box ok" role="status" tabIndex={-1} ref={replacedBox}>
+          <Icon name="info" />
+          <div>
+            <b>Here is a new setup key.</b>The earlier key stopped working. If “Love Faith Hope” is already in your authenticator
+            app, delete it first. Then add the new key shown here.
+          </div>
+        </div>
+      ) : null}
+      {welcomeBack && !replaced && !isPaused ? (
         <div className="alert-box ok" role="status">
           <Icon name="info" />
           <div>
@@ -383,7 +407,7 @@ export function EnrolFlow() {
         </div>
       ) : null}
       <AuthHead
-          subBelow
+        subBelow
         icon="mobile"
         title="Set up your authenticator app"
         sub="Clinic staff confirm each sign-in with a 6-digit code from an authenticator app. You set it up once."
@@ -492,6 +516,7 @@ export function EnrolFlow() {
           onClick={() => {
             setErrors({});
             setAlert(null);
+            setReplaced(false);
             setScreen('confirm');
           }}
         >

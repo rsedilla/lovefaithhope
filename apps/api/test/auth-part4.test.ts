@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import type pg from 'pg';
 import { totpCode, totpStep } from '../src/auth/crypto.js';
+import { IP_ATTEMPTS } from '../src/auth/limits.js';
 import {
   type Account,
   Browser,
@@ -82,6 +83,21 @@ function base32Decode(text: string): Buffer {
   return Buffer.from(out);
 }
 const codeFor = (secret: Buffer, offset = 0): string => totpCode(secret, totpStep(Date.now()) + offset);
+
+describe('per-IP limit on the authenticator set-up (§3.18, api-contracts part 4)', () => {
+  it('start counts toward the 20 attempts per IP: sign-in plus 19 starts pass, the next start gets 429 too_many_attempts', async () => {
+    const staff = await newStaff('therapist');
+    const b = new Browser(server);
+    assert.equal((await b.signIn(staff.email)).status, 200, 'attempt 1: sign-in');
+    for (let i = 2; i <= IP_ATTEMPTS; i += 1) {
+      assert.equal((await b.post('/auth/authenticator/start')).status, 200, `attempt ${i}: start`);
+    }
+    const refused = await b.post('/auth/authenticator/start');
+    assert.equal(refused.status, 429);
+    assert.equal(refused.body!.code, 'too_many_attempts');
+    assert.ok(refused.headers.get('retry-after'), 'Retry-After is set');
+  });
+});
 
 describe('the first password from a set_password code (ADR 0035, ADR 0044 Decision 1)', () => {
   it('saves the password, activates the account and starts no session; the next sign-in leads to the set-up', async () => {

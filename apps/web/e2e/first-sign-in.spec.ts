@@ -302,3 +302,78 @@ test('Sign-in settings: codes left, new set with the password, shown once, old c
   expect(sql(`SELECT count(*) FROM lfh.notification WHERE recipient_user_id = :'id' AND kind = 'recovery_codes_notice';`, { id: staff.id })).toBe('1');
   expect(unexpected(problems)).toEqual([]);
 });
+
+/** Sends the next finish call with its sealed copy altered, so the API answers 400 setup_expired (Q4 ruling). */
+async function alterNextSealedKey(page: Page): Promise<void> {
+  await page.route(
+    '**/api/v1/auth/authenticator/finish',
+    async (route) => {
+      const body = JSON.parse(route.request().postData() ?? '{}') as { sealedKey: string };
+      const last = body.sealedKey.slice(-1);
+      body.sealedKey = `${body.sealedKey.slice(0, -1)}${last === 'A' ? 'B' : 'A'}`;
+      await route.continue({ postData: JSON.stringify(body) });
+    },
+    { times: 1 },
+  );
+}
+
+test('A-05 "setup key replaced" after setup_expired: old key dropped, new key, W38 box focused (a-e7)', async ({ page }, info) => {
+  const problems = watchConsole(page);
+  const staff = await createStaffWithoutApp('therapist');
+  await signInPassword(page, staff.email);
+  await page.waitForURL('**/sign-in/code**');
+  const oldKey = await setupKeyOnPage(page);
+
+  await alterNextSealedKey(page);
+  await page.getByRole('button', { name: 'Next: type the code' }).click();
+  await page.getByLabel('Code from your authenticator app').fill(await totpForKey(oldKey));
+  await page.getByRole('button', { name: 'Confirm code' }).click();
+
+  await page.waitForURL('**/sign-in/code?step=app');
+  const box = page.getByRole('status').filter({ hasText: 'Here is a new setup key.' });
+  await expect(box).toBeVisible();
+  await expect(box).toBeFocused();
+  await expect(box).toContainText('The earlier key stopped working.');
+  await expect(box).toContainText('If “Love Faith Hope” is already in your authenticator app, delete it first.');
+  await expect(box.getByText(/NEEDS|QUESTION/)).toHaveCount(0);
+  await expect(page.getByText('Welcome back')).toHaveCount(0);
+  const newKey = await setupKeyOnPage(page);
+  expect(newKey).not.toBe(oldKey);
+  await expectNoAxeViolations(page);
+  await shot(page, info, 'a-e7-setup-key-replaced', true, SHOTS);
+
+  // The typed code is not kept, and the new key finishes the set-up.
+  await page.getByRole('button', { name: 'Next: type the code' }).click();
+  await expect(page.getByLabel('Code from your authenticator app')).toHaveValue('');
+  await page.getByLabel('Code from your authenticator app').fill(await totpForKey(newKey));
+  await page.getByRole('button', { name: 'Confirm code' }).click();
+  await page.waitForURL('**/sign-in/code?step=codes');
+  expect(unexpected(problems)).toEqual([]);
+});
+
+test('setup_expired and the new key fails to load: the "key could not be loaded" state, the expired copy never resent', async ({ page }, info) => {
+  const staff = await createStaffWithoutApp('admin');
+  await signInPassword(page, staff.email);
+  await page.waitForURL('**/sign-in/code**');
+  const oldKey = await setupKeyOnPage(page);
+
+  await alterNextSealedKey(page);
+  await page.route('**/api/v1/auth/authenticator/start', (route) => route.fulfill({ status: 500, body: '' }), { times: 1 });
+  await page.getByRole('button', { name: 'Next: type the code' }).click();
+  await page.getByLabel('Code from your authenticator app').fill(await totpForKey(oldKey));
+  await page.getByRole('button', { name: 'Confirm code' }).click();
+
+  await page.waitForURL('**/sign-in/code?step=app');
+  await expect(page.getByText('Something went wrong on our side.')).toBeVisible();
+  await expect(page.getByText('Here is a new setup key.')).toHaveCount(0);
+  // The old key and its sealed copy are gone: nothing to copy, and no way on to the code screen.
+  await expect(page.locator('#setup-key')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Copy setup key' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Next: type the code' })).toBeDisabled();
+  await shot(page, info, 'a-e7b-new-key-not-loaded', true, SHOTS);
+
+  // Try again loads a new key and the set-up goes on.
+  await page.getByRole('button', { name: 'Try again' }).click();
+  const newKey = await setupKeyOnPage(page);
+  expect(newKey).not.toBe(oldKey);
+});

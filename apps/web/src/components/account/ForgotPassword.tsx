@@ -178,7 +178,7 @@ export function ForgotPasswordFlow() {
           <>
             <StepLine n={1} />
             <AuthHead
-          subBelow
+              subBelow
               icon="mail"
               title="Choose your password"
               sub={`If ${email.trim()} has an account, we sent it a 6-digit code. It works for 15 minutes.`}

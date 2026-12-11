@@ -1158,6 +1158,7 @@
 @layer components {
   .step-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .auth-head + .sub { margin-top: 12px; }
+  .step-bar + .alert-box { margin-bottom: 18px; }
   .step-row .chip-step { margin-bottom: 0; }
   .step-row strong { font-weight: 600; }
   .step-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 10px 0 18px; }
