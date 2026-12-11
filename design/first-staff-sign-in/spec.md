@@ -132,7 +132,7 @@ Status: **Build spec for Option A.** The project owner picked Option A on 2026-1
   | Password wrong (only when the field is shown) | Under the password field: "That password doesn't match." (W12). This **does** count toward the cool-down (ADR 0015). | not drawn |
   | Cool-down (§3.18) | `Paused`: "**Sign-in is paused for 15 minutes** There were too many wrong tries on this account. This protects children's records. Try again at 10:55 AM. You can finish setting up after the pause." Both fields disabled, with the hint "You can type a code again after the pause."; the button is `aria-disabled`. The time comes from the API's answer. | `a-e5` |
   | Session ended meanwhile | Go to `/sign-in`. | A-01 |
-  | Set-up already finished elsewhere | Go to the existing 6-digit screen. | as built |
+  | Set-up already finished elsewhere | **New, not as built.** Do not move on quietly. The same screen shows a `FormAlert` (icon + words, never red) and focus moves to it: "**An authenticator app is already set up for this account.** Did you just set it up yourself, maybe in another tab or on another phone? Then go on and type the 6-digit code from your app. If it wasn't you, stop here. Contact the project owner straight away." Both fields are hidden. Primary: **Type the 6-digit code**, which goes to the existing 6-digit sign-in step. Link: "Stop for now and sign out". Why: ADR 0044 "Bad / accepted risk" (someone with her session cookie could finish set-up first with their own app). Like W8 and W9, the contact line needs the clinic's OK (`NEEDS CLINIC APPROVAL`). | not drawn |
   | Confirmed | Go to `step=codes` with the codes in memory. Focus the `h1`. | A-07 |
 
 ### A-07 Recovery codes (`/sign-in/code?step=codes`)
