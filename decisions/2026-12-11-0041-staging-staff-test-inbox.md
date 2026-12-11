@@ -24,7 +24,7 @@
 
 ## Consequences
 - **Good:** the staff sign-in can be tested on staging before launch without real people's data.
-- **Still needed before a staging staff account can sign in:** sending of code emails on staging (the clinic's Brevo account, the sending domain, the key on the server; ADR 0037, ADR 0038 in PR #35), and the set-password and authenticator screens.
+- **Still needed before a staging staff account can sign in:** sending of code emails on staging, once §16.77 decides how (the account, the sender, the key on the server; ADR 0037, ADR 0038), and the set-password and authenticator screens.
 - **Bad:** codes for the staging account go to an inbox only the project owner reads. Agents never see them (§3.5).
 - **Not testable by code:** the setup step cannot tell a test address from a real one, and the address is never stored in the repository. The rule is kept by the runbook (`infra/README.md` section 10) and by whoever runs the step.
 
