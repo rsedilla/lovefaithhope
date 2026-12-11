@@ -8,6 +8,7 @@ import { Flag } from '../Flag';
 import { Icon } from '../Icon';
 import { AuthFrame, AuthHead } from './AuthFrame';
 import { PasswordField, TextField } from './Fields';
+import { EnrolFlow } from './FirstSignIn';
 
 // Screen 01 (design/staff-dashboard): one sign-in for families and clinic staff. The API answers the same for
 // a wrong password and an unknown email (§3.15); a pause after too many tries says when to try again (§3.18).
@@ -38,7 +39,21 @@ const PAUSE_WHY: Record<PauseReason, string> = {
   invite: 'There were a lot of tries in a short time. This protects children’s records.',
 };
 
-export function Paused({ until, reason, recovery = false }: { until: Date | null; reason: PauseReason; recovery?: boolean }) {
+export function Paused({
+  until,
+  reason,
+  recovery = false,
+  tail,
+  flag = false,
+}: {
+  until: Date | null;
+  reason: PauseReason;
+  recovery?: boolean;
+  /** One more sentence for this place (spec A-06 "You can finish setting up after the pause.", A-11 W28). */
+  tail?: string;
+  /** Shows NEEDS CLINIC APPROVAL for the built "This protects children's records." (W10, W28). */
+  flag?: boolean;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => ref.current?.focus(), [until]);
   const when =
@@ -59,6 +74,13 @@ export function Paused({ until, reason, recovery = false }: { until: Date | null
         {PAUSE_WHY[reason]}
         {when}
         {recovery ? ' Recovery codes also wait until then.' : ''}
+        {tail ? ` ${tail}` : ''}
+        {flag ? (
+          <>
+            {' '}
+            <Flag kind="clinic" />
+          </>
+        ) : null}
       </div>
     </div>
   );
@@ -87,7 +109,7 @@ export function FormAlert({ text, link }: { text: string; link?: { href: string;
 }
 
 export function SignInForm() {
-  const [notice, setNotice] = useState<'verified' | 'reset' | null>(null);
+  const [notice, setNotice] = useState<'verified' | 'reset' | 'set' | null>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -100,7 +122,7 @@ export function SignInForm() {
   // sign-in page shouldn't cost a request that answers 401, and signing in replaces any old session anyway.
   useEffect(() => {
     const done = new URLSearchParams(window.location.search).get('done');
-    if (done !== 'verified' && done !== 'reset') return;
+    if (done !== 'verified' && done !== 'reset' && done !== 'set') return;
     const t = window.setTimeout(() => setNotice(done), 0);
     return () => window.clearTimeout(t);
   }, []);
@@ -122,7 +144,9 @@ export function SignInForm() {
       const { data, error, response } = await api.POST('/api/v1/auth/sign-in', { body: { email: email.trim(), password } });
       if (data) {
         setPassword('');
-        window.location.replace(homeFor(data.stage, data.area));
+        // Straight from "Your password is set" (A-04) to the set-up (A-05), which then shows no "Welcome back".
+        const next = data.stage === 'enrol' && notice === 'set' ? '/sign-in/code?step=app&new=1' : homeFor(data.stage, data.area);
+        window.location.replace(next);
         return;
       }
       const problem = problemOf(error);
@@ -156,6 +180,12 @@ export function SignInForm() {
         <div className="alert-box ok" role="status">
           <Icon name="check" />
           <div>Your email is confirmed. Sign in to continue.</div>
+        </div>
+      ) : null}
+      {notice === 'set' ? (
+        <div className="alert-box ok" role="status">
+          <Icon name="check" />
+          <div>Your password is set. Sign in to continue.</div>
         </div>
       ) : null}
       {notice === 'reset' ? (
@@ -294,20 +324,8 @@ export function SecondStepForm() {
   );
 
   if (stage === 'enrol') {
-    return (
-      <AuthFrame>
-        <span className="chip-step">
-          <Icon name="shield" />
-          Step 2 of 2
-        </span>
-        <h1>Set up your authenticator app</h1>
-        <p className="sub">
-          Clinic staff confirm each sign-in with a code from an authenticator app. Yours isn’t set up yet.
-          Please contact the project owner to set it up. <Flag kind="clinic" />
-        </p>
-        <div className="auth-links stack">{otherAccount}</div>
-      </AuthFrame>
-    );
+    // First set-up (A-05 to A-08): no authenticator yet on this account (ADR 0044).
+    return <EnrolFlow />;
   }
 
   return (

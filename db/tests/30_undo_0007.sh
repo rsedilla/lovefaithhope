@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
-# The real undo steps, 0009's, 0008's and 0007's down sections, run once on this test's own clone (guardian finding 13).
+# The real undo steps, 0013's to 0007's down sections, run once on this test's own clone (guardian finding 13).
 # This is a test OF the undo, not a reset: the suite never resets with undo steps (ADR 0015). Checks:
+#   down 0013 -> nothing changes (validation only); down 0012 -> 0006's CHECKs and 0007's notification_auth_insert
+#                policy are back, the recovery notice guard is gone, a queued recovery_codes_notice row stays (§12.13);
+#   down 0011 -> notification_recovery_once gone; down 0010 -> no-op recovery note, the enum values stay;
 #   down 0009 -> auth_code is back to 0007's one FOR ALL policy and table-level UPDATE grant; every table and row
 #                still there (SKILL.md §12.13);
 #   down 0008 -> check_invite() gone, every table and row still there (SKILL.md §12.13);
 #   down 0007 -> no policy, no app/worker/auth table grant, no 0007 function; every table and row still there;
-#   up 0007 + 0008 + 0009 -> policies, grants and functions exactly as before;
-#   down four times -> the fourth step (0006) refuses with its recovery note and changes nothing.
+#   up 0007 to 0013 -> policies, grants and functions exactly as before;
+#   down eight times -> the eighth step (0006) refuses with its recovery note and changes nothing.
 . "$(dirname "$0")/_concurrent.sh"
 export DATABASE_URL="postgres://lfh_owner:${LFH_TEST_OWNER_PW}@${PGHOST}:${PGPORT}/${TESTDB}?sslmode=disable"
 dm() { "$DBMATE" --migrations-dir "$MIGRATIONS_DIR" --no-dump-schema "$@"; }
@@ -21,7 +24,32 @@ SNAP="SELECT md5(string_agg(x, '|' ORDER BY x)) FROM (
 TABLES="SELECT string_agg(c.oid::regclass::text, ',' ORDER BY c.oid::regclass::text) FROM pg_class c WHERE c.relnamespace IN ('lfh'::regnamespace, 'audit'::regnamespace) AND c.relkind = 'r'"
 ROWS="SELECT (SELECT count(*) FROM lfh.app_user) || '/' || (SELECT count(*) FROM lfh.appointment_participant) || '/' || (SELECT count(*) FROM audit.change_log) || '/' || (SELECT count(*) FROM lfh.guardian)"
 
+# A recovery_codes_notice row already queued (made as the owner: no guard, no policy), to show the undo keeps it.
+sql -c "INSERT INTO lfh.notification (kind, channel, recipient_user_id, status)
+        SELECT 'recovery_codes_notice', 'email', id, 'pending' FROM lfh.app_user WHERE email = 'therapist.1@example.invalid'" > /dev/null
+NOTICES="SELECT count(*) FROM lfh.notification WHERE kind = 'recovery_codes_notice'"
 before_snap=$(sql -c "$SNAP"); before_tables=$(sql -c "$TABLES"); before_rows=$(sql -c "$ROWS")
+dm down > "$WORK/down13.out" 2>&1; rc=$?
+check "$rc" 0 "0013 down runs"
+check "$(sql -c "$SNAP")" "$before_snap" "0013 down changes no policy, grant, function or trigger"
+dm down > "$WORK/down12.out" 2>&1; rc=$?
+check "$rc" 0 "0012 down runs"
+check "$(sql -c "SELECT count(*) FROM pg_proc WHERE oid = to_regprocedure('lfh.recovery_codes_notice_guard()')")" 0 "0012 down: the guard function is gone"
+check "$(sql -c "SELECT count(*) FROM pg_trigger WHERE tgname LIKE 'recovery_codes_notice_on_%'")" 0 "0012 down: both guard triggers are gone"
+check "$(sql -c "SELECT count(*) FROM pg_constraint WHERE conname = 'notification_recovery_notice'")" 0 "0012 down: notification_recovery_notice is gone"
+check "$(sql -c "SELECT position('recovery_codes_notice' IN string_agg(pg_get_constraintdef(oid), '|')) FROM pg_constraint WHERE conname IN ('notification_staff_or_code', 'notification_code_email')")" 0 \
+      "0012 down: 0006's two CHECKs are back without the kind"
+check "$(sql -c "SELECT position('recovery_codes_notice' IN e) = 0 AND e LIKE '%(auth_code_id IS NOT NULL) AND%' FROM (SELECT pg_get_expr(polwithcheck, polrelid) e FROM pg_policy WHERE polname = 'notification_auth_insert') x")" "t" \
+      "0012 down: 0007's notification_auth_insert policy is back"
+check "$(sql -c "$NOTICES")" 1 "0012 down: the queued recovery_codes_notice row is still there (history)"
+dm down > "$WORK/down11.out" 2>&1; rc=$?
+check "$rc" 0 "0011 down runs"
+check "$(sql -c "SELECT count(*) FROM pg_class WHERE relname = 'notification_recovery_once'")" 0 "0011 down: the unique index is gone"
+dm down > "$WORK/down10.out" 2>&1; rc=$?
+check "$rc" 0 "0010 down runs (recovery note, no change)"
+check "$(sql -c "SELECT count(*) FROM pg_enum WHERE enumlabel IN ('recovery_codes_notice', 'recovery_codes_replaced')")" 2 "0010 down: the enum values stay, unused"
+check "$(sql -c "$TABLES")" "$before_tables" "0013-0010 down: every table is still there (no history dropped)"
+check "$(sql -c "$ROWS")" "$before_rows" "0013-0010 down: every row is still there"
 dm down > "$WORK/down9.out" 2>&1; rc=$?
 check "$rc" 0 "0009 down runs"
 check "$(sql -c "SELECT string_agg(polname || ':' || polcmd::text, ',' ORDER BY polname) FROM pg_policy WHERE polrelid = 'lfh.auth_code'::regclass AND polname <> 'require_actor'")" "auth_code_auth:*" \
@@ -47,8 +75,11 @@ check "$(sql -c "$TABLES")" "$before_tables" "0007 down: every table is still th
 check "$(sql -c "$ROWS")" "$before_rows" "0007 down: every row is still there"
 check "$(sql -c "SELECT has_table_privilege('lfh_backup', 'lfh.client', 'SELECT')")" "t" "0007 down: lfh_backup keeps its SELECT"
 dm up > "$WORK/up.out" 2>&1; rc=$?
-check "$rc" 0 "0007, 0008 and 0009 up run again after their downs"
-check "$(sql -c "$SNAP")" "$before_snap" "0007 + 0008 + 0009 up again: policies, grants, functions and triggers exactly as before"
+check "$rc" 0 "0007 to 0013 up run again after their downs"
+check "$(sql -c "$SNAP")" "$before_snap" "0007 to 0013 up again: policies, grants, functions and triggers exactly as before"
+check "$(sql -c "SELECT count(*) FROM pg_constraint WHERE conrelid = 'lfh.notification'::regclass AND NOT convalidated")" 0 "0013 up again: every notification CHECK is validated"
+check "$(sql -c "SELECT count(*) FROM pg_index WHERE indexrelid = 'lfh.notification_recovery_once'::regclass AND indisvalid AND indisunique")" 1 "0011 up again: the unique index is valid"
+for v in 13 12 11 10; do dm down > "$WORK/down${v}b.out" 2>&1; done
 dm down > "$WORK/down9b.out" 2>&1
 dm down > "$WORK/down0b.out" 2>&1
 dm down > "$WORK/down1b.out" 2>&1

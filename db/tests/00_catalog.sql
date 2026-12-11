@@ -91,6 +91,25 @@ SELECT test.is((SELECT array_agg(p.proname::text ORDER BY p.proname) FROM pg_pro
 SELECT test.ok((SELECT prosecdef FROM pg_proc WHERE oid = 'lfh.notification_failed_ref_guard()'::regprocedure),
                'draft 3.3 L3: notification_failed_ref_guard is SECURITY DEFINER');
 SELECT test.ok(NOT (SELECT prosecdef FROM pg_proc WHERE oid = 'lfh.auth_cooldown_until(uuid)'::regprocedure), 'auth_cooldown_until is SECURITY INVOKER');
+SELECT test.ok((SELECT prosecdef FROM pg_proc WHERE oid = 'lfh.recovery_codes_notice_guard()'::regprocedure)
+               AND NOT has_function_privilege('lfh_auth', 'lfh.recovery_codes_notice_guard()', 'EXECUTE')
+               AND NOT has_function_privilege('lfh_app', 'lfh.recovery_codes_notice_guard()', 'EXECUTE')
+               AND NOT has_function_privilege('lfh_worker', 'lfh.recovery_codes_notice_guard()', 'EXECUTE'),
+               'ADR 0045, DM 4.7: recovery_codes_notice_guard is SECURITY DEFINER with no grant to any login');
+SELECT test.is((SELECT string_agg(c.relname || '.' || t.tgname || ':' || t.tgdeferrable || t.tginitdeferred, ', ' ORDER BY c.relname)
+                FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid WHERE t.tgfoid = 'lfh.recovery_codes_notice_guard()'::regprocedure),
+               'mfa_recovery_code.recovery_codes_notice_on_delete:truetrue, notification.recovery_codes_notice_on_insert:truetrue',
+               'ADR 0045: the guard runs from two deferred constraint triggers');
+SELECT test.ok(NOT EXISTS (SELECT 1 FROM unnest(ARRAY['lfh_app', 'lfh_worker', 'lfh_auth']) r
+                           WHERE has_column_privilege(r, 'lfh.notification', 'created_at', 'INSERT')
+                              OR has_column_privilege(r, 'lfh.notification', 'created_at', 'UPDATE')),
+               'DM 3.7: no login may set notification.created_at (the key of notification_recovery_once)');
+SELECT test.ok((SELECT indisunique AND indisvalid AND pg_get_expr(indpred, indrelid) LIKE '%recovery_codes_notice%'
+                FROM pg_index WHERE indexrelid = 'lfh.notification_recovery_once'::regclass),
+               'DM 3.7: notification_recovery_once is a valid partial unique index');
+SELECT test.is((SELECT count(*) FROM pg_constraint WHERE conrelid = 'lfh.notification'::regclass
+                  AND conname IN ('notification_staff_or_code', 'notification_code_email', 'notification_recovery_notice') AND convalidated),
+               3::bigint, 'DM 1.12: the three notification CHECKs are validated (0013)');
 SELECT test.ok((SELECT prosecdef AND provolatile = 's' FROM pg_proc WHERE oid = 'lfh.check_invite(bytea, text)'::regprocedure),
                'ADR 0027: check_invite is SECURITY DEFINER and STABLE (reads only)');
 SELECT test.ok(NOT (SELECT prosecdef FROM pg_proc WHERE oid = 'lfh.payment_guard()'::regprocedure)

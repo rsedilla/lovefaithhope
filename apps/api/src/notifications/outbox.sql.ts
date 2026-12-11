@@ -6,7 +6,7 @@
 
 /**
  * Claims due rows in one statement (DM 3.7, §8.5). $1 = the kinds this build sends (ADR 0038 Decision 2),
- * $2 = batch size, $3 = minutes a code can be used, $4 = minutes a notice is retried.
+ * $2 = batch size, $3 = minutes a code can be used, $4 = minutes a notice (either kind) is retried.
  *   - a `pending` row that is due;
  *   - a `sending` row whose lock is older than 10 minutes (a worker that stopped half-way; DM 1.9).
  * SKIP LOCKED: two workers never claim the same row. The statement commits on its own; sending happens after.
@@ -14,8 +14,8 @@
  * `superseded` says whether a newer row of the same kind exists for the same recipient: asking for a new code
  * makes the earlier code of that purpose unusable (auth module, DM 1.1), so the earlier email must not go
  * (§8.24). "Newer" is by `id` (uuidv7, made when the row is inserted, after the account row is locked), not by
- * `created_at`, which is the time the transaction began. Never for `change_email_notice`: it carries no code,
- * and each one tells an old address about its own change.
+ * `created_at`, which is the time the transaction began. Never for the two notices (`change_email_notice`,
+ * `recovery_codes_notice`; ADR 0045): they carry no code, and each one tells of its own change.
  */
 export const CLAIM_DUE = `
   WITH due AS (
@@ -33,10 +33,10 @@ export const CLAIM_DUE = `
   SET status = 'sending', locked_at = now(), attempts = n.attempts + 1
   FROM due
   WHERE n.id = due.id
-  RETURNING n.id, n.kind::text AS kind, n.attempts, n.recipient_user_id, n.payload,
-            (n.created_at + make_interval(mins => CASE WHEN n.kind = 'change_email_notice' THEN $4::int ELSE $3::int END)
+  RETURNING n.id, n.kind::text AS kind, n.attempts, n.recipient_user_id, n.payload, n.created_at,
+            (n.created_at + make_interval(mins => CASE WHEN n.kind IN ('change_email_notice', 'recovery_codes_notice') THEN $4::int ELSE $3::int END)
                <= now()) AS expired,
-            (n.kind <> 'change_email_notice' AND EXISTS (
+            (n.kind NOT IN ('change_email_notice', 'recovery_codes_notice') AND EXISTS (
                SELECT 1 FROM lfh.notification m
                WHERE m.recipient_user_id = n.recipient_user_id AND m.kind = n.kind AND m.channel = 'email'
                  AND m.id > n.id)) AS superseded`;
@@ -49,9 +49,9 @@ export const CLAIM_DUE = `
  */
 export const BEFORE_SEND = `
   SELECT u.email, u.role::text AS role, u.status::text AS status,
-         (n.created_at + make_interval(mins => CASE WHEN n.kind = 'change_email_notice' THEN $3::int ELSE $2::int END)
+         (n.created_at + make_interval(mins => CASE WHEN n.kind IN ('change_email_notice', 'recovery_codes_notice') THEN $3::int ELSE $2::int END)
             <= now()) AS expired,
-         (n.kind <> 'change_email_notice' AND EXISTS (
+         (n.kind NOT IN ('change_email_notice', 'recovery_codes_notice') AND EXISTS (
             SELECT 1 FROM lfh.notification m
             WHERE m.recipient_user_id = n.recipient_user_id AND m.kind = n.kind AND m.channel = 'email'
               AND m.id > n.id)) AS superseded

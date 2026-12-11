@@ -765,14 +765,18 @@ describe('forgot password: the first-password code, and one answer for every cas
     await forgot(staff.email, 'unclaimed staff');
     const code = await latestCode(owner, staff.id, 'set_password_code');
 
-    // The first-password code is not an email-verification code and not a reset code, even when it is right.
+    // The first-password code is not an email-verification code, even when it is right.
     const verifyStaff = await new Browser(server).post('/auth/verify-email', { email: staff.email, code });
     const verifyNobody = await new Browser(server).post('/auth/verify-email', { email: nobody, code });
     assert.equal(verifyStaff.status, 400);
     assert.equal(verifyStaff.body!.code, 'code_invalid');
     assert.deepEqual(seen(verifyStaff), seen(verifyNobody));
-    const resetStaff = await new Browser(server).post('/auth/reset-password', { email: staff.email, code, newPassword: NEW_PASSWORD });
-    const resetNobody = await new Browser(server).post('/auth/reset-password', { email: nobody, code, newPassword: NEW_PASSWORD });
+    // Since part 4 the right first-password code does set the password through this route (spec call 2,
+    // auth-part4.test.ts). Without a valid code the answer still doesn't show which kind of account the email
+    // is (ADR 0035 Decision 3): a wrong code gets what an email with no account gets.
+    const wrongCode = code === '000000' ? '111111' : '000000';
+    const resetStaff = await new Browser(server).post('/auth/reset-password', { email: staff.email, code: wrongCode, newPassword: NEW_PASSWORD });
+    const resetNobody = await new Browser(server).post('/auth/reset-password', { email: nobody, code: wrongCode, newPassword: NEW_PASSWORD });
     assert.equal(resetStaff.status, 400);
     assert.equal(resetStaff.body!.code, 'code_invalid');
     assert.deepEqual(seen(resetStaff), seen(resetNobody));
@@ -783,7 +787,7 @@ describe('forgot password: the first-password code, and one answer for every cas
     assert.deepEqual(seen(signInStaff), seen(signInNobody));
 
     assert.deepEqual(await account(staff.id), { status: 'pending_verification', has_password: false, verified: false });
-    assert.deepEqual(await codes(staff.id), [{ purpose: 'set_password', live: true }], 'the code was not used up or counted');
+    assert.deepEqual(await codes(staff.id), [{ purpose: 'set_password', live: true }], 'the code was not used up');
   });
 
   it('"send the code again" for email verification: a locked account row answers like an email with no account and writes nothing (§3.15)', async () => {
@@ -820,9 +824,13 @@ describe('forgot password: the first-password code, and one answer for every cas
     for (const { email } of seeded.rows.slice(0, 9)) {
       await new Browser(server).post('/auth/forgot-password', { email });
     }
+    // Only the seeded accounts asked here: since part 4 an account that used its first-password code is claimed
+    // afterwards (auth-part4.test.ts), and its used code stays as history.
     const r = await owner.query(
       `SELECT 1 FROM lfh.auth_code c JOIN lfh.app_user u ON u.id = c.user_id
-       WHERE c.purpose = 'set_password' AND NOT (u.status = 'pending_verification' AND u.password_hash IS NULL AND u.role <> 'parent')`,
+       WHERE c.purpose = 'set_password' AND u.email = ANY($1::text[])
+         AND NOT (u.status = 'pending_verification' AND u.password_hash IS NULL AND u.role <> 'parent')`,
+      [seeded.rows.slice(0, 9).map((row) => row.email)],
     );
     assert.equal(r.rowCount, 0);
   });

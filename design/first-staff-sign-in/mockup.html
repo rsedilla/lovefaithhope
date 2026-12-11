@@ -518,6 +518,8 @@ const A = [
   { id: 'a-e4-app-code-wrong', name: 'Error: authenticator code wrong', path: '/sign-in/code?step=confirm', html: id => aConfirm(id, { val: '551204', err: ERR.totp }) },
   { id: 'a-e5-paused', name: 'Error: too many tries (cool-down)', path: '/sign-in/code?step=confirm', html: id => aConfirm(id, { paused: 1 }) },
   { id: 'a-e6-back-midway', name: 'Came back mid-way (after sign-in)', path: '/sign-in/code?step=app', html: id => aApp(id, { notice: alertBox('info', `<b>Welcome back</b>Your password is already set. Two steps are left. Use the setup key shown here now. If “Love Faith Hope” is already in your app from an earlier try, delete that one first.`, true) }) },
+  /* W38 (owner-approved 2026-12-12): the API answered setup_expired on A-06; the page fetched a new key and came back here. */
+  { id: 'a-e7-setup-expired', name: 'Setup key replaced (setup_expired)', path: '/sign-in/code?step=app', html: id => aApp(id, { notice: alertBox('info', `<b>Here is a new setup key.</b>The earlier key stopped working. If “Love Faith Hope” is already in your authenticator app, delete it first. Then add the new key shown here.`, true) }) },
   { id: 'a-10-sign-in-settings', name: 'Sign-in settings (staff account area)', path: '/staff/account', lap: 1, html: id => aSettings(id) },
   { id: 'a-10c-codes-low', name: 'Sign-in settings: 2 codes left', path: '/staff/account', html: id => aSettings(id, { left: 2 }) },
   { id: 'a-10d-no-codes-left', name: 'Sign-in settings: no codes left', path: '/staff/account', html: id => aSettings(id, { left: 0 }) },

@@ -102,6 +102,8 @@ interface PasswordFieldProps {
   readonly autoComplete: 'current-password' | 'new-password';
   readonly error?: string | null;
   readonly hint?: string;
+  readonly disabled?: boolean;
+  readonly readOnly?: boolean;
 }
 
 export function PasswordField(p: PasswordFieldProps) {
@@ -118,6 +120,8 @@ export function PasswordField(p: PasswordFieldProps) {
           type={shown ? 'text' : 'password'}
           autoComplete={p.autoComplete}
           value={p.value}
+          disabled={p.disabled}
+          readOnly={p.readOnly}
           spellCheck={false}
           autoCapitalize="none"
           aria-invalid={p.error ? true : undefined}

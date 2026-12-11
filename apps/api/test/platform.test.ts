@@ -73,10 +73,13 @@ describe('OpenAPI contract (§11.7)', () => {
     const doc = openApiDocument(server.app);
     assert.deepEqual(Object.keys(doc.paths).sort(), [
       '/api/v1/assessment-requests',
+      '/api/v1/auth/authenticator/finish',
+      '/api/v1/auth/authenticator/start',
       '/api/v1/auth/email',
       '/api/v1/auth/email/confirm',
       '/api/v1/auth/forgot-password',
       '/api/v1/auth/invite',
+      '/api/v1/auth/recovery-codes',
       '/api/v1/auth/reset-password',
       '/api/v1/auth/second-factor',
       '/api/v1/auth/session',

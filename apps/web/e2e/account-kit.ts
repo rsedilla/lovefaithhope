@@ -154,3 +154,44 @@ export async function ownClientIp(context: BrowserContext): Promise<void> {
   ipCounter = (ipCounter % 250) + 1;
   await context.setExtraHTTPHeaders({ 'X-Test-Client-Ip': `198.51.100.${ipCounter}` });
 }
+
+/** A staff account the office has made and nobody has claimed yet: pending, no password (ADR 0035, ADR 0044). */
+export function createUnclaimedStaff(role: 'admin' | 'coordinator' | 'therapist' = 'therapist'): { id: string; email: string } {
+  const email = syntheticEmail(`new-${role}`);
+  const id = sql(
+    `INSERT INTO lfh.app_user (email, role, status, display_name) VALUES (:'email', :'role', 'pending_verification', 'Liza T. (synthetic)') RETURNING id;`,
+    { email, role },
+  );
+  return { id, email };
+}
+
+/** A staff account with a password and no authenticator yet: what the first password leaves. */
+export async function createStaffWithoutApp(role: 'admin' | 'coordinator' | 'therapist' = 'therapist'): Promise<{ id: string; email: string }> {
+  const { passwords } = await apiCode();
+  const email = syntheticEmail(`enrol-${role}`);
+  const hash = await passwords.hashPassword(PASSWORD);
+  const id = sql(
+    `INSERT INTO lfh.app_user (email, role, status, display_name, password_hash, password_changed_at, email_verified_at)
+     VALUES (:'email', :'role', 'active', 'Liza T. (synthetic)', :'hash', now(), now()) RETURNING id;`,
+    { email, role, hash },
+  );
+  return { id, email };
+}
+
+/** The current authenticator code for a setup key as the page shows it (base32, maybe in groups of four). */
+export async function totpForKey(setupKey: string, offset = 0): Promise<string> {
+  const { crypto } = await apiCode();
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  let bits = 0;
+  let value = 0;
+  const out: number[] = [];
+  for (const ch of setupKey.replace(/\s/g, '')) {
+    value = (value << 5) | alphabet.indexOf(ch);
+    bits += 5;
+    if (bits >= 8) {
+      out.push((value >>> (bits - 8)) & 255);
+      bits -= 8;
+    }
+  }
+  return crypto.totpCode(Buffer.from(out), crypto.totpStep(Date.now()) + offset);
+}

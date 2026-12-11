@@ -100,7 +100,17 @@ function MenuItems({
   );
 }
 
-function Me({ session, onSignOut }: { session: SessionInfo; onSignOut: () => void }) {
+function Me({
+  session,
+  active,
+  kind,
+  onSignOut,
+}: {
+  session: SessionInfo;
+  active: string;
+  kind: 'staff' | 'parent';
+  onSignOut: () => void;
+}) {
   return (
     <div className="s-me">
       <p>
@@ -108,7 +118,15 @@ function Me({ session, onSignOut }: { session: SessionInfo; onSignOut: () => voi
         <br />
         {ROLE_LABEL[session.role]}
       </p>
-      <button className="s-nav" type="button" onClick={onSignOut}>
+      {kind === 'staff' ? (
+        // Staff only in this build (design/first-staff-sign-in/spec.md §3b). A full page load, so the leave
+        // guard on the codes screen sees it like any other way out.
+        <a className="s-nav" href="/staff/account" aria-current={active === 'account' ? 'page' : undefined}>
+          <Icon name="key" />
+          Sign-in settings
+        </a>
+      ) : null}
+      <button className="s-nav" type="button" data-leave onClick={onSignOut}>
         <Icon name="out" />
         Sign out
       </button>
@@ -177,7 +195,7 @@ export function AppShell({
         <nav className="s-side" aria-label={menuName}>
           <ShellLogo kind={kind} />
           <MenuItems items={items} active={active} counts={counts} />
-          <Me session={session} onSignOut={onSignOut} />
+          <Me session={session} active={active} kind={kind} onSignOut={onSignOut} />
         </nav>
         <main id="main" tabIndex={-1} className="s-main">
           {children}
@@ -194,7 +212,7 @@ export function AppShell({
               </button>
             </div>
             <MenuItems items={items} active={active} counts={counts} />
-            <Me session={session} onSignOut={onSignOut} />
+            <Me session={session} active={active} kind={kind} onSignOut={onSignOut} />
           </nav>
         </>
       ) : null}

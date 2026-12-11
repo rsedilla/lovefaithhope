@@ -4,16 +4,22 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '@/api/client';
 import { problemOf, retryAt } from '@/lib/auth';
+import { Flag } from '../Flag';
 import { Icon } from '../Icon';
-import { AuthFrame } from './AuthFrame';
+import { AuthFrame, AuthHead } from './AuthFrame';
 import { CodeTips, ResendButton, useResendWait } from './CodeHelp';
 import { PasswordField, TextField, passwordProblemText } from './Fields';
+import { StepLine, stepTitle, useStepTitle } from './RecoveryCodes';
 import { FormAlert, Paused, type PauseReason } from './SignIn';
 
 // Forgot and reset password (SKILL.md §3.15, §3.16). The first answer is the same whether or not the email has
 // an account. Clinic staff also give their authenticator code or a recovery code; the field appears when the
 // API asks for it. A reset ends every session of the account (§3.11). "Send a new code" asks forgot-password
 // again for the same email, which gives the same answer whether or not the email has an account (§3.15).
+//
+// `?first=1` (design/first-staff-sign-in/spec.md A-02, A-03): the same page and the same API calls, worded for a
+// staff member setting her first password, with the step line. It changes only what the page shows; the API
+// decides whether the code is a first-password code (ADR 0035). Saved, it goes to /sign-in?done=set.
 
 type Errors = Partial<Record<'email' | 'code' | 'newPassword' | 'second', string>>;
 
@@ -30,10 +36,19 @@ export function ForgotPasswordFlow() {
   const [paused, setPaused] = useState<{ until: Date | null; reason: PauseReason } | null>(null);
   const [resent, setResent] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [first, setFirst] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const backFromReset = useRef(false);
   // The first code goes out from the email step, so the wait starts on the reset step.
   const wait = useResendWait(step === 'reset');
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('first') !== '1') return;
+    const t = window.setTimeout(() => setFirst(true), 0);
+    return () => window.clearTimeout(t);
+  }, []);
+
+  useStepTitle(first ? stepTitle(1) : null);
 
   useEffect(() => {
     if (step === 'reset') heading.current?.focus();
@@ -121,7 +136,8 @@ export function ForgotPasswordFlow() {
       const { error, response } = await api.POST('/api/v1/auth/reset-password', { body });
       if (response.status === 204) {
         setNewPassword('');
-        window.location.replace('/sign-in?done=reset');
+        // Chosen by this page's own address, not by anything the API says (spec A-03).
+        window.location.replace(first ? '/sign-in?done=set' : '/sign-in?done=reset');
         return;
       }
       const problem = problemOf(error);
@@ -158,12 +174,27 @@ export function ForgotPasswordFlow() {
   if (step === 'reset') {
     return (
       <AuthFrame>
-        <h1 ref={heading} tabIndex={-1}>
-          Set a new password
-        </h1>
-        <p className="sub">
-          If {email.trim()} has an account, we sent it a 6-digit code. It works for 15 minutes.
-        </p>
+        {first ? (
+          <>
+            <StepLine n={1} />
+            <AuthHead
+              subBelow
+              icon="mail"
+              title="Choose your password"
+              sub={`If ${email.trim()} has an account, we sent it a 6-digit code. It works for 15 minutes.`}
+              headingRef={heading}
+            />
+          </>
+        ) : (
+          <>
+            <h1 ref={heading} tabIndex={-1}>
+              Set a new password
+            </h1>
+            <p className="sub">
+              If {email.trim()} has an account, we sent it a 6-digit code. It works for 15 minutes.
+            </p>
+          </>
+        )}
         {paused ? <Paused until={paused.until} reason={paused.reason} recovery={staffStep && paused.reason === 'tries'} /> : null}
         {alert ? <FormAlert text={alert} /> : null}
         {resent ? (
@@ -223,12 +254,18 @@ export function ForgotPasswordFlow() {
               </div>
             </>
           ) : null}
-          <p className="form-note">Saving the new password signs you out on your other phones and computers.</p>
+          {first ? null : <p className="form-note">Saving the new password signs you out on your other phones and computers.</p>}
           <button className="btn btn-primary btn-block" type="submit" disabled={busy}>
-            {busy ? 'Saving…' : 'Save new password'}
+            {busy ? 'Saving…' : first ? 'Save password' : 'Save new password'}
           </button>
           <ResendButton left={wait.left} onSend={() => void resend()} />
           <CodeTips />
+          {first ? (
+            <p className="form-note">
+              {/* W8: NEEDS CLINIC APPROVAL (notes.md §5, Q13). */}
+              No email after a few minutes? Contact the project owner. <Flag kind="clinic" />
+            </p>
+          ) : null}
           <div className="auth-links">
             <button
               className="link-btn"
@@ -253,8 +290,17 @@ export function ForgotPasswordFlow() {
 
   return (
     <AuthFrame>
-      <h1>Reset your password</h1>
-      <p className="sub">Type the email you sign in with. We’ll send a 6-digit code to it.</p>
+      {first ? (
+        <>
+          <StepLine n={1} />
+          <AuthHead subBelow icon="lock" title="Set your password" sub="Type the email the clinic set up for you. We’ll send a 6-digit code to it." />
+        </>
+      ) : (
+        <>
+          <h1>Reset your password</h1>
+          <p className="sub">Type the email you sign in with. We’ll send a 6-digit code to it.</p>
+        </>
+      )}
       {paused ? <Paused until={paused.until} reason={paused.reason} /> : null}
       {alert ? <FormAlert text={alert} /> : null}
       <form className="auth-form" noValidate onSubmit={sendCode}>
