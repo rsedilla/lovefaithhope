@@ -153,6 +153,7 @@ Owner: Chief AI · Last updated: 2026-12-11 · Phase: **1, Plan and decisions** 
 ## Owner decisions still open
 - Zoom link in the email body, or only an "Open in portal" button? (architect recommends portal only; ADR 0005)
 - ~~Brevo Free or Starter for Launch 2; who owns the Brevo account~~ Decided 2026-12-11 (ADR 0037): the clinic's account, Free plan. Open: how the project owner helps with setup (§16.2)
+- Whether staging may send email through the clinic's Brevo account, and with which sender (§16.77, ADR 0041; project owner with the clinic owner). Until decided, staging sends nothing.
 - VPS and domain (ADR 0016, 2026-12-07): KVM 2, Malaysia, 12-month term, staging on the same VPS, domain `lfhspeechtherapy.com`, all in the owner's Hostinger account, **handed over to the clinic later**. Still open: price paid (for the cost table, §2.23); when the handover happens (owner with the clinic); who holds the clinic's data until then (clinic + counsel, §16.4, §16.36). Owner to verify the domain by Hostinger's email.
 - Parent password rule (15+ chars, no second factor) and session lengths (ADR 0002)
 - "Migrations never drop history" for operational tables such as the outbox (`SKILL.md` §16.44; down sections and pre-launch migrations decided 2026-12-05, ADR 0015)

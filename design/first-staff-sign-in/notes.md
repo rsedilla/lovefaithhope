@@ -1,6 +1,6 @@
 # First staff sign-in: design notes
 
-Status: **Option A chosen by the project owner on 2026-12-11 ("Yes, Option A"). §16.75(a) decided by the Chief AI as way 1 (ADR 0035).** Options B and C are kept below as the options not chosen. Chosen is not approved: every open question in section 4 except Q1 and Q10 (both decided by ADR 0035) and Q18 (decided by ADR 0036), and every wording flag in section 5, stays as it is. 2026-12-11, UI/UX & Content Designer. Launch 2.
+Status: **Option A chosen by the project owner on 2026-12-11 ("Yes, Option A"). §16.75(a) decided by the Chief AI as way 1 (ADR 0035).** Options B and C are kept below as the options not chosen. Chosen is not approved: every open question in section 4 except Q1 and Q10 (both decided by ADR 0035), Q12 (decided by ADR 0041) and Q18 (decided by ADR 0036), and every wording flag in section 5, stays as it is. 2026-12-11, UI/UX & Content Designer. Launch 2.
 
 - Mockup: `mockup.html` (one file; Option A, B, C buttons at the top, a screen list, and "Next screen"). `mockup.html?view=all&o=a` shows every screen of one option on one page.
 - Research: `research-comparison.md`. Build spec for Option A: `spec.md`.
