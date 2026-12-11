@@ -1,0 +1,42 @@
+# ADR 0045: New recovery codes send an email notice; Sign-in settings shows how many codes are left
+
+- **Status:** Accepted (2026-12-11): the project owner for Decisions 1–4 (design questions Q19–Q22) and for the wording W18–W35; the Chief AI for how Decisions 1 and 2 are carried out (Decision 1's last three sentences, Decision 2's last sentence), which the project owner may overrule.
+- **Changes:** `SKILL.md` §3.13 and §8.2; `design/first-staff-sign-in/` (spec §3b, notes Q19–Q22 and W18–W37); `architecture/api-contracts.md` (part-4 note); `db/data-model.md` 1.1, 1.9, 1.12 and §10 (the notice row, the new kind, the count). Follows ADR 0044 Decision 3.
+- **Date:** 2026-12-11
+- **Deciders:** Project owner (Decisions 1–4, wording). Chief AI (how Decisions 1 and 2 are carried out).
+
+## Context
+- ADR 0044 Decision 3 put a "Make new recovery codes" screen in the build. The designer drew it in Option A's style (A-10 Sign-in settings, A-11 make new codes, A-12 codes shown) after research (`design/first-staff-sign-in/research-comparison.md` §6) and raised four questions (notes Q19–Q22).
+- Q19: NIST SP 800-63B (rev. 4) says a replacement set of recovery codes shall be notified to the account holder. `SKILL.md` had no such rule. Without it, someone who got into her signed-in session and replaced the codes would do so unseen.
+- Q20: Sign-in settings could not say how many codes are left. Codes are single use; if she spends all 10 and then loses her phone, only the lost-phone reset helps (§16.71, not built).
+- Q21: where the staff account area lives and what it is called.
+- Q22: the cool-down box on A-11 reuses the built heading "Sign-in is paused for 15 minutes" while she is signed in.
+
+## Options considered
+| Question | Chosen | Other option |
+|---|---|---|
+| Q19 | **An email notice every time new codes are made** (catches a replacement she did not make; what NIST asks) | No notice (nothing to build; a replacement made by someone else stays unseen) |
+| Q20 | **Show how many unused codes are left** (she knows when to make a new set) | Don't show (simpler; she can run out without knowing) |
+| Q21 | **"Sign-in settings", in the staff menu's "Signed in as" block, beside Sign out** (where GitHub, Google and Microsoft keep backup codes; plain words) | "My account" (broader; suggests profile details the page doesn't have) |
+| Q22 | **Keep the built "Sign-in is paused" box**, with a line saying the codes have not changed (true: sign-in is refused too; nothing new to build) | A heading only for this screen (reads more naturally; a new variant to build; hides that sign-in is paused too) |
+
+## Decision
+1. **Making new recovery codes sends an email notice to the account's email address.** It says a new set was made and when, and to contact the project owner straight away if it wasn't her. It never holds a code, the number of codes, an IP address or a device. It is sent for a replacement only, not for the first set at first authenticator set-up (she is on that screen already). The notice is a row in the outbox written by `lfh_auth` in the same transaction as the new codes (§8.2), with its own notification kind; it goes out by the outbox worker like the code emails, so it sends nothing until email is sent on that environment. Its subject and preview line are generic (§8.9).
+2. **Sign-in settings shows how many unused recovery codes are left,** for example "7 of 10 recovery codes left". Only the number, never a code. It is read for the signed-in user only, under the second-factor gate (DM 1.1 H1).
+3. **The staff account area is "Sign-in settings"** (`/staff/account`), an entry in the staff menu's "Signed in as" block beside Sign out.
+4. **The cool-down on the new codes screen uses the built "Sign-in is paused" box,** plus "Your recovery codes have not changed. You can make new ones after the pause." (W28).
+5. **Wording W18–W35 is approved by the project owner as written.** Two parts still need the clinic: W17 (the "contact the project owner" warning) and the built line "This protects children's records." inside W28 (as W10). The count line (W36) and the notice email (W37) are new and still need approval (W37 by the clinic, as an email the clinic sends).
+
+## Consequences
+- **Good:** a replacement made by someone else shows up in her inbox; she sees when her codes are running low; the account area has a plain, expected name and place.
+- **Bad:** one more email kind to write, approve and test; the notice depends on email sending (Brevo, ADR 0037), so until that works on an environment nothing is sent there; adding a notification kind needs a migration in the part-4 build (`SKILL.md` §12).
+- **Owed:** the designer writes the count line and the notice email text and marks W18–W35 approved; the developer adds the notice row, its kind and the count to `db/data-model.md` and builds them with part 4; the clinic approves W17, W28's built line and W37.
+- **Tests (with part 4; nothing is built yet):** an API and a database test that making new codes queues exactly one notice row in the same transaction, and none at first set-up; that the notice payload holds no code, IP address or device (permission case 14); that a failed or refused attempt queues none; an API test that the count matches unused codes, falls by one when a code is used and returns to 10 after a new set; that a parent or an unverified staff session cannot read it (case 10).
+
+## Cost
+₱0. The notice uses the Brevo Free plan already chosen (ADR 0037).
+
+## Change history
+| Date | Change | By |
+|---|---|---|
+| 2026-12-11 | First version | Chief AI, on the project owner's decisions |
