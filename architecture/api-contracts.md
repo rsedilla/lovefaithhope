@@ -119,7 +119,8 @@ All are **Staff** routes under `/staff`. `:therapistId` is `me` or a therapist's
 | 400 | `second_factor_required` | `reset-password` for a staff account without the authenticator or recovery code (§3.16) |
 | 400 | `second_factor_invalid` | Wrong authenticator or recovery code |
 | 400 | `code_invalid` | Wrong, used, replaced or expired email code (§3.5, §3.6) |
-| 400 | `password_wrong` | Wrong current password on change of email (§3.17) |
+| 400 | `password_wrong` | Wrong current password on a re-check: change of email (§3.17), first authenticator set-up, or new recovery codes (ADR 0044). It counts toward the cool-down (ADR 0015) |
+| 400 | `password_required` | First authenticator set-up without the current password on a session 5 minutes old or older; new recovery codes without it at any time (`SKILL.md` §3.13, ADR 0044) |
 | 409 | `email_unavailable` | The new email can't be used. It doesn't say why |
 | 400 | `invite_invalid` | Invite code wrong, used, expired, voided, or recorded for another email. One answer for every reason. On sign-up the field error is on `inviteCode` |
 | 429 | `invite_locked` | Too many wrong invite codes |

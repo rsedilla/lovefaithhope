@@ -1,7 +1,7 @@
 # ADR 0044: First staff sign-in: sign in once after the first password, no third password, new recovery codes screen, no "open my app" link
 
-- **Status:** Accepted (2026-12-11): the project owner for Decisions 1–4 (design questions Q2, Q3, Q5, Q7); the Chief AI for how Decision 2 is checked (Decision 2's last two sentences), which the project owner may overrule.
-- **Changes:** `SKILL.md` §3.13 and §3.15; `db/data-model.md` 1.1 (the first-enrolment row); `design/first-staff-sign-in/notes.md` §4 (Q2, Q3, Q5, Q7 decided). Settles part of ADR 0035 "Not decided" (first item) and the `otpauth://` point of `SKILL.md` §3.13.
+- **Status:** Accepted (2026-12-11): the project owner for Decisions 1–4 (design questions Q2, Q3, Q5, Q7), Decision 2 re-confirmed by the owner after the risk below ("Bad / accepted risk") was explained; the Chief AI for how Decision 2 is checked (Decision 2's last two sentences), which the project owner may overrule.
+- **Changes:** `SKILL.md` §3.13 and §3.15; `db/data-model.md` 1.1 (the first-enrolment row, the re-check rule and the enrolment sketch), 3.9, 4.7 and §10 (tests); `design/first-staff-sign-in/notes.md` §4 and `spec.md` (Q2, Q3, Q5, Q7 decided); `architecture/api-contracts.md` (part-4 note, `password_required`, `password_wrong`); ADR 0035 and ADR 0036 status notes. Settles part of ADR 0035 "Not decided" (first item) and the `otpauth://` point of `SKILL.md` §3.13.
 - **Date:** 2026-12-11
 - **Deciders:** Project owner (Decisions 1–4). Chief AI (how Decision 2 is checked).
 
@@ -28,6 +28,7 @@
 
 ## Consequences
 - **Good:** the first sign-in asks for her password twice (set it, sign in), not three times; lost recovery codes can be replaced while she is signed in; no setup step depends on an untested link.
+- **Bad / accepted risk (Decision 2):** for 5 minutes after a password sign-in, anyone holding her session cookie could finish the first authenticator set-up with their own app and take the recovery codes, without knowing her password. She would be locked out until the lost-phone reset (§16.71, not built) exists. The project owner accepted this on 2026-12-11 because the cookie is `HttpOnly`, `Secure`, limited to our own site and replaced at every sign-in, the window is 5 minutes during a one-time step, and she sets up the app right after signing in. If set-up was already finished elsewhere, the screen tells her to contact the project owner at once rather than quietly moving on (design notes). Always asking for the password would close it; the owner may switch to that by a new decision.
 - **Owed:** the designer updates the notes (Q2, Q3, Q5, Q7 decided) and designs the new recovery codes screen; the developer updates DM 1.1 (the first-enrolment row) and builds Decisions 1–3 with part 4.
 - **Tests (with part 4; the rules have none yet because nothing is built):** an API test that saving a first password or a reset returns no session; an API and a database test that first enrolment without a password succeeds only on a session less than 5 minutes old, fails on an older one, and that password change, email change and new recovery codes still refuse without it; an API test that new recovery codes replace the old ones (an old code then fails) and need the password.
 
@@ -38,3 +39,4 @@
 | Date | Change | By |
 |---|---|---|
 | 2026-12-11 | First version | Chief AI, on the project owner's decisions |
+| 2026-12-11 | Guardian run 1: Decision 2's accepted risk written down and re-confirmed by the owner; Changes line completed | Chief AI |
