@@ -2,7 +2,7 @@
 
 ## Status
 [x] Draft  [ ] In Review  [ ] Approved
-Last updated: 2026-12-04 | Author: Chief AI (AI-assisted) | Related: `00 Project Brief.md`, `02 Roadmap.md`, `decisions/`
+Last updated: 2026-12-11 | Author: Chief AI (AI-assisted) | Related: `00 Project Brief.md`, `02 Roadmap.md`, `decisions/`
 
 Approvers: project owner (scope, tech, launch) · clinic owner / licensed SLP (fees, credentials, clinical wording, booking policy). Anything marked `NEEDS CLINIC APPROVAL` is a placeholder until they say yes.
 
@@ -266,6 +266,7 @@ Measurement: form counts and bookings from the database; Google Search Console; 
 
 ## Done when: Launch 2 (booking, portal, dashboard, teleconsult, push)
 - [ ] Parent sign-up, verification, sign-in and recovery work; staff use a second factor.
+- [ ] The wording of the code and change-of-email emails (`apps/api/src/notifications/code-emails.ts`) approved by the clinic / SLP before accounts open on production (`SKILL.md` §16.32, ADR 0042).
 - [ ] A parent can only see children linked to them (tested by QA trying another family's IDs).
 - [ ] Booking works for the 3 services (Parent Coaching, Speech Therapy, AAC; ADR 0019) and the Initial Assessment, with the clinic-approved rules; online only where allowed.
 - [ ] Double booking is impossible at the database level (tested with two simultaneous bookings).
@@ -309,3 +310,4 @@ Measurement: form counts and bookings from the database; Google Search Console; 
 | 2026-12-08 | ADR 0019: one patient per appointment; Dyad and Play Group removed from Launch 1 and 2 (Launch 1 note, FR-28, J8, FR-35, Done when, section 7); session length stays with the SLP (§16.46); clinic owner confirms (§16.70) | Chief AI |
 | 2026-12-08 | ADR 0023: FR-29 AAC close reasons (SLP approves the list); FR-35 possible-match hint, refused link requests, undelivered-email list | Chief AI |
 | 2026-12-08 | ADR 0025: FR-35 undelivered-email list adds the session time and clears itself; staff fix a no-account family's email | Chief AI |
+| 2026-12-11 | ADR 0042: the code-email wording approval moved to "Done when: Launch 2" | Chief AI |
