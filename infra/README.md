@@ -615,19 +615,20 @@ Launch 2 has one staff account: the clinic owner's, with role `admin` (`SKILL.md
 
 - **Staging: a test inbox, never hers.** On staging, type a test email address the project owner owns, never the clinic owner's or any other real person's, and a made-up display name. Her address is typed only on production (`SKILL.md` §2.13, ADR 0041).
 - **The first code cannot arrive yet.** Code emails are not sent until the outbox worker and the clinic's Brevo account exist, and the screens for the first password and the authenticator app are not built. Until then the account can be created but not used.
-- You have her email address exactly, from her, in writing. The step never shows what you typed, so it asks for the email twice.
+- Production: you have her email address exactly, from her, in writing. Staging: you have the project owner's dedicated test address. The step never shows what you typed, so it asks for the email twice.
 - The environment runs an image that has the step. If the command below answers `usage: lfh-db [migrate|bootstrap|staff-therapist]`, it is on an older image.
 
 Same rules as section 6: the hPanel web console, signed in as the admin user, one box at a time.
 
-1. Run it (production: `/opt/lfh/prod`, in quiet hours). **Keep `--rm`**: while the step runs, Docker's log of that one container holds what you type at the questions, and `--rm` deletes the container and its log when the step ends.
+1. Run it (staging: `/opt/lfh/staging`; production: `/opt/lfh/prod`, in quiet hours). **Keep `--rm`**: while the step runs, Docker's log of that one container holds what you type at the questions, and `--rm` deletes the container and its log when the step ends.
    ```
-   cd /opt/lfh/prod && docker compose run --rm migrate first-staff-account
+   cd /opt/lfh/staging     # or /opt/lfh/prod
+   docker compose run --rm migrate first-staff-account
    ```
 2. It asks four things. Type each answer and press Enter:
-   - `Email the staff account will sign in with:` her email.
+   - `Email the staff account will sign in with:` her email (production) or the project owner's dedicated test address (staging).
    - `The same email again:` the same email, typed again, not pasted from the line above.
-   - `Her name on the account:` her name, 1 to 120 characters.
+   - `Her name on the account:` her name (production) or a made-up name (staging), 1 to 120 characters.
    - `Create the first staff account on production? Type yes to go on:` check that it names the environment you mean, then type `yes`. Anything else stops with `stopped; nothing changed`.
 
    The values go straight to the database. They are in no file in the repository or the server folders, no command line and no shell history, and the step never prints them back. The only copy outside the database is that container's log, which lives until the container is removed (step 4).
