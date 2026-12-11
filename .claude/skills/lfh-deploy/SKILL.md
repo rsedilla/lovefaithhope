@@ -25,14 +25,14 @@ Run this in the **main chat**, step by step, so the owner can follow and step in
 - When CI is first added, make these checks **required status checks** on `main` in branch protection, in the same change (`SKILL.md` §15.17). The owner holds the admin rights to turn this on.
 
 ## 3. Release (staging on every merge; production only with QA GO + clinic approval, §2.16)
-Staging updates itself (§2.24, ADR 0020). The steps below are for production.
+Staging updates itself (§2.24, ADR 0020), but never installs compose files: after a merge that changes one, give the owner the merge commit and the `sha256` values for `infra/README.md` 7.2. The update refuses to switch until they are installed (ADR 0039). After every merge, have the owner check that staging runs the merge commit (`IMAGE_TAG`). The steps below are for production.
 1. Production only in quiet hours.
 2. Pre-deploy `pg_dump` (§2.15, §2.18).
-3. Pull the new images by SHA tag.
+3. If a compose file changed since the version production runs, the owner installs it from the release commit, checking the `sha256` you give, and keeps the old copy for a rollback (`infra/README.md` §5, ADR 0039). Then pull the new images by SHA tag.
 4. One-shot `migrate` container as `lfh_owner` (dbmate).
 5. `up -d api web`.
 6. Playwright smoke checks: home, services, the request form, `/api/v1/health`, no console errors. While the production build has no account pages (§3.1, ADR 0029): `/sign-in` answers 404. Once accounts are on in production: also sign-in, booking and the staff dashboard.
-7. **If a smoke check fails: roll back** to the previous SHA tag and alert. Rolling back code does not undo a migration: follow that migration's recovery note (§12.2, §12.4).
+7. **If a smoke check fails: roll back.** If step 3 installed a compose file, put the old one back first (`infra/README.md` §5). Then go back to the previous SHA tag and alert. Rolling back code does not undo a migration: follow that migration's recovery note (§12.2, §12.4).
 
 ## 4. Backups and restore
 - Nightly `pg_dump -Fc` → restic (encrypted) → Backblaze B2; keep 14 daily, 8 weekly, 12 monthly. Staging is not backed up (§2.18).

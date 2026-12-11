@@ -13,10 +13,10 @@ Type=oneshot
 User=LFH_ADMIN_USER
 ExecStart=/usr/local/bin/lfh-staging-deploy
 # Backstop only: the script gives each of its own calls a hard limit (timeout -k). Worst
-# case 2690 s (about 45 minutes) with the dump, the migrate job and a rollback; a rollback
-# after a stop signal takes at most 585 s and must finish before systemd kills it (the sums
-# are at the top of the script).
-TimeoutStartSec=47min
+# case 2860 s (about 48 minutes) with the compose file check (ADR 0039), the dump, the migrate
+# job and a rollback; a rollback after a stop signal takes at most 585 s and must finish before
+# systemd kills it (the sums are at the top of the script).
+TimeoutStartSec=50min
 TimeoutStopSec=12min
 # Failed SHAs, the previous tag, the lock and the pre-deploy dumps live in /var/lib/lfh-staging-deploy.
 StateDirectory=lfh-staging-deploy

@@ -132,6 +132,33 @@ Staging gets every merge to `main`. Production only after QA GO and clinic appro
 
 **Staging updates itself** once section 6 is installed: within a few minutes of CI publishing both images for a new `main` commit (§2.24). The commands below stay for production, and for staging only as a fallback. **Before changing staging by hand, pause the timer** (section 6.4, "Pause"), or the next run may move staging again to the latest `main`. Resume it when you are done.
 
+**Production: a new `compose.yaml` first** (ADR 0039). Production uses `compose.yaml` only. If `infra/compose.yaml` changed between the version production runs and the release commit, install it **before the pull** below; otherwise the new images start with the old file. The Chief AI says in the release whether it changed, and gives the release commit SHA (`<SHA>`) and the `sha256` of `compose.yaml` at it. Same rules as section 6: one box at a time, no typed domain names.
+
+1. Download it at the release commit. Replace `<SHA>`; change nothing else:
+   ```
+   curl -fsSL --create-dirs -o ~/lfh-prod-install/compose-yaml "https://$(printf '%s.%s' raw.githubusercontent com)/rsedilla/lovefaithhope/<SHA>/infra/compose.yaml"
+   ```
+2. Check it. The value must match the one from the Chief AI. **If it differs, stop here.**
+   ```
+   sha256sum ~/lfh-prod-install/compose-yaml
+   ```
+3. Keep the old one, in case you need to go back:
+   ```
+   cp /opt/lfh/prod/compose.yaml ~/lfh-prod-install/old-compose-yaml
+   ```
+4. Put the new one in place:
+   ```
+   sudo install -o root -g root -m 644 ~/lfh-prod-install/compose-yaml /opt/lfh/prod/compose.yaml
+   ```
+5. Then the commands below. If you roll back (end of this section), put the old file back first:
+   ```
+   sudo install -o root -g root -m 644 ~/lfh-prod-install/old-compose-yaml /opt/lfh/prod/compose.yaml
+   ```
+6. Once the release is healthy (section 4) and no rollback is needed, remove the copies:
+   ```
+   rm -r ~/lfh-prod-install
+   ```
+
 ```
 cd /opt/lfh/staging     # or /opt/lfh/prod
 # set IMAGE_TAG=<new full sha> in .env
@@ -140,11 +167,11 @@ docker compose pull && docker compose up -d
 
 With the database (section 7), staging's order is: pull, database up, pre-deploy dump, `docker compose run --rm migrate`, then `up -d` (§2.15). The script in section 6 does exactly that. Production does not get the database until the backup job exists (section 8).
 
-**Roll back** means the images only: set `IMAGE_TAG` back to the previous SHA and run the same two commands. **Migrations are never rolled back**, by the script or by hand (`dbmate rollback` is not used; §12.13). The previous version keeps working on the newer schema, because every migration is expand-then-contract (§12.4). A wrong migration is fixed by a new migration. On staging, a broken database is recreated instead (section 7.6).
+**Roll back** on production: if a new `compose.yaml` was installed for this release, put the old one back first (step 5 above); then set `IMAGE_TAG` back to the previous SHA and run the same two commands. On staging, the script's rollback (section 6) puts back the images only: it never touches the compose files, which the owner installs outside the run (6.4, "New compose files"). **Migrations are never rolled back**, by the script or by hand (`dbmate rollback` is not used; §12.13). The previous version keeps working on the newer schema, because every migration is expand-then-contract (§12.4). A wrong migration is fixed by a new migration. On staging, a broken database is recreated instead (section 7.6).
 
 ## 6. Staging updates itself (once)
 
-A timer on the server checks the latest `main` commit every 3 minutes. When CI has published all three images for it, it pulls them, makes sure the database is up, writes a pre-deploy dump, runs the `migrate` job with the new image, and only then moves staging to that SHA. It waits for `web` and `api` to be healthy and rolls back the images if they are not (`SKILL.md` §2.15, §2.24, ADR 0020). It changes only `IMAGE_TAG` in `/opt/lfh/staging/.env`, and the staging database through `migrate`. GitHub holds no access to the server.
+A timer on the server checks the latest `main` commit every 3 minutes. When CI has published all three images for it, it pulls them, makes sure the database is up, writes a pre-deploy dump, runs the `migrate` job with the new image, and only then moves staging to that SHA. It waits for `web` and `api` to be healthy and rolls back the images if they are not (`SKILL.md` §2.15, §2.24, ADR 0020). It changes only `IMAGE_TAG` in `/opt/lfh/staging/.env`, and the staging database through `migrate`. Before it pulls, it checks that the server's compose files are the ones at the new SHA; it never installs them itself (ADR 0039, 6.4 "New compose files"). GitHub holds no access to the server.
 
 Do this at the hPanel web console, signed in as the admin user (not root).
 
@@ -258,6 +285,8 @@ Run the script only through systemd (`systemctl start`), not by typing `lfh-stag
   - `<sha>: migrate failed; staging keeps <sha>`: the new version's migrations failed. Staging keeps its images, and the SHA is written to `failed-shas` like a failed health check. Migrations that ran before the failing one stay applied. Send the lines to the Chief AI.
   - `database not healthy`, `pre-deploy dump failed` or `migrate did not finish (exit ...: timeout or Docker problem)`: a server problem, not the new version. The script stops and removes a migrate job that ran out of time; the SHA is not written to `failed-shas`, and the next run tries again (migrations already applied stay applied). Check `docker compose ps` in `/opt/lfh/staging`.
   - `latest main <sha> failed before; staging stays on <sha>`: the newest `main` failed its health check and was rolled back. Staging keeps the older version until a new merge to `main`. This line repeats on every run while that is so, but the service itself shows success.
+  - `<sha>: the server's compose files do not match <sha> (compose.yaml differs); staging stays on <sha>. Install the compose files from <sha> ...`: the newest `main` changed a compose file and the server still has the old one (ADR 0039). Nothing was changed, and the SHA is **not** written to `failed-shas`. The service shows `failed`, and the line repeats on every run until you install the files. The part in brackets names the file: `compose.yaml`, `compose.staging.yaml` or both, each `differs` or `missing`. What to do: see "New compose files" below.
+  - `error: compose file check for <sha> failed: could not download ...`: GitHub could not be reached. Nothing was changed and the next run tries again. If it repeats for an hour, send the lines to the Chief AI.
   - `error: rollback from ... failed earlier`: a rollback failed and **staging may be down** (see "A failed rollback" below). Every run stops with this error until you clear it.
   - `systemctl status lfh-staging-deploy.service --no-pager` shows `failed` only for the last run (a failed update, a failed rollback, an expired registry token).
 - **Pause** (before any change to staging by hand, section 5):
@@ -291,6 +320,25 @@ Run the script only through systemd (`systemctl start`), not by typing `lfh-stag
   docker login "$(printf '%s.%s' ghcr io)"
   ```
   A failed pull is not written to `failed-shas`; it is tried again on the next run.
+- **New compose files** (`SKILL.md` §2.24, ADR 0039). The update never installs a compose file itself: before it pulls, it compares the server's `compose.yaml` and `compose.staging.yaml` with the ones at the new SHA, and stops if one differs (the "do not match" line above). The Chief AI tells you after merging a pull request that changes one, with the merge commit SHA and the two `sha256` values. To install them:
+  1. Pause the timer ("Pause" above), then check that no run is busy. This must print `inactive` (or `failed`). If it prints `activating`, a run is busy: wait a minute and run it again.
+     ```
+     systemctl is-active lfh-staging-deploy.service
+     ```
+  2. Do section 7.2 steps 1–4 with that merge commit SHA as `<SHA>` (the SHA in the log line is the same commit, or a later one; use the one the Chief AI gives you).
+  3. Resume the timer ("Resume" above). The next run (within 3 minutes) deploys the SHA. To see it at once, start one now:
+     ```
+     sudo systemctl start lfh-staging-deploy.service
+     ```
+  4. Read what it did; it must end with `<sha>: healthy, staging updated`:
+     ```
+     sudo journalctl -u lfh-staging-deploy -n 30 --no-pager
+     ```
+  5. Remove the downloaded copies (the old ones are in there too; keep them until staging is healthy):
+     ```
+     rm -r ~/lfh-db-install
+     ```
+  If a later merge changes a compose file again before you install, use the newest merge commit: the update always compares with the newest `main`.
 - **Not watched:** the uptime monitor (§2.20) watches only production. If the timer stops, staging quietly stays on an old version; the checks above show it.
 
 ### 6.5 Changing the script or the timer later
@@ -305,6 +353,16 @@ Changes to `infra/deploy/` do not install themselves (ADR 0020 Decision 3). Afte
 3. Do 6.3 steps 1–3 (step 3 also when only the script changed; it is harmless), then steps 6–8. Steps 4 and 5 are optional: run them to see the new version work at once.
 
 The database pull request (ADR 0020 Decision 5) changed the script and the service: install them with section 7, which ends with these steps.
+
+The compose-file guard (ADR 0039) changed the script and the service (`TimeoutStartSec` 47 to 50 minutes). Until the new script is installed, the old one runs and does not check the compose files. Install it in this order:
+
+1. Steps 1 and 2 above (pause, busy check, download and check the three files).
+2. 6.3 steps 1–3 (script, service and timer files, `daemon-reload`).
+3. Only if the same merge also changed a compose file: section 7.2 steps 1–4 with the same merge commit SHA.
+4. 6.3 steps 6–8 (resume the timer, check it, remove the downloaded copies). Steps 4 and 5 of 6.3 are optional, as above. If you did item 3, also remove the compose downloads (the old copies are in there too) once staging is healthy (`<sha>: healthy, staging updated` in the journal):
+   ```
+   rm -r ~/lfh-db-install
+   ```
 
 ## 7. Staging database (once)
 
