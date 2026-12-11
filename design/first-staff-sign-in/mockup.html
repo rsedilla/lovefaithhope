@@ -151,6 +151,55 @@ details.more>div{padding-bottom:16px;display:grid;gap:12px}
 .left{display:flex;gap:10px;align-items:flex-start;margin-top:14px;padding:12px 14px;border-radius:16px;background:var(--surf2)}
 .left .ic{color:var(--link);margin-top:2px}
 
+/* Make new recovery codes (ADR 0044 Decision 3): staff shell stub as built (AppShell.tsx), page parts, leave dialog */
+.shell-m,.auth.frame{position:relative}
+.shell-m{min-height:100vh;background:var(--bg)}
+.side{display:none}
+.side-logo{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:4px 10px 18px;color:var(--white);text-decoration:none}
+.side-logo b{font:900 19px/1.1 var(--font-head)}
+.side-logo small{display:block;font-size:var(--text-label);font-weight:500}
+.s-list{list-style:none;padding:0;display:grid;gap:2px}
+.s-nav{display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:0 14px;border-radius:999px;color:var(--white);text-decoration:none;font:500 16px/1.3 var(--font);background:none;border:0;cursor:pointer;text-align:left}
+.s-nav .ic{width:20px;height:20px}
+.s-nav[aria-current="page"]{background:var(--cream);color:var(--navy);font-weight:600}
+.s-me{margin-top:auto;padding-top:18px;border-top:1px solid rgba(255,255,255,.25);display:grid;gap:2px}
+.s-me p{padding:0 14px 8px}
+.side :focus-visible{outline-color:var(--peach)}
+.page.in-shell{max-width:680px}
+.back{margin-left:-4px;margin-bottom:6px}
+.back .ic{width:20px;height:20px}
+.card .auth-form{margin-top:18px}
+.card-head{display:flex;gap:14px;align-items:center}
+.card-head .tile-ic{width:44px;height:44px;border-radius:14px}
+.card p+p{margin-top:10px}
+.card .btn{margin-top:18px}
+.warn{display:flex;gap:12px;align-items:flex-start;border-radius:16px;padding:14px 16px;background:var(--surf);border:2px solid var(--err)}
+.warn>.ic{color:var(--err);margin-top:2px}
+.warn b{display:block;font-size:17px}
+.page .alert-box{margin-top:0;margin-bottom:18px}
+.card .alert-box{margin-top:0;margin-bottom:16px}
+.count{margin-top:14px;padding:12px 14px;border-radius:16px;background:var(--surf2);display:grid;gap:4px;justify-items:start}
+.count p{display:flex;gap:10px;align-items:center;margin:0}
+.count .ic{width:20px;height:20px;color:var(--link)}
+.count .hint{padding-left:30px}
+.card .count p+p{margin-top:0}
+.tip{display:flex;gap:10px;align-items:flex-start;margin-top:14px}
+.tip .ic{width:20px;height:20px;margin-top:2px;color:var(--link)}
+.btn[disabled]{opacity:1;cursor:progress}
+.input[readonly]:not([hidden]){background:var(--surf2)}
+.dlg-scrim{position:absolute;inset:0;background:rgba(49,81,102,.6)}
+.dlg{position:absolute;left:50%;top:120px;transform:translateX(-50%);width:min(460px,calc(100% - 32px));background:var(--surf);border-radius:22px;padding:24px 20px;box-shadow:0 20px 48px rgba(49,81,102,.3)}
+.dlg h2{font-size:24px}
+.dlg p{margin-top:10px}
+.dlg .auth-form{margin-top:20px;gap:12px}
+@media (min-width:900px){
+  .shell-m .shell-top{display:none}
+  .shell-grid{display:grid;grid-template-columns:264px minmax(0,1fr)}
+  .side{display:flex;flex-direction:column;gap:6px;min-height:100vh;padding:22px 14px;background:var(--sage-700);color:var(--white)}
+  .page.in-shell{margin:0;padding:40px 44px 56px}
+  .dlg{top:180px;padding:32px}
+}
+
 /* Option B: one page, three parts */
 .check{list-style:none;padding:0;margin-top:22px;display:grid;gap:12px}
 .sec{border:1.5px solid var(--line);border-radius:20px;background:var(--surf);padding:16px}
@@ -206,6 +255,8 @@ details.more>div{padding-bottom:16px;display:grid;gap:12px}
   <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 8V3h10v5M7 17H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="7" y="14" width="10" height="7"/></symbol>
   <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
   <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.500v.5"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
 </svg>
 
 <div class="mock" id="mock"></div>
@@ -217,6 +268,8 @@ const EMAIL = 'tala@example.invalid';
 const NAME = 'Tala';
 const KEY = 'SAMP LEKE YNOT REAL SAMP LEKE YNOT REAL';
 const CODES = ['7K2M-Q9PD','X4TB-8HVN','M3RC-5WJF','9DGA-2YKP','B6NH-4ZQS','R8FW-7CMT','J5XK-3LBD','T2VP-6GHA','W7QS-9NRC','H4JD-8FXM'];
+const CODES2 = ['P3KD-7WQM','4HTX-N8CB','Z9RF-2MJV','C6WP-K4DT','5NGB-X7HQ','L8QD-3VZR','F2MJ-9TKW','8XCV-P5NG','Q4BH-6RDL','V7TN-2CXF']; // the "new set" on A-12, also made up
+const SETS = { CODES, CODES2 };
 const FL = { clinic: 'NEEDS CLINIC APPROVAL', owner: 'NEEDS OWNER APPROVAL', open: 'OPEN §16.75(a)', dev: 'OPEN: CHIEF AI' };
 
 const ic = (n, cls = '') => `<svg class="ic ${cls}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
@@ -229,7 +282,7 @@ function frame(id, inner, o = {}) {
     <a class="logo" href="#"><span class="mark">${ic('shield')}</span><span><b>Love Faith Hope</b><small>Speech Therapy e-Clinic</small></span></a>
     <a class="icon-btn" href="#">${ic('home')}Home</a>
   </div></header>
-  <main class="auth-body"><div class="auth-card${o.wide ? ' wide' : ''}">${inner}</div>${o.foot ? `<div class="auth-foot">${o.foot}</div>` : ''}</main>
+  <main class="auth-body"><div class="auth-card${o.wide ? ' wide' : ''}">${inner}</div>${o.foot ? `<div class="auth-foot">${o.foot}</div>` : ''}</main>${o.after || ''}
 </section>`;
 }
 const head = (icon, title, sub) => `<div class="auth-head"><span class="tile-ic" aria-hidden="true">${ic(icon)}</span><div><h1 tabindex="-1">${title}</h1></div></div>${sub ? `<p class="sub">${sub}</p>` : ''}`;
@@ -299,16 +352,19 @@ const appsDetails = () => `<details class="more"><summary>${ic('info')}No authen
   <p>An authenticator app shows a new 6-digit code every 30 seconds. It works without a signal.</p>
   <p>Open the Play Store or App Store on your phone and search for “authenticator”. Google Authenticator and Microsoft Authenticator both work. ${flag('owner')}</p>
   <p>Install one, then come back to this page.</p></div></details>`;
+/* o.pw: 'always' (options B and C, as compared), 'needed' (A-06 after ADR 0044, only when the API asks), 'none' (A-06 normal) */
 function confirmFields(p, o = {}) {
+  const pw = o.pw || 'always';
+  const pwHint = pw === 'needed' ? 'You signed in more than 5 minutes ago, so we ask for your password once more.' /* W18, owner-approved 2026-12-11 (ADR 0045) */ :'We ask once more, to be sure it’s you. ' + flag('dev');
   return `${field(p + '-totp', 'Code from your authenticator app', { code: 1, im: 'numeric', ac: 'one-time-code', max: 6, value: o.val, err: o.err, disabled: o.paused, hint: o.paused ? 'You can type a code again after the pause.' : 'The code changes every 30 seconds. Type the newest one.' })}
-    ${field(p + '-pw', 'Your password', { pw: 1, ac: 'current-password', disabled: o.paused, hint: 'We ask once more, to be sure it’s you. ' + flag('dev') })}`;
+    ${pw === 'none' ? '' : field(p + '-pw', 'Your password', { pw: 1, ac: 'current-password', disabled: o.paused, value: o.pwVal, err: o.pwErr, hint: pwHint })}`;
 }
-function recovery(p, next, btn = 'Continue') {
-  return `<ol class="codes" id="${p}-codes" aria-label="Your 10 recovery codes">${CODES.map(c => `<li>${c}</li>`).join('')}</ol>
+function recovery(p, next, btn = 'Continue', set = 'CODES') {
+  return `<ol class="codes" id="${p}-codes" aria-label="Your 10 recovery codes">${SETS[set].map(c => `<li>${c}</li>`).join('')}</ol>
     <div class="save-row no-print">
-      <button class="btn btn-tonal btn-block" type="button" data-copy="${p}-copied" data-what="Codes">${ic('copy')}Copy all codes</button>
+      <button class="btn btn-tonal btn-block" type="button" data-copy="${p}-copied" data-what="Codes" data-set="${set}">${ic('copy')}Copy all codes</button>
       <p class="copied" id="${p}-copied" role="status"></p>
-      <button class="btn btn-ghost btn-block" type="button" data-download>${ic('down')}Download as a file</button>
+      <button class="btn btn-ghost btn-block" type="button" data-download="${set}">${ic('down')}Download as a file</button>
       <button class="btn btn-ghost btn-block" type="button" data-print>${ic('print')}Print</button>
     </div>
     <p class="form-note" style="margin-top:16px">Keep them somewhere that isn’t only this phone: on paper in a locked drawer, or in a password manager. ${flag('owner')}</p>
@@ -355,20 +411,88 @@ function aApp(id, o = {}) {
     <ol class="howto">
       <li><div><p><b>Copy this setup key.</b></p>${keyBox(id)}</div></li>
       <li><div><p><b>Open your authenticator app</b> on this phone. Tap <b>+</b> or <b>Add account</b>, then <b>Enter a setup key</b>.</p></div></li>
-      <li><div><p><b>Paste the key.</b> For the account name, type “Love Faith Hope”. Keep “Time based”.</p>${openApp()}</div></li>
+      <li><div><p><b>Paste the key.</b> For the account name, type “Love Faith Hope”. Keep “Time based”.</p></div></li>
     </ol>
     ${qrDetails(id, o.qr)}
     </div>
     ${appsDetails()}
     <div class="auth-form"><button class="btn btn-primary btn-block" type="button"${go('a-06-confirm-code')}>Next: type the code</button>${signOutLink()}</div>`);
 }
+/* No "open my authenticator app" link in A (ADR 0044 Decision 4). B and C keep it as the record of what was compared. */
+/* o.pwNeeded: the API answered password_required (session 5 minutes or older, ADR 0044 Decision 2). o.elsewhere: set-up already finished. */
 function aConfirm(id, o = {}) {
+  if (o.elsewhere) return frame(id, `${aStep(2)}${head('shield', 'Type the 6-digit code from the app', 'Open your authenticator app and find “Love Faith Hope”.')}
+    <div class="auth-form">
+      <div class="alert-box" role="alert" tabindex="-1" style="margin-top:0">${ic('alert')}<div><b>An authenticator app is already set up for this account.</b>Did you just set it up yourself, maybe in another tab or on another phone? Then go on and type the 6-digit code from your app.<br><br><b>If it wasn’t you, stop here. Contact the project owner straight away.</b> ${flag('clinic')}</div></div>
+      <a class="btn btn-primary btn-block" href="#">Type the 6-digit code</a>
+      ${signOutLink()}
+    </div>`);
   return frame(id, `${aStep(2)}${head('shield', 'Type the 6-digit code from the app', 'Open your authenticator app and find “Love Faith Hope”.')}
     ${o.paused ? paused() : ''}
-    <form class="auth-form" novalidate>${confirmFields(id, o)}
+    <form class="auth-form" novalidate>${confirmFields(id, { ...o, pw: o.pwNeeded ? 'needed' : 'none' })}
       <button class="btn btn-primary btn-block" type="button"${o.paused ? ' aria-disabled="true"' : go('a-07-recovery-codes')}>Confirm code</button>
       <div class="auth-links"><a class="link-btn" href="#"${go('a-05-app-setup-key')}>Back to the setup key</a></div>
     </form>`);
+}
+
+/* ----- Make new recovery codes (ADR 0044 Decision 3). Staff shell stub, as built in AppShell.tsx ----- */
+const STAFF_ITEMS = [['home', 'Today'], ['cal', 'My calendar'], ['', 'Booking requests'], ['', 'AAC screening'], ['', 'Payment proofs'], ['', 'Child links'], ['', 'Emails not sent'], ['', 'Clients'], ['', 'Session history'], ['', 'Availability']];
+function shell(id, inner, o = {}) {
+  const g = o.guard ? go(o.guard) : '';
+  return `<section class="frame shell-m" id="${id}">
+  <header class="shell-top"><div class="bar"><b>Love Faith Hope</b><a class="icon-btn" href="#"${g}>Menu</a></div></header>
+  <div class="shell-grid">
+    <nav class="side" aria-label="Staff menu">
+      <a class="side-logo" href="#"${g}><span><b>Love Faith Hope</b><small>Staff</small></span></a>
+      <ul class="s-list">${STAFF_ITEMS.map(([i, t]) => `<li><a class="s-nav" href="#"${g}>${i ? ic(i) : '<span class="ic" aria-hidden="true"></span>'}${t}</a></li>`).join('')}</ul>
+      <div class="s-me"><p>Signed in as <b>${NAME}</b></p>
+        <a class="s-nav" href="#" aria-current="page"${o.guard ? g : go('a-10-sign-in-settings')}>${ic('key')}Sign-in settings</a>
+        <button class="s-nav" type="button"${g}>${ic('out')}Sign out</button></div>
+    </nav>
+    <main class="page in-shell">${inner}</main>
+  </div>${o.after || ''}</section>`;
+}
+const backLink = () => `<a class="link-btn back" href="#"${go('a-10-sign-in-settings')}>${ic('back')}Sign-in settings</a>`;
+const pageHead = (title, sub) => `<h1 tabindex="-1">${title}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}`;
+/* W36 (ADR 0045 Decision 2): the number of unused codes, never a code. A hint at 3 or fewer, another at 0. */
+const countLine = n => `<div class="count"><p>${ic(n === 0 ? 'alert' : 'key')}<b>${n === 0 ? 'No recovery codes left.' : `${n} of 10 recovery codes left.`}</b></p>${n === 0 ? '<p class="hint">Make a new set now, so you can still sign in if you lose your phone.</p>' : n <= 3 ? '<p class="hint">Running low. Make a new set soon.</p>' : ''}</div>`; // W36 owner-approved 2026-12-11
+function aSettings(id, o = {}) {
+  return shell(id, `${pageHead('Sign-in settings', `Signed in as ${EMAIL}.`)}
+    <div style="margin-top:22px">${o.notice || ''}</div>
+    <div class="card"><div class="card-head"><span class="tile-ic" aria-hidden="true">${ic('key')}</span><h2>Recovery codes</h2></div>
+      <p style="margin-top:12px">If you lose your phone, a recovery code signs you in. Each code works once. We show a set only once, when it is made.</p>
+      ${countLine(o.left ?? 7)}
+      <a class="btn btn-primary btn-block" href="#"${go('a-11-new-codes')}>Make new recovery codes</a></div>
+    <p class="form-note" style="margin-top:18px">${LOST}</p>`);
+}
+/* o: pwErr, pwVal, paused, busy, net */
+function aNewCodes(id, o = {}) {
+  const off = o.paused || o.busy;
+  return shell(id, `${backLink()}${pageHead('Make new recovery codes', 'Make a new set if you lost your codes, used most of them, or think someone else has seen them.')}
+    <div class="card">
+      ${o.paused ? alertBox('lock', `<b>Sign-in is paused for 15 minutes</b>There were too many wrong tries on this account. This protects children’s records. Try again at 10:55 AM. Your recovery codes have not changed. You can make new ones after the pause. ${flag('clinic')}`) : ''}
+      ${o.net ? alertBox('alert', `<b>We couldn’t reach the clinic’s server.</b>We can’t tell whether new codes were made. Check your connection and try again: a new set replaces any set made just now.`) : ''}
+      <div class="warn">${ic('alert')}<div><b>Your current codes stop working straight away.</b>When you make new ones, every code you saved before stops working, even the ones you haven’t used.</div></div>
+      <p class="tip">${ic('info')}<span>We show the 10 new codes only once. Have pen and paper or your password manager ready.</span></p>
+      <form class="auth-form" novalidate>
+        <input type="email" name="username" autocomplete="username" value="${EMAIL}" readonly hidden>
+        ${field(id + '-pw', 'Your password', { pw: 1, ac: 'current-password', value: o.pwVal, err: o.pwErr, disabled: o.paused, readonly: o.busy, hint: 'We ask for it every time you make new codes.' })}
+        <button class="btn btn-primary btn-block" type="button"${o.paused ? ' aria-disabled="true"' : o.busy ? ' disabled aria-busy="true"' : go('a-12-new-codes-shown')}>${o.busy ? '<span class="spinner" aria-hidden="true"></span>Making codes…' : 'Make new recovery codes'}</button>
+        <div class="auth-links"><a class="link-btn" href="#"${off ? '' : go('a-10-sign-in-settings')}>Keep my current codes</a></div>
+      </form>
+    </div>`);
+}
+const leaveDialog = (id, body, stay, leave) => `<div class="dlg-scrim"></div>
+  <div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="${id}-dlg-t" aria-describedby="${id}-dlg-b">
+    <h2 id="${id}-dlg-t" tabindex="-1">Leave without saving these codes?</h2>
+    <p id="${id}-dlg-b">${body}</p>
+    <div class="auth-form"><button class="btn btn-primary btn-block" type="button"${go(stay)}>Stay and save them</button>
+      <button class="btn btn-ghost btn-block" type="button"${go(leave)}>Leave anyway</button></div></div>`;
+function aNewShown(id, o = {}) {
+  return shell(id, `${alertBox('check', '<b>New codes made.</b>Your old recovery codes no longer work.', true)}
+    ${pageHead('Save your new recovery codes', RECOVERY_SUB)}
+    <div class="card">${recovery(id, 'a-10b-codes-saved', 'Back to Sign-in settings', 'CODES2')}</div>`,
+    { guard: 'a-12b-leave-before-saving', after: o.leave ? leaveDialog(id, 'Your new codes are already made, and your old codes have stopped working. If you leave now, these new codes can’t be shown again, and you’d need to make another set.', 'a-12-new-codes-shown', 'a-10-sign-in-settings') : '' });
 }
 const A = [
   { id: 'a-01-sign-in', name: 'Sign in (unchanged)', path: '/sign-in', html: id => signIn(id, { forgot: 'a-02-ask-code', next: 'a-05-app-setup-key' }) },
@@ -380,8 +504,11 @@ const A = [
   { id: 'a-04-sign-in-again', name: 'Sign in with the new password', path: '/sign-in?done=set', html: id => signIn(id, { notice: 'Your password is set. Sign in to continue.', filled: 1, next: 'a-05-app-setup-key', forgot: 'a-02-ask-code' }) },
   { id: 'a-05-app-setup-key', name: 'Authenticator: setup key (same phone)', path: '/sign-in/code?step=app', html: id => aApp(id) },
   { id: 'a-05b-app-qr', name: 'Authenticator: QR code (other device)', path: '/sign-in/code?step=app', lap: 1, html: id => aApp(id, { qr: 1 }) },
-  { id: 'a-06-confirm-code', name: 'Confirm the first code', path: '/sign-in/code?step=confirm', html: id => aConfirm(id) },
+  { id: 'a-06-confirm-code', name: 'Confirm the first code (no password field)', path: '/sign-in/code?step=confirm', lap: 1, html: id => aConfirm(id) },
+  { id: 'a-06b-password-needed', name: 'Confirm: password needed (5 minutes or more)', path: '/sign-in/code?step=confirm', lap: 1, html: id => aConfirm(id, { val: '551204', pwNeeded: 1 }) },
+  { id: 'a-06c-finished-elsewhere', name: 'Confirm: set-up already finished elsewhere', path: '/sign-in/code?step=confirm', lap: 1, html: id => aConfirm(id, { elsewhere: 1 }) },
   { id: 'a-07-recovery-codes', name: 'Recovery codes', path: '/sign-in/code?step=codes', lap: 1, html: id => frame(id, `${aStep(3)}${head('key', 'Save your recovery codes', RECOVERY_SUB)}${recovery(id, 'a-08-done')}`) },
+  { id: 'a-07b-leave-before-saving', name: 'Recovery codes: leaving before ticking', path: '/sign-in/code?step=codes', html: id => frame(id, `${aStep(3)}${head('key', 'Save your recovery codes', RECOVERY_SUB)}${recovery(id, 'a-08-done')}`, { after: leaveDialog(id, 'Your authenticator app is already on. If you leave now, these codes can’t be shown again. You can make a new set later in Sign-in settings.', 'a-07-recovery-codes', 'a-09-calendar') }) },
   { id: 'a-08-done', name: 'Done', path: '/sign-in/code?step=done', lap: 1, html: id => frame(id, `${aStep(4)}${head('check', 'Your sign-in is ready', 'From now on you sign in with your email, your password, then the 6-digit code from your app.')}
     ${doneList()}<div class="auth-form"><a class="btn btn-primary btn-block" href="#"${go('a-09-calendar')}>${ic('cal')}Open my calendar</a></div>`, { foot: LOST }) },
   { id: 'a-09-calendar', name: 'Landing: staff home', path: '/staff', html: id => staffHome(id) },
@@ -391,6 +518,18 @@ const A = [
   { id: 'a-e4-app-code-wrong', name: 'Error: authenticator code wrong', path: '/sign-in/code?step=confirm', html: id => aConfirm(id, { val: '551204', err: ERR.totp }) },
   { id: 'a-e5-paused', name: 'Error: too many tries (cool-down)', path: '/sign-in/code?step=confirm', html: id => aConfirm(id, { paused: 1 }) },
   { id: 'a-e6-back-midway', name: 'Came back mid-way (after sign-in)', path: '/sign-in/code?step=app', html: id => aApp(id, { notice: alertBox('info', `<b>Welcome back</b>Your password is already set. Two steps are left. Use the setup key shown here now. If “Love Faith Hope” is already in your app from an earlier try, delete that one first.`, true) }) },
+  { id: 'a-10-sign-in-settings', name: 'Sign-in settings (staff account area)', path: '/staff/account', lap: 1, html: id => aSettings(id) },
+  { id: 'a-10c-codes-low', name: 'Sign-in settings: 2 codes left', path: '/staff/account', html: id => aSettings(id, { left: 2 }) },
+  { id: 'a-10d-no-codes-left', name: 'Sign-in settings: no codes left', path: '/staff/account', html: id => aSettings(id, { left: 0 }) },
+  { id: 'a-11-new-codes', name: 'Make new recovery codes: start', path: '/staff/account/recovery-codes', lap: 1, html: id => aNewCodes(id) },
+  { id: 'a-11-e1-password-wrong', name: 'New codes: password wrong', path: '/staff/account/recovery-codes', lap: 1, html: id => aNewCodes(id, { pwVal: 'wrong password here', pwErr: 'That password doesn’t match. Your recovery codes have not changed.' }) },
+  { id: 'a-11-e2-password-missing', name: 'New codes: password missing', path: '/staff/account/recovery-codes', html: id => aNewCodes(id, { pwErr: 'Type your password.' }) },
+  { id: 'a-11-e3-paused', name: 'New codes: cool-down (paused)', path: '/staff/account/recovery-codes', html: id => aNewCodes(id, { paused: 1 }) },
+  { id: 'a-11-e4-network', name: 'New codes: server not reached', path: '/staff/account/recovery-codes', html: id => aNewCodes(id, { pwVal: 'kape at pandesal tuwing umaga', net: 1 }) },
+  { id: 'a-11-l-loading', name: 'New codes: making (loading)', path: '/staff/account/recovery-codes', html: id => aNewCodes(id, { pwVal: 'kape at pandesal tuwing umaga', busy: 1 }) },
+  { id: 'a-12-new-codes-shown', name: 'New codes shown once', path: '/staff/account/recovery-codes (codes in memory)', lap: 1, html: id => aNewShown(id) },
+  { id: 'a-12b-leave-before-saving', name: 'New codes: leaving before ticking', path: '/staff/account/recovery-codes (codes in memory)', lap: 1, html: id => aNewShown(id, { leave: 1 }) },
+  { id: 'a-10b-codes-saved', name: 'Back in Sign-in settings (saved)', path: '/staff/account', lap: 1, html: id => aSettings(id, { left: 10, notice: alertBox('check', '<b>New recovery codes saved.</b>Your old codes no longer work. If you kept the old list on paper or in a file, throw it away or delete it.', true) }) },
 ];
 
 /* ================= Option B: one page, three parts ================= */
@@ -514,7 +653,7 @@ const OPT = { a: A, b: B, c: C };
 const OPT_NAME = { a: 'A: one step per screen', b: 'B: one page, three parts', c: 'C: helper first' };
 
 /* ---------- Mockup plumbing ---------- */
-const q = new URLSearchParams(location.search);
+const q = new URLSearchParams(window.__Q ?? location.search); // __Q: set by a screenshot script that loads this file without an address
 let opt = OPT[q.get('o')] ? q.get('o') : 'a';
 const app = document.getElementById('app'), mock = document.getElementById('mock');
 
@@ -527,7 +666,7 @@ function show(id, push = true) {
     <label class="sr" for="pick">Screen</label><select id="pick">${list.map(x => `<option value="${x.id}"${x === s ? ' selected' : ''}>${x.id.slice(2)} ${x.name}</option>`).join('')}</select>
     <button type="button" data-go="${next.id}">Next screen</button>
     <span class="path">${OPT_NAME[opt]} | ${s.path}</span>`;
-  if (push) history.replaceState(null, '', `?o=${opt}&s=${s.id}`);
+  if (push) try { history.replaceState(null, '', `?o=${opt}&s=${s.id}`); } catch { /* no address to update */ }
   document.title = `${s.name} | Option ${opt.toUpperCase()} | First staff sign-in (mockup)`;
   if (matchMedia('(min-width:900px)').matches) app.querySelectorAll('.setup-flex details.qrd').forEach(d => d.open = true);
   const h = app.querySelector('h1'); if (h && push) h.focus();
@@ -551,13 +690,13 @@ document.addEventListener('click', e => {
   if (t.getAttribute('aria-disabled') === 'true') return;
   if (t.dataset.copy) {
     const what = t.dataset.what || 'Setup key';
-    const text = what === 'Codes' ? CODES.join('\n') : KEY.replace(/ /g, '');
+    const text = what === 'Codes' ? SETS[t.dataset.set || 'CODES'].join('\n') : KEY.replace(/ /g, '');
     if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {});
     document.getElementById(t.dataset.copy).innerHTML = `${ic('check')}${what === 'Codes' ? 'Codes copied. Paste them somewhere safe.' : 'Setup key copied. Now open your authenticator app.'}`;
     return;
   }
   if (t.hasAttribute('data-show')) { const inp = document.getElementById(t.getAttribute('aria-controls')); const on = inp.type === 'password'; inp.type = on ? 'text' : 'password'; t.setAttribute('aria-pressed', String(on)); t.firstChild.textContent = on ? 'Hide' : 'Show'; return; }
-  if (t.hasAttribute('data-download')) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([`Love Faith Hope: recovery codes (SAMPLE)\nEach code works once.\n\n${CODES.join('\n')}\n`], { type: 'text/plain' })); a.download = 'love-faith-hope-recovery-codes.txt'; a.click(); return; }
+  if (t.hasAttribute('data-download')) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([`Love Faith Hope: recovery codes (SAMPLE)\nMade on 11 December 2026.\nEach code works once.\n\n${SETS[t.dataset.download || 'CODES'].join('\n')}\n`], { type: 'text/plain' })); a.download = 'love-faith-hope-recovery-codes.txt'; a.click(); return; }
   if (t.hasAttribute('data-print')) { print(); return; }
   if (t.hasAttribute('data-otpauth')) { return; /* the build uses an otpauth:// link here; the mockup opens nothing */ }
   if (t.dataset.radio) { show(document.querySelector(`input[name="${t.dataset.radio}"]:checked`).value); return; }
