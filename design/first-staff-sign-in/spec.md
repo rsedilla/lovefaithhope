@@ -3,7 +3,7 @@
 Status: **Build spec for Option A.** The project owner picked Option A on 2026-12-11. It follows ADR 0034 (the first staff account is made by a setup step, with no password; its first password code goes by email) and ADR 0035 (`SKILL.md` §16.75(a): the "Forgot your password?" page also serves a staff account with no password yet). Chosen is not approved: nothing here is approved by the clinic, the open questions in `notes.md` stay open (Q4 in particular), and every flag below stays visible in every build (§2.7, §14.1). Q2, Q3, Q5 and Q7 are decided by ADR 0044 (2026-12-11); this spec follows them. **Redrawn for ADR 0044 on 2026-12-11:** A-05 without the open-app link, A-06 without the password field in the normal case, A-06's "password needed" and "set-up already finished elsewhere" states, and the new "Make new recovery codes" screens (A-10 to A-12, section 3b). Mockup, screenshots and this text now agree.
 
 - Mockup: `design/first-staff-sign-in/mockup.html?o=a`. Screens: `screens/a-*.png`.
-- Background: `research-comparison.md` (R1–R8, X1–X7; section 6, N1–N6 and Y1–Y5, for the new screen), `notes.md` (open questions Q4, Q6, Q8, Q9, Q11, Q13–Q17 and Q19–Q22; Q1 and Q10 are decided by ADR 0035, Q18 by ADR 0036, Q12 by ADR 0041, Q2, Q3, Q5 and Q7 by ADR 0044; wording flags W1–W35).
+- Background: `research-comparison.md` (R1–R8, X1–X7; section 6, N1–N6 and Y1–Y5, for the new screen), `notes.md` (open questions Q4, Q6, Q8, Q9, Q11 and Q13–Q17; Q1 and Q10 are decided by ADR 0035, Q18 by ADR 0036, Q12 by ADR 0041, Q2, Q3, Q5 and Q7 by ADR 0044, Q19–Q22 by ADR 0045; wording W1–W37, of which W18–W35 are owner-approved by ADR 0045 Decision 5 except the clinic parts named there).
 - Look: `design/emc-style/spec-option-b.md` §1–§2 and §3.3. No new tokens or colours.
 - This spec decides no rule. Where a rule is missing it says "open" and points to `notes.md`.
 - The API calls are named in words. The Chief AI writes the contracts.
@@ -179,10 +179,16 @@ She replaces lost or used-up recovery codes while signed in. `SKILL.md` §3.13: 
 
 ### A-10 Sign-in settings (`/staff/account`)
 - H1 **Sign-in settings**. Sub: "Signed in as {email}." (W19)
-- Card "Recovery codes" (`h2`, key tile): "If you lose your phone, a recovery code signs you in. Each code works once. We show a set only once, when it is made." Primary button **Make new recovery codes** (link to A-11). (W20)
+- Card "Recovery codes" (`h2`, key tile): "If you lose your phone, a recovery code signs you in. Each code works once. We show a set only once, when it is made." (W20)
+- **Codes left** (ADR 0045 Decision 2; W36, `NEEDS OWNER APPROVAL`): a cream panel inside the card, icon + words, the number only, never a code:
+  - 4 to 10 left: key icon, "**7 of 10 recovery codes left.**" (`a-10`);
+  - 1 to 3 left: key icon, "**2 of 10 recovery codes left.**" and under it "Running low. Make a new set soon." (`a-10c`, mockup only);
+  - 0 left: alert icon, "**No recovery codes left.**" and "Make a new set now, so you can still sign in if you lose your phone." (`a-10d`, mockup only).
+  - Neutral colours only (navy text, sage icon); the low and empty states change the icon and words, not to a warning colour. Plain text, not a live region (the number doesn't change while she is on the page). If the count can't be read, the panel is left out and the rest of the page works.
+- Primary button **Make new recovery codes** (link to A-11). (W20)
 - Under the card: the built lost-phone line (W9, `NEEDS CLINIC APPROVAL`).
 - Nothing else in this build: no password change, email change or session list here yet, and no "coming soon" items.
-- **States:** loading = `ShellLoading` as built; after saving new codes (A-12 → here) an `alert-box ok` (`role="status"`) above the card: "**New recovery codes saved.** Your old codes no longer work. If you kept the old list on paper or in a file, throw it away or delete it." (W34; `a-10b`). The notice shows once and is not kept on reload. No empty or error state of its own: the page holds no data beyond the session.
+- **States:** loading = `ShellLoading` as built; after saving new codes (A-12 → here) an `alert-box ok` (`role="status"`) above the card: "**New recovery codes saved.** Your old codes no longer work. If you kept the old list on paper or in a file, throw it away or delete it." (W34; `a-10b`). The notice shows once and is not kept on reload; the count then reads "10 of 10". **API call on load:** *read my recovery codes count* (row 10 in section 4). No empty state; on an error the count panel is left out, as above.
 
 ### A-11 Make new recovery codes (`/staff/account/recovery-codes`)
 - Back link at the top: "Sign-in settings" (chevron icon + words, 44 px).
@@ -194,6 +200,7 @@ She replaces lost or used-up recovery codes while signed in. `SKILL.md` §3.13: 
   4. Your password (`PasswordField` as built, `autocomplete=current-password`, Show/Hide). Hint: "We ask for it every time you make new codes." (W24)
   5. Primary **Make new recovery codes**; link **Keep my current codes** → A-10. (W25)
 - **API call:** *make new recovery codes* with the current password. Always the password, at any session age (ADR 0044 Decision 2 and 3). One transaction (DM 1.1): the old set is deleted and 10 new ones are stored hashed. The answer carries the 10 codes once; it must be `Cache-Control: no-store`. No idempotency key: a repeat makes another set, which is what the network-error wording below tells her.
+- **Notice email (ADR 0045 Decision 1; W37, `NEEDS CLINIC APPROVAL`):** in the same transaction as the new codes, `lfh_auth` writes one outbox row for the "new recovery codes" notice to her account email; the outbox worker sends it like the code emails. Only on success: a wrong or missing password, a cool-down or a rolled-back attempt queues nothing. Never for the first set at first set-up (A-06/A-07). The payload holds when the set was made, nothing more: no code, no count, no IP address, no device (§8.9, permission case 14). The screen says nothing about the email (an environment without email sending sends none, ADR 0045 "Bad").
 - **States:**
 
   | State | API answer | What shows | Screen |
@@ -234,8 +241,9 @@ She replaces lost or used-up recovery codes while signed in. `SKILL.md` §3.13: 
 | 5 | Start authenticator set-up | yes, second step not done | **no** | Gives a new setup key and the label. Refused in a cool-down. Open: where the key waits (Q4). |
 | 6 | Finish authenticator set-up (first code; current password only if the session started 5 minutes or more ago) | yes, second step not done | **no** | No password needed when the session started with a password sign-in less than 5 minutes earlier, checked by the API from the session's own start time (ADR 0044 Decision 2). Otherwise it answers "password needed". Wrong first code: not counted. Wrong password: counted. Cool-down: refused with the time it ends. Success: the 10 recovery codes, once; this session becomes usable (DM 1.1 "First enrolment"). |
 | 7 | Sign out on this device | yes | yes | Unchanged. |
-| 8 | Make new recovery codes (current password) | yes, second step done | **no** | Section 3b. Password always re-checked, at any session age (ADR 0044). Answers: `200` with the 10 codes once (`Cache-Control: no-store`); `400 password_required` (no password); `400 password_wrong` (counted toward the cool-down); `429 too_many_attempts` with `Retry-After`; `401 unauthorized`; `401 second_factor_required`. The old set is deleted and the new one stored in one transaction (DM 1.1). No log or audit row holds a code (§10, permission case 14). |
+| 8 | Make new recovery codes (current password) | yes, second step done | **no** | Section 3b. Password always re-checked, at any session age (ADR 0044). Answers: `200` with the 10 codes once (`Cache-Control: no-store`); `400 password_required` (no password); `400 password_wrong` (counted toward the cool-down); `429 too_many_attempts` with `Retry-After`; `401 unauthorized`; `401 second_factor_required`. The old set is deleted and the new one stored in one transaction (DM 1.1), **with one outbox row for the notice email (W37, ADR 0045 Decision 1)**; a failed or refused attempt queues none. No log, audit row or outbox payload holds a code, the count, an IP address or a device (§10, permission case 14). |
 | 9 | Read the current session, set-up stage | yes | yes | A-06 needs to tell "set-up already finished elsewhere" (the session is at "second step set up, not confirmed") from "still enrolling"; the contract names how (Chief AI). |
+| 10 | Read my recovery codes count | yes, second step done | **no** | A-10. The number of unused codes of the signed-in user only (0 to 10), never a code; under the second-factor gate (ADR 0045 Decision 2, DM 1.1 H1). Refused to a parent and to an unverified staff session (case 10). `Cache-Control: no-store`. |
 
 Not in this flow and not in this build: the lost-phone reset (§16.71).
 

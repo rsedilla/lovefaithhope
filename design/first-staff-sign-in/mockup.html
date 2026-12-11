@@ -178,6 +178,11 @@ details.more>div{padding-bottom:16px;display:grid;gap:12px}
 .warn b{display:block;font-size:17px}
 .page .alert-box{margin-top:0;margin-bottom:18px}
 .card .alert-box{margin-top:0;margin-bottom:16px}
+.count{margin-top:14px;padding:12px 14px;border-radius:16px;background:var(--surf2);display:grid;gap:4px;justify-items:start}
+.count p{display:flex;gap:10px;align-items:center;margin:0}
+.count .ic{width:20px;height:20px;color:var(--link)}
+.count .hint{padding-left:30px}
+.card .count p+p{margin-top:0}
 .tip{display:flex;gap:10px;align-items:flex-start;margin-top:14px}
 .tip .ic{width:20px;height:20px;margin-top:2px;color:var(--link)}
 .btn[disabled]{opacity:1;cursor:progress}
@@ -350,7 +355,7 @@ const appsDetails = () => `<details class="more"><summary>${ic('info')}No authen
 /* o.pw: 'always' (options B and C, as compared), 'needed' (A-06 after ADR 0044, only when the API asks), 'none' (A-06 normal) */
 function confirmFields(p, o = {}) {
   const pw = o.pw || 'always';
-  const pwHint = pw === 'needed' ? 'You signed in more than 5 minutes ago, so we ask for your password once more. ' + flag('owner') : 'We ask once more, to be sure it’s you. ' + flag('dev');
+  const pwHint = pw === 'needed' ? 'You signed in more than 5 minutes ago, so we ask for your password once more.' /* W18, owner-approved 2026-12-11 (ADR 0045) */ :'We ask once more, to be sure it’s you. ' + flag('dev');
   return `${field(p + '-totp', 'Code from your authenticator app', { code: 1, im: 'numeric', ac: 'one-time-code', max: 6, value: o.val, err: o.err, disabled: o.paused, hint: o.paused ? 'You can type a code again after the pause.' : 'The code changes every 30 seconds. Type the newest one.' })}
     ${pw === 'none' ? '' : field(p + '-pw', 'Your password', { pw: 1, ac: 'current-password', disabled: o.paused, value: o.pwVal, err: o.pwErr, hint: pwHint })}`;
 }
@@ -449,11 +454,14 @@ function shell(id, inner, o = {}) {
 }
 const backLink = () => `<a class="link-btn back" href="#"${go('a-10-sign-in-settings')}>${ic('back')}Sign-in settings</a>`;
 const pageHead = (title, sub) => `<h1 tabindex="-1">${title}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}`;
+/* W36 (ADR 0045 Decision 2): the number of unused codes, never a code. A hint at 3 or fewer, another at 0. */
+const countLine = n => `<div class="count"><p>${ic(n === 0 ? 'alert' : 'key')}<b>${n === 0 ? 'No recovery codes left.' : `${n} of 10 recovery codes left.`}</b></p>${n === 0 ? '<p class="hint">Make a new set now, so you can still sign in if you lose your phone.</p>' : n <= 3 ? '<p class="hint">Running low. Make a new set soon.</p>' : ''}${flag('owner')}</div>`;
 function aSettings(id, o = {}) {
   return shell(id, `${pageHead('Sign-in settings', `Signed in as ${EMAIL}.`)}
     <div style="margin-top:22px">${o.notice || ''}</div>
     <div class="card"><div class="card-head"><span class="tile-ic" aria-hidden="true">${ic('key')}</span><h2>Recovery codes</h2></div>
       <p style="margin-top:12px">If you lose your phone, a recovery code signs you in. Each code works once. We show a set only once, when it is made.</p>
+      ${countLine(o.left ?? 7)}
       <a class="btn btn-primary btn-block" href="#"${go('a-11-new-codes')}>Make new recovery codes</a></div>
     <p class="form-note" style="margin-top:18px">${LOST}</p>`);
 }
@@ -462,7 +470,7 @@ function aNewCodes(id, o = {}) {
   const off = o.paused || o.busy;
   return shell(id, `${backLink()}${pageHead('Make new recovery codes', 'Make a new set if you lost your codes, used most of them, or think someone else has seen them.')}
     <div class="card">
-      ${o.paused ? alertBox('lock', `<b>Sign-in is paused for 15 minutes</b>There were too many wrong tries on this account. This protects children’s records. Try again at 10:55 AM. Your recovery codes have not changed. You can make new ones after the pause.`) : ''}
+      ${o.paused ? alertBox('lock', `<b>Sign-in is paused for 15 minutes</b>There were too many wrong tries on this account. This protects children’s records. Try again at 10:55 AM. Your recovery codes have not changed. You can make new ones after the pause. ${flag('clinic')}`) : ''}
       ${o.net ? alertBox('alert', `<b>We couldn’t reach the clinic’s server.</b>We can’t tell whether new codes were made. Check your connection and try again: a new set replaces any set made just now.`) : ''}
       <div class="warn">${ic('alert')}<div><b>Your current codes stop working straight away.</b>When you make new ones, every code you saved before stops working, even the ones you haven’t used.</div></div>
       <p class="tip">${ic('info')}<span>We show the 10 new codes only once. Have pen and paper or your password manager ready.</span></p>
@@ -511,6 +519,8 @@ const A = [
   { id: 'a-e5-paused', name: 'Error: too many tries (cool-down)', path: '/sign-in/code?step=confirm', html: id => aConfirm(id, { paused: 1 }) },
   { id: 'a-e6-back-midway', name: 'Came back mid-way (after sign-in)', path: '/sign-in/code?step=app', html: id => aApp(id, { notice: alertBox('info', `<b>Welcome back</b>Your password is already set. Two steps are left. Use the setup key shown here now. If “Love Faith Hope” is already in your app from an earlier try, delete that one first.`, true) }) },
   { id: 'a-10-sign-in-settings', name: 'Sign-in settings (staff account area)', path: '/staff/account', lap: 1, html: id => aSettings(id) },
+  { id: 'a-10c-codes-low', name: 'Sign-in settings: 2 codes left', path: '/staff/account', html: id => aSettings(id, { left: 2 }) },
+  { id: 'a-10d-no-codes-left', name: 'Sign-in settings: no codes left', path: '/staff/account', html: id => aSettings(id, { left: 0 }) },
   { id: 'a-11-new-codes', name: 'Make new recovery codes: start', path: '/staff/account/recovery-codes', lap: 1, html: id => aNewCodes(id) },
   { id: 'a-11-e1-password-wrong', name: 'New codes: password wrong', path: '/staff/account/recovery-codes', lap: 1, html: id => aNewCodes(id, { pwVal: 'wrong password here', pwErr: 'That password doesn’t match. Your recovery codes have not changed.' }) },
   { id: 'a-11-e2-password-missing', name: 'New codes: password missing', path: '/staff/account/recovery-codes', html: id => aNewCodes(id, { pwErr: 'Type your password.' }) },
@@ -519,7 +529,7 @@ const A = [
   { id: 'a-11-l-loading', name: 'New codes: making (loading)', path: '/staff/account/recovery-codes', html: id => aNewCodes(id, { pwVal: 'kape at pandesal tuwing umaga', busy: 1 }) },
   { id: 'a-12-new-codes-shown', name: 'New codes shown once', path: '/staff/account/recovery-codes (codes in memory)', lap: 1, html: id => aNewShown(id) },
   { id: 'a-12b-leave-before-saving', name: 'New codes: leaving before ticking', path: '/staff/account/recovery-codes (codes in memory)', lap: 1, html: id => aNewShown(id, { leave: 1 }) },
-  { id: 'a-10b-codes-saved', name: 'Back in Sign-in settings (saved)', path: '/staff/account', lap: 1, html: id => aSettings(id, { notice: alertBox('check', '<b>New recovery codes saved.</b>Your old codes no longer work. If you kept the old list on paper or in a file, throw it away or delete it.', true) }) },
+  { id: 'a-10b-codes-saved', name: 'Back in Sign-in settings (saved)', path: '/staff/account', lap: 1, html: id => aSettings(id, { left: 10, notice: alertBox('check', '<b>New recovery codes saved.</b>Your old codes no longer work. If you kept the old list on paper or in a file, throw it away or delete it.', true) }) },
 ];
 
 /* ================= Option B: one page, three parts ================= */

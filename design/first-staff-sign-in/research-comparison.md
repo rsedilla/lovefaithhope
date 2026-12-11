@@ -120,6 +120,6 @@ Research for the new "Make new recovery codes" screen (ADR 0044 Decision 3, `SKI
 
 ### 6.6 Not settled by this research
 
-- **Telling her by email when new codes are made.** NIST says a replacement set "SHALL" send a notification; OWASP says to tell the person when a factor changes. `SKILL.md` has no such rule for recovery codes (§3.17 has one for email changes). Open question Q19 in `notes.md`; not drawn.
-- **How many unused codes are left.** None of the help pages read here covers it, and the API has no such answer. Open question Q20.
+- **Telling her by email when new codes are made.** NIST says a replacement set "SHALL" send a notification; OWASP says to tell the person when a factor changes. `SKILL.md` has no such rule for recovery codes (§3.17 has one for email changes). Decided yes by ADR 0045 Decision 1 (notes Q19, wording W37).
+- **How many unused codes are left.** None of the help pages read here covers it. Decided yes by ADR 0045 Decision 2 (notes Q20, wording W36).
 - The real screens are behind log-ins; the rows above come from help pages, which can lag the live product.
