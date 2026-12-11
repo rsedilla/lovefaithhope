@@ -15,6 +15,7 @@ Owner: Chief AI · Last updated: 2026-12-11 · Phase: **1, Plan and decisions** 
 - [x] ~~GitHub: Ranee Nicole (`@raneenicole`) accepted as approver; `main` needs her approval on every PR (owner keeps admin bypass)~~ (2026-12-02)
 
 ## In progress
+- [ ] **Designer gets the ui-ux-pro-max skill (ADR 0040, owner 2026-12-11).** Pinned copy (MIT, commit 95b29e8, v2.15.0) in `.claude/skills/ui-ux-pro-max/` with `SOURCE.md`; below `SKILL.md` and the brand; no `design-system/` or `MASTER.md`; the designer reads and searches it, runs no scripts. Branch `chore/ui-ux-pro-max-skill`.
 - [ ] **First staff sign-in on a real database (2026-12-11).** ADR 0034 (owner; `SKILL.md` §4.23): a one-time setup step creates the one staff account with no password, and its first password code goes by email, never shown at the server. Built so far (branch `feat/first-staff-account-setup`, 2026-12-11, not yet merged or run on any server): the database rule for first-password codes (migration 0009), the forgot-password change, and the setup step with its undo. Still not built: sending of emails, the route that uses the code, and the screens. Needed before any staff account can sign in on staging or production:
   - the Brevo account: decided 2026-12-11 (ADR 0037), the clinic's own account on the Free plan; the clinic owner still has to create it, and how the project owner helps with its setup is open (`SKILL.md` §16.2);
   - sending of code emails (moves ahead of the rest of build plan row 7);
