@@ -67,6 +67,16 @@ for envname in prod staging; do
   check "migrate gets the owner password only" '[[ "$(q ".services.migrate.environment | keys | map(select(test(\"PASSWORD\"))) | join(\",\")")" == DB_OWNER_PASSWORD ]]'
   want=""; [[ "$envname" == staging ]] && want=yes
   check "seeds switched on only for staging" '[[ "$(q ".services.migrate.environment.LFH_SEED_SYNTHETIC // empty")" == "$want" ]]'
+  if [[ "$envname" == staging ]]; then
+    # The API's fail-closed check for the recipient list keys on APP_ENV=staging (ADR 0043 Decision 2), so
+    # compose.staging.yaml pins it. Proved with a wrong value in .env: the staging file's value must win.
+    check "staging api has APP_ENV=staging" '[[ "$(q ".services.api.environment.APP_ENV")" == staging ]]'
+    sed 's/^APP_ENV=.*/APP_ENV=production/' "env/$envname.env.example" > .env
+    check "staging api keeps APP_ENV=staging when .env says production" \
+      '[[ "$(docker compose "${files[@]}" config --format json | jq -r ".services.api.environment.APP_ENV")" == staging ]]'
+  else
+    check "production api APP_ENV comes from .env (production)" '[[ "$(q ".services.api.environment.APP_ENV")" == production ]]'
+  fi
   # After bootstrap the owner may remove the superuser password from .env (infra/README.md 7.3).
   grep -v '^POSTGRES_PASSWORD=' "env/$envname.env.example" > .env
   check "compose works without POSTGRES_PASSWORD in .env" 'docker compose "${files[@]}" --profile jobs config -q >/dev/null 2>&1'

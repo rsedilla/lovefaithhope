@@ -51,6 +51,33 @@ describe('assessment request on staging with a recipient list', () => {
   });
 });
 
+describe('assessment request on staging with a recipient list that leaves out the clinic inbox', () => {
+  let server: TestServer;
+  before(async () => {
+    server = await startServer({ APP_ENV: 'staging', STAGING_MAIL_ALLOWLIST: 'staging.tester@example.invalid' });
+  });
+  after(async () => server.close());
+  beforeEach(() => server.mailer.clear());
+
+  it('answers 503 send_failed, hands nothing to the mailer and logs no address', async () => {
+    const logsFrom = server.logs.length;
+    const res = await postRequest(server, validBody());
+    assert.equal(res.status, 503);
+    assert.equal((await problem(res)).code, 'send_failed');
+    assert.equal(server.mailer.sent.length, 0, 'neither the clinic email nor the family confirmation reached the transport');
+    const lines = server.logs.slice(logsFrom);
+    assert.ok(lines.some((l) => l.includes('"event":"mail.not_sent"') && l.includes('"reason":"not_on_staging_list"')));
+    assert.ok(
+      lines.some((l) => l.includes('"event":"assessment_request.mail_failed"') && l.includes('"which":"clinic"') && l.includes('"code":"not_on_staging_list"')),
+    );
+    for (const line of lines) {
+      for (const address of [SYNTHETIC.email, server.config.clinicInbox, 'staging.tester@example.invalid']) {
+        assert.ok(!line.includes(address), 'no address in the log');
+      }
+    }
+  });
+});
+
 describe('assessment request: happy path and emails', () => {
   let server: TestServer;
   before(async () => {
