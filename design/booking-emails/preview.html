@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Booking emails, wording preview (draft)</title>
+<style>
+  /* Preview page only. The email styles inside .mail follow spec.md section 7. */
+  body { margin: 0; background: #FBF7F2; color: #315166; font-family: Arial, Helvetica, sans-serif; }
+  .page { max-width: 1240px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 24px; margin: 0 0 8px; }
+  .intro { font-size: 16px; line-height: 1.5; max-width: 70ch; margin: 0 0 24px; }
+  .grid { display: grid; gap: 28px; grid-template-columns: 1fr; }
+  @media (min-width: 1000px) { .grid { grid-template-columns: 1fr 1fr; } }
+  figure { margin: 0; }
+  figcaption { font-size: 14px; line-height: 1.4; margin: 0 0 8px; }
+  figcaption b { font-size: 16px; }
+  .inbox { background: #fff; border: 1px solid #C7D8DA; border-bottom: 0; border-radius: 12px 12px 0 0; padding: 12px 16px; font-size: 14px; line-height: 1.4; }
+  .inbox .subj { font-weight: bold; font-size: 15px; }
+  .inbox .prev { color: #4d6676; }
+  .mail { background: #fff; border: 1px solid #C7D8DA; border-radius: 0 0 12px 12px; padding: 20px 18px;
+          font-size: 16px; line-height: 1.5; color: #315166; max-width: 640px; }
+  .mail p { margin: 0 0 14px; }
+  .details { width: 100%; background: #C7D8DA; border-radius: 8px; border-collapse: separate; padding: 12px 14px; margin: 0 0 16px; }
+  .details th { text-align: left; vertical-align: top; padding: 2px 12px 2px 0; white-space: nowrap; }
+  .details td { padding: 2px 0; }
+  .btn { display: block; background: #4A6463; color: #fff; font-weight: bold; text-decoration: none; text-align: center;
+         padding: 14px 24px; border-radius: 8px; margin: 0 0 8px; }
+  @media (min-width: 480px) { .btn { display: inline-block; } }
+  .btn:focus-visible, .mail a:focus-visible { outline: 3px solid #315166; outline-offset: 3px; }
+  .url { word-break: break-all; font-size: 15px; }
+  .mail a:not(.btn) { color: #4A6463; }
+  .mail ol { margin: 0 0 14px; padding-left: 22px; }
+  .mail ol li { margin-bottom: 6px; }
+  .foot { border-top: 1px solid #C7D8DA; margin-top: 18px; padding-top: 14px; font-size: 15px; }
+  .ph { background: #FBF7F2; border-bottom: 1px dashed #9A5F22; padding: 0 2px; }
+  .flag { display: inline-block; font-size: 12px; line-height: 1.3; color: #9A5F22; border: 1px solid #9A5F22; border-radius: 4px; padding: 0 4px; margin-left: 4px; vertical-align: 1px; }
+  .id { font-size: 12px; color: #4d6676; margin-right: 4px; }
+</style>
+</head>
+<body>
+<main class="page">
+  <h1>Booking emails: wording preview</h1>
+  <p class="intro">Draft for the clinic to read, ADR 0046 step (a). All names, dates and links are made up. Words in a dashed box are placeholders the clinic gives. Tags show what still needs the clinic's or the SLP's approval. The small grey codes (E20, E22…) match <code>spec.md</code>.</p>
+
+  <div class="grid">
+
+  <!-- 1. Waiting for payment, online, no account -->
+  <figure>
+    <figcaption><b>1. Waiting for payment</b> (booking_received, paid seat). Online, family with no account.</figcaption>
+    <div class="inbox"><div class="subj"><span class="id">E20</span>One step left to confirm your booking - Love Faith Hope</div><div class="prev"><span class="id">E21</span>Send us your payment screenshot to confirm your session.</div></div>
+    <div class="mail">
+      <p><span class="id">E1</span>Hello Ana,</p>
+      <p><span class="id">E23</span>Thank you for reaching out to Love Faith Hope. We have booked this session for you.<br><span class="id">E22</span>Your session is booked, but it is not confirmed yet. It is waiting for your payment.</p>
+      <table class="details" role="presentation"><tr><th scope="row">Service:</th><td>Initial Assessment</td></tr><tr><th scope="row">Date:</th><td>Monday, January 18, 2027</td></tr><tr><th scope="row">Time:</th><td>10:00 to 11:00 AM (Philippine time)</td></tr><tr><th scope="row">How:</th><td>Online, by Zoom</td></tr></table>
+      <p><span class="id">E24</span>To confirm it:</p>
+      <ol>
+        <li>Pay the Initial Assessment fee by GCash or bank transfer. <span class="id">E24a</span>The clinic will send you the amount and how to pay. <span class="flag">NEEDS CLINIC APPROVAL</span></li>
+        <li><span class="id">E25b</span>Send us a screenshot of your payment: reply to this email with it attached, or send it on Messenger. <span class="flag">NEEDS CLINIC APPROVAL</span></li>
+        <li>We check your payment and email you when your session is confirmed. <span class="flag">NEEDS CLINIC APPROVAL</span></li>
+      </ol>
+      <p><span class="id">E26</span>Please send it before your session. <span class="flag">NEEDS CLINIC APPROVAL</span></p>
+      <p><span class="id">E27</span>We will only ask you for the payment screenshot. Never send anyone your GCash PIN or the one-time code (OTP) sent to your phone. <span class="flag">NEEDS CLINIC APPROVAL</span></p>
+      <p><span class="id">E28a</span>Once your session is confirmed, we email you the Zoom link.<br><span class="id">E9</span>First time online with us? See how to get ready: <a href="#">How to prepare for an online session</a></p>
+      <p><span class="id">E12</span>Questions? Reply to this email or <a href="#">message us on Messenger</a>.</p>
+      <p><span class="id">E15</span>Salamat po! <span class="flag">Taglish, NEEDS CLINIC APPROVAL</span><br>Love Faith Hope Speech Therapy e-Clinic</p>
+      <div class="foot"><span class="id">E16</span>Love Faith Hope Speech Therapy e-Clinic<br><span class="ph">[Clinic address]</span><br>Call: <span class="ph">[Clinic phone]</span><br>Messenger: <span class="ph">[Messenger link]</span>
+        <p style="margin-top:12px"><span class="id">E17</span>You got this email because a session was booked for your family with Love Faith Hope. If you don't know about this booking, please reply and tell us.</p></div>
+    </div>
+  </figure>
+
+  <!-- 2. Confirmed, online, account, link -->
+  <figure>
+    <figcaption><b>2. Confirmed</b> (booking_confirmed) after payment. Online, family with an account, Zoom link included.</figcaption>
+    <div class="inbox"><div class="subj"><span class="id">E40</span>Your session is confirmed: Mon, January 18 - Love Faith Hope</div><div class="prev"><span class="id">E41</span>Here are the date, time and how to join.</div></div>
+    <div class="mail">
+      <p><span class="id">E1</span>Hello Ana,</p>
+      <p><span class="id">E42</span>Your session is confirmed. Here are the details.<br><span class="id">E43</span>We received your payment. Thank you! <span class="flag">NEEDS CLINIC APPROVAL</span></p>
+      <table class="details" role="presentation"><tr><th scope="row">Service:</th><td>Initial Assessment</td></tr><tr><th scope="row">Date:</th><td>Monday, January 18, 2027</td></tr><tr><th scope="row">Time:</th><td>10:00 to 11:00 AM (Philippine time)</td></tr><tr><th scope="row">How:</th><td>Online, by Zoom</td></tr></table>
+      <p><span class="id">E6</span><b>Your Zoom link:</b></p>
+      <a class="btn" href="#">Join on Zoom</a>
+      <p class="url">https://zoom.example/j/0000000000?pwd=sample</p>
+      <p><span class="id">E7</span>Open the link a few minutes before 10:00 AM. The therapist will let you in from the Zoom waiting room. <span class="flag">NEEDS CLINIC APPROVAL</span></p>
+      <p><span class="id">E8</span>Please keep this link within your family. Don't post or forward it. <span class="flag">NEEDS CLINIC APPROVAL</span></p>
+      <p><span class="id">E9</span>First time online with us? See how to get ready: <a href="#">How to prepare for an online session</a></p>
+      <p><span class="id">E13</span>Need to move or cancel? You can do it in the portal up to <span class="ph">[notice period]</span> before the session. After that, please message or call us. <span class="flag">NEEDS CLINIC APPROVAL</span><br><span class="id">E11</span><a href="#">Open in portal</a></p>
+      <p><span class="id">E12</span>Questions? Reply to this email or <a href="#">message us on Messenger</a>.</p>
+      <p><span class="id">E15</span>Salamat po!<br>Love Faith Hope Speech Therapy e-Clinic</p>
+      <div class="foot"><span class="id">E16, E17</span> (footer as in email 1)</div>
+    </div>
+  </figure>
+
+  <!-- 3. Changed, online confirmed, no account, no reminder left -->
+  <figure>
+    <figcaption><b>3. Changed</b> (appointment_rescheduled). Confirmed, online, no account, moved too close for a reminder (gap O1).</figcaption>
+    <div class="inbox"><div class="subj"><span class="id">E50</span>Your session has changed - Love Faith Hope</div><div class="prev"><span class="id">E51</span>Here are the new details of your session.</div></div>
+    <div class="mail">
+      <p><span class="id">E1</span>Hello Ana,</p>
+      <p><span class="id">E52</span>Your session has changed. Here are the new details. Please use these from now on.<br><span class="id">E53</span>Your session is still confirmed.</p>
+      <table class="details" role="presentation"><tr><th scope="row">Service:</th><td>Speech therapy session</td></tr><tr><th scope="row">Date:</th><td>Tuesday, January 19, 2027</td></tr><tr><th scope="row">Time:</th><td>2:00 to 3:00 PM (Philippine time)</td></tr><tr><th scope="row">How:</th><td>Online, by Zoom</td></tr></table>
+      <p><span class="id">E56b</span>For your Zoom link, please reply to this email or message us and we will send it.</p>
+      <p><span class="id">E9</span>First time online with us? See how to get ready: <a href="#">How to prepare for an online session</a></p>
+      <p><span class="id">E14</span>Need to move or cancel? Please reply to this email or message us at least <span class="ph">[notice period]</span> before the session. <span class="flag">NEEDS CLINIC APPROVAL</span></p>
+      <p><span class="id">E12</span>Questions? Reply to this email or <a href="#">message us on Messenger</a>.</p>
+      <p><span class="id">E15</span>Salamat po!<br>Love Faith Hope Speech Therapy e-Clinic</p>
+      <div class="foot"><span class="id">E16, E17</span> (footer as in email 1)</div>
+    </div>
+  </figure>
+
+  <!-- 4. Cancelled, parent request, account, paid seat -->
+  <figure>
+    <figcaption><b>4. Cancelled</b> (appointment_cancelled), the family asked. Paid seat, family with an account.</figcaption>
+    <div class="inbox"><div class="subj"><span class="id">E60</span>Your session was cancelled - Love Faith Hope</div><div class="prev"><span class="id">E61</span>Here are the details and what to do next.</div></div>
+    <div class="mail">
+      <p><span class="id">E1</span>Hello Ana,</p>
+      <p><span class="id">E62</span>As you asked, this session is cancelled. Nothing else is needed from you.</p>
+      <p><span class="id">E65</span><b>Cancelled session:</b></p>
+      <table class="details" role="presentation"><tr><th scope="row">Service:</th><td>Initial Assessment</td></tr><tr><th scope="row">Date:</th><td>Monday, January 18, 2027</td></tr><tr><th scope="row">Time:</th><td>10:00 to 11:00 AM (Philippine time)</td></tr><tr><th scope="row">How:</th><td>Face-to-face, at the clinic</td></tr></table>
+      <p><span class="id">E66</span>If you already paid for this session, please message us about your payment. Refunds are handled by the clinic. <span class="flag">NEEDS CLINIC APPROVAL</span></p>
+      <p><span class="id">E67</span>To book another time, open the portal or message us.</p>
+      <a class="btn" href="#">Open in portal</a>
+      <p><span class="id">E12</span>Questions? Reply to this email or <a href="#">message us on Messenger</a>.</p>
+      <p><span class="id">E15</span>Salamat po!<br>Love Faith Hope Speech Therapy e-Clinic</p>
+      <div class="foot"><span class="id">E16, E17</span> (footer as in email 1)</div>
+    </div>
+  </figure>
+
+  <!-- 5. Reminder, face-to-face, no account -->
+  <figure>
+    <figcaption><b>5. Reminder</b> (reminder). Face-to-face, family with no account.</figcaption>
+    <div class="inbox"><div class="subj"><span class="id">E70</span>Reminder: your session tomorrow at 10:00 AM - Love Faith Hope</div><div class="prev"><span class="id">E71</span>Here are the details and where to go.</div></div>
+    <div class="mail">
+      <p><span class="id">E1</span>Hello Ana,</p>
+      <p><span class="id">E72</span>This is a reminder of your session tomorrow.</p>
+      <table class="details" role="presentation"><tr><th scope="row">Service:</th><td>Speech therapy session</td></tr><tr><th scope="row">Date:</th><td>Monday, January 18, 2027</td></tr><tr><th scope="row">Time:</th><td>10:00 to 11:00 AM (Philippine time)</td></tr><tr><th scope="row">How:</th><td>Face-to-face, at the clinic</td></tr><tr><th scope="row">Where:</th><td><span class="id">E5</span><span class="ph">[Clinic address]</span><br><span class="ph">[Directions note]</span> <span class="flag">NEEDS CLINIC APPROVAL</span></td></tr></table>
+      <p><span class="id">E75</span><span class="ph">[Arrival note]</span> <span class="flag">NEEDS CLINIC APPROVAL</span></p>
+      <p><span class="id">E73</span>Can't make it? Please reply to this email or message us as early as you can. <span class="flag">NEEDS CLINIC APPROVAL</span></p>
+      <p><span class="id">E12</span>Questions? Reply to this email or <a href="#">message us on Messenger</a>.</p>
+      <p><span class="id">E15</span>Salamat po!<br>Love Faith Hope Speech Therapy e-Clinic</p>
+      <div class="foot"><span class="id">E16, E17</span> (footer as in email 1)</div>
+    </div>
+  </figure>
+
+  <!-- 6. Waiting for the clinic, online, account -->
+  <figure>
+    <figcaption><b>6. Waiting for the clinic</b> (booking_received, no payment needed). Online, family with an account.</figcaption>
+    <div class="inbox"><div class="subj"><span class="id">E30</span>We got your booking - Love Faith Hope</div><div class="prev"><span class="id">E31</span>The clinic will check it and confirm by email.</div></div>
+    <div class="mail">
+      <p><span class="id">E1</span>Hello Ana,</p>
+      <p><span class="id">E32</span>Thank you, we got your booking. It is not confirmed yet: the clinic checks it and emails you when it is confirmed. <span class="flag">NEEDS CLINIC APPROVAL</span></p>
+      <table class="details" role="presentation"><tr><th scope="row">Service:</th><td>Speech therapy session</td></tr><tr><th scope="row">Date:</th><td>Thursday, January 21, 2027</td></tr><tr><th scope="row">Time:</th><td>11:30 AM to 12:30 PM (Philippine time)</td></tr><tr><th scope="row">How:</th><td>Online, by Zoom</td></tr></table>
+      <p><span class="id">E33</span>Once it is confirmed, we email you the Zoom link.<br><span class="id">E9</span>First time online with us? See how to get ready: <a href="#">How to prepare for an online session</a></p>
+      <p><span class="id">E11</span>You can see this session in your portal.</p>
+      <a class="btn" href="#">Open in portal</a>
+      <p><span class="id">E12</span>Questions? Reply to this email or <a href="#">message us on Messenger</a>.</p>
+      <p><span class="id">E15</span>Salamat po!<br>Love Faith Hope Speech Therapy e-Clinic</p>
+      <div class="foot"><span class="id">E16, E17</span> (footer as in email 1)</div>
+    </div>
+  </figure>
+
+  </div>
+</main>
+</body>
+</html>
