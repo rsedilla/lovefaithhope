@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# The real undo steps, 0014's to 0007's down sections, run once on this test's own clone (guardian finding 13).
+# The real undo steps, 0015's to 0007's down sections, run once on this test's own clone (guardian finding 13).
 # This is a test OF the undo, not a reset: the suite never resets with undo steps (ADR 0015). Checks:
+#   down 0015 -> the therapist-change trigger and its function are gone, nothing else changes;
 #   down 0014 -> meeting_link_for_notification() is 0007's again (no appointment_rescheduled), the setting is off,
 #                every table and row still there;
 #   down 0013 -> nothing changes (validation only); down 0012 -> 0006's CHECKs and 0007's notification_auth_insert
@@ -10,7 +11,7 @@
 #                still there (SKILL.md §12.13);
 #   down 0008 -> check_invite() gone, every table and row still there (SKILL.md §12.13);
 #   down 0007 -> no policy, no app/worker/auth table grant, no 0007 function; every table and row still there;
-#   up 0007 to 0014 -> policies, grants and functions exactly as before, the setting on again;
+#   up 0007 to 0015 -> policies, grants and functions exactly as before, the setting on again;
 #   down nine times -> the ninth step (0006) refuses with its recovery note and changes nothing.
 . "$(dirname "$0")/_concurrent.sh"
 export DATABASE_URL="postgres://lfh_owner:${LFH_TEST_OWNER_PW}@${PGHOST}:${PGPORT}/${TESTDB}?sslmode=disable"
@@ -36,6 +37,12 @@ SETTING="SELECT email_includes_meeting_link FROM lfh.clinic_setting"
 LINKACL="SELECT array_to_string(proacl, ',') FROM pg_proc WHERE oid = to_regprocedure('lfh.meeting_link_for_notification(uuid)')"
 before_acl=$(sql -c "$LINKACL")
 check "$(sql -c "$LINKFN")/$(sql -c "$SETTING")" "t/t" "before the undo: 0014's function and the setting on"
+TLINK="SELECT (SELECT count(*) FROM pg_trigger WHERE tgname = 'appointment_therapist_link') || '/' || (SELECT count(*) FROM pg_proc WHERE oid = to_regprocedure('lfh.appointment_therapist_link()'))"
+check "$(sql -c "$TLINK")" "1/1" "before the undo: 0015's trigger and function"
+dm down > "$WORK/down15.out" 2>&1; rc=$?
+check "$rc" 0 "0015 down runs"
+check "$(sql -c "$TLINK")" "0/0" "0015 down: the trigger and its function are gone"
+check "$(sql -c "$TABLES")/$(sql -c "$ROWS")" "$before_tables/$before_rows" "0015 down: every table and row is still there"
 dm down > "$WORK/down14.out" 2>&1; rc=$?
 check "$rc" 0 "0014 down runs"
 check "$(sql -c "$LINKFN")/$(sql -c "$SETTING")" "f/f" "0014 down: 0007's function body (no appointment_rescheduled) and the setting off"
@@ -92,12 +99,13 @@ check "$(sql -c "$TABLES")" "$before_tables" "0007 down: every table is still th
 check "$(sql -c "$ROWS")" "$before_rows" "0007 down: every row is still there"
 check "$(sql -c "SELECT has_table_privilege('lfh_backup', 'lfh.client', 'SELECT')")" "t" "0007 down: lfh_backup keeps its SELECT"
 dm up > "$WORK/up.out" 2>&1; rc=$?
-check "$rc" 0 "0007 to 0014 up run again after their downs"
-check "$(sql -c "$SNAP")" "$before_snap" "0007 to 0014 up again: policies, grants, functions and triggers exactly as before"
+check "$rc" 0 "0007 to 0015 up run again after their downs"
+check "$(sql -c "$SNAP")" "$before_snap" "0007 to 0015 up again: policies, grants, functions and triggers exactly as before"
 check "$(sql -c "$LINKFN")/$(sql -c "$SETTING")" "t/t" "0014 up again: its function and the setting on"
+check "$(sql -c "$TLINK")" "1/1" "0015 up again: its trigger and function"
 check "$(sql -c "SELECT count(*) FROM pg_constraint WHERE conrelid = 'lfh.notification'::regclass AND NOT convalidated")" 0 "0013 up again: every notification CHECK is validated"
 check "$(sql -c "SELECT count(*) FROM pg_index WHERE indexrelid = 'lfh.notification_recovery_once'::regclass AND indisvalid AND indisunique")" 1 "0011 up again: the unique index is valid"
-for v in 14 13 12 11 10; do dm down > "$WORK/down${v}b.out" 2>&1; done
+for v in 15 14 13 12 11 10; do dm down > "$WORK/down${v}b.out" 2>&1; done
 dm down > "$WORK/down9b.out" 2>&1
 dm down > "$WORK/down0b.out" 2>&1
 dm down > "$WORK/down1b.out" 2>&1

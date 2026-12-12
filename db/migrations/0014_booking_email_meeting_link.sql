@@ -14,8 +14,9 @@
 --      Unchanged: only for the worker login and a row it holds (`sending`), only email, only the notice's own
 --      seat when `confirmed` (so paid, §5.23), only an `online` appointment still at the notice's revision, and
 --      only with clinic_setting.email_includes_meeting_link on. The link is the appointment's override, else the
---      therapist's default (§7.6), read now: after a move to another therapist the notice is at the new revision
---      and the appointment names the new therapist, so the new therapist's link is the one returned.
+--      therapist's default (§7.6), read now: after a move to another therapist the notice is at the new revision,
+--      the override is gone (deleted by 0015's trigger, SKILL.md §7.12) and the appointment names the new
+--      therapist, so the new therapist's default link is the one returned.
 --   2. clinic_setting.email_includes_meeting_link is turned on (SKILL.md §7.9: "It is built behind ... which is
 --      turned on"). A migration, not a one-time setup step (ADR 0033): it is the same clinic policy in every
 --      environment, holds no personal value, and a fresh database must match the rule. The column default

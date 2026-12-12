@@ -77,9 +77,27 @@ SELECT test.is(lfh.meeting_link_for_notification((SELECT id FROM lfh.notificatio
 SELECT test.is(lfh.meeting_link_for_notification((SELECT id FROM lfh.notification WHERE participant_id = '00000000-0000-7000-8000-000000002811' AND kind = 'booking_confirmed' AND appointment_revision = 1)),
                NULL::text, 'SKILL.md §8.4: a row of an older revision gets no link');
 
--- Moved to another therapist: the changed-time email gets the new therapist's link.
+-- Therapist 1 sets an override link for this one session (§7.6); the revision-2 email now carries it.
+:as_coordinator
+SELECT test.lives($$INSERT INTO lfh.meeting_link (appointment_id, url, updated_by_user_id)
+                    VALUES ('00000000-0000-7000-8000-000000002801', 'https://example.invalid/meet/override-2801', test.uid('coordinator@example.invalid'))$$,
+                  'an override link is set for this session');
+:as_worker
+SELECT test.is(lfh.meeting_link_for_notification((SELECT id FROM lfh.notification WHERE participant_id = '00000000-0000-7000-8000-000000002811' AND kind = 'appointment_rescheduled' AND appointment_revision = 2)),
+               'https://example.invalid/meet/override-2801', '§7.6: the override comes before the therapist''s default');
+
+-- Moved to another therapist (SKILL.md §7.12, migration 0015): the override is deleted and the changed-time email
+-- gets the new therapist's default link.
 :as_coordinator
 SELECT test.lives($$UPDATE lfh.appointment SET therapist_id = test.tid('therapist.2@example.invalid') WHERE id = '00000000-0000-7000-8000-000000002801'$$, 'coordinator gives the session to Therapist 2 (revision 3)');
+:as_super
+SELECT test.is((SELECT count(*) FROM lfh.meeting_link WHERE appointment_id = '00000000-0000-7000-8000-000000002801'), 0::bigint,
+               '§7.12 (0015): a change of therapist deletes the appointment''s override link');
+SELECT test.is((SELECT count(*) FROM audit.change_log WHERE table_name = 'meeting_link' AND operation = 'DELETE'
+                AND old_row->>'appointment_id' = '00000000-0000-7000-8000-000000002801'), 1::bigint,
+               'and the delete is in the change log');
+SELECT test.is((SELECT count(*) FROM lfh.meeting_link WHERE therapist_id IN (test.tid('therapist.1@example.invalid'), test.tid('therapist.2@example.invalid'))), 2::bigint,
+               'the therapists'' default links are untouched');
 :as_owner
 UPDATE lfh.notification SET status = 'sending', locked_at = now()
 WHERE participant_id = '00000000-0000-7000-8000-000000002811' AND kind = 'appointment_rescheduled' AND appointment_revision = 3;
@@ -170,6 +188,31 @@ WHERE participant_id = '00000000-0000-7000-8000-000000002814' AND channel = 'ema
 :as_worker
 SELECT test.is(lfh.meeting_link_for_notification((SELECT id FROM lfh.notification WHERE participant_id = '00000000-0000-7000-8000-000000002814' AND kind = 'seat_confirmed' AND channel = 'email')),
                NULL::text, 'case 3 (§7.9): a confirmed seat of an appointment that is not confirmed gets no link');
+
+-- ===== An online, confirmed appointment that has ended: no link (0014, "not yet ended").
+:as_coordinator
+SELECT test.lives_seq(ARRAY[
+  $$INSERT INTO lfh.appointment (id, booking_type_id, therapist_id, mode, slot, created_by_user_id)
+    VALUES ('00000000-0000-7000-8000-000000002805', test.btid('speech_therapy'), test.tid('therapist.1@example.invalid'), 'online', test.slot(5, 9), test.uid('coordinator@example.invalid'))$$,
+  $$INSERT INTO lfh.appointment_participant (id, appointment_id, client_id, guardian_id, booked_by_user_id, telepractice_consent_id, status)
+    VALUES ('00000000-0000-7000-8000-000000002815', '00000000-0000-7000-8000-000000002805', test.cid('A1'), test.gid('parent.a@example.invalid'), test.uid('coordinator@example.invalid'), test.consent('A1', 'speech_therapy'), 'confirmed')$$,
+  'SET CONSTRAINTS ALL IMMEDIATE'], 'coordinator books and confirms another online session for A1');
+:as_owner
+UPDATE lfh.notification SET status = 'sending', locked_at = now()
+WHERE participant_id = '00000000-0000-7000-8000-000000002815' AND kind = 'booking_confirmed' AND channel = 'email';
+:as_worker
+SELECT test.is(lfh.meeting_link_for_notification((SELECT id FROM lfh.notification WHERE participant_id = '00000000-0000-7000-8000-000000002815' AND kind = 'booking_confirmed' AND channel = 'email')),
+               'https://example.invalid/meet/t1', 'before it ends, its confirmation carries the link');
+-- Time can't be moved forward here, so the session is put in the past directly (triggers off for this one
+-- fixture write only: the revision stays, so the row is still current).
+:as_super
+SET session_replication_role = replica;
+UPDATE lfh.appointment SET slot = tstzrange(now() - interval '2 hours', now() - interval '1 hour') WHERE id = '00000000-0000-7000-8000-000000002805';
+SET session_replication_role = origin;
+SELECT test.is((SELECT status::text || '/' || mode::text FROM lfh.appointment WHERE id = '00000000-0000-7000-8000-000000002805'), 'confirmed/online', 'still confirmed and online, now ended');
+:as_worker
+SELECT test.is(lfh.meeting_link_for_notification((SELECT id FROM lfh.notification WHERE participant_id = '00000000-0000-7000-8000-000000002815' AND kind = 'booking_confirmed' AND channel = 'email')),
+               NULL::text, 'case 3: an online, confirmed appointment that has ended gets no link');
 
 -- ===== The worker reads the link only through the function (§4.10, §7.3).
 SELECT test.throws($$SELECT url FROM lfh.meeting_link LIMIT 1$$, '42501', 'case 13: the worker still can''t read lfh.meeting_link directly');
