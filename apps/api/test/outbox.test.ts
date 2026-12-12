@@ -158,6 +158,16 @@ function header(raw: string, name: string): string {
   return new RegExp(`^${name}: (.*)$`, 'mi').exec(raw.replace(/\r/g, ''))?.[1] ?? '';
 }
 
+/**
+ * The recovery codes notice without the two places that hold the clock: the "on {date} at {time} (Manila
+ * time)" phrase, in every part, and the Date header. Both can hold a 10 (October, the 10th, 10 o'clock, :10),
+ * which is not a number of codes. Nothing else is removed, so the "no number of codes" check still sees the
+ * rest of the email.
+ */
+function withoutWhen(body: string): string {
+  return body.replace(/staff account on [^(<]*\(Manila time\)/g, 'staff account on WHEN (Manila time)').replace(/^Date: .*$/gim, 'Date: WHEN');
+}
+
 function assertEndedClean(s: RowState, status: string, attempts: number): void {
   assert.equal(s.status, status);
   assert.equal(s.payload, null, 'payload is cleared (§8.8)');
@@ -203,6 +213,19 @@ describe('code email text (SKILL.md §3.5, §8.9, §8.10, §8.14)', () => {
 });
 
 describe('outbox worker rules without a database (ADR 0038 Decisions 3, 5, 6; SKILL.md §8.6)', () => {
+  it('the recovery codes notice test ignores only the clock: 10:10:10 on 10 October passes, a "10" anywhere else still fails', () => {
+    // 02:10:10 UTC is 10:10 AM in Manila, on 10 October: every part of the date and time is a 10.
+    const at = new Date('2026-10-10T02:10:10Z');
+    const mail = recoveryCodesNotice('someone@example.test', at, CLINIC_INBOX);
+    const raw = `Date: Sat, 10 Oct 2026 02:10:10 +0000\nSubject: ${mail.subject}\n\n${mail.text}\n\n${mail.html}`;
+    assert.match(raw, /\b10\b/, 'the trap is really there before the clock is removed');
+    assert.doesNotMatch(withoutWhen(raw), /\b10\b|\bten\b/i, 'and gone after');
+    assert.equal((raw.match(/staff account on [^(<]*\(Manila time\)/g) ?? []).length, 2, 'the phrase in both parts');
+    for (const planted of ['You have 10 new codes.', 'ten codes', '<p>10</p>']) {
+      assert.match(withoutWhen(`${raw}\n${planted}`), /\b10\b|\bten\b/i, `a number of codes is still caught: ${planted}`);
+    }
+  });
+
   it('SKILL.md §8.6: the backoff is 1, 5, 15, 60 minutes, then hourly, and the notice is worked on for 24 hours', () => {
     assert.deepEqual([1, 2, 3, 4, 5, 6, 20].map((n) => retryDelaySeconds(n) / 60), [1, 5, 15, 60, 60, 60, 60]);
     assert.equal(NOTICE_MINUTES, 24 * 60);
@@ -721,7 +744,9 @@ describe('the recovery codes notice (ADR 0045; SKILL.md §3.13, §8.2, §8.6, §
     for (const code of codes) {
       assert.ok(!body.includes(code) && !body.includes(code.replace('-', '')), 'no recovery code in the email');
     }
-    assert.doesNotMatch(body, /\b10\b|\bten\b/i, 'no number of codes');
+    const phrases = body.match(/staff account on [^(<]*\(Manila time\)/g) ?? [];
+    assert.equal(phrases.length, 2, 'the date-and-time phrase once in each part, and nothing else is cut');
+    assert.doesNotMatch(withoutWhen(body), /\b10\b|\bten\b/i, 'no number of codes');
     assert.doesNotMatch(body, /https?:|href=|www\./i, 'no link');
     assert.doesNotMatch(body, /\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b|device|browser/i, 'no IP address and no device');
   });
