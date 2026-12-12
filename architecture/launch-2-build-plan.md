@@ -24,7 +24,7 @@ Staging updates itself after each merge (ADR 0020). Production stays on the hold
 | 7 | **Notifications.** The outbox, Brevo email, Web Push, reminders, "Emails not sent", generic text. | FR-36–FR-39 | 12, 14 | Brevo account (§16.2, §16.36), email wording (§16.32) |
 | 8 | **Hardening and release gate.** Audit coverage (FR-40), QA & Privacy Reviewer, parent personas, privacy checklist. | FR-40 | all 16 | Clinic, counsel and owner sign-off |
 
-**Order after ADR 0046 (project owner, 2026-12-12):** the remaining work runs (a) the email part of row 7 (booking confirmation, change, cancel and reminder emails, with the Zoom link as `SKILL.md` §7.9 says), (b) the payment part of row 4 with the staff upload, (c) the parent booking screens (row 3's screens, `design/parent-booking/`), then the rest of rows 5–8.
+**Order after ADR 0046 (project owner, 2026-12-12):** the remaining work runs (a) the email part of row 7 (built 2026-12-12, branch `feat/booking-emails`) (booking confirmation, change, cancel and reminder emails, with the Zoom link as `SKILL.md` §7.9 says), (b) the payment part of row 4 with the staff upload, (c) the parent booking screens (row 3's screens, `design/parent-booking/`), then the rest of rows 5–8.
 
 Every increment runs the full API permission suite, and it stays green.
 
