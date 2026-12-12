@@ -201,7 +201,7 @@ Brief = `00 Project Brief.md` · PRD = `03 Release Plan (PRD).md` · ADR 000N = 
 - **7.9** Zoom link in the email body: **yes** (project owner, 2026-12-12; ADR 0046 Decision 2), because a family the clinic books may have no account. The confirmation, reminder and changed-time emails of a confirmed seat of an online, confirmed appointment carry the link in the body only (the changed-time email: ADR 0046 amendment, 2026-12-12). It is built behind `clinic_setting.email_includes_meeting_link`, which is turned on; with the setting off, the link is portal only. [ADR 0005 §6, Follow-ups; DM 1.3; ADR 0046]
 - **7.10** If that setting is on, the worker fetches the link at send time from `lfh.meeting_link_for_notification()` (worker login only) and never stores it. [ADR 0005 §8 (amended); DM 4.8]
 - **7.11** The change log records a link as host + first 12 hex characters of its SHA-256, never the full URL. [ADR 0002 Enforcement (amended); DM 1.11]
-- **7.12** When an appointment changes to face-to-face, its override link is deleted. [DM 1.8]
+- **7.12** When an appointment changes to face-to-face, or to another therapist, its override link is deleted; after a therapist change the family gets the new therapist's default link (§7.6). [DM 1.8; ADR 0046 amendment 2, 2026-12-12]
 - **7.13** Online booking requires the telepractice consent (wording `NEEDS SLP APPROVAL`), recorded with version and time. [PRD FR-26; Brief Teleconsult]
 - **7.14** Both families in an online Dyad get the same link. The consent wording says the session includes another family. [DM 4.8; BR §3, §6]
 - **7.15** Therapists keep Zoom's waiting room and passcode on. [Brief Teleconsult; PRD §9 Risks]

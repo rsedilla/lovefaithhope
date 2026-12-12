@@ -281,7 +281,7 @@ Measurement: form counts and bookings from the database; Google Search Console; 
 - [ ] Telepractice consent (SLP-approved) is required for online bookings and recorded with version and time.
 - [ ] Therapists manage availability, time off and Zoom links; the clinic owner (the only staff user, ADR 0018) sees her full schedule and pending requests.
 - [ ] Confirmation, reminder and change notices arrive by email (always) + push (opt-in), with generic text, and no duplicates on retry.
-- [ ] The booking email wording (`design/booking-emails/spec.md`, E1–E75) approved by the clinic, with every `NEEDS CLINIC APPROVAL` tag gone from the emails; and, before a real Zoom link is emailed on production, Brevo click tracking confirmed off or the risk accepted by the project owner (`SKILL.md` §7.9, §16.39; ADR 0046). Migration 0014 turns the email link setting on in every environment.
+- [ ] The booking email wording (`design/booking-emails/spec.md`, E1–E75) approved by the clinic, and the move / cancel notice period they show approved by the SLP (`SKILL.md` §5.3), with every `NEEDS CLINIC APPROVAL` and `NEEDS SLP APPROVAL` tag gone from the emails; and, before a real Zoom link is emailed on production, Brevo click tracking confirmed off or the risk accepted by the project owner (`SKILL.md` §7.9, §16.39; ADR 0046). Migration 0014 turns the email link setting on in every environment.
 - [ ] Push works on Android and on iPhone after Home Screen install.
 - [ ] Sign-out clears personal data from the device.
 - [ ] Audit log records views and changes of appointments, children, links and Zoom links.
