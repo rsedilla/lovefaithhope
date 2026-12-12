@@ -123,7 +123,7 @@ CREATE TABLE lfh.clinic_setting (
   parent_bookings_start_pending boolean NOT NULL DEFAULT true,               -- WAITING §16.24 (Q14)
   reminder_offsets              interval[] NOT NULL DEFAULT '{24 hours}',    -- NEEDS CLINIC APPROVAL
   join_window_before            interval NOT NULL DEFAULT '15 minutes',
-  email_includes_meeting_link   boolean NOT NULL DEFAULT false,              -- WAITING §16.1
+  email_includes_meeting_link   boolean NOT NULL DEFAULT false,              -- §7.9, ADR 0046: turned on by 0014
   current_consent_version       text REFERENCES lfh.telepractice_consent_text (version) ON DELETE RESTRICT,
   updated_by_user_id            uuid REFERENCES lfh.app_user (id) ON DELETE RESTRICT,  -- NULL = migration default
   created_at                    timestamptz NOT NULL DEFAULT now(),

@@ -19,7 +19,17 @@ import {
 } from '../src/notifications/code-emails.js';
 import { OutboxRunner } from '../src/notifications/outbox.runner.js';
 import { WorkerDb } from '../src/notifications/worker-db.js';
-import { BATCH, CODE_MINUTES, NOTICE_MINUTES, OutboxWorker, accountFits, classify, retryDelaySeconds } from '../src/notifications/outbox.worker.js';
+import {
+  BATCH,
+  CODE_MINUTES,
+  NOTICE_MINUTES,
+  OutboxWorker,
+  SENT_KINDS,
+  type OutboxWorkerOptions,
+  accountFits,
+  classify,
+  retryDelaySeconds,
+} from '../src/notifications/outbox.worker.js';
 import { Browser, NEW_PASSWORD, PASSWORD, createAccount, createInvite, createUnclaimedStaff, syntheticEmail } from './auth-kit.js';
 import { type FakeSmtp, closedPort, startFakeSmtp } from './fake-smtp.js';
 import { ORIGIN, type TestServer, apiDbEnv, loginPool, ownerPool, startServer, testDbEnv } from './helpers.js';
@@ -47,6 +57,11 @@ const usedCodes: string[] = [];
 const usedAddresses: string[] = [];
 let changeLogFrom = '0';
 
+/** The worker's settings in these tests; `allowlist` set only for the staging-list tests. */
+function workerOptions(allowlist: readonly string[] | null = null): OutboxWorkerOptions {
+  return { replyTo: CLINIC_INBOX, publicOrigin: ORIGIN, allowlist };
+}
+
 function mailerTo(port: number): SmtpMailer {
   return new SmtpMailer(
     { host: '127.0.0.1', port, user: 'synthetic-smtp-user', pass: 'synthetic-smtp-key' },
@@ -60,7 +75,7 @@ before(async () => {
   owner = ownerPool();
   workerPool = loginPool('lfh_worker');
   fake = await startFakeSmtp();
-  worker = new OutboxWorker(workerPool, mailerTo(fake.port), CLINIC_INBOX);
+  worker = new OutboxWorker(workerPool, mailerTo(fake.port), workerOptions());
   changeLogFrom = (await owner.query<{ id: string }>('SELECT coalesce(max(id), 0)::text AS id FROM audit.change_log')).rows[0]!.id;
 });
 after(async () => {
@@ -71,11 +86,12 @@ after(async () => {
 });
 beforeEach(async () => {
   fake.reset();
-  // Rows an earlier test left waiting are ended, so each test sees only its own.
+  // Rows an earlier test (or test file: the booking tests leave booking rows queued) left waiting are ended, so each
+  // test sees only its own.
   await owner.query(
     `UPDATE lfh.notification SET status = 'cancelled', payload = NULL, locked_at = NULL
      WHERE kind = ANY($1::lfh.notification_kind[]) AND status IN ('pending', 'sending')`,
-    [CODE_EMAIL_KINDS],
+    [SENT_KINDS],
   );
 });
 
@@ -484,7 +500,7 @@ describe('SKILL.md §8.24: a code email is sent only while its code can still be
   it('(e) no connection to the mail server: retried, and failed with the payload cleared once the code has run out', async () => {
     const user = await account('parent');
     const id = await queue('reset_password_code', user.id, { code: nextCode() });
-    const offline = new OutboxWorker(workerPool, mailerTo(await closedPort()), CLINIC_INBOX);
+    const offline = new OutboxWorker(workerPool, mailerTo(await closedPort()), workerOptions());
 
     assert.deepEqual(await offline.runOnce(), { sent: 0, failed: 0, retries: 1, cancelled: 0 });
     let s = await state(id);
@@ -666,7 +682,7 @@ describe('SKILL.md §8.24: a code email is sent only while its code can still be
           await real.send(mail);
         },
       },
-      CLINIC_INBOX,
+      workerOptions(),
     );
     assert.deepEqual(await slow.runOnce(), { sent: 1, failed: 0, retries: 0, cancelled: 1 });
     assertEndedClean(await state(firstRow), 'sent', 1);
@@ -693,7 +709,7 @@ describe('SKILL.md §8.24: a code email is sent only while its code can still be
           await real.send(mail);
         },
       },
-      CLINIC_INBOX,
+      workerOptions(),
     );
     assert.deepEqual(await slow.runOnce(), { sent: 1, failed: 0, retries: 0, cancelled: 1 });
     assertEndedClean(await state(firstRow), 'sent', 1);
@@ -819,7 +835,7 @@ describe('claiming rows (SKILL.md §8.5, §15.9; DM 1.9, 3.7)', () => {
     }
     const pools = [loginPool('lfh_worker'), loginPool('lfh_worker'), loginPool('lfh_worker')];
     try {
-      const workers = pools.map((pool) => new OutboxWorker(pool, mailerTo(fake.port), CLINIC_INBOX));
+      const workers = pools.map((pool) => new OutboxWorker(pool, mailerTo(fake.port), workerOptions()));
       // Two rounds, both concurrent, in case one worker's pass ended before another had rows left to claim.
       const results = [
         ...(await Promise.all(workers.map((w) => w.runOnce()))),
@@ -872,7 +888,7 @@ describe('claiming rows (SKILL.md §8.5, §15.9; DM 1.9, 3.7)', () => {
     assert.equal(fake.messages.length, 0);
   });
 
-  it('(i) a row of any other kind is left pending (ADR 0038 Decision 2)', async () => {
+  it('(i) a row of a kind this worker does not send is left pending (ADR 0038 Decision 2; booking kinds since ADR 0046)', async () => {
     const staff = await account('admin');
     const other = await owner.query<{ id: string }>(
       `INSERT INTO lfh.notification (kind, channel, recipient_user_id) VALUES ('staff_new_request', 'email', $1) RETURNING id`,
@@ -881,7 +897,7 @@ describe('claiming rows (SKILL.md §8.5, §15.9; DM 1.9, 3.7)', () => {
     const before = await owner.query<{ status: string; n: number }>(
       `SELECT status::text, count(*)::int AS n FROM lfh.notification
        WHERE NOT (kind = ANY($1::lfh.notification_kind[])) GROUP BY status ORDER BY status`,
-      [CODE_EMAIL_KINDS],
+      [SENT_KINDS],
     );
     const ours = await queue('reset_password_code', staff.id, { code: nextCode() });
 
@@ -892,7 +908,7 @@ describe('claiming rows (SKILL.md §8.5, §15.9; DM 1.9, 3.7)', () => {
     const afterRun = await owner.query<{ status: string; n: number }>(
       `SELECT status::text, count(*)::int AS n FROM lfh.notification
        WHERE NOT (kind = ANY($1::lfh.notification_kind[])) GROUP BY status ORDER BY status`,
-      [CODE_EMAIL_KINDS],
+      [SENT_KINDS],
     );
     assert.deepEqual(afterRun.rows, before.rows, 'no row of another kind changed status');
     assert.equal(fake.messages.length, 1);
@@ -979,8 +995,16 @@ describe('where the worker runs (ADR 0038 Decision 1)', () => {
 describe('§8.7 counts', () => {
   it('SKILL.md §8.7: the worker counts sent, failed and retries, and reports the oldest unsent row', async () => {
     const user = await account('parent');
-    const counting = new OutboxWorker(workerPool, mailerTo(fake.port), CLINIC_INBOX);
-    assert.deepEqual(await counting.stats(), { sent: 0, failed: 0, retries: 0, cancelled: 0, unsent: 0, oldestUnsentSeconds: 0 });
+    const counting = new OutboxWorker(workerPool, mailerTo(fake.port), workerOptions());
+    assert.deepEqual(await counting.stats(), {
+      sent: 0,
+      failed: 0,
+      retries: 0,
+      cancelled: 0,
+      unsent: 0,
+      oldestUnsentSeconds: 0,
+      lateReminders: 0,
+    });
 
     await queue('reset_password_code', user.id, { code: nextCode() });
     await counting.runOnce(); // sent
@@ -1076,7 +1100,7 @@ describe('ADR 0043 Decision 2: staging sends only to the addresses on its recipi
 
   it('an address not on the list never reaches the mail server: the row ends cancelled, payload NULL, and the log has no address', async () => {
     const user = await account('parent');
-    const listed = new OutboxWorker(workerPool, mailerTo(fake.port), CLINIC_INBOX, [LISTED]);
+    const listed = new OutboxWorker(workerPool, mailerTo(fake.port), workerOptions([LISTED]));
     const logsFrom = server.logs.length;
     const id = await queue('reset_password_code', user.id, { code: nextCode() });
     assert.deepEqual(await listed.runOnce(), { sent: 0, failed: 0, retries: 0, cancelled: 1 });
@@ -1097,7 +1121,7 @@ describe('ADR 0043 Decision 2: staging sends only to the addresses on its recipi
   it('an address on the list is sent, matched without regard to case, and payload.to is what is checked', async () => {
     const user = await account('parent');
     // The list holds the address in capitals; the account holds it in lower case.
-    const listed = new OutboxWorker(workerPool, mailerTo(fake.port), CLINIC_INBOX, parseMailAllowlist(` ${user.email.toUpperCase()} `));
+    const listed = new OutboxWorker(workerPool, mailerTo(fake.port), workerOptions(parseMailAllowlist(` ${user.email.toUpperCase()} `)));
     const sentId = await queue('reset_password_code', user.id, { code: nextCode() });
     assert.deepEqual(await listed.runOnce(), { sent: 1, failed: 0, retries: 0, cancelled: 0 });
     assertEndedClean(await state(sentId), 'sent', 1);
@@ -1114,7 +1138,7 @@ describe('ADR 0043 Decision 2: staging sends only to the addresses on its recipi
     assert.equal(fake.messages.length, 0);
 
     const other = await account('parent');
-    const mixed = new OutboxWorker(workerPool, mailerTo(fake.port), CLINIC_INBOX, [LISTED]);
+    const mixed = new OutboxWorker(workerPool, mailerTo(fake.port), workerOptions([LISTED]));
     const mixedId = await queue('change_email_code', other.id, { code: nextCode(), to: 'Staging.Tester@EXAMPLE.invalid' });
     assert.deepEqual(await mixed.runOnce(), { sent: 1, failed: 0, retries: 0, cancelled: 0 });
     assertEndedClean(await state(mixedId), 'sent', 1);
@@ -1157,7 +1181,8 @@ describe('permission cases 13 and 14 for the outbox worker', () => {
       assert.ok(logText.includes(`"event":"${event}"`), `the logs searched include ${event}`);
     }
     // A code never sits inside a longer run of hex digits (a UUID can hold six digits in a row by chance).
-    const holdsCode = (text: string, code: string): boolean => new RegExp(`(?<![0-9a-f])${code}(?![0-9a-f])`).test(text);
+    // Not after a '.': a timestamp's microseconds ("16:15:11.770029") are not a code (a code is stored as a string, "770029").
+    const holdsCode = (text: string, code: string): boolean => new RegExp(`(?<![0-9a-f.])${code}(?![0-9a-f])`).test(text);
 
     const errorCodes = await owner.query<{ last_error_code: string }>(
       `SELECT DISTINCT last_error_code FROM lfh.notification

@@ -12,9 +12,18 @@ import {
   isNoticeKind,
   recoveryCodesNotice,
 } from './code-emails.js';
+import {
+  BOOKING_EMAIL_KINDS,
+  type BookingEmailKind,
+  type BookingFacts,
+  LINK_KINDS,
+  bookingEmail,
+  isBookingEmailKind,
+} from './booking-emails.js';
 import * as SQL from './outbox.sql.js';
 
-// The outbox worker for code emails (ADR 0038; SKILL.md §8.5, §8.6, §8.8, §8.24; DM 3.7).
+// The outbox worker for code emails (ADR 0038; SKILL.md §8.5, §8.6, §8.8, §8.24; DM 3.7) and booking emails
+// (ADR 0046 step (a); SKILL.md §7.8-7.10, §8.1, §8.4, §8.6, §8.9-8.12). Booking emails: see "Booking rows" below.
 //
 // One pass (`runOnce`): claim due rows in one committed statement, then, for each row and outside any
 // transaction (§8.5), decide and send:
@@ -34,13 +43,35 @@ import * as SQL from './outbox.sql.js';
 // sends once more after the 10-minute lock runs out. Never the other way: a row is not `sent` unless the mail
 // server accepted it.
 //
-// Logs hold the outbox row ID, the kind and short codes only: never an address, a code or the mail server's
-// reply text (§10.8, permission case 14).
+// Logs hold the outbox row ID, the kind and short codes only: never an address, a code, a name, a Zoom link or
+// the mail server's reply text (§10.8, permission case 14).
+//
+// Booking rows (the family notices the booking triggers queue, migration 0006): claimed like code rows, then,
+// just before the send, judged from the database as things are now (BOOKING_BEFORE_SEND):
+//   - still current (the checks below pass) but due more than 24 hours ago (§8.6), any kind but the reminder
+//                                          -> nothing sent; `failed`, `expired`, tried or not, so the clinic sees it
+//                                             on the failed list and tells the family (§8.15);
+//   - a reminder due more than 24 hours ago, or the appointment moved to a newer revision (§8.4), or the seat is
+//     no longer in the state the email speaks of (a "received" email for a seat already confirmed, a reminder for
+//     a cancelled session), or the session has begun (all but the cancellation)
+//                                          -> nothing sent; `cancelled` if never tried, else `failed`;
+//   - every cancellation is emailed, whatever the reason (§8.1); an erased family has no address, so its row
+//     ends as below;
+//   - no address to send to                -> `failed`, `no_address`, so it shows on the staff's failed list (§8.15);
+//   - otherwise the staging list, the send and the endings are those of a code email; a temporary error is
+//     retried on the §8.6 schedule for 24 hours from when the row was due.
+// The Zoom link comes from lfh.meeting_link_for_notification() at that moment, only for the kinds that may carry
+// it; the database decides (case 3). It lives in this one email only (§7.10).
 
 /** How long a row of each sort is worked on, in minutes from when it was queued. */
 export const CODE_MINUTES = EMAIL_CODE_MINUTES;
 /** §8.6: "then hourly up to 24 hours". Only the two notices (no code) get the whole schedule (DM 3.7, ADR 0045). */
 export const NOTICE_MINUTES = 24 * 60;
+/** §8.6: a booking email is worked on for 24 hours from when it was due (its not_before for a reminder). */
+export const BOOKING_MINUTES = 24 * 60;
+
+/** Every kind this worker sends, for the §8.7 counts. */
+export const SENT_KINDS: readonly string[] = [...CODE_EMAIL_KINDS, ...BOOKING_EMAIL_KINDS];
 
 /** Rows claimed per statement. Small on purpose: 10 slow sends still end well inside the 10-minute lock. */
 export const BATCH = 10;
@@ -106,9 +137,23 @@ export interface OutboxCounts {
 }
 
 export interface OutboxStats extends OutboxCounts {
-  /** Rows of our kinds still `pending` or `sending`, and the age of the oldest (§8.7). */
+  /** Due rows of our kinds still `pending` or `sending`, and how long the oldest has been due (§8.7). */
   readonly unsent: number;
   readonly oldestUnsentSeconds: number;
+  /** Reminders more than 30 minutes past their time and not sent yet (§8.7). */
+  readonly lateReminders: number;
+}
+
+export interface OutboxWorkerOptions {
+  /** Reply-To on every email: the clinic inbox (§8.14). */
+  readonly replyTo: string;
+  /** PUBLIC_ORIGIN: the site the booking emails link to (portal, "how to prepare"). */
+  readonly publicOrigin: string;
+  /**
+   * STAGING_MAIL_ALLOWLIST (config.ts; ADR 0043 Decision 2): when set, only these addresses (lower-cased) are
+   * handed to the mail server. Null or absent: no list applies.
+   */
+  readonly allowlist?: readonly string[] | null;
 }
 
 interface ClaimedRow {
@@ -121,6 +166,77 @@ interface ClaimedRow {
   expired: boolean;
   superseded: boolean;
 }
+
+interface ClaimedBookingRow {
+  id: string;
+  kind: string;
+  attempts: number;
+}
+
+/** BOOKING_BEFORE_SEND: only columns the worker is granted (DM 4.6). */
+interface BookingNow {
+  kind: string;
+  has_payload: boolean;
+  family_row: boolean;
+  expired: boolean;
+  superseded: boolean;
+  started: boolean;
+  own_seat: boolean;
+  appointment_id: string;
+  mode: string;
+  appointment_status: string;
+  cancellation_reason: string | null;
+  starts_at: Date;
+  ends_at: Date;
+  seat_status: string;
+  payment_required: boolean;
+  service: string;
+  notice_minutes: number;
+  full_name: string | null;
+  contact_email: string | null;
+  has_login: boolean;
+  account_email: string | null;
+  account_role: string | null;
+  account_status: string | null;
+  link_setting: boolean;
+}
+
+/**
+ * Is the email still about the seat as it is now? A booking email speaks of a state; once the state has moved on,
+ * the email that told of it is out of date and is not sent (the newer state queued its own email). Pure, so it can
+ * be tested without a database.
+ */
+export function stillCurrent(kind: BookingEmailKind, seat: string, appointment: string): boolean {
+  const live = appointment !== 'cancelled' && appointment !== 'completed';
+  switch (kind) {
+    case 'booking_received':
+      return seat === 'pending' && live;
+    case 'booking_confirmed':
+      return seat === 'confirmed' && live;
+    case 'reminder':
+      return seat === 'confirmed' && appointment === 'confirmed';
+    case 'appointment_rescheduled':
+      return (seat === 'pending' || seat === 'confirmed') && live;
+    case 'appointment_cancelled':
+      return seat === 'cancelled';
+  }
+}
+
+/** Where a family email goes (DM 3.7): the account email of the guardian's login, else the contact email. */
+export function familyAddress(now: Pick<BookingNow, 'has_login' | 'account_email' | 'account_status' | 'contact_email'>): string | null {
+  if (now.has_login && now.account_email !== null && now.account_status !== 'erased') {
+    return now.account_email;
+  }
+  return now.contact_email;
+}
+
+/** "With an account" (spec D1): the guardian is linked to an active parent account, so the portal is open to it. */
+export function familyHasAccount(now: Pick<BookingNow, 'has_login' | 'account_role' | 'account_status'>): boolean {
+  return now.has_login && now.account_role === 'parent' && now.account_status === 'active';
+}
+
+/** A link from the database used only if it is one plain https URL (the table CHECK says so; checked anyway). */
+const SAFE_LINK = /^https:\/\/[^\s"'<>\\]+$/;
 
 const SIX_DIGITS = /^\d{6}$/;
 // One plain address, no display name, no control characters: the payload address goes into a mail header.
@@ -136,18 +252,19 @@ function payloadField(payload: unknown, field: 'code' | 'to'): string | null {
 
 export class OutboxWorker {
   private counts = { sent: 0, failed: 0, retries: 0, cancelled: 0 };
+  private readonly replyTo: string;
+  private readonly publicOrigin: string;
+  private readonly allowlist: readonly string[] | null;
 
   constructor(
     private readonly db: Queryable,
     private readonly mailer: Mailer,
-    /** Reply-To on every email: the clinic inbox (§8.14). */
-    private readonly replyTo: string,
-    /**
-     * STAGING_MAIL_ALLOWLIST (config.ts; ADR 0043 Decision 2): when set, only these addresses (lower-cased) are
-     * handed to the mail server. Null: no list applies.
-     */
-    private readonly allowlist: readonly string[] | null = null,
-  ) {}
+    options: OutboxWorkerOptions,
+  ) {
+    this.replyTo = options.replyTo;
+    this.publicOrigin = options.publicOrigin.replace(/\/+$/, '');
+    this.allowlist = options.allowlist ?? null;
+  }
 
   /** Totals since this worker was made (§8.7: sent, failed, retries). */
   totals(): OutboxCounts {
@@ -156,9 +273,15 @@ export class OutboxWorker {
 
   /** The totals plus what still waits in the outbox (§8.7: oldest unsent row). */
   async stats(): Promise<OutboxStats> {
-    const r = await this.db.query<{ unsent: number; oldest_seconds: number }>(SQL.UNSENT, [CODE_EMAIL_KINDS]);
+    const r = await this.db.query<{ unsent: number; oldest_seconds: number }>(SQL.UNSENT, [SENT_KINDS]);
+    const late = await this.db.query<{ late: number }>(SQL.LATE_REMINDERS);
     const row = r.rows[0];
-    return { ...this.counts, unsent: row?.unsent ?? 0, oldestUnsentSeconds: row?.oldest_seconds ?? 0 };
+    return {
+      ...this.counts,
+      unsent: row?.unsent ?? 0,
+      oldestUnsentSeconds: row?.oldest_seconds ?? 0,
+      lateReminders: late.rows[0]?.late ?? 0,
+    };
   }
 
   /** One pass over the due rows. Returns what this pass did. */
@@ -168,6 +291,15 @@ export class OutboxWorker {
       const claimed = await this.db.query<ClaimedRow>(SQL.CLAIM_DUE, [CODE_EMAIL_KINDS, BATCH, CODE_MINUTES, NOTICE_MINUTES]);
       for (const row of claimed.rows) {
         await this.handle(row);
+      }
+      if (claimed.rows.length < BATCH) {
+        break;
+      }
+    }
+    for (let batch = 0; batch < MAX_BATCHES; batch += 1) {
+      const claimed = await this.db.query<ClaimedBookingRow>(SQL.CLAIM_DUE_BOOKING, [BOOKING_EMAIL_KINDS, BATCH]);
+      for (const row of claimed.rows) {
+        await this.handleBooking(row);
       }
       if (claimed.rows.length < BATCH) {
         break;
@@ -192,6 +324,124 @@ export class OutboxWorker {
         sqlState: sqlState(error) ?? 'none',
         errorName: error instanceof Error ? error.name : 'unknown',
       });
+    }
+  }
+
+  private async handleBooking(row: ClaimedBookingRow): Promise<void> {
+    try {
+      await this.decideAndSendBooking(row);
+    } catch (error) {
+      // As for a code row: the row stays `sending` and is reclaimed after 10 minutes.
+      log('error', 'outbox.row_error', {
+        notificationId: row.id,
+        kind: row.kind,
+        sqlState: sqlState(error) ?? 'none',
+        errorName: error instanceof Error ? error.name : 'unknown',
+      });
+    }
+  }
+
+  private async decideAndSendBooking(row: ClaimedBookingRow): Promise<void> {
+    const kind = row.kind;
+    const now = (await this.db.query<BookingNow>(SQL.BOOKING_BEFORE_SEND, [row.id, BOOKING_MINUTES])).rows[0];
+    if (!isBookingEmailKind(kind) || !now || !now.family_row || now.has_payload || !now.own_seat) {
+      // Can't happen past the table CHECKs and the triggers (a family row, keyed by its own seat, no payload).
+      await this.end(row, 'failed', true, 'bad_row', 'bad_row');
+      return;
+    }
+    // A row that no longer speaks of things as they are ends quietly (`cancelled` if never tried): an older
+    // revision (§8.4), a seat or appointment in another state, a session already begun. Checked first, so only a
+    // row that still matters can end on the failed list below.
+    if (now.superseded) {
+      await this.endUnusable(row, 'superseded');
+      return;
+    }
+    if (!stillCurrent(kind, now.seat_status, now.appointment_status)) {
+      await this.endUnusable(row, 'out_of_date');
+      return;
+    }
+    if (kind !== 'appointment_cancelled' && now.started) {
+      await this.endUnusable(row, 'too_late');
+      return;
+    }
+    if (now.expired) {
+      if (kind === 'reminder') {
+        // A reminder past its time is simply no longer useful: `cancelled` if never tried.
+        await this.endUnusable(row, 'expired');
+      } else {
+        // A still-relevant received, confirmation, changed-time or cancellation email that could not go out in its
+        // 24 hours ends `failed`, tried or not, so the clinic sees it and tells the family (§8.6, §8.15).
+        await this.end(row, 'failed', true, 'expired', 'expired');
+      }
+      return;
+    }
+    const to = familyAddress(now);
+    if (to === null || !ADDRESS.test(to)) {
+      // The family can't be told. Kept as failed, so the clinic sees it and calls them (§8.6, §8.15).
+      await this.end(row, 'failed', true, 'no_address', 'no_address');
+      return;
+    }
+    // Staging: an address not on the recipient list never reaches the mail server (ADR 0043 Decision 2), and the
+    // Zoom link is not even fetched for it.
+    if (!onMailAllowlist(this.allowlist, to)) {
+      await this.end(row, 'cancelled', true, null, 'not_on_staging_list');
+      return;
+    }
+
+    const online = now.mode === 'online';
+    let zoomLink: string | null = null;
+    if (online && LINK_KINDS.includes(kind)) {
+      const url = (await this.db.query<{ url: string | null }>(SQL.MEETING_LINK, [row.id])).rows[0]?.url ?? null;
+      zoomLink = url !== null && url.length <= 500 && SAFE_LINK.test(url) ? url : null;
+    }
+    const facts: BookingFacts = {
+      kind,
+      appointmentId: now.appointment_id,
+      guardianName: now.full_name,
+      hasAccount: familyHasAccount(now),
+      service: now.service,
+      online,
+      startsAt: now.starts_at,
+      endsAt: now.ends_at,
+      seatConfirmed: now.seat_status === 'confirmed',
+      paymentRequired: now.payment_required,
+      cancellationReason: now.cancellation_reason,
+      noticeMinutes: now.notice_minutes,
+      linkSettingOn: now.link_setting,
+      zoomLink,
+    };
+    const mail = bookingEmail(facts, to, { origin: this.publicOrigin, replyTo: this.replyTo }, new Date());
+
+    try {
+      await this.mailer.send(mail);
+    } catch (error) {
+      await this.afterBookingFailure(row, kind, classify(error));
+      return;
+    }
+    await this.db.query(SQL.MARK_SENT, [row.id, row.attempts]);
+    this.counts.sent += 1;
+    log('info', 'outbox.sent', { notificationId: row.id, kind, attempts: row.attempts });
+  }
+
+  private async afterBookingFailure(row: ClaimedBookingRow, kind: BookingEmailKind, failure: SendFailure): Promise<void> {
+    if (failure.permanent) {
+      await this.end(row, 'failed', false, failure.code, 'permanent');
+      return;
+    }
+    const r = await this.db.query<{ status: string }>(SQL.BOOKING_RETRY_OR_FAIL, [
+      row.id,
+      row.attempts,
+      retryDelaySeconds(row.attempts),
+      BOOKING_MINUTES,
+      failure.code,
+    ]);
+    const status = r.rows[0]?.status;
+    if (status === 'pending') {
+      this.counts.retries += 1;
+      log('warn', 'outbox.retry', { notificationId: row.id, kind, attempts: row.attempts, errorCode: failure.code });
+    } else if (status === 'failed') {
+      this.counts.failed += 1;
+      log('warn', 'outbox.failed', { notificationId: row.id, kind, attempts: row.attempts, reason: 'out_of_time', errorCode: failure.code });
     }
   }
 
@@ -267,7 +517,7 @@ export class OutboxWorker {
    * A row whose code can no longer be used: nothing is sent. `attempts` counts this claim, so 1 means no try
    * was ever made: `cancelled`. A row that was tried before ends `failed` (ADR 0038 Decision 4).
    */
-  private async endUnusable(row: ClaimedRow, reason: 'expired' | 'superseded'): Promise<void> {
+  private async endUnusable(row: { id: string; kind: string; attempts: number }, reason: 'expired' | 'superseded' | 'out_of_date' | 'too_late'): Promise<void> {
     await this.end(row, row.attempts <= 1 ? 'cancelled' : 'failed', true, null, reason);
   }
 
@@ -295,7 +545,7 @@ export class OutboxWorker {
   }
 
   private async end(
-    row: ClaimedRow,
+    row: { id: string; kind: string; attempts: number },
     status: 'cancelled' | 'failed',
     nothingSentThisClaim: boolean,
     errorCode: string | null,
