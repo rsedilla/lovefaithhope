@@ -27,7 +27,7 @@ That is personal information, and linked to the clinic it hints at health inform
 | Program length | 4 sessions; **24 sessions** | **24, as the default setting** | Owner correction of ADR 0010 A6. Kept as a setting value (§5.11) so it can change per service. |
 
 ## Decision
-1. **Payment proof.** For a seat that needs payment, the client uploads a screenshot of the GCash or bank transfer in the portal, with the payment method and an optional reference number. No amount field: the amount is on the screenshot.
+1. **Payment proof.** (Amended 2026-12-12 by ADR 0046 Decision 3: a coordinator or admin may also upload the screenshot a family sends.) For a seat that needs payment, the client uploads a screenshot of the GCash or bank transfer in the portal, with the payment method and an optional reference number. No amount field: the amount is on the screenshot.
    - Sent as base64 inside JSON on one route with its own body limit (about 7 MB), checked by a DTO.
    - The decoded bytes must be PNG, JPEG or WebP, checked by the first bytes, not the file name. At most 5 MB decoded, at most 3 proofs per seat.
    - Blocks that carry personal data are removed before storing; colour blocks are kept.
