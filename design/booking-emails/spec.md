@@ -19,7 +19,7 @@ The kinds below are the ones the database already queues for a family's single-c
 | **Booking received, waiting for the clinic** | `booking_received`, seat `payment_required = false` | same | **No** | E30–E33 |
 | **Confirmed** | `booking_confirmed` | a seat becomes `confirmed` (also when a payment proof is approved, §5.25) | **Yes**, online + confirmed + setting on (§7.9, §7.10; DM 4.7 `meeting_link_for_notification`) | E40–E46 |
 | **Changed** (moved, or mode / therapist / room changed) | `appointment_rescheduled` | `appointment.revision` rises (slot, mode, therapist or room change, DM 1.6 `revision`), to each `pending` or `confirmed` seat | **Yes**, for a confirmed seat of an online, confirmed appointment + setting on, same limits as Confirmed (§7.9; ADR 0046 amendment 2026-12-12, O1). Never for a pending seat | E50–E58 |
-| **Cancelled** | `appointment_cancelled` | a seat becomes `cancelled` | **No** | E60–E67 |
+| **Cancelled** | `appointment_cancelled` | a seat becomes `cancelled` | **No** | E60–E68 |
 | **Reminder** | `reminder` | for a `confirmed` seat, one per `clinic_setting.reminder_offsets` value still in the future (§8.19) | **Yes**, same conditions as Confirmed | E70–E75 |
 
 **Is there a separate "waiting for your payment" email? No new kind; it is a variant of `booking_received`.**
@@ -73,7 +73,7 @@ Every value comes from data the worker may read at send time, or from a clinic-a
 | `{messenger_url}` | `MESSENGER_URL` | `NEEDS CLINIC APPROVAL` (already flagged in `apps/api/src/clinic.ts`) |
 | `{directions_note}` | clinic setting; optional, line left out when empty | `NEEDS CLINIC APPROVAL` |
 | `{arrival_note}` | clinic setting; optional | `NEEDS CLINIC APPROVAL` |
-| `{notice_period}` | the move / cancel notice period (FR-27; booking rules Q16), worded e.g. "24 hours" | `NEEDS CLINIC APPROVAL` |
+| `{notice_period}` | the move / cancel notice period (FR-27; booking rules Q16), worded e.g. "24 hours" | `NEEDS CLINIC APPROVAL` `NEEDS SLP APPROVAL` (the window binds only once the SLP approves it, §5.3) |
 | `{payment_how}` | E24a until §16.64 is settled; then E24b | `NEEDS CLINIC APPROVAL` |
 | `{fee_label}`, `{fee_amount}` | `lfh.fee` (worker has SELECT, DM 4.6); used **only** after §16.64 | `NEEDS CLINIC APPROVAL` |
 | `{payment_details}` | GCash name / number or bank details, a server-side setting like the fee list (§14.5) | `NEEDS CLINIC APPROVAL` (O-question C1) |
@@ -127,8 +127,8 @@ Used by several emails. Each email in §6 lists which ones it uses and in what o
 | **E10b** | `The clinic will send you the Zoom link before your session. If you don't have it by the day before, please reply to this email or message us.` | online, **no** account, when no link was returned | `NEEDS CLINIC APPROVAL` ("by the day before"); see O2 |
 | **E11** | Account: `You can see this session in your portal.` then button **Open in portal** (plain text: `Open in portal: {portal_appointment_url}`) | family **with** an account (§8.10). When the email also has the Join on Zoom button, "Open in portal" is a text link instead (one button per email, §7) | — |
 | **E12** | `Questions? Reply to this email or message us on Messenger: {messenger_url}` | every email, both variants (Reply-To is the clinic inbox, §8.14) | — |
-| **E13** | Account: `Need to move or cancel? You can do it in the portal up to {notice_period} before the session. After that, please message or call us.` | with account; Confirmed, Changed, Reminder (not in a pending email: see E27) | `NEEDS CLINIC APPROVAL` (FR-27 notice period) |
-| **E14** | No account: `Need to move or cancel? Please reply to this email or message us at least {notice_period} before the session.` | no account; same emails | `NEEDS CLINIC APPROVAL` (FR-27; whether a no-account family may move by message, C2) |
+| **E13** | Account: `Need to move or cancel? You can do it in the portal up to {notice_period} before the session. After that, please message or call us.` | with account; Confirmed, Changed, Reminder (not in a pending email: see E27) | `NEEDS CLINIC APPROVAL` `NEEDS SLP APPROVAL` (FR-27 notice period; §5.3) |
+| **E14** | No account: `Need to move or cancel? Please reply to this email or message us at least {notice_period} before the session.` | no account; same emails | `NEEDS CLINIC APPROVAL` `NEEDS SLP APPROVAL` (FR-27 notice period, §5.3; whether a no-account family may move by message, C2) |
 | **E15** | `Salamat po!` then `{clinic_name}` | every email, above the footer | Taglish, `NEEDS CLINIC APPROVAL` |
 | **E16** | Footer: `{clinic_name}` / `{clinic_address}` / `Call: {clinic_phone}` / `Messenger: {messenger_url}` | every email | values `NEEDS CLINIC APPROVAL` |
 | **E17** | `You got this email because a session was booked for your family with {clinic_short_name}. If you don't know about this booking, please reply and tell us.` | every email, last line | — |
@@ -271,7 +271,7 @@ Queued on any change of time, mode, therapist or room (DM 1.6 `revision`). The w
 | **E56b** | Online, seat `confirmed`, no link returned (setting off, or no link set) | E10a (account) or E10b (no account), then E9 | as E10b |
 | **E56c** | Online, seat `pending` | E28a / E28b. **No link** for a pending seat (§7.9) | — |
 | **E57** | Face-to-face | E5, E44 | as E5, E44 |
-| **E58** | Which link (a rule, not a sentence) | The worker fetches the link at send time from `lfh.meeting_link_for_notification()`, which must now also serve `appointment_rescheduled` for a confirmed seat of an online, confirmed appointment at the row's revision (DM 4.7; owed by the developer with the ADR 0046 amendment, permission case 3). The link is never stored (§7.10). If the move changed the therapist, the new revision's link is the one sent. | — |
+| **E58** | Which link (a rule, not a sentence) | The worker fetches the link at send time from `lfh.meeting_link_for_notification()`, which must now also serve `appointment_rescheduled` for a confirmed seat of an online, confirmed appointment at the row's revision (DM 4.7; owed by the developer with the ADR 0046 amendment, permission case 3). The link is never stored (§7.10). A therapist change deletes the appointment's own link (§7.12, ADR 0046 amendment 2), so after a therapist change the email always carries the new therapist's default link. | — |
 
 Order: E1, E52, E53/E54/E55, E2 (+E5), E56a/E56b/E56c (each ends with E9) or E57, E11 (account; a text link when E56a's Join on Zoom button is shown, §7), E13 / E14 (confirmed only), E12, E15, E16, E17.
 
@@ -288,9 +288,10 @@ The lead depends on `appointment.cancellation_reason` (worker has SELECT, DM 4.6
 | **E64** | Lead, `therapist_unavailable` or `other` | `We're sorry, the clinic had to cancel this session.` | `NEEDS CLINIC APPROVAL` |
 | **E65** | Details | E2, under the heading line `Cancelled session:` (E5 left out: no address for a cancelled visit) | — |
 | **E66** | Payment, only if the seat has `payment_required` | `If you already paid for this session, please message us about your payment. Refunds are handled by the clinic.` | `NEEDS CLINIC APPROVAL` (refund policy; parent-booking C5). The worker can't read payments (§5.29), so it can't tell if one was sent: the line says "if". |
+| **E68** | Lead, `client_erased`, `class_below_minimum` or any reason not listed above | `This session is cancelled.` (neutral: says nothing about why) | — |
 | **E67** | Next step | With account: `To book another time, open the portal or message us.` + E11 button labelled **Open in portal** (portal home). No account: `To book another time, reply to this email or message us. We'll help you find one.` | — |
 
-`client_erased` and `class_below_minimum`: no email proposed (D4). Order: E1, E62/E63/E64, E65, E66, E67, E12, E15, E16, E17. No E13 / E14.
+Every cancellation is emailed, whatever the reason (§8.1). Order: E1, E62/E63/E64/E68, E65, E66, E67, E12, E15, E16, E17. No E13 / E14.
 
 ### 6.6 Reminder (`reminder`)
 
@@ -301,7 +302,7 @@ Only for a `confirmed` seat (migration 0006 `enqueue_reminders`). Timing from `c
 | **E70** | Subject | `Reminder: your session {relative_day} at {start_time} - {clinic_short_name}` (e.g. "Reminder: your session tomorrow at 10:00 AM - Love Faith Hope") | — |
 | **E71** | Preview | Online: `Here are the details and how to join.` Face-to-face: `Here are the details and where to go.` | — |
 | **E72** | Lead | `This is a reminder of your session {relative_day}.` | — |
-| **E73** | Can't make it | With account: `Can't make it? Please tell us as early as you can. You can move or cancel in the portal up to {notice_period} before the session.` No account: `Can't make it? Please reply to this email or message us as early as you can.` | `NEEDS CLINIC APPROVAL` (FR-27) |
+| **E73** | Can't make it | With account: `Can't make it? Please tell us as early as you can. You can move or cancel in the portal up to {notice_period} before the session.` No account: `Can't make it? Please reply to this email or message us as early as you can.` | `NEEDS CLINIC APPROVAL` `NEEDS SLP APPROVAL` (FR-27 notice period, §5.3) |
 | **E74** | Online block | as E46 (E6, E7, E8, E9; or E10a / E10b, E9) | — |
 | **E75** | Face-to-face | E44 | `NEEDS CLINIC APPROVAL` |
 
@@ -336,7 +337,7 @@ Order: E1, E72, E2 (+E5), E74 or E75, E11 (account), E73 (in place of E13 / E14)
 | 6 | Bilingual | N/A. |
 | 7 | Services and booking | PASS. Payment online only (GCash or bank transfer, §5.23); no Dyad or Play Group (§5.30); service names come from data. |
 | 8 | Privacy | PASS. No child name or health detail (§2 above); the payment line asks only for a screenshot and warns against PINs and OTPs. |
-| 9 | Approval status | E45 is the only clinical slot: `NEEDS SLP APPROVAL`, left out until written by the SLP. Policy strings tagged `NEEDS CLINIC APPROVAL`. |
+| 9 | Approval status | E45 is the only clinical text slot: `NEEDS SLP APPROVAL`, left out until written by the SLP. The notice period (`{notice_period}`, E13, E14, E73) also carries `NEEDS SLP APPROVAL`, because the window binds only once the SLP approves it (§5.3). Policy strings tagged `NEEDS CLINIC APPROVAL`. |
 
 ---
 
@@ -346,7 +347,7 @@ Order: E1, E72, E2 (+E5), E74 or E75, E11 (account), E73 (in place of E13 / E14)
 | # | Question | Default in this draft |
 |---|---|---|
 | C1 | Fees and payment details in the "waiting for payment" email: the amount (§16.64), and your GCash name / number or bank details? | No amount and no account details: "The clinic will send you the amount and how to pay." (E24a) |
-| C2 | Notice period to move or cancel (FR-27), and may a family with no account move or cancel by replying or messaging? | `{notice_period}` placeholder; yes, by reply or Messenger (E14). |
+| C2 | Notice period to move or cancel (FR-27; the SLP approves it too, §5.3), and may a family with no account move or cancel by replying or messaging? | `{notice_period}` placeholder; yes, by reply or Messenger (E14). |
 | C3 | Reminder timing: one reminder or more, how long before (§8.19)? | 24 hours; the text works for any timing. |
 | C4 | Refund wording when a paid session is cancelled, by you or by the family. | "If you already paid… Refunds are handled by the clinic." (E66) |
 | C5 | Face-to-face: arrival note and directions (landmark, entrance, parking). SLP: what to bring to an Initial Assessment (E45). | Left out until written. |
@@ -359,7 +360,7 @@ Order: E1, E72, E2 (+E5), E74 or E75, E11 (account), E73 (in place of E13 / E14)
 **For the Chief AI / project owner**
 | # | Question | Default |
 |---|---|---|
-| O1 | ~~Gap: a moved confirmed online session got no link if no reminder was left.~~ **Decided 2026-12-12 (project owner; ADR 0046 amendment, `SKILL.md` §7.9, CLAUDE.md case 3):** the Changed email of a confirmed online seat carries the Zoom link, body only, like the Confirmed email. | E56a / E56b as written. |
+| O1 | ~~Gap: a moved confirmed online session got no link if no reminder was left.~~ **Decided 2026-12-12 (project owner; ADR 0046 amendment, `SKILL.md` §7.9, CLAUDE.md case 3):** the Changed email of a confirmed online seat carries the Zoom link, body only, like the Confirmed email. A therapist change deletes the appointment's own Zoom link (§7.12, ADR 0046 amendment 2), so the changed-time email always carries the current therapist's link (E58). | E56a / E56b as written. |
 | O2 | **Gap:** a confirmed online seat for a family with no account, where no link was returned (setting off, or no therapist link set). Should staff see this on the dashboard, so the clinic sends the link? | E10b tells the family the clinic will send it. |
 | O3 | A **rejected** payment proof sends no email (DM 1.9, `WAITING §16.32`). A family with no account learns only if the clinic messages them. Add a kind later? | No email; the clinic messages the family. |
 | O4 | Child's first name in the body: kept out (DM 1.9, §16.15). Revisit only by ADR if the clinic finds it confusing for families with two children. | Out. |
@@ -373,7 +374,7 @@ Order: E1, E72, E2 (+E5), E74 or E75, E11 (account), E73 (in place of E13 / E14)
 | D1 | How does the worker tell "family with an account" (guardian linked to an active parent account)? Does it have the grant it needs? |
 | D2 | ~~Reminder lookup for E56a~~ No longer needed (O1 decided): E56a uses the link from `meeting_link_for_notification()`, which must accept `appointment_rescheduled` (E58). |
 | D3 | Does the worker have SELECT on the booking type's display label and the notice period (DM 4.6 lists `fee`, `appointment`, `appointment_participant`)? |
-| D4 | Proposed: no Cancelled email when `cancellation_reason` is `client_erased` (the family asked to be erased) or `class_below_minimum` (not in Launch 2). The worker would end the row without sending. |
+| D4 | ~~No Cancelled email for `client_erased` or `class_below_minimum`.~~ **Not adopted (Chief AI, 2026-12-12, §8.1):** every cancellation is emailed; those reasons use E68. |
 | D5 | Extend `manilaDateTime()` with the weekday, the short date and the time range (§4), so one formatter serves all emails. |
 | D6 | If `email_includes_meeting_link` is on but `meeting_link_for_notification()` returns NULL, the email uses E10a / E10b, never an empty link. |
 
@@ -381,10 +382,11 @@ Order: E1, E72, E2 (+E5), E74 or E75, E11 (account), E73 (in place of E13 / E14)
 
 ## 10. String index
 
-E1–E17 shared · E20–E28 waiting for payment · E30–E33 waiting for the clinic · E40–E46 confirmed · E50–E58 changed · E60–E67 cancelled · E70–E75 reminder.
+E1–E17 shared · E20–E28 waiting for payment · E30–E33 waiting for the clinic · E40–E46 confirmed · E50–E58 changed · E60–E68 cancelled · E70–E75 reminder.
 
 ## Change history
 | Date | Change | By |
 |---|---|---|
 | 2026-12-12 | First draft (ADR 0046 step (a)) | UI/UX & Content Designer |
 | 2026-12-12 | O1 decided (project owner, ADR 0046 amendment): the Changed email of a confirmed online seat carries the Zoom link; E56a–E56c and E58 rewritten, `{reminder_when}` and D2 dropped | UI/UX & Content Designer |
+| 2026-12-12 | Guardian review fixes: D4 not adopted (every cancellation emailed, §8.1), neutral lead E68 added; `NEEDS SLP APPROVAL` on the notice period (`{notice_period}`, E13, E14, E73, C2; §5.3); O1 and E58 note that a therapist change deletes the appointment's own link (§7.12) | UI/UX & Content Designer |
