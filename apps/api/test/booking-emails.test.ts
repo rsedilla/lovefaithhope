@@ -684,6 +684,25 @@ describe('booking emails through the staff API and the worker (ADR 0046 step (a)
     assert.equal(fake.messages.length, 0);
   });
 
+  it('an expired row that is no longer current (a "received" email for a seat now confirmed) ends cancelled, not on the failed list', async () => {
+    const f = await family();
+    const made = await book(f, plain);
+    await worker.runOnce();
+    const stale = await owner.query<{ id: string }>(
+      `INSERT INTO lfh.notification (kind, channel, recipient_guardian_id, appointment_id, appointment_revision, participant_id,
+                                     created_at, not_before, next_attempt_at)
+       SELECT 'booking_received', 'email', p.guardian_id, p.appointment_id, a.revision, p.id,
+              now() - interval '26 hours', now() - interval '26 hours', now()
+       FROM lfh.appointment_participant p JOIN lfh.appointment a ON a.id = p.appointment_id WHERE p.appointment_id = $1 RETURNING id`,
+      [made.id],
+    );
+    fake.reset();
+    assert.deepEqual(await worker.runOnce(), { sent: 0, failed: 0, retries: 0, cancelled: 1 });
+    const r = (await rows(made.id)).find((x) => x.id === stale.rows[0]!.id)!;
+    assert.deepEqual([r.status, r.last_error_code, r.attempts], ['cancelled', null, 0], 'out of date first: not failed, not expired');
+    assert.equal(fake.messages.length, 0);
+  });
+
   it('SMTP 4xx: retried on the §8.6 schedule; 5xx: failed at once, kept for the failed list', async () => {
     const f = await family();
     const made = await book(f, plain);

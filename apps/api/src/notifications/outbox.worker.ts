@@ -48,8 +48,9 @@ import * as SQL from './outbox.sql.js';
 //
 // Booking rows (the family notices the booking triggers queue, migration 0006): claimed like code rows, then,
 // just before the send, judged from the database as things are now (BOOKING_BEFORE_SEND):
-//   - due more than 24 hours ago (§8.6), any kind but the reminder -> nothing sent; `failed`, `expired`, tried
-//     or not, so the clinic sees it on the failed list and tells the family (§8.15);
+//   - still current (the checks below pass) but due more than 24 hours ago (§8.6), any kind but the reminder
+//                                          -> nothing sent; `failed`, `expired`, tried or not, so the clinic sees it
+//                                             on the failed list and tells the family (§8.15);
 //   - a reminder due more than 24 hours ago, or the appointment moved to a newer revision (§8.4), or the seat is
 //     no longer in the state the email speaks of (a "received" email for a seat already confirmed, a reminder for
 //     a cancelled session), or the session has begun (all but the cancellation)
@@ -348,15 +349,11 @@ export class OutboxWorker {
       await this.end(row, 'failed', true, 'bad_row', 'bad_row');
       return;
     }
-    if (now.expired && kind !== 'reminder') {
-      // A confirmation, received, changed-time or cancellation email that could not go out in its 24 hours ends
-      // `failed`, tried or not, so the clinic sees it in the failed list and tells the family (§8.6, §8.15). A
-      // reminder past its time is simply no longer useful: `cancelled` if never tried (below).
-      await this.end(row, 'failed', true, 'expired', 'expired');
-      return;
-    }
-    if (now.expired || now.superseded) {
-      await this.endUnusable(row, now.expired ? 'expired' : 'superseded');
+    // A row that no longer speaks of things as they are ends quietly (`cancelled` if never tried): an older
+    // revision (§8.4), a seat or appointment in another state, a session already begun. Checked first, so only a
+    // row that still matters can end on the failed list below.
+    if (now.superseded) {
+      await this.endUnusable(row, 'superseded');
       return;
     }
     if (!stillCurrent(kind, now.seat_status, now.appointment_status)) {
@@ -365,6 +362,17 @@ export class OutboxWorker {
     }
     if (kind !== 'appointment_cancelled' && now.started) {
       await this.endUnusable(row, 'too_late');
+      return;
+    }
+    if (now.expired) {
+      if (kind === 'reminder') {
+        // A reminder past its time is simply no longer useful: `cancelled` if never tried.
+        await this.endUnusable(row, 'expired');
+      } else {
+        // A still-relevant received, confirmation, changed-time or cancellation email that could not go out in its
+        // 24 hours ends `failed`, tried or not, so the clinic sees it and tells the family (§8.6, §8.15).
+        await this.end(row, 'failed', true, 'expired', 'expired');
+      }
       return;
     }
     const to = familyAddress(now);
