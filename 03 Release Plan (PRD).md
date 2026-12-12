@@ -54,11 +54,16 @@ Parents in Manila, many in the Binondo / Chinese-Filipino community, who worry a
 1. Opens Contact / Visit us → sees address, map, landmarks, hours → taps to open in Google Maps or to call.
 
 ### Launch 2
+**J3a. A new family's first sessions (ADR 0046)**
+1. The family sends the request form or a message; the clinic books the first session for them (FR-30), with no account.
+2. The family gets the confirmation by email, with the Zoom link for an online session (`SKILL.md` §7.9); for a paid seat, the family sends the payment screenshot and the clinic uploads it, then approves it as a separate step (§5.24, §5.25; the clinic owner confirms this, §16.78).
+3. Once the family is committed, the clinic gives them an invite code (J4).
+
 **J4. Parent signs up and gets linked to their child**
 1. Parent creates an account with the clinic's invite code (invite-only, ADR 0027; method per `decisions/0002`) and verifies it.
 2. Signs in; the invite links their child. A brother or sister is added with basic details (minimum needed) → coordinator confirms the parent–child link.
 
-**J5. Parent books a session**
+**J5. Parent books a session** (families with an account, ADR 0046)
 1. Picks the child → service → Online or Face-to-face (only where the service allows online) → therapist (or "any") → open time slot.
 2. For online: agrees to the telepractice consent (`NEEDS SLP APPROVAL`).
 3. Confirms → booking is saved (or pending, per clinic policy) → confirmation by email (+ push if opted in).
@@ -140,7 +145,7 @@ The database and API keep all four roles and their checks unchanged. More therap
 - FR-28 (Out of scope, ADR 0019; kept for the paid group feature.) Play Group: coordinators create classes (date, time, capacity, min. 3); parents request seats; the system shows seats left and flags classes under minimum before a cut-off.
 - FR-29 AAC: families submit a screening request; a coordinator turns it into a screening appointment, or closes it with a reason from a short list (`NEEDS SLP APPROVAL`; the family sees a neutral message, ADR 0023).
 - FR-30 Coordinators can book, move or cancel on a parent's behalf (e.g. after a phone call), and every change is logged.
-- FR-30a The first appointment of a new client is a paid **Initial Assessment**, except where `SKILL.md` §16.45 / §16.29 route the client to the AAC path (whether that is paid: §16.55). The website takes no payment (`SKILL.md` §5.22); the Join link needs a confirmed appointment (§7.4). For each seat that needs payment, the client uploads a GCash or bank-transfer screenshot in the portal; a coordinator or admin approves it, which confirms the seat in the same step and sends the confirmation and opens the Join link (`SKILL.md` §5.23–5.27, ADR 0011). Payment is online only, with no cash path or override, and in a Dyad the session goes ahead for the paid family (ADR 0012). Automatic cancelling of seats still unpaid at the start time waits for the clinic owner (`SKILL.md` §16.58).
+- FR-30a The first appointment of a new client is a paid **Initial Assessment**, except where `SKILL.md` §16.45 / §16.29 route the client to the AAC path (whether that is paid: §16.55). The website takes no payment (`SKILL.md` §5.22); the Join link needs a confirmed appointment (§7.4). For each seat that needs payment, the client uploads a GCash or bank-transfer screenshot in the portal, or a coordinator or admin uploads the one a family sent by message or email, usually a family without an account (ADR 0046; clinic owner confirms, §16.78); a coordinator or admin approves it, which confirms the seat in the same step and sends the confirmation and opens the Join link (`SKILL.md` §5.23–5.27, ADR 0011). Payment is online only, with no cash path or override, and in a Dyad the session goes ahead for the paid family (ADR 0012). Automatic cancelling of seats still unpaid at the start time waits for the clinic owner (`SKILL.md` §16.58).
 - FR-30b The clinic works in **programs of sessions of 60 minutes** (program length a setting, default 24); the therapist records each session (number and date) and the portal shows "session N of [length]" (`SKILL.md` §5.28). Details wait for §16.46.
 - FR-30c Coordinators see a list of payment proofs waiting for approval, soonest appointment first, and approve or reject each with a reason (`SKILL.md` §5.23, §5.25).
 
@@ -155,7 +160,7 @@ The database and API keep all four roles and their checks unchanged. More therap
 
 **Notifications**
 - FR-36 The system shall send booking confirmation, reminder(s) (timing `NEEDS CLINIC APPROVAL`, default 24 h before) and change/cancel notices by **email (Brevo) to every parent**, plus Web Push if the parent opted in. **No SMS** (owner, 2026-12-02).
-- FR-37 Push text and email subject/preview lines shall be generic: date, time, mode, and a link to the portal. No child name, diagnosis or therapy details in push or email subjects. Whether the email body carries the Zoom link (as the brief says) or only an "Open in portal" button is an open owner question (section 11).
+- FR-37 Push text and email subject/preview lines shall be generic: date, time, mode, and a link to the portal. No child name, diagnosis or therapy details in push or email subjects. The email body carries the Zoom link for a confirmed online seat (owner, 2026-12-12, ADR 0046; `SKILL.md` §7.9), and an "Open in portal" button only for a family with an account (§8.10).
 - FR-38 Push is opt-in after a tap; parents can turn it off. iPhone push works only after Home Screen install (iOS 16.4+), and the site explains this.
 - FR-39 Sending shall be safe to retry: one booking never produces duplicate reminders.
 
@@ -212,7 +217,7 @@ The database and API keep all four roles and their checks unchanged. More therap
 | Clinic inputs (fees, team, policies) arrive late | High | High | Build with clear `NEEDS CLINIC APPROVAL` placeholders; Launch 1 can go live with no amounts: fees are emailed once the clinic approves them (ADR 0013, `SKILL.md` §16.64) |
 | Publishing an unverified title or credential (RA 11249) | Medium | High | FR-04: no profile without verified PRC details; SLP check |
 | Leak of children's health info | Low | Very high | Minimum data, server-side role checks, no portal caching, generic notifications, audit log, QA privacy gate |
-| Wrong family joins a session via a reused Zoom link | Medium | High | Waiting room + passcode required; link only in portal; per-appointment override |
+| Wrong family joins a session via a reused Zoom link | Medium | High | Waiting room + passcode required; link only to a confirmed online seat, in the portal or the email body (ADR 0046); per-appointment override |
 | One VPS goes down | Medium | Medium | Uptime alerts, tested backups, documented rebuild; phone/Messenger fallback |
 | iPhone parents can't get push | High | Low | Email always sent; Add-to-Home-Screen guide |
 | Reminder emails land in spam or go unread (no SMS backup) | Medium | Medium | SPF/DKIM/DMARC on the clinic domain; plain transactional emails with tracking off; encourage push opt-in; clinic can still call |
@@ -241,7 +246,7 @@ Measurement: form counts and bookings from the database; Google Search Console; 
 | Are bookings confirmed instantly or held as "pending" until the coordinator confirms? | Clinic | Before Phase 6 | Open |
 | Must every new child have an assessment before regular sessions? | Clinic SLP | Phase 1 (rules table) | Open |
 | Store Launch 1 form submissions, or email only? | Architect + clinic | ADR 0005 | Answered: email only (proposed) |
-| Zoom link in the reminder email body, or only an "Open in portal" button? | Project owner | Before Phase 6 | Open |
+| Zoom link in the reminder email body, or only an "Open in portal" button? | Project owner | Before Phase 6 | Decided 2026-12-12: in the body (ADR 0046) |
 | Analytics at all? Which? | Project owner | Before Phase 5 | Open |
 | Full clinic question list | Clinic | See `clinic-questions.md` | Open |
 
@@ -311,3 +316,4 @@ Measurement: form counts and bookings from the database; Google Search Console; 
 | 2026-12-08 | ADR 0023: FR-29 AAC close reasons (SLP approves the list); FR-35 possible-match hint, refused link requests, undelivered-email list | Chief AI |
 | 2026-12-08 | ADR 0025: FR-35 undelivered-email list adds the session time and clears itself; staff fix a no-account family's email | Chief AI |
 | 2026-12-11 | ADR 0042: the code-email wording approval moved to "Done when: Launch 2" | Chief AI |
+| 2026-12-12 | ADR 0046: J3a (the clinic books a new family's first sessions), J5 for families with an account, FR-30a staff upload, FR-37 and the risk table (Zoom link in the email body), open question decided | Chief AI |
