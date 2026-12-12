@@ -1,6 +1,6 @@
 # ADR 0043: Staging sends through the clinic's Brevo account, only to the test inbox
 
-- **Status:** Accepted (2026-12-11): the project owner for Decisions 1 and 2; the Chief AI for Decision 3, which the project owner may overrule. The clinic owner's agreement, as the account holder (§16.2), is still to be recorded; staging does not send before it.
+- **Status:** Accepted (2026-12-11): the project owner for Decisions 1 and 2; the Chief AI for Decision 3, which the project owner may overrule. The clinic owner agreed as the account holder (§16.2) on 2026-12-12, as relayed by the project owner. The staging sender address was chosen by the Chief AI on 2026-12-12, which the project owner may overrule.
 - **Changes:** `SKILL.md` §2.13 and §16.77 (decided). Settles ADR 0041 "Not decided".
 - **Date:** 2026-12-11
 - **Deciders:** Project owner (Decisions 1 and 2). Chief AI (Decision 3).
@@ -18,11 +18,11 @@
 | C. Staging never sends; the first real test is on production | Nothing to build or agree. | The flows are first tested with the clinic's real families. |
 
 ## Decision
-1. **Staging may send through the clinic's Brevo account,** from the clinic's sending domain (§8.14), with a sender name that says it is staging (`Love Faith Hope Staging`) and its own sender address on that domain. Its `Reply-To` is staging's own `CLINIC_INBOX`, a test address, never the clinic's real inbox (§8.14 applies to production). It shares the Free plan's daily limit with production (ADR 0037).
+1. **Staging may send through the clinic's Brevo account,** from the clinic's sending domain (§8.14), with a sender name that says it is staging (`Love Faith Hope Staging`) and its own sender address on that domain, `staging@lfhspeechtherapy.com` (Chief AI, 2026-12-12). Its `Reply-To` is staging's own `CLINIC_INBOX`, a test address, never the clinic's real inbox (§8.14 applies to production). It shares the Free plan's daily limit with production (ADR 0037).
 2. **Staging sends only to the dedicated test address** (§2.13). A staging setting lists the addresses it may send to. An email to any other address is never handed to the mail server: its row ends as `cancelled` with its `payload` cleared, logged as `outbox.cancelled` with a short reason and no address (§8.24, §10.8; the pattern of ADR 0038 Decision 3). **It fails closed:** on staging with `MAIL_TRANSPORT=smtp`, the API refuses to start unless the list is set and not empty, as it refuses without `DB_WORKER_PASSWORD`. On production the setting is refused at start-up (production sends to real recipients; the list is for staging only). This is not built yet.
 3. **Staging has its own Brevo SMTP key**, separate from production's, so it can be revoked without touching production. It is typed only on the server, like every secret (§2.17).
 
-**Before staging is switched from `memory` to `smtp`, all of these must be true:** the clinic owner has agreed (recorded in this record's history); the clinic's Brevo account, its sending-domain records and the staging SMTP key exist (ADR 0037); and Decision 2 is built and tested. Until then staging keeps `memory`.
+**Before staging is switched from `memory` to `smtp`, all of these must be true:** the clinic owner has agreed (recorded in this record's history; done 2026-12-12); the clinic's Brevo account, its sending-domain records and the staging SMTP key exist (ADR 0037); and Decision 2 is built and tested. Until then staging keeps `memory`.
 
 ## Consequences
 - **Good:** code emails can be tested on staging, with the real provider, before any family uses them.
@@ -38,3 +38,4 @@
 |---|---|---|
 | 2026-12-11 | First version | Chief AI, on the project owner's decision |
 | 2026-12-11 | Guardian run 4 on PR #38: the list fails closed; how a refused email ends; staging `Reply-To`; the three conditions also in §2.13 | Chief AI |
+| 2026-12-12 | The clinic owner agreed as the account holder (relayed by the project owner). Sender address `staging@lfhspeechtherapy.com` named in Decision 1 (Chief AI). Decision 2 built on branch `feat/staging-recipient-list` | Chief AI, on the project owner's report |

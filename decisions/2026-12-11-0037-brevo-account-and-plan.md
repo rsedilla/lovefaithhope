@@ -33,7 +33,7 @@
 - **Not confirmed on 2026-12-11:** the Free plan's 300 emails a day. The pricing page did not show it and Brevo's help site refused an automated request. The figure is from ADR 0005's sources (checked 2026-12-02) and the project owner. The clinic owner's dashboard will show the real limit once the account exists.
 
 ## Not decided
-- **How the project owner helps with setup** (the sending domain's DNS records, the SMTP key, the webhook): as a second user on the account if the Free plan allows one, or by guiding the clinic owner through each step. Project owner and clinic owner; stays in `SKILL.md` §16.2.
+- ~~**How the project owner helps with setup**~~ **Decided 2026-12-12 (project owner):** the clinic owner invites the project owner as a second user on her account, and the project owner does the setup (the sending domain's DNS records, the SMTP keys, the webhook) with their own sign-in, never with her password. If the Free plan does not allow a second user, the project owner guides her through each step instead, and she does them herself (`SKILL.md` §16.2).
 - Tracking off in writing (§16.39) and the processor agreement (§16.36) are unchanged and still open.
 
 ## Consequences
@@ -53,3 +53,4 @@
 | 2026-12-11 | Guardian run 1: who decided what; a move to Starter also edits §2.22; what a reached limit really does; the 300-a-day figure marked unconfirmed | Chief AI |
 | 2026-12-11 | Consequences: the limit-refusal point is settled by ADR 0038 | Chief AI |
 | 2026-12-11 | The project owner confirmed that two-step sign-in is required on the account (Decision 1); it was the Chief AI's choice until then | Chief AI, on the project owner's decision |
+| 2026-12-12 | Not decided: how the project owner helps with setup is decided (second user, or guided steps if Free does not allow one) | Chief AI, on the project owner's decision |
