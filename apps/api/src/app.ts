@@ -41,6 +41,7 @@ import { MAILER, type Mailer } from './mail/mailer.js';
 import { MemoryMailer } from './mail/memory-mailer.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
 import { SmtpMailer } from './mail/smtp-mailer.js';
+import { AllowlistMailer } from './mail/staging-allowlist.js';
 
 export const CONTROLLERS: readonly Type<unknown>[] = [
   HealthController,
@@ -68,11 +69,13 @@ export function mailerFor(config: AppConfig): Mailer {
 @Module({})
 class CoreModule {
   static register(config: AppConfig, mailer: Mailer): DynamicModule {
+    // With a staging recipient list, every send goes through the guard, whichever mailer was given (§2.13).
+    const guarded = config.stagingMailAllowlist === null ? mailer : new AllowlistMailer(mailer, config.stagingMailAllowlist);
     return {
       module: CoreModule,
       providers: [
         { provide: APP_CONFIG, useValue: config },
-        { provide: MAILER, useValue: mailer },
+        { provide: MAILER, useValue: guarded },
       ],
       exports: [APP_CONFIG, MAILER],
     };

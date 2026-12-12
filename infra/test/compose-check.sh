@@ -26,7 +26,9 @@ API_ENV=(APP_ENV PUBLIC_ORIGIN TRUST_PROXY_HOPS MAIL_TRANSPORT MAIL_FROM CLINIC_
   DB_HOST DB_PORT DB_NAME DB_APP_PASSWORD DB_AUTH_PASSWORD DB_WORKER_PASSWORD
   CODE_HMAC_KEY RECOVERY_HMAC_KEY TOTP_ENC_KEY
   SESSION_PARENT_IDLE_HOURS SESSION_PARENT_ABSOLUTE_HOURS SESSION_STAFF_IDLE_HOURS SESSION_STAFF_ABSOLUTE_HOURS)
-api_want="$(printf '%s\n' "${API_ENV[@]}" | LC_ALL=C sort | paste -sd, -)"
+api_want_prod="$(printf '%s\n' "${API_ENV[@]}" | LC_ALL=C sort | paste -sd, -)"
+# Staging also gets the recipient list, from compose.staging.yaml only (ADR 0043 Decision 2); production never does.
+api_want_staging="$(printf '%s\n' "${API_ENV[@]}" STAGING_MAIL_ALLOWLIST | LC_ALL=C sort | paste -sd, -)"
 
 echo "source"
 # The production site root must be the production build (out-production -> /srv/prod), never the staging one.
@@ -57,6 +59,7 @@ for envname in prod staging; do
   for v in POSTGRES_PASSWORD DB_OWNER_PASSWORD DB_BACKUP_PASSWORD; do
     check "api holds no $v" '[[ -z "$(q ".services.api.environment.$v // empty")" ]]'
   done
+  api_want="$api_want_prod"; [[ "$envname" == staging ]] && api_want="$api_want_staging"
   check "api environment is exactly the allow-list" '[[ "$(q ".services.api.environment | keys | join(\",\")")" == "$api_want" ]]'
   # The outbox worker runs inside the API on lfh_worker (ADR 0038 Decision 1; SKILL.md 4.7).
   check "api holds the worker password for the outbox worker" '[[ "$(q ".services.api.environment.DB_WORKER_PASSWORD")" == CHANGE_ME ]]'
