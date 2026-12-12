@@ -18,7 +18,7 @@ The kinds below are the ones the database already queues for a family's single-c
 | **Waiting for payment** | `booking_received`, seat `payment_required = true` | a seat is inserted as `pending` (by staff or parent) | **No** (§7.9: confirmed seat only) | E20–E28 |
 | **Booking received, waiting for the clinic** | `booking_received`, seat `payment_required = false` | same | **No** | E30–E33 |
 | **Confirmed** | `booking_confirmed` | a seat becomes `confirmed` (also when a payment proof is approved, §5.25) | **Yes**, online + confirmed + setting on (§7.9, §7.10; DM 4.7 `meeting_link_for_notification`) | E40–E46 |
-| **Changed** (moved, or mode / therapist / room changed) | `appointment_rescheduled` | `appointment.revision` rises (slot, mode, therapist or room change, DM 1.6 `revision`), to each `pending` or `confirmed` seat | **No** (only `booking_confirmed` and `reminder` may carry it, DM 4.7) | E50–E58 |
+| **Changed** (moved, or mode / therapist / room changed) | `appointment_rescheduled` | `appointment.revision` rises (slot, mode, therapist or room change, DM 1.6 `revision`), to each `pending` or `confirmed` seat | **Yes**, for a confirmed seat of an online, confirmed appointment + setting on, same limits as Confirmed (§7.9; ADR 0046 amendment 2026-12-12, O1). Never for a pending seat | E50–E58 |
 | **Cancelled** | `appointment_cancelled` | a seat becomes `cancelled` | **No** | E60–E67 |
 | **Reminder** | `reminder` | for a `confirmed` seat, one per `clinic_setting.reminder_offsets` value still in the future (§8.19) | **Yes**, same conditions as Confirmed | E70–E75 |
 
@@ -38,7 +38,7 @@ The kinds below are the ones the database already queues for a family's single-c
 | Date and start time | Subject: yes (short date, and start time in the reminder). Preview: no | Yes | FR-37 allows date and time; §8.9 |
 | Service name (e.g. "Initial Assessment") | **No** | Yes | §8.9 ("therapy details"); §8.10 allows it in the body |
 | Mode (online / face-to-face) | No (kept out to keep subjects short) | Yes | §8.10 |
-| Zoom link | **Never** | Only E46 / E74 cases | §7.8, §7.9 |
+| Zoom link | **Never** | Only E46 / E56a / E74 cases | §7.8, §7.9 |
 | Guardian's name | Never | Greeting only (E1) | DM 1.9 (R5: explicit preview line so the greeting never becomes the preview), §16.15 |
 | **Child's name** | **Never** | **No** (decision below) | §8.9, FR-37; DM 1.9 |
 | Therapist name | Never | No | §8.10 does not list it; §14.3; open question C6 |
@@ -80,7 +80,6 @@ Every value comes from data the worker may read at send time, or from a clinic-a
 | `{zoom_link}` | `lfh.meeting_link_for_notification()` at send time, never stored (§7.10) | data |
 | `{prepare_url}` | `https://{site}/prepare-online` (the §7.16 page, built) | data |
 | `{portal_appointment_url}` | `https://{site}/portal/appointment?id={appointment_id}` (route from `design/parent-booking/spec.md` §1; ID in the query string) | data; see O6 |
-| `{reminder_when}` | the `not_before` of the next pending `reminder` row for this seat, as "{relative_day} at {time}" | data (D2) |
 
 ---
 
@@ -268,13 +267,13 @@ Queued on any change of time, mode, therapist or room (DM 1.6 `revision`). The w
 | **E53** | Status, seat `confirmed` | `Your session is still confirmed.` | — |
 | **E54** | Status, `pending` + `payment_required` | `It is still waiting for your payment. Please send your payment screenshot before the session, as in our earlier email.` | `NEEDS CLINIC APPROVAL` (parent-booking C5: a move keeps the seat's status) |
 | **E55** | Status, `pending`, no payment | `It is still waiting for the clinic to confirm it. We'll email you when it is confirmed.` | `NEEDS CLINIC APPROVAL` (§16.24) |
-| **E56a** | Online, confirmed, a reminder is still queued for this seat and the setting is on | `We will send your Zoom link again in your reminder email {reminder_when}.` | — |
-| **E56b** | Online, confirmed, no reminder queued (the session is too soon) or setting off | With account: E10a. No account: `For your Zoom link, please reply to this email or message us and we will send it.` | see O1 |
-| **E56c** | Online, pending | E28a / E28b | — |
+| **E56a** | Online, seat `confirmed`, appointment confirmed, link returned | The link block as in Confirmed: E6, E7, E8, then E9. Body only; never in E50 or E51 (§7.8, §7.9; ADR 0046 amendment, O1 decided 2026-12-12) | as E7, E8 |
+| **E56b** | Online, seat `confirmed`, no link returned (setting off, or no link set) | E10a (account) or E10b (no account), then E9 | as E10b |
+| **E56c** | Online, seat `pending` | E28a / E28b. **No link** for a pending seat (§7.9) | — |
 | **E57** | Face-to-face | E5, E44 | as E5, E44 |
-| **E58** | Online → why no link here | (not a sentence; a rule) The Changed email never carries the link: `meeting_link_for_notification()` serves only `booking_confirmed` and `reminder` (DM 4.7, §7.9). | — |
+| **E58** | Which link (a rule, not a sentence) | The worker fetches the link at send time from `lfh.meeting_link_for_notification()`, which must now also serve `appointment_rescheduled` for a confirmed seat of an online, confirmed appointment at the row's revision (DM 4.7; owed by the developer with the ADR 0046 amendment, permission case 3). The link is never stored (§7.10). If the move changed the therapist, the new revision's link is the one sent. | — |
 
-Order: E1, E52, E53/E54/E55, E2 (+E5), E56 or E57, E9 (online), E11 (account), E13 / E14 (confirmed only), E12, E15, E16, E17.
+Order: E1, E52, E53/E54/E55, E2 (+E5), E56a/E56b/E56c (each ends with E9) or E57, E11 (account; a text link when E56a's Join on Zoom button is shown, §7), E13 / E14 (confirmed only), E12, E15, E16, E17.
 
 ### 6.5 Cancelled (`appointment_cancelled`)
 
@@ -360,7 +359,7 @@ Order: E1, E72, E2 (+E5), E74 or E75, E11 (account), E73 (in place of E13 / E14)
 **For the Chief AI / project owner**
 | # | Question | Default |
 |---|---|---|
-| O1 | **Gap:** a confirmed online session that is **moved** gets no Zoom link in the Changed email (DM 4.7 serves only confirmation and reminder). If it is moved to within the reminder window, no reminder is queued (migration 0006), so a family **with no account never receives the link**. Allow `appointment_rescheduled` for a confirmed online seat to carry it (a §7.9 and DM 4.7 change, ADR), or have the clinic send it by hand? | E56b asks the family to reply for the link. |
+| O1 | ~~Gap: a moved confirmed online session got no link if no reminder was left.~~ **Decided 2026-12-12 (project owner; ADR 0046 amendment, `SKILL.md` §7.9, CLAUDE.md case 3):** the Changed email of a confirmed online seat carries the Zoom link, body only, like the Confirmed email. | E56a / E56b as written. |
 | O2 | **Gap:** a confirmed online seat for a family with no account, where no link was returned (setting off, or no therapist link set). Should staff see this on the dashboard, so the clinic sends the link? | E10b tells the family the clinic will send it. |
 | O3 | A **rejected** payment proof sends no email (DM 1.9, `WAITING §16.32`). A family with no account learns only if the clinic messages them. Add a kind later? | No email; the clinic messages the family. |
 | O4 | Child's first name in the body: kept out (DM 1.9, §16.15). Revisit only by ADR if the clinic finds it confusing for families with two children. | Out. |
@@ -372,7 +371,7 @@ Order: E1, E72, E2 (+E5), E74 or E75, E11 (account), E73 (in place of E13 / E14)
 | # | Question |
 |---|---|
 | D1 | How does the worker tell "family with an account" (guardian linked to an active parent account)? Does it have the grant it needs? |
-| D2 | E56a needs the `not_before` of the seat's next pending `reminder` row at the current revision; the worker reads the outbox, so this should be a lookup, not a new column. |
+| D2 | ~~Reminder lookup for E56a~~ No longer needed (O1 decided): E56a uses the link from `meeting_link_for_notification()`, which must accept `appointment_rescheduled` (E58). |
 | D3 | Does the worker have SELECT on the booking type's display label and the notice period (DM 4.6 lists `fee`, `appointment`, `appointment_participant`)? |
 | D4 | Proposed: no Cancelled email when `cancellation_reason` is `client_erased` (the family asked to be erased) or `class_below_minimum` (not in Launch 2). The worker would end the row without sending. |
 | D5 | Extend `manilaDateTime()` with the weekday, the short date and the time range (§4), so one formatter serves all emails. |
@@ -388,3 +387,4 @@ E1–E17 shared · E20–E28 waiting for payment · E30–E33 waiting for the cl
 | Date | Change | By |
 |---|---|---|
 | 2026-12-12 | First draft (ADR 0046 step (a)) | UI/UX & Content Designer |
+| 2026-12-12 | O1 decided (project owner, ADR 0046 amendment): the Changed email of a confirmed online seat carries the Zoom link; E56a–E56c and E58 rewritten, `{reminder_when}` and D2 dropped | UI/UX & Content Designer |
