@@ -6,9 +6,9 @@ import { createApp } from '../src/app.js';
 import { EMAIL_CODE_MINUTES } from '../src/auth/limits.js';
 import * as AUTH_SQL from '../src/auth/sql.js';
 import { sqlState } from '../src/db/pool.js';
-import { ConfigError, loadConfig } from '../src/config/config.js';
+import { ConfigError, loadConfig, parseMailAllowlist } from '../src/config/config.js';
 import { SmtpMailer } from '../src/mail/smtp-mailer.js';
-import { MailSendError } from '../src/mail/mailer.js';
+import { MAILER, MailSendError, type Mailer } from '../src/mail/mailer.js';
 import {
   CODE_EMAIL_KINDS,
   type CodeEmailKind,
@@ -158,6 +158,16 @@ function header(raw: string, name: string): string {
   return new RegExp(`^${name}: (.*)$`, 'mi').exec(raw.replace(/\r/g, ''))?.[1] ?? '';
 }
 
+/**
+ * The recovery codes notice without the two places that hold the clock: the "on {date} at {time} (Manila
+ * time)" phrase, in every part, and the Date header. Both can hold a 10 (October, the 10th, 10 o'clock, :10),
+ * which is not a number of codes. Nothing else is removed, so the "no number of codes" check still sees the
+ * rest of the email.
+ */
+function withoutWhen(body: string): string {
+  return body.replace(/staff account on [^(<]*\(Manila time\)/g, 'staff account on WHEN (Manila time)').replace(/^Date: .*$/gim, 'Date: WHEN');
+}
+
 function assertEndedClean(s: RowState, status: string, attempts: number): void {
   assert.equal(s.status, status);
   assert.equal(s.payload, null, 'payload is cleared (§8.8)');
@@ -203,6 +213,19 @@ describe('code email text (SKILL.md §3.5, §8.9, §8.10, §8.14)', () => {
 });
 
 describe('outbox worker rules without a database (ADR 0038 Decisions 3, 5, 6; SKILL.md §8.6)', () => {
+  it('the recovery codes notice test ignores only the clock: 10:10:10 on 10 October passes, a "10" anywhere else still fails', () => {
+    // 02:10:10 UTC is 10:10 AM in Manila, on 10 October: every part of the date and time is a 10.
+    const at = new Date('2026-10-10T02:10:10Z');
+    const mail = recoveryCodesNotice('someone@example.test', at, CLINIC_INBOX);
+    const raw = `Date: Sat, 10 Oct 2026 02:10:10 +0000\nSubject: ${mail.subject}\n\n${mail.text}\n\n${mail.html}`;
+    assert.match(raw, /\b10\b/, 'the trap is really there before the clock is removed');
+    assert.doesNotMatch(withoutWhen(raw), /\b10\b|\bten\b/i, 'and gone after');
+    assert.equal((raw.match(/staff account on [^(<]*\(Manila time\)/g) ?? []).length, 2, 'the phrase in both parts');
+    for (const planted of ['You have 10 new codes.', 'ten codes', '<p>10</p>']) {
+      assert.match(withoutWhen(`${raw}\n${planted}`), /\b10\b|\bten\b/i, `a number of codes is still caught: ${planted}`);
+    }
+  });
+
   it('SKILL.md §8.6: the backoff is 1, 5, 15, 60 minutes, then hourly, and the notice is worked on for 24 hours', () => {
     assert.deepEqual([1, 2, 3, 4, 5, 6, 20].map((n) => retryDelaySeconds(n) / 60), [1, 5, 15, 60, 60, 60, 60]);
     assert.equal(NOTICE_MINUTES, 24 * 60);
@@ -721,7 +744,9 @@ describe('the recovery codes notice (ADR 0045; SKILL.md §3.13, §8.2, §8.6, §
     for (const code of codes) {
       assert.ok(!body.includes(code) && !body.includes(code.replace('-', '')), 'no recovery code in the email');
     }
-    assert.doesNotMatch(body, /\b10\b|\bten\b/i, 'no number of codes');
+    const phrases = body.match(/staff account on [^(<]*\(Manila time\)/g) ?? [];
+    assert.equal(phrases.length, 2, 'the date-and-time phrase once in each part, and nothing else is cut');
+    assert.doesNotMatch(withoutWhen(body), /\b10\b|\bten\b/i, 'no number of codes');
     assert.doesNotMatch(body, /https?:|href=|www\./i, 'no link');
     assert.doesNotMatch(body, /\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b|device|browser/i, 'no IP address and no device');
   });
@@ -976,6 +1001,150 @@ describe('§8.7 counts', () => {
       { sent: 1, failed: 1, retries: 1, cancelled: 1, unsent: 1 },
     );
     assert.ok(stats.oldestUnsentSeconds >= 175 && stats.oldestUnsentSeconds <= 190, `the waiting row is about 3 minutes old (${stats.oldestUnsentSeconds}s)`);
+  });
+});
+
+describe('ADR 0043 Decision 2: staging sends only to the addresses on its recipient list (SKILL.md §2.13, §8.24, §10.8)', () => {
+  /** A synthetic smtp environment for loadConfig; the caller sets APP_ENV and the list. */
+  function smtpEnv(overrides: Record<string, string | undefined>): Record<string, string | undefined> {
+    return {
+      ...apiDbEnv(),
+      DB_WORKER_PASSWORD: testDbEnv().LFH_TEST_DB_WORKER_PASSWORD,
+      MAIL_TRANSPORT: 'smtp',
+      SMTP_HOST: '127.0.0.1',
+      SMTP_PORT: String(fake.port),
+      SMTP_USER: 'synthetic-smtp-user',
+      SMTP_PASS: 'synthetic-smtp-key',
+      PUBLIC_ORIGIN: ORIGIN,
+      MAIL_FROM,
+      CLINIC_INBOX,
+      ...overrides,
+    };
+  }
+  const LISTED = 'staging.tester@example.invalid';
+
+  it('the list is parsed trimmed, lower-cased and without repeats; a bad entry stops start-up, naming its position and not its value', () => {
+    assert.equal(parseMailAllowlist(undefined), null);
+    assert.equal(parseMailAllowlist('  '), null);
+    assert.equal(parseMailAllowlist(' , ,'), null, 'only commas: no address, the same as not set');
+    assert.deepEqual(parseMailAllowlist(' Staging.Tester@Example.INVALID , second.tester@example.invalid,,staging.tester@example.invalid, '), [
+      LISTED,
+      'second.tester@example.invalid',
+    ]);
+    for (const bad of ['not-an-address', 'Tester <staging.tester@example.invalid>', 'a@b.invalid;c@d.invalid']) {
+      assert.throws(
+        () => parseMailAllowlist(`${LISTED},${bad}`),
+        (e: unknown) => e instanceof ConfigError && e.message === 'STAGING_MAIL_ALLOWLIST entry 2 must be one plain email address',
+        bad,
+      );
+    }
+    const eleven = Array.from({ length: 11 }, (_, i) => `tester${i}@example.invalid`).join(',');
+    assert.throws(() => parseMailAllowlist(eleven), ConfigError, 'a test list, not a mailing list');
+  });
+
+  it('staging with MAIL_TRANSPORT=smtp refuses to start without the list, or with an empty one (fails closed)', () => {
+    for (const list of [undefined, '', '   ', ' , ,']) {
+      assert.throws(
+        () => loadConfig(smtpEnv({ APP_ENV: 'staging', STAGING_MAIL_ALLOWLIST: list })),
+        (e: unknown) =>
+          e instanceof ConfigError && e.message === 'STAGING_MAIL_ALLOWLIST is required when APP_ENV is staging and MAIL_TRANSPORT is smtp',
+        JSON.stringify(list),
+      );
+    }
+    assert.deepEqual(loadConfig(smtpEnv({ APP_ENV: 'staging', STAGING_MAIL_ALLOWLIST: LISTED })).stagingMailAllowlist, [LISTED]);
+    // memory sends nothing, so the list is not required there; outside production a list that is set applies.
+    const memory = { ...smtpEnv({ APP_ENV: 'staging' }), MAIL_TRANSPORT: 'memory' };
+    assert.equal(loadConfig(memory).stagingMailAllowlist, null);
+    assert.deepEqual(loadConfig({ ...memory, STAGING_MAIL_ALLOWLIST: LISTED }).stagingMailAllowlist, [LISTED]);
+    assert.equal(loadConfig(smtpEnv({ APP_ENV: 'test' })).stagingMailAllowlist, null, 'not required in development or test');
+  });
+
+  it('production refuses to start with the list set, even empty, and the message holds no address', () => {
+    const prod = smtpEnv({ APP_ENV: 'production', PUBLIC_ORIGIN: 'https://lfh.example.test' });
+    assert.equal(loadConfig(prod).stagingMailAllowlist, null, 'production starts without it');
+    for (const list of [LISTED, '']) {
+      assert.throws(
+        () => loadConfig({ ...prod, STAGING_MAIL_ALLOWLIST: list }),
+        (e: unknown) =>
+          e instanceof ConfigError &&
+          e.message === 'STAGING_MAIL_ALLOWLIST must not be set when APP_ENV is production' &&
+          !e.message.includes('@'),
+        JSON.stringify(list),
+      );
+    }
+  });
+
+  it('an address not on the list never reaches the mail server: the row ends cancelled, payload NULL, and the log has no address', async () => {
+    const user = await account('parent');
+    const listed = new OutboxWorker(workerPool, mailerTo(fake.port), CLINIC_INBOX, [LISTED]);
+    const logsFrom = server.logs.length;
+    const id = await queue('reset_password_code', user.id, { code: nextCode() });
+    assert.deepEqual(await listed.runOnce(), { sent: 0, failed: 0, retries: 0, cancelled: 1 });
+    assert.equal(fake.messages.length, 0, 'nothing reached the mail server');
+    assertEndedClean(await state(id), 'cancelled', 0);
+    assert.equal((await state(id)).last_error_code, null);
+
+    const lines = server.logs.slice(logsFrom);
+    const cancelled = lines.filter((l) => l.includes('"event":"outbox.cancelled"') && l.includes(id));
+    assert.equal(cancelled.length, 1);
+    assert.match(cancelled[0]!, /"reason":"not_on_staging_list"/);
+    for (const line of lines) {
+      assert.ok(!line.includes(user.email) && !line.includes(LISTED), 'no address in the log');
+      assert.doesNotMatch(line, /@example\.(test|invalid)/);
+    }
+  });
+
+  it('an address on the list is sent, matched without regard to case, and payload.to is what is checked', async () => {
+    const user = await account('parent');
+    // The list holds the address in capitals; the account holds it in lower case.
+    const listed = new OutboxWorker(workerPool, mailerTo(fake.port), CLINIC_INBOX, parseMailAllowlist(` ${user.email.toUpperCase()} `));
+    const sentId = await queue('reset_password_code', user.id, { code: nextCode() });
+    assert.deepEqual(await listed.runOnce(), { sent: 1, failed: 0, retries: 0, cancelled: 0 });
+    assertEndedClean(await state(sentId), 'sent', 1);
+    assert.deepEqual(fake.messages.map((m) => m.to), [[user.email]]);
+
+    // change_email_code goes to payload.to, the new address: the account's own address being listed does not let
+    // it through. And a new address that is listed, typed in mixed case, is sent.
+    fake.reset();
+    const elsewhere = syntheticEmail('outbox.unlisted');
+    usedAddresses.push(elsewhere);
+    const blockedId = await queue('change_email_code', user.id, { code: nextCode(), to: elsewhere });
+    assert.deepEqual(await listed.runOnce(), { sent: 0, failed: 0, retries: 0, cancelled: 1 });
+    assertEndedClean(await state(blockedId), 'cancelled', 0);
+    assert.equal(fake.messages.length, 0);
+
+    const other = await account('parent');
+    const mixed = new OutboxWorker(workerPool, mailerTo(fake.port), CLINIC_INBOX, [LISTED]);
+    const mixedId = await queue('change_email_code', other.id, { code: nextCode(), to: 'Staging.Tester@EXAMPLE.invalid' });
+    assert.deepEqual(await mixed.runOnce(), { sent: 1, failed: 0, retries: 0, cancelled: 0 });
+    assertEndedClean(await state(mixedId), 'sent', 1);
+    assert.equal(fake.messages.length, 1);
+  });
+
+  it('on staging with smtp the API’s own worker and its mailer both keep to the list', async () => {
+    const config = loadConfig(smtpEnv({ APP_ENV: 'staging', STAGING_MAIL_ALLOWLIST: LISTED }));
+    const app: NestExpressApplication = await createApp(config, mailerTo(fake.port));
+    const runner = app.get(OutboxRunner);
+    try {
+      await app.init();
+      assert.equal(runner.running, true);
+      const user = await account('parent');
+      const id = await queue('reset_password_code', user.id, { code: nextCode() });
+      assert.deepEqual(await runner.outbox!.runOnce(), { sent: 0, failed: 0, retries: 0, cancelled: 1 });
+      assertEndedClean(await state(id), 'cancelled', 0);
+
+      // Every other send goes through the same guard (the form emails of Launch 1 send directly, §8.16).
+      const mailer = app.get<Mailer>(MAILER);
+      await assert.rejects(
+        mailer.send(codeEmail('reset_password_code', user.email, '000000', CLINIC_INBOX)),
+        (e: unknown) => e instanceof MailSendError && e.code === 'not_on_staging_list' && e.responseCode === undefined,
+      );
+      assert.equal(fake.messages.length, 0, 'nothing reached the mail server');
+      await mailer.send(codeEmail('reset_password_code', LISTED, '000000', CLINIC_INBOX));
+      assert.deepEqual(fake.messages.map((m) => m.to), [[LISTED]]);
+    } finally {
+      await app.close();
+    }
   });
 });
 

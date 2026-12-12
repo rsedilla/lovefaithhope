@@ -44,7 +44,7 @@ export class OutboxRunner implements OnApplicationBootstrap, OnApplicationShutdo
       log('warn', 'outbox.not_started', { reason: 'mail_transport_memory' });
       return;
     }
-    this.worker = new OutboxWorker(this.db.pool, this.mailer, this.config.clinicInbox);
+    this.worker = new OutboxWorker(this.db.pool, this.mailer, this.config.clinicInbox, this.config.stagingMailAllowlist);
     log('info', 'outbox.started', { pollSeconds: POLL_SECONDS, kinds: CODE_EMAIL_KINDS.length });
     this.schedule();
   }

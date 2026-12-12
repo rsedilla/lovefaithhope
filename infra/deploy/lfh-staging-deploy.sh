@@ -70,13 +70,13 @@ RAW_BASE_RE='^https://[a-z0-9.-]+(/[A-Za-z0-9._-]+)+$'
 IMAGE_RE='^[a-z0-9][a-z0-9./_-]*$'
 
 # Values in the caller's environment would override .env inside docker compose.
-# Every name infra/compose.yaml reads from .env, the api allow-list included.
+# Every name infra/compose.yaml and compose.staging.yaml read from .env, the api allow-list included.
 unset IMAGE_TAG WEB_IMAGE API_IMAGE MIGRATE_IMAGE COMPOSE_FILE COMPOSE_PROJECT_NAME COMPOSE_PROFILES \
   LFH_ENV DB_NAME POSTGRES_PASSWORD DB_OWNER_PASSWORD DB_APP_PASSWORD DB_WORKER_PASSWORD DB_AUTH_PASSWORD \
   DB_BACKUP_PASSWORD APP_ENV PUBLIC_ORIGIN TRUST_PROXY_HOPS MAIL_TRANSPORT MAIL_FROM CLINIC_INBOX \
   SMTP_HOST SMTP_PORT SMTP_USER SMTP_PASS FEE_LIST_JSON DB_HOST DB_PORT CODE_HMAC_KEY RECOVERY_HMAC_KEY \
   TOTP_ENC_KEY SESSION_PARENT_IDLE_HOURS SESSION_PARENT_ABSOLUTE_HOURS SESSION_STAFF_IDLE_HOURS \
-  SESSION_STAFF_ABSOLUTE_HOURS
+  SESSION_STAFF_ABSOLUTE_HOURS STAGING_MAIL_ALLOWLIST
 
 log() { printf '%s\n' "$*"; }
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }

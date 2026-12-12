@@ -23,6 +23,61 @@ async function problem(res: Response): Promise<{ code: string; errors?: { field:
   return (await res.json()) as { code: string; errors?: { field: string; code: string }[] };
 }
 
+// ADR 0043 Decision 2 (SKILL.md §2.13): with a staging recipient list, the form's direct emails (§8.16) are sent
+// only to listed addresses too. Memory transport, so nothing leaves the process either way.
+describe('assessment request on staging with a recipient list', () => {
+  let server: TestServer;
+  before(async () => {
+    server = await startServer({ APP_ENV: 'staging', STAGING_MAIL_ALLOWLIST: 'Clinic.Inbox@example.invalid' });
+  });
+  after(async () => server.close());
+  beforeEach(() => server.mailer.clear());
+
+  it('emails only the listed clinic inbox; the family confirmation to an unlisted address is not sent and not logged with its address', async () => {
+    const logsFrom = server.logs.length;
+    const res = await postRequest(server, validBody());
+    assert.equal(res.status, 202, 'the clinic got the request, so the family sees it was sent');
+    assert.deepEqual(
+      server.mailer.sent.map((m) => m.to),
+      [server.config.clinicInbox],
+      'only the listed address (matched without regard to case) was handed to the transport',
+    );
+    const lines = server.logs.slice(logsFrom);
+    assert.ok(lines.some((l) => l.includes('"event":"mail.not_sent"') && l.includes('"reason":"not_on_staging_list"')));
+    assert.ok(lines.some((l) => l.includes('"event":"assessment_request.mail_failed"') && l.includes('"code":"not_on_staging_list"')));
+    for (const line of lines) {
+      assert.ok(!line.includes(SYNTHETIC.email), 'no address in the log');
+    }
+  });
+});
+
+describe('assessment request on staging with a recipient list that leaves out the clinic inbox', () => {
+  let server: TestServer;
+  before(async () => {
+    server = await startServer({ APP_ENV: 'staging', STAGING_MAIL_ALLOWLIST: 'staging.tester@example.invalid' });
+  });
+  after(async () => server.close());
+  beforeEach(() => server.mailer.clear());
+
+  it('answers 503 send_failed, hands nothing to the mailer and logs no address', async () => {
+    const logsFrom = server.logs.length;
+    const res = await postRequest(server, validBody());
+    assert.equal(res.status, 503);
+    assert.equal((await problem(res)).code, 'send_failed');
+    assert.equal(server.mailer.sent.length, 0, 'neither the clinic email nor the family confirmation reached the transport');
+    const lines = server.logs.slice(logsFrom);
+    assert.ok(lines.some((l) => l.includes('"event":"mail.not_sent"') && l.includes('"reason":"not_on_staging_list"')));
+    assert.ok(
+      lines.some((l) => l.includes('"event":"assessment_request.mail_failed"') && l.includes('"which":"clinic"') && l.includes('"code":"not_on_staging_list"')),
+    );
+    for (const line of lines) {
+      for (const address of [SYNTHETIC.email, server.config.clinicInbox, 'staging.tester@example.invalid']) {
+        assert.ok(!line.includes(address), 'no address in the log');
+      }
+    }
+  });
+});
+
 describe('assessment request: happy path and emails', () => {
   let server: TestServer;
   before(async () => {

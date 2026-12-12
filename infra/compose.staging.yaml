@@ -6,6 +6,17 @@ services:
       resources:
         limits: { cpus: "0.25", memory: 128M }
   api:
+    # Staging only: the addresses staging may email (SKILL.md 2.13; ADR 0043 Decision 2). Optional here
+    # because memory sends nothing; with MAIL_TRANSPORT=smtp the API refuses to start without it.
+    # This file is the only one that passes it: compose.yaml has no such line, so production never
+    # receives it, and its API refuses the setting.
+    # APP_ENV is pinned, not read from .env: the API's fail-closed check (smtp needs the list) applies
+    # when APP_ENV is staging, so a mistyped .env value must not switch it off. Compose merges
+    # environment by name, this file's value winning over compose.yaml's (infra/test/compose-check.sh
+    # checks it with APP_ENV=production in .env).
+    environment:
+      APP_ENV: staging
+      STAGING_MAIL_ALLOWLIST: ${STAGING_MAIL_ALLOWLIST:-}
     deploy:
       resources:
         limits: { cpus: "0.50", memory: 256M }

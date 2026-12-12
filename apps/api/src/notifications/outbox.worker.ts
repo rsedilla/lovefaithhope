@@ -2,6 +2,7 @@ import { EMAIL_CODE_MINUTES } from '../auth/limits.js';
 import { log } from '../common/logger.js';
 import { type Queryable, sqlState } from '../db/pool.js';
 import { MailSendError, type Mailer, type OutgoingMail } from '../mail/mailer.js';
+import { onMailAllowlist } from '../mail/staging-allowlist.js';
 import {
   CODE_EMAIL_KINDS,
   type CodeEmailKind,
@@ -21,6 +22,8 @@ import * as SQL from './outbox.sql.js';
 //                                          -> nothing sent; `cancelled` if never tried, else `failed` (Decision 4);
 //   2. the account no longer fits the code -> nothing sent; `cancelled` (Decision 3);
 //   Both are checked at the claim and again just before the send, with the account.
+//   2b. a staging recipient list is set and the address is not on it
+//                                          -> nothing sent; `cancelled` (ADR 0043 Decision 2, §2.13);
 //   3. sent                                -> `sent`;
 //   4. SMTP 5xx                            -> `failed` at once (Decision 5, §8.6);
 //   5. SMTP 4xx, no connection, a timeout  -> `pending` again on the §8.6 schedule, while a try still fits
@@ -139,6 +142,11 @@ export class OutboxWorker {
     private readonly mailer: Mailer,
     /** Reply-To on every email: the clinic inbox (§8.14). */
     private readonly replyTo: string,
+    /**
+     * STAGING_MAIL_ALLOWLIST (config.ts; ADR 0043 Decision 2): when set, only these addresses (lower-cased) are
+     * handed to the mail server. Null: no list applies.
+     */
+    private readonly allowlist: readonly string[] | null = null,
   ) {}
 
   /** Totals since this worker was made (§8.7: sent, failed, retries). */
@@ -217,6 +225,12 @@ export class OutboxWorker {
     const mail = this.render(kind, account.email, row.payload, row.created_at);
     if (mail === null) {
       await this.end(row, 'failed', true, 'bad_row', 'bad_row');
+      return;
+    }
+    // Staging: an address not on the recipient list never reaches the mail server (ADR 0043 Decision 2). The
+    // address the email would go to, the account's or `payload.to`, is what is checked.
+    if (!onMailAllowlist(this.allowlist, mail.to)) {
+      await this.end(row, 'cancelled', true, null, 'not_on_staging_list');
       return;
     }
 

@@ -29,6 +29,12 @@ export interface AppConfig {
   readonly mailFrom: string;
   readonly clinicInbox: string;
   /**
+   * STAGING_MAIL_ALLOWLIST (SKILL.md §2.13; ADR 0043 Decision 2): the only addresses email may be handed to the
+   * mail server for, lower-cased. Null when the setting is not set: then no list applies. Required on staging
+   * with MAIL_TRANSPORT=smtp; refused on production, even empty.
+   */
+  readonly stagingMailAllowlist: readonly string[] | null;
+  /**
    * The clinic's fee list for the request confirmation email (SKILL.md §14.5, ADR 0013).
    * Empty until the clinic owner approves the amounts (§16.64); then the email says the
    * clinic will reply with its fees.
@@ -224,6 +230,56 @@ function loadDb(env: Env, workerRuns: boolean): DbSettings {
   });
 }
 
+/** The staging recipient list may not grow into a mailing list: it names test inboxes only (§2.13). */
+const MAX_ALLOWLIST = 10;
+// One plain address, as the outbox worker accepts for a recipient: no display name, no separators.
+const PLAIN_ADDRESS = /^[^\s@<>,;:"]+@[^\s@<>,;:"]+\.[^\s@<>,;:"]+$/;
+
+/**
+ * Parses STAGING_MAIL_ALLOWLIST: comma-separated plain addresses, trimmed and lower-cased; blank entries (a
+ * trailing comma) are skipped. Null when unset or when it holds no address. A bad entry stops start-up rather than being dropped,
+ * so a typo can't quietly leave a list that differs from what was meant. Messages give the entry's position,
+ * never its value (§10.8).
+ */
+export function parseMailAllowlist(raw: string | undefined): readonly string[] | null {
+  if (raw === undefined || raw.trim() === '') {
+    return null;
+  }
+  const entries = raw
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter((entry) => entry !== '');
+  if (entries.length === 0) {
+    return null; // only commas and spaces: no address, so the same as not set
+  }
+  if (entries.length > MAX_ALLOWLIST) {
+    throw new ConfigError(`STAGING_MAIL_ALLOWLIST may have at most ${MAX_ALLOWLIST} addresses`);
+  }
+  entries.forEach((entry, index) => {
+    if (!PLAIN_ADDRESS.test(entry)) {
+      throw new ConfigError(`STAGING_MAIL_ALLOWLIST entry ${index + 1} must be one plain email address`);
+    }
+  });
+  return Object.freeze([...new Set(entries.map((entry) => entry.toLowerCase()))]);
+}
+
+function loadMailAllowlist(env: Env, appEnv: AppEnv, mailTransport: MailTransportKind): readonly string[] | null {
+  if (appEnv === 'production') {
+    // Production sends to real recipients; the list is for staging only (ADR 0043 Decision 2). Refused even
+    // when empty, so a staging .env copied onto production is noticed.
+    if (env.STAGING_MAIL_ALLOWLIST !== undefined) {
+      throw new ConfigError('STAGING_MAIL_ALLOWLIST must not be set when APP_ENV is production');
+    }
+    return null;
+  }
+  const list = parseMailAllowlist(env.STAGING_MAIL_ALLOWLIST);
+  // Fails closed (ADR 0043 Decision 2): staging hands nothing to a real mail server without a list.
+  if (appEnv === 'staging' && mailTransport === 'smtp' && list === null) {
+    throw new ConfigError('STAGING_MAIL_ALLOWLIST is required when APP_ENV is staging and MAIL_TRANSPORT is smtp');
+  }
+  return list;
+}
+
 function origin(env: Env, name: string): string {
   const value = required(env, name);
   let url: URL;
@@ -280,6 +336,7 @@ export function loadConfig(env: Env): AppConfig {
     smtp,
     mailFrom,
     clinicInbox,
+    stagingMailAllowlist: loadMailAllowlist(env, appEnv, mailTransport),
     feeList: Object.freeze(parseFeeList(env.FEE_LIST_JSON)),
     db: loadDb(env, mailTransport === 'smtp'),
     keys: loadKeys(env),

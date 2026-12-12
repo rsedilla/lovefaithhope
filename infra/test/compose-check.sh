@@ -26,7 +26,9 @@ API_ENV=(APP_ENV PUBLIC_ORIGIN TRUST_PROXY_HOPS MAIL_TRANSPORT MAIL_FROM CLINIC_
   DB_HOST DB_PORT DB_NAME DB_APP_PASSWORD DB_AUTH_PASSWORD DB_WORKER_PASSWORD
   CODE_HMAC_KEY RECOVERY_HMAC_KEY TOTP_ENC_KEY
   SESSION_PARENT_IDLE_HOURS SESSION_PARENT_ABSOLUTE_HOURS SESSION_STAFF_IDLE_HOURS SESSION_STAFF_ABSOLUTE_HOURS)
-api_want="$(printf '%s\n' "${API_ENV[@]}" | LC_ALL=C sort | paste -sd, -)"
+api_want_prod="$(printf '%s\n' "${API_ENV[@]}" | LC_ALL=C sort | paste -sd, -)"
+# Staging also gets the recipient list, from compose.staging.yaml only (ADR 0043 Decision 2); production never does.
+api_want_staging="$(printf '%s\n' "${API_ENV[@]}" STAGING_MAIL_ALLOWLIST | LC_ALL=C sort | paste -sd, -)"
 
 echo "source"
 # The production site root must be the production build (out-production -> /srv/prod), never the staging one.
@@ -57,6 +59,7 @@ for envname in prod staging; do
   for v in POSTGRES_PASSWORD DB_OWNER_PASSWORD DB_BACKUP_PASSWORD; do
     check "api holds no $v" '[[ -z "$(q ".services.api.environment.$v // empty")" ]]'
   done
+  api_want="$api_want_prod"; [[ "$envname" == staging ]] && api_want="$api_want_staging"
   check "api environment is exactly the allow-list" '[[ "$(q ".services.api.environment | keys | join(\",\")")" == "$api_want" ]]'
   # The outbox worker runs inside the API on lfh_worker (ADR 0038 Decision 1; SKILL.md 4.7).
   check "api holds the worker password for the outbox worker" '[[ "$(q ".services.api.environment.DB_WORKER_PASSWORD")" == CHANGE_ME ]]'
@@ -64,6 +67,16 @@ for envname in prod staging; do
   check "migrate gets the owner password only" '[[ "$(q ".services.migrate.environment | keys | map(select(test(\"PASSWORD\"))) | join(\",\")")" == DB_OWNER_PASSWORD ]]'
   want=""; [[ "$envname" == staging ]] && want=yes
   check "seeds switched on only for staging" '[[ "$(q ".services.migrate.environment.LFH_SEED_SYNTHETIC // empty")" == "$want" ]]'
+  if [[ "$envname" == staging ]]; then
+    # The API's fail-closed check for the recipient list keys on APP_ENV=staging (ADR 0043 Decision 2), so
+    # compose.staging.yaml pins it. Proved with a wrong value in .env: the staging file's value must win.
+    check "staging api has APP_ENV=staging" '[[ "$(q ".services.api.environment.APP_ENV")" == staging ]]'
+    sed 's/^APP_ENV=.*/APP_ENV=production/' "env/$envname.env.example" > .env
+    check "staging api keeps APP_ENV=staging when .env says production" \
+      '[[ "$(docker compose "${files[@]}" config --format json | jq -r ".services.api.environment.APP_ENV")" == staging ]]'
+  else
+    check "production api APP_ENV comes from .env (production)" '[[ "$(q ".services.api.environment.APP_ENV")" == production ]]'
+  fi
   # After bootstrap the owner may remove the superuser password from .env (infra/README.md 7.3).
   grep -v '^POSTGRES_PASSWORD=' "env/$envname.env.example" > .env
   check "compose works without POSTGRES_PASSWORD in .env" 'docker compose "${files[@]}" --profile jobs config -q >/dev/null 2>&1'
