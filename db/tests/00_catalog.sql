@@ -96,6 +96,11 @@ SELECT test.ok((SELECT prosecdef FROM pg_proc WHERE oid = 'lfh.recovery_codes_no
                AND NOT has_function_privilege('lfh_app', 'lfh.recovery_codes_notice_guard()', 'EXECUTE')
                AND NOT has_function_privilege('lfh_worker', 'lfh.recovery_codes_notice_guard()', 'EXECUTE'),
                'ADR 0045, DM 4.7: recovery_codes_notice_guard is SECURITY DEFINER with no grant to any login');
+SELECT test.ok((SELECT prosecdef FROM pg_proc WHERE oid = 'lfh.appointment_therapist_link()'::regprocedure)
+               AND NOT has_function_privilege('lfh_auth', 'lfh.appointment_therapist_link()', 'EXECUTE')
+               AND NOT has_function_privilege('lfh_app', 'lfh.appointment_therapist_link()', 'EXECUTE')
+               AND NOT has_function_privilege('lfh_worker', 'lfh.appointment_therapist_link()', 'EXECUTE'),
+               'migration 0015, DM 4.7: appointment_therapist_link is SECURITY DEFINER with no grant to any login');
 SELECT test.is((SELECT string_agg(c.relname || '.' || t.tgname || ':' || t.tgdeferrable || t.tginitdeferred, ', ' ORDER BY c.relname)
                 FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid WHERE t.tgfoid = 'lfh.recovery_codes_notice_guard()'::regprocedure),
                'mfa_recovery_code.recovery_codes_notice_on_delete:truetrue, notification.recovery_codes_notice_on_insert:truetrue',

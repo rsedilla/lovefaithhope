@@ -3,14 +3,14 @@ import { log } from '../common/logger.js';
 import { APP_CONFIG, type AppConfig } from '../config/config.js';
 import { sqlState } from '../db/pool.js';
 import { MAILER, type Mailer } from '../mail/mailer.js';
-import { CODE_EMAIL_KINDS } from './code-emails.js';
-import { OutboxWorker } from './outbox.worker.js';
+import { OutboxWorker, SENT_KINDS } from './outbox.worker.js';
 import { WorkerDb } from './worker-db.js';
 
-// Runs the outbox worker inside the API process (ADR 0005 §8; ADR 0038 Decision 1). It starts only when
-// MAIL_TRANSPORT is smtp. With memory nothing is sent and rows stay queued; the API says so once at start-up.
+// Runs the outbox worker inside the API process (ADR 0005 §8; ADR 0038 Decision 1): code emails and, since ADR 0046
+// step (a), booking emails. It starts only when MAIL_TRANSPORT is smtp. With memory nothing is sent and rows stay
+// queued; the API says so once at start-up.
 
-/** Seconds between passes: a queued code goes out within about this long. */
+/** Seconds between passes: a queued code, or a due booking email, goes out within about this long. */
 export const POLL_SECONDS = 10;
 /** Seconds between `outbox.stats` log lines (§8.7). */
 export const STATS_SECONDS = 300;
@@ -44,8 +44,12 @@ export class OutboxRunner implements OnApplicationBootstrap, OnApplicationShutdo
       log('warn', 'outbox.not_started', { reason: 'mail_transport_memory' });
       return;
     }
-    this.worker = new OutboxWorker(this.db.pool, this.mailer, this.config.clinicInbox, this.config.stagingMailAllowlist);
-    log('info', 'outbox.started', { pollSeconds: POLL_SECONDS, kinds: CODE_EMAIL_KINDS.length });
+    this.worker = new OutboxWorker(this.db.pool, this.mailer, {
+      replyTo: this.config.clinicInbox,
+      publicOrigin: this.config.publicOrigin,
+      allowlist: this.config.stagingMailAllowlist,
+    });
+    log('info', 'outbox.started', { pollSeconds: POLL_SECONDS, kinds: SENT_KINDS.length });
     this.schedule();
   }
 

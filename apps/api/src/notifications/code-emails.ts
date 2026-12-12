@@ -1,6 +1,9 @@
 import { EMAIL_CODE_MINUTES } from '../auth/limits.js';
 import { CLINIC } from '../clinic.js';
 import type { OutgoingMail } from '../mail/mailer.js';
+import { manilaDateTime } from './manila-time.js';
+
+export { manilaDateTime };
 
 // The five code and change-of-email emails (ADR 0038 Decision 2; SKILL.md §3.5, §3.17, §8.9, §8.14), and the
 // recovery codes notice (ADR 0045; part 4), whose wording is W37 below.
@@ -81,12 +84,12 @@ const NOTICE_PREVIEW = 'The email address for your account was changed.';
 const NOTICE_WHAT = `The email address for your ${CLINIC.shortName} account was changed. This address is no longer used to sign in.`;
 const NOTICE_NOT_YOU = `If you did not make this change, call the clinic at ${CLINIC.phoneDisplay} or reply to this email.`;
 
-const STYLE = 'font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;color:#315166';
+export const STYLE = 'font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;color:#315166';
 // The preview line as its own hidden first element, so an inbox shows it and not the start of the body (DM 1.9).
-const PREVIEW_STYLE = 'display:none;max-height:0;max-width:0;overflow:hidden;opacity:0;font-size:1px;line-height:1px';
+export const PREVIEW_STYLE = 'display:none;max-height:0;max-width:0;overflow:hidden;opacity:0;font-size:1px;line-height:1px';
 const CODE_STYLE = 'font-size:28px;font-weight:bold;letter-spacing:4px;margin:8px 0';
 
-function escapeHtml(value: string): string {
+export function escapeHtml(value: string): string {
   return value
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -136,13 +139,6 @@ const RECOVERY_PREVIEW = 'Please check that this was you.';
 const RECOVERY_DONT = 'If this was you, you don’t need to do anything.';
 const RECOVERY_NOT_YOU = 'If it wasn’t you, contact the project owner straight away.';
 const RECOVERY_NEVER = 'We will never ask you for your password, your recovery codes or the 6-digit code from your app.';
-
-/** {date} and {time} in Manila time, from the outbox row's created_at (the time of the new set). */
-export function manilaDateTime(at: Date): { date: string; time: string } {
-  const date = new Intl.DateTimeFormat('en-PH', { timeZone: 'Asia/Manila', year: 'numeric', month: 'long', day: 'numeric' }).format(at);
-  const time = new Intl.DateTimeFormat('en-PH', { timeZone: 'Asia/Manila', hour: 'numeric', minute: '2-digit', hour12: true }).format(at);
-  return { date, time };
-}
 
 /** Sent when new recovery codes replaced a set (not for the first set). To the account email, read at send time. */
 export function recoveryCodesNotice(to: string, madeAt: Date, replyTo: string): OutgoingMail {

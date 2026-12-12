@@ -281,6 +281,7 @@ Measurement: form counts and bookings from the database; Google Search Console; 
 - [ ] Telepractice consent (SLP-approved) is required for online bookings and recorded with version and time.
 - [ ] Therapists manage availability, time off and Zoom links; the clinic owner (the only staff user, ADR 0018) sees her full schedule and pending requests.
 - [ ] Confirmation, reminder and change notices arrive by email (always) + push (opt-in), with generic text, and no duplicates on retry.
+- [ ] The booking email wording (`design/booking-emails/spec.md`, E1–E75) approved by the clinic, and the move / cancel notice period they show approved by the SLP (`SKILL.md` §5.3), with every `NEEDS CLINIC APPROVAL` and `NEEDS SLP APPROVAL` tag gone from the emails; and, before a real Zoom link is emailed on production, Brevo click tracking confirmed off or the risk accepted by the project owner (`SKILL.md` §7.9, §16.39; ADR 0046). Migration 0014 turns the email link setting on in every environment.
 - [ ] Push works on Android and on iPhone after Home Screen install.
 - [ ] Sign-out clears personal data from the device.
 - [ ] Audit log records views and changes of appointments, children, links and Zoom links.
@@ -316,4 +317,5 @@ Measurement: form counts and bookings from the database; Google Search Console; 
 | 2026-12-08 | ADR 0023: FR-29 AAC close reasons (SLP approves the list); FR-35 possible-match hint, refused link requests, undelivered-email list | Chief AI |
 | 2026-12-08 | ADR 0025: FR-35 undelivered-email list adds the session time and clears itself; staff fix a no-account family's email | Chief AI |
 | 2026-12-11 | ADR 0042: the code-email wording approval moved to "Done when: Launch 2" | Chief AI |
+| 2026-12-12 | Done when: Launch 2: booking email wording approval and the §16.39 check before real Zoom links are emailed (ADR 0046 step (a)) | Chief AI |
 | 2026-12-12 | ADR 0046: J3a (the clinic books a new family's first sessions), J5 for families with an account, FR-30a staff upload, FR-37 and the risk table (Zoom link in the email body), open question decided | Chief AI |
