@@ -323,15 +323,29 @@ describe('booking email text without a database (design/booking-emails/spec.md)'
     assert.ok(paidNoAccount.html.includes('<ol><li>'), 'the steps are a real list');
   });
 
-  it('the cancelled lead follows the reason; an erased family gets no email (spec D4)', () => {
+  it('the cancelled lead follows the reason; every reason gets an email, E68 when none of the others fits (§8.1)', () => {
     const lead = (cancellationReason: string | null) => email({ kind: 'appointment_cancelled', cancellationReason, zoomLink: null }).text.split('\n\n')[1];
     assert.equal(lead('parent_request'), 'As you asked, this session is cancelled. Nothing else is needed from you.');
     assert.equal(lead('clinic_declined'), "We're sorry, the clinic could not confirm this booking, so it is cancelled. [NEEDS CLINIC APPROVAL]");
     assert.equal(lead('therapist_unavailable'), "We're sorry, the clinic had to cancel this session. [NEEDS CLINIC APPROVAL]");
     assert.equal(lead('other'), "We're sorry, the clinic had to cancel this session. [NEEDS CLINIC APPROVAL]");
-    for (const reason of ['client_erased', 'class_below_minimum']) {
-      assert.equal(bookingEmail({ ...base, kind: 'appointment_cancelled', cancellationReason: reason }, 'x@example.invalid', site, now), null);
+    for (const reason of ['client_erased', 'class_below_minimum', 'some_future_reason', null]) {
+      assert.equal(lead(reason), 'This session is cancelled.', `E68 for ${String(reason)}: neutral, says nothing about why`);
+      const m = bookingEmail({ ...base, kind: 'appointment_cancelled', cancellationReason: reason, zoomLink: null }, 'x@example.invalid', site, now);
+      assert.equal(m.subject, 'Your session was cancelled - Love Faith Hope');
+      assert.ok(m.html.includes('<p>This session is cancelled.</p>'));
     }
+  });
+
+  it('the move / cancel notice period lines carry both tags, the clinic and the SLP (E13, E14, E73; §5.3)', () => {
+    const both = '[NEEDS CLINIC APPROVAL] [NEEDS SLP APPROVAL]';
+    assert.ok(email({}).text.includes(`You can do it in the portal up to 24 hours before the session. After that, please message or call us. ${both}`), 'E13');
+    assert.ok(email({ hasAccount: false }).text.includes(`at least 24 hours before the session. ${both}`), 'E14');
+    assert.ok(email({ kind: 'reminder' }).text.includes(`up to 24 hours before the session. ${both}`), 'E73 with an account');
+    assert.ok(email({ kind: 'reminder', hasAccount: false }).text.includes(`as early as you can. ${both}`), 'E73 without one');
+    assert.ok(email({}).html.includes('<span style="font-size:14px;font-weight:bold">[NEEDS SLP APPROVAL]</span>'), 'visible in the HTML part too');
+    // Lines without the notice period keep the clinic tag only.
+    assert.ok(!email({}).text.includes(`Salamat po! ${both}`));
   });
 
   it('which seat states each email still speaks of, where it goes, and "with an account"', () => {
@@ -389,7 +403,7 @@ describe('booking emails through the staff API and the worker (ADR 0046 step (a)
     assertGeneric(mail, f);
     assert.ok(mail.text.includes(LINK), 'case 3: the link (ADR 0046 Decision 2: a family with no account has no portal)');
     assert.ok(!mail.text.includes('/portal') && !mail.html.includes('/portal'), 'no "Open in portal" (§8.10)');
-    assert.ok(mail.text.includes('Need to move or cancel? Please reply to this email or message us at least 24 hours before the session. [NEEDS CLINIC APPROVAL]'), 'E14');
+    assert.ok(mail.text.includes('Need to move or cancel? Please reply to this email or message us at least 24 hours before the session. [NEEDS CLINIC APPROVAL] [NEEDS SLP APPROVAL]'), 'E14');
     assert.equal((await rowOf(made.id, 'booking_confirmed')).status, 'sent');
   });
 
@@ -423,7 +437,7 @@ describe('booking emails through the staff API and the worker (ADR 0046 step (a)
     assertGeneric(mail, f);
     assert.match(mail.subject, /^Reminder: your session on \w{3}, \w+ \d{1,2} at \d{1,2}:\d{2} PM - Love Faith Hope$/);
     assert.ok(mail.text.includes(LINK), 'case 3: the reminder of a confirmed online seat carries the link');
-    assert.ok(mail.text.includes("Can't make it? Please tell us as early as you can. You can move or cancel in the portal up to 24 hours before the session."));
+    assert.ok(mail.text.includes("Can't make it? Please tell us as early as you can. You can move or cancel in the portal up to 24 hours before the session. [NEEDS CLINIC APPROVAL] [NEEDS SLP APPROVAL]"));
   });
 
   it('case 12 / FR-39: a retried booking (same Idempotency-Key) queues one confirmation and one reminder; workers at once send each once', async () => {
@@ -611,7 +625,8 @@ describe('booking emails through the staff API and the worker (ADR 0046 step (a)
     assert.equal(built.length, 0);
   });
 
-  it('an erased family gets no cancellation email (spec D4)', async () => {
+  it('every cancellation is emailed (§8.1): a reason with no lead of its own gets E68; an erased family has no address', async () => {
+    // A family that can still be reached: the email goes, with the neutral lead.
     const f = await family();
     const made = await book(f, plain);
     await worker.runOnce();
@@ -621,8 +636,51 @@ describe('booking emails through the staff API and the worker (ADR 0046 step (a)
     );
     built.length = 0;
     fake.reset();
-    assert.deepEqual(await worker.runOnce(), { sent: 0, failed: 0, retries: 0, cancelled: 1 });
-    assert.equal((await rowOf(made.id, 'appointment_cancelled')).status, 'cancelled');
+    assert.deepEqual(await worker.runOnce(), { sent: 1, failed: 0, retries: 0, cancelled: 0 });
+    assert.equal((await rowOf(made.id, 'appointment_cancelled')).status, 'sent');
+    assert.ok(built[0]!.text.includes('\n\nThis session is cancelled.\n\n'), 'E68');
+
+    // An erased family (as lfh.anonymise_family() leaves it: no account, no contact email): nothing can be sent,
+    // and the row ends failed with no_address. (anonymise_family() itself also cancels the family's pending rows.)
+    const gone = await family({ account: false });
+    const goneMade = await book(gone, plain);
+    await worker.runOnce();
+    await owner.query("UPDATE lfh.guardian SET contact_email = NULL, full_name = 'Erased guardian', anonymised_at = now() WHERE id = $1", [gone.guardianId]);
+    await owner.query(
+      "UPDATE lfh.appointment SET status = 'cancelled', cancellation_reason = 'client_erased', cancelled_at = now() WHERE id = $1",
+      [goneMade.id],
+    );
+    fake.reset();
+    assert.deepEqual(await worker.runOnce(), { sent: 0, failed: 1, retries: 0, cancelled: 0 });
+    const r = await rowOf(goneMade.id, 'appointment_cancelled');
+    assert.deepEqual([r.status, r.last_error_code, r.attempts], ['failed', 'no_address', 0]);
+    assert.equal(fake.messages.length, 0);
+  });
+
+  it('§8.15: a confirmation, changed-time or cancellation email past its 24 hours ends failed (expired), tried or not; a reminder ends cancelled', async () => {
+    const f = await family();
+    const made = await book(f, plain);
+    /** Due 25 hours ago and never tried. */
+    const dayLate = (id: string) =>
+      owner.query("UPDATE lfh.notification SET created_at = now() - interval '26 hours', not_before = now() - interval '25 hours', next_attempt_at = now() WHERE id = $1", [id]);
+    await dayLate((await rowOf(made.id, 'booking_confirmed')).id);
+    await dayLate((await rowOf(made.id, 'reminder')).id);
+    assert.deepEqual(await worker.runOnce(), { sent: 0, failed: 1, retries: 0, cancelled: 1 });
+    const confirmation = await rowOf(made.id, 'booking_confirmed');
+    assert.deepEqual([confirmation.status, confirmation.last_error_code, confirmation.attempts], ['failed', 'expired', 0], 'never tried, still failed');
+    assert.equal((await rowOf(made.id, 'reminder')).status, 'cancelled');
+
+    assert.equal((await send(office, `/staff/appointments/${made.id}/move`, { start: nextSlot() })).status, 200);
+    await dayLate((await rowOf(made.id, 'appointment_rescheduled')).id);
+    await owner.query("UPDATE lfh.notification SET status = 'cancelled' WHERE appointment_id = $1 AND kind = 'reminder' AND status = 'pending'", [made.id]);
+    assert.deepEqual(await worker.runOnce(), { sent: 0, failed: 1, retries: 0, cancelled: 0 });
+    assert.equal((await rowOf(made.id, 'appointment_rescheduled')).last_error_code, 'expired');
+
+    assert.equal((await send(office, `/staff/appointments/${made.id}/cancel`, { reason: 'therapist_unavailable' })).status, 200);
+    await dayLate((await rowOf(made.id, 'appointment_cancelled')).id);
+    assert.deepEqual(await worker.runOnce(), { sent: 0, failed: 1, retries: 0, cancelled: 0 });
+    const cancelRow = await rowOf(made.id, 'appointment_cancelled');
+    assert.deepEqual([cancelRow.status, cancelRow.last_error_code], ['failed', 'expired']);
     assert.equal(fake.messages.length, 0);
   });
 
@@ -692,7 +750,7 @@ describe('permission case 14 for booking emails', () => {
       [BOOKING_EMAIL_KINDS],
     );
     for (const { c } of errors.rows) {
-      assert.match(c, /^(smtp_\d{3}|no_address)$/);
+      assert.match(c, /^(smtp_\d{3}|no_address|expired)$/);
     }
     const changes = await owner.query<{ row: string }>(
       "SELECT coalesce(old_row::text, '') || coalesce(new_row::text, '') AS row FROM audit.change_log WHERE table_name IN ('notification', 'meeting_link')",

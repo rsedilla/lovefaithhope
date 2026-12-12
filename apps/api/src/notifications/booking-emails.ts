@@ -40,9 +40,6 @@ export function isBookingEmailKind(kind: string): kind is BookingEmailKind {
 /** The kinds whose email may carry the Zoom link (§7.9; ADR 0046 amendment). The database decides per row. */
 export const LINK_KINDS: readonly BookingEmailKind[] = ['booking_confirmed', 'reminder', 'appointment_rescheduled'];
 
-/** Cancellation reasons that get no email (spec D4): an erased family, and a class that did not run (not in Launch 2). */
-export const NO_EMAIL_REASONS: readonly string[] = ['client_erased', 'class_below_minimum'];
-
 /** What the worker read at send time for one outbox row (only columns it is granted, DM 4.6). */
 export interface BookingFacts {
   readonly kind: BookingEmailKind;
@@ -83,6 +80,8 @@ const CLINIC_OK: Flag = 'NEEDS CLINIC APPROVAL';
 interface Line {
   readonly text: string;
   readonly flag?: Flag;
+  /** A second tag on the same sentence (the notice period also needs the SLP, SKILL.md §5.3). */
+  readonly also?: Flag;
 }
 
 type Block =
@@ -95,6 +94,8 @@ type Block =
 
 const para = (...lines: (string | Line)[]): Block => ({ t: 'p', lines: lines.map((l) => (typeof l === 'string' ? { text: l } : l)) });
 const flagged = (text: string, flag: Flag = CLINIC_OK): Line => ({ text, flag });
+/** A line that shows the move / cancel notice period (E13, E14, E73): the clinic and the SLP approve it (§5.3). */
+const noticeFlagged = (text: string): Line => ({ text, flag: CLINIC_OK, also: 'NEEDS SLP APPROVAL' });
 
 const BUTTON_STYLE =
   'display:block;max-width:320px;background:#4A6463;color:#ffffff;font-size:16px;font-weight:bold;line-height:20px;padding:14px 24px;border-radius:8px;text-align:center;text-decoration:none';
@@ -103,12 +104,16 @@ const TH_STYLE = 'text-align:left;vertical-align:top;padding:2px 12px 2px 0;font
 const LINK_STYLE = 'color:#315166;text-decoration:underline';
 const FLAG_STYLE = 'font-size:14px;font-weight:bold';
 
+function tagsOf(line: Line): Flag[] {
+  return [line.flag, line.also].filter((f): f is Flag => f !== undefined);
+}
+
 function lineText(line: Line): string {
-  return line.flag ? `${line.text} [${line.flag}]` : line.text;
+  return [line.text, ...tagsOf(line).map((f) => `[${f}]`)].join(' ');
 }
 
 function lineHtml(line: Line): string {
-  return line.flag ? `${escapeHtml(line.text)} <span style="${FLAG_STYLE}">[${line.flag}]</span>` : escapeHtml(line.text);
+  return [escapeHtml(line.text), ...tagsOf(line).map((f) => `<span style="${FLAG_STYLE}">[${f}]</span>`)].join(' ');
 }
 
 function anchor(url: string, label: string, style = LINK_STYLE): string {
@@ -254,8 +259,8 @@ function portal(f: BookingFacts, site: BookingSite): Block[] {
 function moveOrCancel(f: BookingFacts): Block {
   const period = noticeWords(f);
   return f.hasAccount
-    ? para(flagged(`Need to move or cancel? You can do it in the portal up to ${period} before the session. After that, please message or call us.`))
-    : para(flagged(`Need to move or cancel? Please reply to this email or message us at least ${period} before the session.`));
+    ? para(noticeFlagged(`Need to move or cancel? You can do it in the portal up to ${period} before the session. After that, please message or call us.`))
+    : para(noticeFlagged(`Need to move or cancel? Please reply to this email or message us at least ${period} before the session.`));
 }
 
 /** E12, E15, E16, E17: the end of every email. */
@@ -270,7 +275,7 @@ function ending(): Block[] {
   ];
 }
 
-/** {notice_period}: the booking type's move / cancel window as words (FR-27; NEEDS CLINIC APPROVAL with E13). */
+/** {notice_period}: the booking type's move / cancel window as words (FR-27; NEEDS CLINIC APPROVAL and NEEDS SLP APPROVAL, §5.3). */
 function noticeWords(f: BookingFacts): string {
   return periodWords(f.noticeMinutes);
 }
@@ -377,8 +382,11 @@ function cancelled(f: BookingFacts, to: string, site: BookingSite): OutgoingMail
     lead = para('As you asked, this session is cancelled. Nothing else is needed from you.');
   } else if (f.cancellationReason === 'clinic_declined') {
     lead = para(flagged("We're sorry, the clinic could not confirm this booking, so it is cancelled."));
-  } else {
+  } else if (f.cancellationReason === 'therapist_unavailable' || f.cancellationReason === 'other') {
     lead = para(flagged("We're sorry, the clinic had to cancel this session."));
+  } else {
+    // E68: client_erased, class_below_minimum, or any reason not listed. Neutral: says nothing about why.
+    lead = para('This session is cancelled.');
   }
   const next: Block[] = f.hasAccount
     ? [{ t: 'portal', lead: 'To book another time, open the portal or message us.', url: `${site.origin}/portal`, button: true }]
@@ -401,8 +409,8 @@ function reminder(f: BookingFacts, to: string, site: BookingSite, now: Date): Ou
   const relative = manilaRelativeDay(f.startsAt, now);
   const period = noticeWords(f);
   const cantMakeIt = f.hasAccount
-    ? para(flagged(`Can't make it? Please tell us as early as you can. You can move or cancel in the portal up to ${period} before the session.`))
-    : para(flagged("Can't make it? Please reply to this email or message us as early as you can."));
+    ? para(noticeFlagged(`Can't make it? Please tell us as early as you can. You can move or cancel in the portal up to ${period} before the session.`))
+    : para(noticeFlagged("Can't make it? Please reply to this email or message us as early as you can."));
   const blocks: Block[] = [
     greeting(f.guardianName),
     para(`This is a reminder of your session ${relative}.`),
@@ -418,10 +426,10 @@ function reminder(f: BookingFacts, to: string, site: BookingSite, now: Date): Ou
 }
 
 /**
- * The email for one booking outbox row, or null when the rules say none is sent (spec D4). `now` is the send time
+ * The email for one booking outbox row. Every cancellation is emailed, whatever the reason (§8.1). `now` is the send time
  * ({relative_day}). The caller has already checked that the row is current and the seat is in the right state.
  */
-export function bookingEmail(f: BookingFacts, to: string, site: BookingSite, now: Date): OutgoingMail | null {
+export function bookingEmail(f: BookingFacts, to: string, site: BookingSite, now: Date): OutgoingMail {
   switch (f.kind) {
     case 'booking_received':
       return f.paymentRequired ? waitingForPayment(f, to, site) : waitingForClinic(f, to, site);
@@ -430,7 +438,7 @@ export function bookingEmail(f: BookingFacts, to: string, site: BookingSite, now
     case 'appointment_rescheduled':
       return changed(f, to, site);
     case 'appointment_cancelled':
-      return f.cancellationReason !== null && NO_EMAIL_REASONS.includes(f.cancellationReason) ? null : cancelled(f, to, site);
+      return cancelled(f, to, site);
     case 'reminder':
       return reminder(f, to, site, now);
   }

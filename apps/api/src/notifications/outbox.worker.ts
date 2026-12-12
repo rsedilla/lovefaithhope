@@ -17,7 +17,6 @@ import {
   type BookingEmailKind,
   type BookingFacts,
   LINK_KINDS,
-  NO_EMAIL_REASONS,
   bookingEmail,
   isBookingEmailKind,
 } from './booking-emails.js';
@@ -49,11 +48,14 @@ import * as SQL from './outbox.sql.js';
 //
 // Booking rows (the family notices the booking triggers queue, migration 0006): claimed like code rows, then,
 // just before the send, judged from the database as things are now (BOOKING_BEFORE_SEND):
-//   - due more than 24 hours ago (§8.6), or the appointment moved to a newer revision (§8.4), or the seat is no
-//     longer in the state the email speaks of (a "received" email for a seat already confirmed, a reminder for a
-//     cancelled session), or the session has begun (all but the cancellation)
+//   - due more than 24 hours ago (§8.6), any kind but the reminder -> nothing sent; `failed`, `expired`, tried
+//     or not, so the clinic sees it on the failed list and tells the family (§8.15);
+//   - a reminder due more than 24 hours ago, or the appointment moved to a newer revision (§8.4), or the seat is
+//     no longer in the state the email speaks of (a "received" email for a seat already confirmed, a reminder for
+//     a cancelled session), or the session has begun (all but the cancellation)
 //                                          -> nothing sent; `cancelled` if never tried, else `failed`;
-//   - a cancellation for an erased family (spec D4)    -> nothing sent; `cancelled`;
+//   - every cancellation is emailed, whatever the reason (§8.1); an erased family has no address, so its row
+//     ends as below;
 //   - no address to send to                -> `failed`, `no_address`, so it shows on the staff's failed list (§8.15);
 //   - otherwise the staging list, the send and the endings are those of a code email; a temporary error is
 //     retried on the §8.6 schedule for 24 hours from when the row was due.
@@ -346,6 +348,13 @@ export class OutboxWorker {
       await this.end(row, 'failed', true, 'bad_row', 'bad_row');
       return;
     }
+    if (now.expired && kind !== 'reminder') {
+      // A confirmation, received, changed-time or cancellation email that could not go out in its 24 hours ends
+      // `failed`, tried or not, so the clinic sees it in the failed list and tells the family (§8.6, §8.15). A
+      // reminder past its time is simply no longer useful: `cancelled` if never tried (below).
+      await this.end(row, 'failed', true, 'expired', 'expired');
+      return;
+    }
     if (now.expired || now.superseded) {
       await this.endUnusable(row, now.expired ? 'expired' : 'superseded');
       return;
@@ -356,10 +365,6 @@ export class OutboxWorker {
     }
     if (kind !== 'appointment_cancelled' && now.started) {
       await this.endUnusable(row, 'too_late');
-      return;
-    }
-    if (kind === 'appointment_cancelled' && now.cancellation_reason !== null && NO_EMAIL_REASONS.includes(now.cancellation_reason)) {
-      await this.end(row, 'cancelled', true, null, 'no_email_for_reason');
       return;
     }
     const to = familyAddress(now);
@@ -398,10 +403,6 @@ export class OutboxWorker {
       zoomLink,
     };
     const mail = bookingEmail(facts, to, { origin: this.publicOrigin, replyTo: this.replyTo }, new Date());
-    if (mail === null) {
-      await this.end(row, 'cancelled', true, null, 'no_email_for_reason');
-      return;
-    }
 
     try {
       await this.mailer.send(mail);
