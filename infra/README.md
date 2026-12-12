@@ -10,7 +10,7 @@ Launch 1 runs three containers behind one Caddy: `web` (the static site), `api` 
 | `env/edge.env.example` | `/opt/lfh/edge/.env` | ACME email, staging basic-auth user and hash, `PROD_SITE`. |
 | none | `/opt/lfh/edge/holding/` | The "coming soon" page, copied from the old `lfh-placeholder` container. |
 | `compose.yaml` | `/opt/lfh/prod/` and `/opt/lfh/staging/` | One environment: `web`, `api`, `postgres`, and the one-shot jobs `migrate` and `db-bootstrap`. |
-| `compose.staging.yaml` | `/opt/lfh/staging/` | Staging CPU and memory limits; turns on the synthetic seeds for `migrate`. |
+| `compose.staging.yaml` | `/opt/lfh/staging/` | Staging CPU and memory limits; turns on the synthetic seeds for `migrate`; pins the API's `APP_ENV` to `staging` and is the only file that passes `STAGING_MAIL_ALLOWLIST` to the API (ADR 0043 Decision 2). |
 | `env/prod.env.example`, `env/staging.env.example` | `/opt/lfh/prod/.env`, `/opt/lfh/staging/.env` | Image tag and API settings. |
 | `web.Dockerfile`, `api.Dockerfile`, `web/Caddyfile` | none | Image recipes. CI builds them, never the VPS or a workstation. |
 | `migrate.Dockerfile`, `db/lfh-db.sh` | none | The database job image: dbmate (pinned, checksum-checked), psql 18, `db/migrations`, `db/seeds`, `bootstrap.sql`, `staff-therapist.sql`, `first-staff-account.sql` and `first-staff-account-undo.sql`. |
