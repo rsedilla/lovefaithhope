@@ -154,7 +154,7 @@ legend,.lab{font-weight:600;font-size:17px;margin-bottom:8px;display:block;paddi
 .checks .i{width:18px;height:18px;margin-top:2px}
 .two{display:grid;grid-template-columns:minmax(0,600px) minmax(0,1fr);gap:28px;align-items:start;margin-top:22px}
 .stick{position:sticky;top:24px}
-@media (max-width:1099px){.two{grid-template-columns:1fr}.stick{position:static}.has-aside>aside{display:none}}
+@media (max-width:1099px){.two{grid-template-columns:minmax(0,1fr)}.stick{position:static}.has-aside>aside{display:none}}
 @media (min-width:1100px){.has-aside .prev{grid-template-columns:1fr}.has-aside .prev .shot{display:none}}
 .steps{display:flex;gap:8px;list-style:none;padding:0;margin:14px 0 0;flex-wrap:wrap}
 .steps li{display:flex;align-items:center;gap:8px;font-size:15px;padding:4px 12px 4px 4px;border-radius:999px;background:#fff;border:1px solid var(--mist)}
@@ -172,7 +172,16 @@ legend,.lab{font-weight:600;font-size:17px;margin-bottom:8px;display:block;paddi
 .panel .prev{grid-template-columns:1fr}.panel .prev .shot{margin:0 auto}
 @media (max-width:899px){.prev{grid-template-columns:1fr}.prev .shot{margin:0 auto}}
 @media (min-width:900px){.rv-grid{grid-template-columns:minmax(0,420px) minmax(0,1fr)}}
-@media (max-width:899px){.rv-grid{grid-template-columns:1fr}}
+@media (max-width:899px){.rv-grid{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:899px){
+ html{scrollbar-width:none;overflow-x:hidden}
+ html::-webkit-scrollbar{display:none}
+ .panel{scrollbar-width:none;overflow-x:hidden}.panel::-webkit-scrollbar{display:none}
+ .main{padding-left:16px;padding-right:16px;max-width:100vw}
+ .main *{max-width:100%}
+ .main dd,.main p,.main li,.main span{overflow-wrap:anywhere}
+ .radios{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+}
 .clientbox{border:1px solid var(--mist);border-radius:20px;padding:16px;margin:10px 0 16px}
 .scrim{position:fixed;inset:0;background:rgba(49,81,102,.35);z-index:4}
 @media (max-width:899px){.panel{width:auto;left:0;top:0;border-radius:0;padding:20px 16px}.scrim{display:none}}
@@ -229,7 +238,7 @@ legend,.lab{font-weight:600;font-size:17px;margin-bottom:8px;display:block;paddi
  <aside class="side" aria-label="Staff menu">
   <div class="brand"><span class="logo"><svg class="i" style="color:var(--teal);width:28px;height:28px"><use href="#home"/></svg></span><span><b>Love Faith Hope</b><small>Staff</small></span></div>
   <nav class="nav" id="nav"></nav>
-  <div class="who">Signed in as <b>Therapist 1 (sample)</b><br>Clinic owner and therapist</div>
+  <div class="who">Signed in as <b>Kim (sample)</b><br>Coordinator</div>
  </aside>
  <header class="topbar"><b>Love Faith Hope, Staff</b><button type="button"><svg class="i"><use href="#menu"/></svg>Menu</button></header>
  <main class="main" id="main" tabindex="-1"></main>
@@ -319,7 +328,7 @@ function proofsTop(tab,counts){
 }
 const S={};
 S['b-list']={t:'B1. Payment proofs, "No proof yet" tab (start here)',f:()=>`${proofsTop('none')}
- <div class="search">${I('search')}<label class="sr" for="q">Find a family</label><input id="q" type="search" placeholder="Find a family: child's or parent's name"></div>
+ <div class="search">${I('search')}<label class="sr" for="q">Find a family</label><input id="q" type="search" placeholder="Child's or parent's name"></div>
  ${listTable(ROWS)}
  <p class="small" style="margin-top:14px">${I('info')}<span>Only bookings that need payment and have no screenshot waiting are listed. Nothing is cancelled automatically if a proof doesn't come. <span class="flag">OPEN §16.58</span></span></p>`};
 S['b-loading']={t:'B1 loading',f:()=>`${proofsTop('none')}<p role="status" style="margin-bottom:12px">Loading bookings waiting for payment…</p><div class="card list">${[1,2,3].map(()=>`<div class="row"><div class="skel" style="width:70px"></div><div class="skel"></div><div class="skel"></div><div class="skel" style="width:60%"></div><div class="skel" style="width:140px;height:44px;border-radius:22px"></div></div>`).join('')}</div>`};

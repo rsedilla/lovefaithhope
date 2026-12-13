@@ -101,7 +101,7 @@ Tags: **DRAFT** = designer wording, needs the owner's OK. **NEEDS CLINIC APPROVA
 |---|---|---|
 | SU-01 | Tab: "No proof yet" with count | DRAFT |
 | SU-02 | Tile (existing): "Waiting for payment" / "Booked, no proof sent yet"; now links to SU-01 | existing |
-| SU-03 | Search label (visually hidden) "Find a family"; placeholder "Find a family: child's or parent's name" | DRAFT |
+| SU-03 | Search label (visually hidden) "Find a family"; placeholder "Child's or parent's name" (short enough to show in full at 375 px) | DRAFT |
 | SU-04 | Row: "{childFull}" / "Parent: {parentFull}" / "{service}, {online\|face-to-face}" | DRAFT |
 | SU-05 | Row note: "No portal account" / "Has a portal account" / "1 screenshot not accepted. 2 more allowed." | DRAFT |
 | SU-06 | Row button "Add screenshot"; accessible name "Add payment screenshot for {childFull}, {day}, {time}" | DRAFT |
