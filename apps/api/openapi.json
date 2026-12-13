@@ -4159,6 +4159,420 @@
           "portal"
         ]
       }
+    },
+    "/api/v1/staff/payments/no-proof": {
+      "get": {
+        "operationId": "StaffPaymentsController_noProof",
+        "parameters": [
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Part of a child’s or a parent’s name. Empty = every seat.",
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoProofList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "__Host-lfh_session": []
+          }
+        ],
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/v1/staff/payments/to-review": {
+      "get": {
+        "operationId": "StaffPaymentsController_toReview",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "__Host-lfh_session": []
+          }
+        ],
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/v1/staff/seats/{participantId}/payment": {
+      "get": {
+        "operationId": "StaffPaymentsController_seat",
+        "parameters": [
+          {
+            "name": "participantId",
+            "required": true,
+            "in": "path",
+            "description": "The seat (appointment participant).",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentSeat"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "__Host-lfh_session": []
+          }
+        ],
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/v1/staff/seats/{participantId}/payment-proofs": {
+      "post": {
+        "operationId": "StaffPaymentsController_add",
+        "parameters": [
+          {
+            "name": "participantId",
+            "required": true,
+            "in": "path",
+            "description": "The seat (appointment participant).",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "A UUID made by the client for this one picture (SKILL.md §11.5). Sending it again never adds it twice.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffProofDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddedProof"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "__Host-lfh_session": []
+          }
+        ],
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/v1/portal/seats/{participantId}/clinic-proof": {
+      "get": {
+        "operationId": "PortalPaymentsController_clinicProof",
+        "parameters": [
+          {
+            "name": "participantId",
+            "required": true,
+            "in": "path",
+            "description": "The seat (appointment participant).",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicProof"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "__Host-lfh_session": []
+          }
+        ],
+        "tags": [
+          "portal"
+        ]
+      }
     }
   },
   "info": {
@@ -5146,6 +5560,11 @@
       "CalendarSeat": {
         "type": "object",
         "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The seat (appointment participant) ID; the office uses it to add a payment screenshot (ADR 0047)."
+          },
           "firstName": {
             "type": "string",
             "nullable": true,
@@ -5165,6 +5584,7 @@
           }
         },
         "required": [
+          "id",
           "state"
         ]
       },
@@ -6079,6 +6499,441 @@
       "PortalCancelDto": {
         "type": "object",
         "properties": {}
+      },
+      "ProofSeat": {
+        "type": "object",
+        "properties": {
+          "participantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "appointmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "service": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "online",
+              "face_to_face"
+            ]
+          },
+          "childFirstName": {
+            "type": "string",
+            "description": "The child’s first (or preferred) name."
+          },
+          "childFamilyName": {
+            "type": "string"
+          },
+          "parentName": {
+            "type": "string",
+            "description": "The parent or guardian of this seat."
+          },
+          "hasAccount": {
+            "type": "boolean",
+            "description": "True when the parent has a portal account."
+          },
+          "proofsSent": {
+            "type": "number",
+            "description": "Proofs on this seat so far, every status and every uploader (§5.24, ADR 0047 Decision 3)."
+          },
+          "notAccepted": {
+            "type": "number",
+            "description": "How many of them were not accepted (rejected)."
+          },
+          "moreAllowed": {
+            "type": "number",
+            "description": "How many more this seat can take (the database’s limit of 3 per seat, §5.24)."
+          }
+        },
+        "required": [
+          "participantId",
+          "appointmentId",
+          "start",
+          "end",
+          "service",
+          "mode",
+          "childFirstName",
+          "childFamilyName",
+          "parentName",
+          "hasAccount",
+          "proofsSent",
+          "notAccepted",
+          "moreAllowed"
+        ]
+      },
+      "NoProofList": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number",
+            "description": "Every seat waiting for a screenshot, whatever the search."
+          },
+          "seats": {
+            "description": "Soonest session first; at most 100.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProofSeat"
+            }
+          }
+        },
+        "required": [
+          "total",
+          "seats"
+        ]
+      },
+      "AddedBy": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "portal",
+              "staff"
+            ],
+            "description": "`staff`: added by a coordinator or admin from a message or email."
+          },
+          "name": {
+            "type": "string",
+            "description": "The staff user’s display name, or the parent’s name for a portal upload."
+          },
+          "you": {
+            "type": "boolean",
+            "description": "True when the signed-in user added it."
+          }
+        },
+        "required": [
+          "source",
+          "name",
+          "you"
+        ]
+      },
+      "ReviewProof": {
+        "type": "object",
+        "properties": {
+          "participantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "appointmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "service": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "online",
+              "face_to_face"
+            ]
+          },
+          "childFirstName": {
+            "type": "string",
+            "description": "The child’s first (or preferred) name."
+          },
+          "childFamilyName": {
+            "type": "string"
+          },
+          "parentName": {
+            "type": "string",
+            "description": "The parent or guardian of this seat."
+          },
+          "hasAccount": {
+            "type": "boolean",
+            "description": "True when the parent has a portal account."
+          },
+          "proofsSent": {
+            "type": "number",
+            "description": "Proofs on this seat so far, every status and every uploader (§5.24, ADR 0047 Decision 3)."
+          },
+          "notAccepted": {
+            "type": "number",
+            "description": "How many of them were not accepted (rejected)."
+          },
+          "moreAllowed": {
+            "type": "number",
+            "description": "How many more this seat can take (the database’s limit of 3 per seat, §5.24)."
+          },
+          "paymentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "gcash",
+              "bank_transfer"
+            ]
+          },
+          "addedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "addedBy": {
+            "description": "Who added it (ADR 0047 Decision 4).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AddedBy"
+              }
+            ]
+          }
+        },
+        "required": [
+          "participantId",
+          "appointmentId",
+          "start",
+          "end",
+          "service",
+          "mode",
+          "childFirstName",
+          "childFamilyName",
+          "parentName",
+          "hasAccount",
+          "proofsSent",
+          "notAccepted",
+          "moreAllowed",
+          "paymentId",
+          "method",
+          "addedAt",
+          "addedBy"
+        ]
+      },
+      "ReviewList": {
+        "type": "object",
+        "properties": {
+          "proofs": {
+            "description": "Proofs waiting for review, soonest session first; at most 100.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewProof"
+            }
+          }
+        },
+        "required": [
+          "proofs"
+        ]
+      },
+      "WaitingProof": {
+        "type": "object",
+        "properties": {
+          "paymentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "portal",
+              "staff"
+            ]
+          },
+          "addedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "paymentId",
+          "source",
+          "addedAt"
+        ]
+      },
+      "PaymentSeat": {
+        "type": "object",
+        "properties": {
+          "participantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "appointmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "service": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "online",
+              "face_to_face"
+            ]
+          },
+          "childFirstName": {
+            "type": "string",
+            "description": "The child’s first (or preferred) name."
+          },
+          "childFamilyName": {
+            "type": "string"
+          },
+          "parentName": {
+            "type": "string",
+            "description": "The parent or guardian of this seat."
+          },
+          "hasAccount": {
+            "type": "boolean",
+            "description": "True when the parent has a portal account."
+          },
+          "proofsSent": {
+            "type": "number",
+            "description": "Proofs on this seat so far, every status and every uploader (§5.24, ADR 0047 Decision 3)."
+          },
+          "notAccepted": {
+            "type": "number",
+            "description": "How many of them were not accepted (rejected)."
+          },
+          "moreAllowed": {
+            "type": "number",
+            "description": "How many more this seat can take (the database’s limit of 3 per seat, §5.24)."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "confirmed",
+              "waiting_for_payment",
+              "waiting_for_clinic",
+              "waitlisted",
+              "cancelled",
+              "attended",
+              "no_show"
+            ]
+          },
+          "sessionCancelled": {
+            "type": "boolean",
+            "description": "The session was cancelled."
+          },
+          "waiting": {
+            "nullable": true,
+            "description": "The proof waiting for review, if any.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WaitingProof"
+              }
+            ]
+          },
+          "approvedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When a proof for this seat was approved."
+          },
+          "canAdd": {
+            "type": "boolean",
+            "description": "True when a screenshot can be added now."
+          }
+        },
+        "required": [
+          "participantId",
+          "appointmentId",
+          "start",
+          "end",
+          "service",
+          "mode",
+          "childFirstName",
+          "childFamilyName",
+          "parentName",
+          "hasAccount",
+          "proofsSent",
+          "notAccepted",
+          "moreAllowed",
+          "state",
+          "sessionCancelled",
+          "canAdd"
+        ]
+      },
+      "StaffProofDto": {
+        "type": "object",
+        "properties": {
+          "method": {
+            "type": "string",
+            "enum": [
+              "gcash",
+              "bank_transfer"
+            ],
+            "description": "How the family paid. Online only (§5.23)."
+          },
+          "referenceNo": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 40,
+            "description": "Optional reference number read from the screenshot: letters, digits, spaces and dashes. Never logged (§5.27)."
+          },
+          "image": {
+            "type": "string",
+            "maxLength": 6990508,
+            "description": "The screenshot as standard base64 (no data: prefix). PNG, JPEG or WebP by its first bytes, at most 5 MB decoded (§5.24)."
+          }
+        },
+        "required": [
+          "method",
+          "image"
+        ]
+      },
+      "AddedProof": {
+        "type": "object",
+        "properties": {
+          "paymentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "seat": {
+            "description": "The seat after the upload: still waiting for payment (an upload never confirms it).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentSeat"
+              }
+            ]
+          }
+        },
+        "required": [
+          "paymentId",
+          "seat"
+        ]
+      },
+      "ClinicProof": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "checking",
+              "approved",
+              "not_accepted"
+            ],
+            "nullable": true,
+            "description": "Where the latest screenshot the clinic added for this seat stands; null when the clinic added none. Never its image, method or reference number (ADR 0047 Decision 2)."
+          }
+        }
       }
     }
   }

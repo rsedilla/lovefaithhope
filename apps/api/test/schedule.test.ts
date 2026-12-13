@@ -530,7 +530,9 @@ describe('the calendar (PRD FR-34)', () => {
     assert.equal(second!.mode, 'face_to_face');
     assert.equal(second!.room, 'Room 1');
     assert.equal(second!.status, 'confirmed');
-    assert.deepEqual(second!.confirmedSeats, [{ firstName: 'Child', state: 'confirmed' }]);
+    const seatId = (await owner.query<{ id: string }>('SELECT id FROM lfh.appointment_participant WHERE appointment_id = $1', [confirmed.id])).rows[0]!.id;
+    assert.deepEqual(second!.confirmedSeats, [{ id: seatId, firstName: 'Child', state: 'confirmed' }]);
+    assert.equal(first!.unconfirmedSeats[0].id, (await owner.query<{ id: string }>('SELECT id FROM lfh.appointment_participant WHERE appointment_id = $1', [pending.id])).rows[0]!.id);
     assert.deepEqual(second!.unconfirmedSeats, []);
   });
 

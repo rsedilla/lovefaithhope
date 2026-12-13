@@ -264,7 +264,8 @@ describe('case 5: Therapist 2 never reaches Therapist 1’s schedule, links or c
     const r = await b2.get(`/staff/therapists/me/calendar?view=day&date=${date}`);
     const mine = ((r.body as Json).appointments as Json[]).find((a) => a.id === appt.id);
     assert.ok(mine, 'the therapist still sees their own appointment');
-    assert.deepEqual(mine.otherSeats, [{ firstName: null, state: 'cancelled' }]);
+    const seatId = (await owner.query<{ id: string }>('SELECT id FROM lfh.appointment_participant WHERE appointment_id = $1', [appt.id])).rows[0]!.id;
+    assert.deepEqual(mine.otherSeats, [{ id: seatId, firstName: null, state: 'cancelled' }]);
     assert.ok(!JSON.stringify(r.body).includes('Child'));
   });
 

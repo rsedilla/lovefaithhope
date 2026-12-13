@@ -106,6 +106,7 @@ interface LinkRow {
 }
 
 interface SeatRow {
+  id: string;
   firstName: string | null;
   status: 'pending' | 'confirmed' | 'waitlisted' | 'cancelled' | 'attended' | 'no_show';
   paymentRequired: boolean;
@@ -533,6 +534,7 @@ export class ScheduleService {
 
       const appointments: CalendarAppointment[] = appts.rows.map((a) => {
         const seats: CalendarSeat[] = a.seats.map((s) => ({
+          id: s.id,
           firstName: s.firstName,
           state: seatState(s.status, s.paymentRequired),
         }));
