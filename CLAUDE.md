@@ -45,7 +45,7 @@ The main chat (Chief AI) plus 6 agents. Agents are kept only where a fresh, inde
 - Developer: `apps/`, `db/`, `infra/`, tests, and its own screenshots in `qa/dev-screens/`.
 - Speech Therapist Advisor: `clinical/`.
 - Reviewers: only their reports in `qa/`; the guardian writes nothing.
-- Chief AI: `SKILL.md`, `decisions/`, `architecture/`, `RELEASE.md`, `STATUS.md`, the PRD, CLAUDE.md, `.claude/`, `.github/`.
+- Chief AI: `SKILL.md`, `decisions/`, `architecture/`, `RELEASE.md`, `STATUS.md`, the PRD, CLAUDE.md, `.claude/`, `.github/`, `starter-kit/`.
 
 ## Data rules
 Previews and tests use synthetic data only. Health information is sensitive personal information under the Philippine Data Privacy Act.
