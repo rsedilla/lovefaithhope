@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Add a family's payment screenshot: options A, B, C (mockup)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600&family=Nunito:wght@800;900&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#315166;--sage:#4A6463;--teal:#647E7D;--dpeach:#9A5F22;--peach:#E9BA84;--blush:#F0DBD8;--mist:#C7D8DA;--cream:#FBF7F2;--white:#fff;
+--shadow:0 1px 2px rgba(49,81,102,.06),0 12px 32px rgba(49,81,102,.08)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{font:400 16px/1.55 Lexend,system-ui,sans-serif;color:var(--navy);background:var(--cream)}
+h1,h2,h3{font-family:Nunito,system-ui,sans-serif;font-weight:900;letter-spacing:-.02em;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,3.4vw,48px)}
+h2{font-size:26px}
+h3{font-size:20px;font-weight:800}
+p{margin:0}
+a{color:var(--sage);text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--navy);outline-offset:3px}
+.grad{background:linear-gradient(90deg,#4A6463,#9A5F22);-webkit-background-clip:text;background-clip:text;color:transparent}
+@media (forced-colors:active){.grad{color:CanvasText;background:none}}
+svg.i{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.mock{background:#fff;border-bottom:1px dashed var(--teal);padding:8px 16px;font-size:14px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.mock b{font-weight:600}
+.mock select{font:inherit;color:var(--navy);min-height:36px;border:1px solid var(--teal);border-radius:10px;padding:0 8px;max-width:100%}
+.capture .mock{display:none}
+.mockfoot{font-size:13px;text-align:center;padding:14px 16px;border-top:1px dashed var(--teal);background:#fff}
+.flag{display:inline-block;border:1.5px dashed var(--dpeach);color:var(--dpeach);border-radius:6px;font-size:12px;font-weight:600;padding:0 6px;line-height:20px;vertical-align:middle;white-space:nowrap}
+.app{display:flex;min-height:100vh}
+.side{width:264px;flex:none;background:var(--sage);color:#fff;display:flex;flex-direction:column;padding:22px 14px}
+.brand{display:flex;gap:12px;align-items:center;padding:0 10px 22px}
+.logo{width:44px;height:44px;border-radius:12px;background:#fff;display:grid;place-items:center}
+.brand b{font:900 19px Nunito,sans-serif;display:block}
+.brand small{font-size:14px}
+.nav a{display:flex;align-items:center;gap:12px;min-height:48px;padding:0 14px;border-radius:999px;color:#fff;text-decoration:none;font-weight:500}
+.nav a .n{margin-left:auto;font-weight:600}
+.nav a[aria-current]{background:var(--cream);color:var(--navy)}
+.nav a:focus-visible{outline-color:var(--peach)}
+.who{margin-top:auto;border-top:1px solid rgba(255,255,255,.3);padding:16px 10px 0;font-size:14px}
+.topbar{display:none}
+.main{flex:1;min-width:0;padding:34px 40px 48px}
+@media (max-width:899px){
+ .app{display:block}.side{display:none}
+ .topbar{display:flex;align-items:center;justify-content:space-between;background:var(--sage);color:#fff;padding:8px 12px 8px 16px;min-height:60px}
+ .topbar b{font:900 17px Nunito,sans-serif}
+ .topbar button{font:inherit;color:#fff;background:none;border:2px solid rgba(255,255,255,.7);border-radius:999px;min-height:44px;padding:0 16px;display:flex;gap:8px;align-items:center}
+ .main{padding:20px 16px 40px}
+}
+.sub{margin-top:6px}
+.back{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-weight:500;color:var(--sage);text-decoration:none;margin-bottom:4px}
+.card{background:#fff;border:1px solid var(--mist);border-radius:28px;box-shadow:var(--shadow)}
+@media (max-width:899px){.card{border-radius:22px}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 26px;border-radius:999px;font:600 16px Lexend,sans-serif;text-decoration:none;border:2px solid var(--sage);cursor:pointer}
+.btn.p{background:var(--sage);color:#fff}
+.btn.s{background:#fff;color:var(--sage)}
+.btn.t{background:var(--mist);color:var(--navy);border-color:var(--mist)}
+.btn.sm{min-height:44px;padding:0 18px}
+.btn.w{width:100%}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:2px 12px;font-size:14px;font-weight:500;min-height:30px}
+.chip .i{width:17px;height:17px}
+.chip.a{background:var(--peach)}
+.chip.i{background:var(--mist)}
+.chip.d{background:#fff;border:1.5px solid var(--teal)}
+.eyebrow{font-size:13px;font-weight:600;letter-spacing:.1em;color:var(--dpeach);text-transform:uppercase}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:24px 0 10px}
+.tile{padding:18px 22px;border-radius:24px;text-decoration:none;color:var(--navy);display:block}
+.tile .big{font:900 40px/1.1 Nunito,sans-serif;display:block;margin:4px 0 2px}
+.tile[aria-current]{outline:3px solid var(--sage);outline-offset:-3px}
+.tabs{display:flex;gap:10px;flex-wrap:wrap;margin:20px 0 16px}
+.tab{min-height:44px;padding:0 20px;border-radius:999px;border:2px solid var(--sage);display:inline-flex;align-items:center;gap:8px;color:var(--sage);background:#fff;text-decoration:none;font-weight:600}
+.tab[aria-selected=true]{background:var(--sage);color:#fff}
+.search{display:flex;align-items:center;gap:10px;border:2px solid var(--teal);border-radius:16px;background:#fff;min-height:52px;padding:0 14px;max-width:420px;margin-bottom:16px}
+.search input{border:0;font:inherit;color:var(--navy);flex:1;min-height:48px;background:none}
+.search input:focus{outline:none}
+.search:focus-within{outline:3px solid var(--navy);outline-offset:3px}
+.list{overflow:hidden}
+.grp{background:var(--cream);padding:10px 24px;font-weight:600;border-top:1px solid var(--mist)}
+.grp:first-child{border-top:0}
+.row{display:grid;grid-template-columns:96px 1.4fr 1.2fr 1fr auto;gap:16px;align-items:center;padding:14px 24px;border-top:1px solid var(--mist)}
+.row .t{font-weight:600}
+.row .fam b{font-weight:600;font-size:17px}
+.row .svc{display:flex;gap:8px;align-items:flex-start}
+.row .st{font-size:15px}
+.muted{font-size:15px}
+.skel{height:18px;border-radius:9px;background:linear-gradient(90deg,#eef3f3,#e1eaeb,#eef3f3)}
+@media (prefers-reduced-motion:no-preference){.skel{animation:pulse 1.4s ease-in-out infinite}@keyframes pulse{50%{opacity:.55}}}
+@media (max-width:899px){
+ .tiles{grid-template-columns:1fr 1fr;gap:10px}.tiles .tile:nth-child(3){display:none}
+ .tile{padding:14px 16px}.tile .big{font-size:32px}
+ .row{grid-template-columns:1fr;gap:6px;padding:16px}
+ .row .btn{width:100%;margin-top:6px}
+ .grp{padding:10px 16px}
+ .search{max-width:none}
+}
+.seat{position:relative;border-radius:24px;background:#fff;border:2px solid var(--sage);padding:18px 22px 18px 26px;overflow:hidden}
+.seat::before{content:"";position:absolute;left:0;top:0;bottom:0;width:8px;background:var(--sage)}
+.seat .eyebrow{display:block;margin-bottom:6px}
+.seat .nm{font:900 30px/1.08 Nunito,sans-serif;letter-spacing:-.02em}
+.seat .par{font-size:18px;font-weight:500;margin-top:2px}
+.seat dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:12px 0 0;font-size:16px}
+.seat dt{font-weight:600}
+.seat dd{margin:0}
+.seat .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.seat.compact{padding:14px 16px 14px 22px}
+.seat.compact .nm{font-size:24px}
+.form{display:grid;gap:22px}
+fieldset{border:0;margin:0;padding:0}
+legend,.lab{font-weight:600;font-size:17px;margin-bottom:8px;display:block;padding:0}
+.hint{font-size:15px;margin:-4px 0 10px}
+.radios{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.radio{display:flex;align-items:center;gap:12px;min-height:60px;border:2px solid var(--teal);border-radius:16px;padding:0 16px;background:#fff;cursor:pointer;font-weight:500}
+.radio .dot{width:22px;height:22px;border-radius:50%;border:2px solid var(--teal);flex:none;display:grid;place-items:center}
+.radio.on{border-color:var(--sage);box-shadow:inset 0 0 0 1px var(--sage)}
+.radio.on .dot{border-color:var(--sage)}
+.radio.on .dot::after{content:"";width:12px;height:12px;border-radius:50%;background:var(--sage)}
+.pick{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:150px;border:2px dashed var(--teal);border-radius:20px;background:#fff;text-align:center;padding:16px;color:var(--navy);text-decoration:none;cursor:pointer}
+.pick b{font-weight:600;color:var(--sage);font-size:17px}
+.pick .ico{width:48px;height:48px;border-radius:50%;background:var(--mist);display:grid;place-items:center}
+.input{width:100%;min-height:52px;border:2px solid var(--teal);border-radius:16px;padding:0 14px;font:inherit;color:var(--navy);background:#fff}
+.err-line{display:flex;gap:8px;color:var(--dpeach);font-weight:500;margin-top:8px}
+.err-line .i{margin-top:2px}
+.field.bad .pick,.field.bad .input{border-color:var(--dpeach);border-style:solid}
+.note{display:flex;gap:12px;background:var(--mist);border-radius:18px;padding:14px 16px}
+.note .i{margin-top:3px}
+.note b{font-weight:600}
+.small{font-size:14px;display:flex;gap:8px;align-items:flex-start}
+.small .i{width:17px;height:17px;margin-top:2px}
+.alert{border:2px solid var(--dpeach);border-left-width:8px;background:#fff;border-radius:18px;padding:16px 18px;display:flex;gap:12px}
+.alert h2{font-size:21px;font-weight:800;margin-bottom:4px}
+.alert .i{color:var(--dpeach);width:24px;height:24px;margin-top:2px}
+.okbox{border:2px solid var(--sage);border-left-width:8px;background:#fff;border-radius:18px;padding:18px 20px;display:flex;gap:14px}
+.okbox .i{width:26px;height:26px;color:var(--sage);margin-top:2px}
+.actions{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+@media (max-width:899px){.actions .btn{width:100%}}
+.prev{display:grid;grid-template-columns:150px 1fr;gap:16px;align-items:start;background:#fff;border:2px solid var(--teal);border-radius:20px;padding:14px}
+.shot{width:150px;height:240px;border-radius:14px;background:#EEF0F0;border:1px solid #d4dcdd;overflow:hidden;font-size:10px;color:#3c4b55;text-align:center}
+.shot .band{background:#2f3d46;color:#fff;font-weight:600;font-size:9px;padding:4px 2px;letter-spacing:.04em}
+.shot .ck{width:34px;height:34px;border-radius:50%;border:2px solid #7b8a90;margin:16px auto 6px;display:grid;place-items:center}
+.shot .amt{margin:6px auto;height:12px;width:70px;background:#c3cbce;border-radius:3px}
+.shot .ln{display:flex;justify-content:space-between;padding:2px 10px}
+.prev .meta{display:grid;gap:8px}
+.prev .meta b{font-weight:600}
+.big-shot .shot{width:100%;max-width:260px;height:420px;margin:0 auto;font-size:13px}
+.big-shot .shot .band{font-size:12px;padding:6px}
+.big-shot .shot .ck{width:56px;height:56px;margin:30px auto 10px}
+.big-shot .shot .amt{width:110px;height:18px}
+.big-shot .shot .ln{padding:4px 18px}
+.checks{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.checks li{display:flex;gap:8px;font-size:15px}
+.checks .i{width:18px;height:18px;margin-top:2px}
+.two{display:grid;grid-template-columns:minmax(0,600px) minmax(0,1fr);gap:28px;align-items:start;margin-top:22px}
+.stick{position:sticky;top:24px}
+@media (max-width:1099px){.two{grid-template-columns:1fr}.stick{position:static}.has-aside>aside{display:none}}
+@media (min-width:1100px){.has-aside .prev{grid-template-columns:1fr}.has-aside .prev .shot{display:none}}
+.steps{display:flex;gap:8px;list-style:none;padding:0;margin:14px 0 0;flex-wrap:wrap}
+.steps li{display:flex;align-items:center;gap:8px;font-size:15px;padding:4px 12px 4px 4px;border-radius:999px;background:#fff;border:1px solid var(--mist)}
+.steps .num{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--mist);font-weight:600}
+.steps [aria-current] {border-color:var(--sage);font-weight:600}
+.steps [aria-current] .num{background:var(--sage);color:#fff}
+.steps .done .num{background:var(--sage);color:#fff}
+.result{display:flex;gap:14px;align-items:flex-start;padding:16px;border:2px solid var(--teal);border-radius:18px;background:#fff;cursor:pointer}
+.result.on{border-color:var(--sage);box-shadow:inset 0 0 0 1px var(--sage)}
+.result .radio-dot{width:22px;height:22px;border-radius:50%;border:2px solid var(--teal);margin-top:4px;flex:none;display:grid;place-items:center}
+.result.on .radio-dot::after{content:"";width:12px;height:12px;border-radius:50%;background:var(--sage)}
+.behind{opacity:.45;pointer-events:none}
+.panel{position:fixed;top:0;right:0;bottom:0;width:470px;background:#fff;box-shadow:-12px 0 40px rgba(49,81,102,.18);border-radius:28px 0 0 28px;padding:24px 26px;overflow:auto;z-index:5}
+.panel .x{position:absolute;right:20px;top:18px;width:44px;height:44px;border-radius:50%;border:1.5px solid var(--mist);background:#fff;display:grid;place-items:center;color:var(--navy)}
+.panel .prev{grid-template-columns:1fr}.panel .prev .shot{margin:0 auto}
+@media (max-width:899px){.prev{grid-template-columns:1fr}.prev .shot{margin:0 auto}}
+@media (min-width:900px){.rv-grid{grid-template-columns:minmax(0,420px) minmax(0,1fr)}}
+@media (max-width:899px){.rv-grid{grid-template-columns:1fr}}
+.clientbox{border:1px solid var(--mist);border-radius:20px;padding:16px;margin:10px 0 16px}
+.scrim{position:fixed;inset:0;background:rgba(49,81,102,.35);z-index:4}
+@media (max-width:899px){.panel{width:auto;left:0;top:0;border-radius:0;padding:20px 16px}.scrim{display:none}}
+.cal-row{display:grid;grid-template-columns:80px 1fr;gap:12px;padding:14px 20px;border-top:1px solid var(--mist)}
+.wait{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;padding:40px 20px}
+.spin{width:44px;height:44px;border-radius:50%;border:4px solid var(--mist);border-top-color:var(--sage)}
+@media (prefers-reduced-motion:no-preference){.spin{animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}}
+.bar{height:10px;border-radius:5px;background:var(--mist);overflow:hidden;width:100%;max-width:320px}
+.bar span{display:block;height:100%;width:62%;background:var(--sage)}
+.vlist{display:grid;gap:10px}
+.kv{display:grid;grid-template-columns:120px 1fr;gap:6px 12px}
+.kv dt{font-weight:600}.kv dd{margin:0}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+<symbol id="cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+<symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
+<symbol id="wallet" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M16 15h2"/></symbol>
+<symbol id="link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/></symbol>
+<symbol id="mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></symbol>
+<symbol id="users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></symbol>
+<symbol id="hist" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/></symbol>
+<symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+<symbol id="img" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></symbol>
+<symbol id="video" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></symbol>
+<symbol id="pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+<symbol id="checkc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></symbol>
+<symbol id="alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></symbol>
+<symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+<symbol id="left" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+<symbol id="right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+<symbol id="eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="doc" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></symbol>
+<symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></symbol>
+<symbol id="menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+<symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+<symbol id="wifi" viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0M12 19.5v.01"/></symbol>
+</svg>
+
+<div class="mock" role="region" aria-label="Mockup controls (not part of the product)">
+ <b>Mockup, not the product.</b>
+ <label for="pick">Screen</label>
+ <select id="pick"></select>
+ <span>Made-up names and times. Nothing here is approved.</span>
+</div>
+
+<div class="app">
+ <aside class="side" aria-label="Staff menu">
+  <div class="brand"><span class="logo"><svg class="i" style="color:var(--teal);width:28px;height:28px"><use href="#home"/></svg></span><span><b>Love Faith Hope</b><small>Staff</small></span></div>
+  <nav class="nav" id="nav"></nav>
+  <div class="who">Signed in as <b>Therapist 1 (sample)</b><br>Clinic owner and therapist</div>
+ </aside>
+ <header class="topbar"><b>Love Faith Hope, Staff</b><button type="button"><svg class="i"><use href="#menu"/></svg>Menu</button></header>
+ <main class="main" id="main" tabindex="-1"></main>
+</div>
+<div class="mockfoot" id="foot"></div>
+
+<script>
+const I=(n,extra='')=>`<svg class="i" aria-hidden="true" ${extra}><use href="#${n}"/></svg>`;
+const SEAT={child:'Mika Reyes',first:'Mika',parent:'Ana Reyes',pf:'Ana',svc:'Initial Assessment',day:'Thu 14 Jan',time:'10:00 to 11:00 AM',mode:'Online',mi:'video',acct:'No portal account'};
+let NAVCUR='proofs';
+function nav(){
+ const items=[['home','Today',''],['cal','My calendar',''],['clock','Booking requests','3'],['chat','AAC screening','2'],['wallet','Payment proofs','2','proofs'],['link','Child links','2'],['mail','Emails not sent','1'],['users','Clients',''],['hist','Session history',''],['sun','Availability','']];
+ return items.map(([ic,l,n,k])=>`<a href="#" ${(k||l)===NAVCUR||(NAVCUR==='cal'&&l==='My calendar')?'aria-current="page"':''}>${I(ic)}<span>${l}</span>${n?`<span class="n">${n}<span class="sr"> waiting</span></span>`:''}</a>`).join('');
+}
+function seatTag(o={}){
+ const s=Object.assign({},SEAT,o);
+ return `<section class="seat ${o.compact?'compact':''}" aria-labelledby="seat-h">
+  <span class="eyebrow">${o.label||'This screenshot goes to'}</span>
+  <h2 class="nm" id="seat-h">${s.child}</h2>
+  <p class="par">Parent: ${s.parent}</p>
+  <dl><dt>Session</dt><dd>${s.svc}</dd><dt>When</dt><dd>${s.day}, ${s.time}</dd></dl>
+  <div class="chips"><span class="chip i">${I(s.mi)}${s.mode}</span>${o.status||`<span class="chip a">${I('wallet')}Waiting for payment</span>`}</div>
+ </section>`;
+}
+const shot=(cls='')=>`<div class="${cls}"><div class="shot" role="img" aria-label="Sample payment screenshot, not a real receipt"><div class="band">SAMPLE, NOT A REAL RECEIPT</div><div class="ck">${I('check','style="width:60%;height:60%"')}</div><b>Sent</b><div class="amt"></div><div class="ln"><span>To</span><span>CLINIC (SAMPLE)</span></div><div class="ln"><span>From</span><span>A. REYES</span></div><div class="ln"><span>Ref.</span><span>0000 0000</span></div><div class="ln"><span>Date</span><span>13 Jan 2027</span></div></div></div>`;
+function methodField(on){
+ return `<fieldset><legend>How did the family pay?</legend>
+ <div class="radios"><label class="radio ${on?'on':''}"><span class="dot"></span>GCash</label><label class="radio"><span class="dot"></span>Bank transfer</label></div></fieldset>`;
+}
+function picField(st,go){
+ if(st==='err-type') return `<div class="field bad"><span class="lab" id="pic-l">The screenshot</span>
+  <a class="pick" href="#${go}" aria-describedby="pic-e">${I('img','style="width:30px;height:30px;color:var(--sage)"')}<b>Choose a different picture</b><span>PNG, JPG or WebP, up to 5 MB</span></a>
+  <p class="err-line" id="pic-e">${I('alert')}<span>This file is a PDF. Choose a PNG, JPG or WebP picture. If the family sent a PDF, ask them for a screenshot of the success screen.</span></p></div>`;
+ if(st==='err-size') return `<div class="field bad"><span class="lab">The screenshot</span>
+  <a class="pick" href="#${go}" aria-describedby="pic-e2">${I('img','style="width:30px;height:30px;color:var(--sage)"')}<b>Choose a different picture</b><span>PNG, JPG or WebP, up to 5 MB</span></a>
+  <p class="err-line" id="pic-e2">${I('alert')}<span>This picture is 7.2 MB. The limit is 5 MB. Crop it, or ask the family for a screenshot instead of a camera photo.</span></p></div>`;
+ if(st==='filled') return `<div class="field"><span class="lab">The screenshot</span>
+  <div class="prev">${shot()}<div class="meta"><p><b>PNG picture, 640 KB</b></p>
+  <p>Before you add it, check:</p>
+  <ul class="checks"><li>${I('check')}${go==='c-pick'&&location.hash.slice(1)==='c-pick'?'The name or number on it, to find the family next.':`It is from ${SEAT.pf}'s family (the name or number on it).`}</li><li>${I('check')}The whole success screen shows.</li></ul>
+  <a class="btn s sm" href="#${go}">${I('img')}Choose a different picture</a></div></div></div>`;
+ return `<div class="field"><span class="lab">The screenshot</span><p class="hint">The picture the family sent you by Messenger or email. PNG, JPG or WebP, up to 5 MB.</p>
+  <a class="pick" href="#${go}"><span class="ico">${I('img','style="color:var(--navy)"')}</span><b>Choose the picture</b><span>From this device's photos or files</span></a></div>`;
+}
+const refField=(v)=>`<div class="field"><label class="lab" for="ref">Reference number (optional)</label><p class="hint" id="ref-h">If you can read it on the screenshot. Letters, numbers, spaces and dashes only.</p><input class="input" id="ref" aria-describedby="ref-h" value="${v?'0000 0000 0000':''}" autocomplete="off"></div>`;
+const sepNote=()=>`<div class="note">${I('info')}<p><b>Adding doesn't confirm the seat.</b> The screenshot waits in To review. Approving it is a separate step, and only that confirms ${SEAT.first}'s seat and emails ${SEAT.pf}.</p></div>`;
+const logLine=()=>`<p class="small">${I('doc')}<span>The change log keeps who added it, when, and the method. Never the picture or the reference number. ${SEAT.pf} isn't emailed when you add it.</span></p>`;
+
+function form(o){
+ const st=o.st||'empty',go=o.go,filled=st==='filled'||st==='net';
+ const net=st==='net'?`<div class="alert" role="alert" tabindex="-1">${I('wifi')}<div><h2>The screenshot wasn't added</h2><p>The connection dropped while sending. The picture and your answers are still here. Check the signal or Wi-Fi, then press Add again.</p></div></div>`:'';
+ return `<form class="form" onsubmit="return false" novalidate>
+ ${net}
+ ${o.seat===false?'':seatTag({compact:o.compact})}
+ ${methodField(filled||st.startsWith('err'))}
+ ${picField(st==='net'?'filled':st,o.pickGo||go)}
+ ${refField(filled)}
+ ${sepNote()}
+ <div class="actions"><a class="btn p" href="#${o.submit}">${I('arrow')}Add to ${SEAT.first}'s seat</a><a class="btn s" href="#${o.cancel}">Cancel</a></div>
+ ${logLine()}
+ </form>`;
+}
+function pageHead(title,grad,sub,back){
+ return `${back?`<a class="back" href="#${back[0]}">${I('left')}${back[1]}</a>`:''}<h1>${title} <span class="grad">${grad}</span></h1>${sub?`<p class="sub">${sub}</p>`:''}`;
+}
+// Option B list
+const ROWS=[
+ ['Thu 14 Jan',[['10:00 AM','Mika Reyes','Ana Reyes','Initial Assessment, online','video','No portal account','b-add']]],
+ ['Fri 15 Jan',[['2:00 PM','Mika Santos','Joy Santos','Initial Assessment, face-to-face','pin','No portal account','b-add']]],
+ ['Mon 18 Jan',[['9:00 AM','Paolo Cruz','Ben Cruz','Initial Assessment, online','video','Has a portal account','b-add'],['3:00 PM','Lia Gomez','Rina Gomez','Initial Assessment, online','video','1 screenshot not accepted. 2 more allowed.','b-add']]]
+];
+function listTable(rows,shared){
+ return `<div class="card list" role="table" aria-label="Bookings with no payment screenshot yet, soonest first">`+rows.map(([d,rs])=>`<div class="grp" role="row"><span role="rowheader">${d}</span></div>`+rs.map(r=>`<div class="row" role="row">
+ <span class="t" role="cell">${r[0]}</span>
+ <span class="fam" role="cell"><b>${r[1]}</b><br><span class="muted">Parent: ${r[2]}</span></span>
+ <span class="svc" role="cell">${I(r[4])}<span>${r[3]}${r[7]?`<br><span class="muted">${r[7]}</span>`:''}</span></span>
+ <span class="st" role="cell">${r[5]}</span>
+ <span role="cell"><a class="btn p sm" href="#${r[6]}" aria-label="Add payment screenshot for ${r[1]}, ${d}, ${r[0]}">${I('img')}Add screenshot</a></span></div>`).join('')).join('')+`</div>`;
+}
+function proofsTop(tab,counts){
+ const c=counts||{rev:2,none:4};
+ return `${pageHead('Payment','proofs','Soonest appointment first. Today is Wednesday, 13 January.')}
+ <div class="tiles"><a class="tile card" href="#">${I('clock')}<span class="big">${c.rev}</span><span class="eyebrow">To review</span><br>Proofs waiting for you</a>
+ <a class="tile card" href="#b-list" ${tab==='none'?'aria-current="true"':''}>${I('wallet')}<span class="big">${c.none}</span><span class="eyebrow">Waiting for payment</span><br>Booked, no proof sent yet</a>
+ <a class="tile card" href="#">${I('checkc')}<span class="big">9</span><span class="eyebrow">Approved this month</span><br>Sessions confirmed after a proof</a></div>
+ <div class="tabs" role="tablist" aria-label="Payment proofs"><a class="tab" role="tab" href="#" aria-selected="${tab==='rev'}">To review <span>${c.rev}</span></a><a class="tab" role="tab" href="#b-list" aria-selected="${tab==='none'}">No proof yet <span>${c.none}</span></a><a class="tab" role="tab" href="#" aria-selected="false">Approved</a><a class="tab" role="tab" href="#" aria-selected="false">Rejected</a></div>`;
+}
+const S={};
+S['b-list']={t:'B1. Payment proofs, "No proof yet" tab (start here)',f:()=>`${proofsTop('none')}
+ <div class="search">${I('search')}<label class="sr" for="q">Find a family</label><input id="q" type="search" placeholder="Find a family: child's or parent's name"></div>
+ ${listTable(ROWS)}
+ <p class="small" style="margin-top:14px">${I('info')}<span>Only bookings that need payment and have no screenshot waiting are listed. Nothing is cancelled automatically if a proof doesn't come. <span class="flag">OPEN §16.58</span></span></p>`};
+S['b-loading']={t:'B1 loading',f:()=>`${proofsTop('none')}<p role="status" style="margin-bottom:12px">Loading bookings waiting for payment…</p><div class="card list">${[1,2,3].map(()=>`<div class="row"><div class="skel" style="width:70px"></div><div class="skel"></div><div class="skel"></div><div class="skel" style="width:60%"></div><div class="skel" style="width:140px;height:44px;border-radius:22px"></div></div>`).join('')}</div>`};
+S['b-list-error']={t:'B1 error: list did not load',f:()=>`${proofsTop('none')}<div class="alert" role="alert">${I('alert')}<div><h2>The list didn't load</h2><p>Nothing was changed. Check the connection, then try again.</p><div class="actions" style="margin-top:12px"><a class="btn s sm" href="#b-list">Try again</a></div></div></div>`};
+S['b-empty']={t:'B1 empty: every booking has a proof',f:()=>`${proofsTop('none',{rev:2,none:0})}<div class="card wait">${I('checkc','style="width:40px;height:40px;color:var(--sage)"')}<h2>Every booking that needs payment has a screenshot</h2><p>New bookings that need payment show here until a screenshot comes in.</p><a class="btn s sm" href="#">See To review (2)</a></div>`};
+S['b-shared']={t:'B1 later: a shared session (not in Launch 2, §5.30)',f:()=>`${proofsTop('none',{rev:2,none:2})}
+ <p class="note" style="margin-bottom:14px">${I('info')}<span><b>Kept for the paid group feature.</b> Launch 2 has one client per session (§5.30). In a shared session each family's seat gets its own row and its own screenshot; the other family is never shown on the form.</span></p>
+ ${listTable([['Thu 14 Jan',[['4:00 PM','Mika Reyes','Ana Reyes','Shared session, online','video','This family\'s seat only','b-add'],['4:00 PM','Nico Lim','Grace Lim','Shared session, online','video','This family\'s seat only','b-add']]]])}`};
+S['b-add']={t:'B2. Add screenshot, nothing picked yet',f:()=>`${pageHead('Add payment','screenshot','',['b-list','No proof yet'])}<div class="two"><div>${form({st:'empty',go:'b-filled',submit:'b-filled',cancel:'b-list'})}</div><aside class="stick card" style="padding:22px"><h3>Where this comes from</h3><p style="margin-top:8px">Save the picture the family sent on Messenger or by email to this device, then choose it here.</p><p class="small" style="margin-top:12px">${I('lock')}<span>After adding it, delete the copy from this device's photos or downloads. <span class="flag">NEEDS CLINIC APPROVAL</span></span></p></aside></div>`};
+S['b-filled']={t:'B3. Add screenshot, picture chosen (check, then add)',f:()=>`${pageHead('Add payment','screenshot','',['b-list','No proof yet'])}<div class="two has-aside"><div>${form({st:'filled',go:'b-filled',submit:'b-sending',cancel:'b-list'})}</div><aside class="stick card big-shot" style="padding:22px"><h3 style="margin-bottom:12px">The picture you chose</h3>${shot()}<p class="small" style="margin-top:12px">${I('eye')}<span>Shown from this device only. Nothing is sent until you press Add.</span></p></aside></div>`};
+S['b-sending']={t:'B4. Sending (loading)',f:()=>`${pageHead('Add payment','screenshot','',null)}<div class="two"><div class="card wait" role="status">${I('img','style="width:34px;height:34px;color:var(--sage)"')}<h2>Adding the screenshot to ${SEAT.first}'s seat</h2><div class="bar" aria-hidden="true"><span></span></div><p>On slow data this can take up to a minute. Keep this page open.</p></div></div>`};
+S['b-added']={t:'B5. Added: waiting for review (success)',f:()=>`<div style="max-width:640px" class="form"><div class="okbox" tabindex="-1" id="ok">${I('checkc')}<div><h1 style="font-size:clamp(28px,3vw,40px)">Screenshot added to ${SEAT.first}'s seat</h1><p style="margin-top:8px">${SEAT.first}'s seat is still waiting for payment. Nothing is confirmed yet, and ${SEAT.pf} hasn't been emailed.</p></div></div>
+ ${seatTag({label:'Added to',compact:true,status:`<span class="chip i">${I('clock')}Proof waiting for review</span>`})}
+ <section><h2 style="font-size:22px;margin-bottom:8px">Next</h2><ol style="margin:0;padding-left:22px;display:grid;gap:6px"><li>Review the screenshot: check the payment is in the clinic's GCash or bank history.</li><li>Approving it confirms ${SEAT.first}'s seat and emails ${SEAT.pf}.</li></ol></section>
+ <div class="actions"><a class="btn p" href="#s-review">${I('eye')}Review now</a><a class="btn s" href="#b-list">Back to No proof yet</a></div></div>`};
+function errPage(title,body,btns){return `${pageHead('Add payment','screenshot','',['b-list','No proof yet'])}<div class="two"><div class="form"><div class="alert" role="alert" tabindex="-1">${I('alert')}<div><h2>${title}</h2><p>${body}</p></div></div>${seatTag({compact:true,label:'The seat',status:btns[1]||''})}<div class="actions">${btns[0]}</div></div></div>`;}
+S['b-err-type']={t:'B error: wrong file type',f:()=>`${pageHead('Add payment','screenshot','',['b-list','No proof yet'])}<div class="two"><div><div class="alert" role="alert" style="margin-bottom:20px">${I('alert')}<div><h2>There is a problem</h2><p><a href="#pic-e">The file is a PDF: choose a picture</a></p></div></div>${form({st:'err-type',go:'b-filled',submit:'b-err-type',cancel:'b-list'})}</div></div>`};
+S['b-err-size']={t:'B error: picture too large',f:()=>`${pageHead('Add payment','screenshot','',['b-list','No proof yet'])}<div class="two"><div><div class="alert" role="alert" style="margin-bottom:20px">${I('alert')}<div><h2>There is a problem</h2><p><a href="#pic-e2">The picture is larger than 5 MB</a></p></div></div>${form({st:'err-size',go:'b-filled',submit:'b-err-size',cancel:'b-list'})}</div></div>`};
+S['b-err-net']={t:'B error: connection dropped while sending',f:()=>`${pageHead('Add payment','screenshot','',['b-list','No proof yet'])}<div class="two"><div>${form({st:'net',go:'b-filled',submit:'b-added',cancel:'b-list'})}</div></div>`};
+S['b-err-paid']={t:'B error: seat already has an approved proof',f:()=>errPage(`${SEAT.first}'s seat is already paid`,`A screenshot for this seat was approved on Wed 13 Jan, 9:41 AM, so the seat is confirmed. Nothing was added.`,[`<a class="btn p" href="#b-list">Back to No proof yet</a>`,`<span class="chip i">${I('checkc')}Confirmed</span>`])};
+S['b-err-cancelled']={t:'B error: session was cancelled meanwhile',f:()=>errPage(`This session was cancelled`,`${SEAT.first}'s ${SEAT.day} session was cancelled while you were adding the screenshot, so it wasn't added. Nothing was saved.`,[`<a class="btn p" href="#b-list">Back to No proof yet</a>`,`<span class="chip d">${I('x')}Cancelled</span>`])};
+S['b-err-waiting']={t:'B error: a screenshot is already waiting for review',f:()=>errPage(`A screenshot is already waiting for review`,`This seat already has one screenshot waiting (sent by the family in the portal, Wed 13 Jan, 9:58 AM). Review that one first. You can add another after you approve or reject it. Nothing was added.`,[`<a class="btn p" href="#s-review">${I('eye')}Review the waiting one</a><a class="btn s" href="#b-list">Back to No proof yet</a>`,`<span class="chip i">${I('clock')}Proof waiting for review</span>`])};
+S['b-err-limit']={t:'B error: 3 screenshots already sent for this seat',f:()=>errPage(`This seat already has 3 screenshots`,`That is the most one seat can take, so no more can be added. Nothing was added. <span class="flag">OPEN §16.68</span>`,[`<a class="btn p" href="#b-list">Back to No proof yet</a>`])};
+// Option A: from the session
+function calBehind(){NAVCUR='cal';return `<div class="behind" aria-hidden="true"><h1>My <span class="grad">calendar</span></h1><p class="sub">Thursday, 14 January</p><div class="card list" style="margin-top:22px">${[['9:00 AM','Paolo Cruz','Speech Therapy, online'],['10:00 AM','Mika Reyes','Initial Assessment, online'],['11:00 AM','Nico Lim','AAC Screening, online'],['1:00 PM','Ella Tan','Parent Coaching, online'],['2:00 PM','Rafa Dizon','Speech Therapy, face-to-face, Room 1']].map(r=>`<div class="cal-row"><b>${r[0]}</b><span><b>${r[1]}</b><br>${r[2]}</span></div>`).join('')}</div></div><div class="scrim"></div>`;}
+function panel(inner,lab){return `<div class="panel" role="dialog" aria-modal="true" aria-labelledby="pn-h"><button class="x" type="button" aria-label="Close">${I('x')}</button>${inner}</div>`;}
+S['a-panel']={t:'A1. Session details: "Add payment screenshot"',f:()=>calBehind()+panel(`<h2 id="pn-h" style="padding-right:50px">${SEAT.first}, ${SEAT.svc}</h2>
+ <p style="display:flex;gap:8px;align-items:center;margin-top:8px">${I('cal')}${SEAT.day}, ${SEAT.time}</p>
+ <div class="chips" style="display:flex;gap:8px;margin-top:10px"><span class="chip i">${I('video')}Online</span><span class="chip a">${I('wallet')}Waiting for payment</span></div>
+ <h3 style="margin-top:18px">Client</h3>
+ <div class="clientbox"><p><b style="font-size:18px">${SEAT.child}</b></p><p>Parent: ${SEAT.parent} (no portal account)</p><p style="margin:10px 0 12px">No payment screenshot yet.</p><a class="btn t w" href="#a-form">${I('img')}Add payment screenshot</a></div>
+ <p>The family gets no Join button until the payment is approved.</p>
+ <h3 style="margin-top:16px">Family contact</h3><p style="margin-top:4px"><a href="#" style="display:inline-flex;min-height:44px;align-items:center">Show phone and email</a></p>
+ <div class="actions" style="margin-top:8px"><a class="btn s sm" href="#">${I('cal')}Move</a><a class="btn s sm" href="#">${I('x')}Cancel</a></div>`)};
+S['a-form']={t:'A2. Add screenshot inside the session panel (picture chosen)',f:()=>calBehind()+panel(`<a class="back" href="#a-panel">${I('left')}Back to the session</a><h2 id="pn-h" style="margin-bottom:16px">Add payment screenshot</h2>${form({st:'filled',compact:true,go:'a-form',submit:'a-added',cancel:'a-panel'})}`)};
+S['a-added']={t:'A3. Added, shown in the session panel (success)',f:()=>calBehind()+panel(`<h2 id="pn-h" style="padding-right:50px">${SEAT.first}, ${SEAT.svc}</h2>
+ <p style="display:flex;gap:8px;align-items:center;margin-top:8px">${I('cal')}${SEAT.day}, ${SEAT.time}</p>
+ <div class="okbox" style="margin-top:16px" tabindex="-1">${I('checkc')}<div><h3>Screenshot added</h3><p style="margin-top:4px">The seat is still waiting for payment. Nothing is confirmed yet, and ${SEAT.pf} hasn't been emailed.</p></div></div>
+ <h3 style="margin-top:18px">Client</h3>
+ <div class="clientbox"><p><b style="font-size:18px">${SEAT.child}</b></p><p>Parent: ${SEAT.parent} (no portal account)</p><p style="margin:10px 0"><span class="chip i">${I('clock')}Proof waiting for review</span></p><a class="btn p w" href="#s-review">${I('eye')}Review now</a></div>
+ <p class="small">${I('info')}<span>Approving is a separate step in Payment proofs. Only approving confirms the seat and emails ${SEAT.pf}.</span></p>`)};
+// Option C: screenshot first
+const cSteps=(n)=>`<ol class="steps" aria-label="Steps">${['The screenshot','Whose payment','Check and add'].map((s,i)=>`<li class="${i<n-1?'done':''}" ${i===n-1?'aria-current="step"':''}><span class="num">${i<n-1?I('check','style="width:16px;height:16px"'):i+1}</span>${s}<span class="sr">${i<n-1?', done':i===n-1?', current step':''}</span></li>`).join('')}</ol>`;
+S['c-pick']={t:'C1. Screenshot first: choose the picture',f:()=>`${pageHead('Add a screenshot a','family sent','',['b-list','Payment proofs'])}${cSteps(1)}<div class="two"><div class="form">${picField('filled','c-pick')}<div class="actions"><a class="btn p" href="#c-whose">${I('arrow')}Next: whose payment is it?</a><a class="btn s" href="#b-list">Cancel</a></div><p class="small">${I('eye')}<span>The picture stays on this device until you add it to a seat.</span></p></div></div>`};
+function result(on,child,par,svc,when,mi){return `<label class="result ${on?'on':''}"><span class="radio-dot"></span><span><b style="font-size:18px">${child}</b><br>Parent: ${par}<br><span style="display:inline-flex;gap:6px;align-items:center">${I(mi)}${svc}</span><br>${when}</span></label>`;}
+S['c-whose']={t:'C2. Whose payment is it? (search, two identifiers)',f:()=>`${pageHead('Add a screenshot a','family sent','',['c-pick','Back'])}${cSteps(2)}<div class="two"><div class="form">
+ <div><label class="lab" for="cq">Find the family</label><p class="hint" id="cq-h">Child's or parent's name. Only bookings waiting for payment are listed.</p><div class="search" style="max-width:none">${I('search')}<input id="cq" type="search" value="Mika" aria-describedby="cq-h"></div></div>
+ <fieldset><legend>2 bookings match "Mika"</legend><div class="vlist">${result(true,'Mika Reyes','Ana Reyes','Initial Assessment, online','Thu 14 Jan, 10:00 AM','video')}${result(false,'Mika Santos','Joy Santos','Initial Assessment, face-to-face','Fri 15 Jan, 2:00 PM','pin')}</div></fieldset>
+ <div class="actions"><a class="btn p" href="#c-check">${I('arrow')}Next: check and add</a></div></div>
+ <aside class="stick card" style="padding:18px"><h3 style="margin-bottom:10px">Your screenshot</h3>${shot()}</aside></div>`};
+S['c-check']={t:'C3. Check the match, then add',f:()=>`${pageHead('Add a screenshot a','family sent','',['c-whose','Back'])}${cSteps(3)}<div class="two"><div>${form({st:'filled',go:'c-pick',pickGo:'c-pick',submit:'b-added',cancel:'b-list'})}<p style="margin-top:14px"><a href="#c-whose" style="display:inline-flex;min-height:44px;align-items:center">Not this family? Choose another booking</a></p></div></div>`};
+// Shared: the review screen shows who added it
+S['s-review']={t:'All options: the review screen says staff added it',f:()=>{NAVCUR='proofs';return `<a class="back" href="#b-list">${I('left')}All proofs</a><h1 style="font-size:clamp(28px,3vw,40px)">${SEAT.first}'s payment proof</h1><p class="sub">${SEAT.svc}, ${SEAT.day}, 10:00 AM</p>
+ <div class="two rv-grid"><div class="card big-shot" style="padding:22px">${shot()}<p style="text-align:center;margin-top:10px">Screenshot 1 of 1 for this seat</p></div>
+ <div class="card" style="padding:24px"><h2 style="font-size:22px">Booking</h2><dl class="kv" style="margin:10px 0 18px"><dt>Client</dt><dd>${SEAT.child}</dd><dt>Parent</dt><dd>${SEAT.parent}</dd><dt>Status</dt><dd><span class="chip i">${I('clock')}Proof waiting for review</span></dd></dl>
+ <h2 style="font-size:22px">What was sent</h2><dl class="kv" style="margin:10px 0 16px"><dt>Method</dt><dd>GCash</dd><dt>Reference</dt><dd>0000 0000 0000</dd><dt>Added by</dt><dd><b>You</b>, from a message or email, Wed 13 Jan, 10:12 AM</dd></dl>
+ <div class="note" style="margin-bottom:16px">${I('info')}<p><b>You added this screenshot yourself.</b> Before approving, find the payment in the clinic's GCash or bank history, not only on the picture.</p></div>
+ <div class="vlist"><a class="btn p w" href="#">${I('checkc')}Approve and confirm seat</a><a class="btn s w" href="#">Reject</a></div>
+ <p style="text-align:center;margin-top:10px">Approving confirms ${SEAT.first}'s seat and emails ${SEAT.pf}.</p><p class="small" style="justify-content:center;margin-top:6px">${I('eye')}Opening this proof is recorded in the access log.</p></div></div>`;}};
+
+const ORDER=['b-list','b-add','b-filled','b-sending','b-added','b-err-type','b-err-size','b-err-net','b-err-paid','b-err-cancelled','b-err-waiting','b-err-limit','b-loading','b-list-error','b-empty','b-shared','a-panel','a-form','a-added','c-pick','c-whose','c-check','s-review'];
+const OPT={a:'Option A: from the session',b:'Option B: from the "No proof yet" list (recommended)',c:'Option C: screenshot first',s:'Shared'};
+function show(id){
+ if(!S[id]) id='b-list';
+ NAVCUR='proofs';
+ const html=S[id].f();
+ document.getElementById('main').innerHTML=html;
+ document.getElementById('nav').innerHTML=nav();
+ document.getElementById('foot').textContent=`Mockup. ${OPT[id[0]]}. Screen: ${S[id].t}. Made-up names, times and numbers (Mika Reyes, Ana Reyes and the others are not real people). No fees. Not approved; nothing here is built.`;
+ document.getElementById('pick').value=id;
+ document.title=S[id].t+' (mockup)';
+}
+const sel=document.getElementById('pick');
+let last='';ORDER.forEach(id=>{const g=id[0];if(g!==last){const og=document.createElement('optgroup');og.label=OPT[g];sel.appendChild(og);last=g;}sel.lastChild.appendChild(new Option(S[id].t,id));});
+sel.onchange=()=>{location.hash=sel.value};
+window.onhashchange=()=>show(location.hash.slice(1));
+if(/capture/.test(location.search))document.body.classList.add('capture');
+show(location.hash.slice(1)||'b-list');
+</script>
+</body>
+</html>
