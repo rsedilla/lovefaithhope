@@ -80,19 +80,33 @@ export async function makeSeats(
   }
 }
 
-/** Runs one statement on the app login as an office user, as the review screen will (approve / reject). */
-export async function asOffice<T extends pg.QueryResultRow>(office: Account, sql: string, params: unknown[]): Promise<pg.QueryResult<T>> {
+/** Runs one statement on the app login as an office user, as the review routes do (approve / reject). */
+export function asOffice<T extends pg.QueryResultRow>(office: Account, sql: string, params: unknown[]): Promise<pg.QueryResult<T>> {
+  return asUser<T>(office, sql, params);
+}
+
+/** Runs one statement on the app login as any signed-in account, bypassing the API (a database-level check). */
+export async function asUser<T extends pg.QueryResultRow>(account: Account, sql: string, params: unknown[]): Promise<pg.QueryResult<T>> {
+  const all = await asUserSteps<T>(account, [[sql, params]]);
+  return all[0]!;
+}
+
+/** Several statements in one transaction on the app login as one account (deferred checks run at the commit). */
+export async function asUserSteps<T extends pg.QueryResultRow>(account: Account, steps: [string, unknown[]][]): Promise<pg.QueryResult<T>[]> {
   const pool = loginPool('lfh_app');
   const c = await pool.connect();
   try {
     await c.query('BEGIN');
     await c.query("SELECT set_config('app.user_id', $1, true), set_config('app.role', $2, true), set_config('app.request_id', 'test', true)", [
-      office.id,
-      office.role,
+      account.id,
+      account.role,
     ]);
-    const r = await c.query<T>(sql, params);
+    const out: pg.QueryResult<T>[] = [];
+    for (const [sql, params] of steps) {
+      out.push(await c.query<T>(sql, params));
+    }
     await c.query('COMMIT');
-    return r;
+    return out;
   } catch (error) {
     await c.query('ROLLBACK').catch(() => undefined);
     throw error;

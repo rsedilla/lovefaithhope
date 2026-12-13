@@ -189,3 +189,87 @@ export class ClinicProof {
   })
   status!: ClinicProofState | null;
 }
+
+// ---- review: one proof, approve and reject (SKILL.md §5.25, §5.26) ----
+
+/** The reasons a reviewer picks from (the database's lfh.payment_reject_reason; wording NEEDS CLINIC APPROVAL). */
+export const REJECT_REASONS = ['unclear', 'amount_mismatch', 'not_found', 'not_a_payment', 'other_booking'] as const;
+export type RejectReason = (typeof REJECT_REASONS)[number];
+
+export const PROOF_STATUSES = ['submitted', 'approved', 'rejected', 'withdrawn'] as const;
+export type ProofStatus = (typeof PROOF_STATUSES)[number];
+
+export class PaymentParams {
+  @ApiProperty({ format: 'uuid', description: 'The payment proof.' })
+  @IsString()
+  @Matches(UUID)
+  paymentId!: string;
+}
+
+export class RejectDto {
+  @ApiProperty({ enum: REJECT_REASONS, description: 'Why the proof can’t be accepted, from the list (§5.25). No free text.' })
+  @IsIn(REJECT_REASONS)
+  reason!: RejectReason;
+}
+
+export class PaymentReview extends ReviewProof {
+  @ApiProperty({ enum: PROOF_STATUSES, description: '`submitted` = waiting for review.' })
+  status!: ProofStatus;
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description: 'The reference number sent with it, for the reviewer to find the payment. Never logged (§5.27).',
+  })
+  referenceNo!: string | null;
+
+  @ApiPropertyOptional({ enum: REJECT_REASONS, nullable: true })
+  rejectReason!: RejectReason | null;
+
+  @ApiPropertyOptional({ type: String, format: 'date-time', nullable: true })
+  reviewedAt!: string | null;
+
+  @ApiProperty({ description: 'True when the signed-in user approved or rejected it.' })
+  reviewedByYou!: boolean;
+
+  @ApiProperty({ description: 'Which of the seat’s proofs this is (1 = the first sent).' })
+  number!: number;
+
+  @ApiProperty({ description: 'False once the image was deleted (retention or erasure, §5.27).' })
+  imageKept!: boolean;
+
+  @ApiProperty({ enum: SEAT_STATES, description: 'The seat’s state now.' })
+  state!: SeatState;
+
+  @ApiProperty({ description: 'The session was cancelled.' })
+  sessionCancelled!: boolean;
+}
+
+export class NextProof {
+  @ApiProperty({ format: 'uuid' })
+  paymentId!: string;
+
+  @ApiProperty()
+  childFirstName!: string;
+
+  @ApiProperty({ format: 'date-time' })
+  start!: string;
+}
+
+export class ReviewDecision {
+  @ApiProperty({ type: PaymentReview, description: 'The proof and its seat after the decision.' })
+  proof!: PaymentReview;
+
+  @ApiProperty({ description: 'True when the seat’s confirmation email is queued (approve only).' })
+  confirmationQueued!: boolean;
+
+  @ApiPropertyOptional({
+    type: Number,
+    nullable: true,
+    description: 'For an approved online seat: how many minutes before the session the Join button shows (a setting, §7.4).',
+  })
+  joinWindowMinutes!: number | null;
+
+  @ApiPropertyOptional({ type: NextProof, nullable: true, description: 'The soonest other proof waiting for review.' })
+  next!: NextProof | null;
+}

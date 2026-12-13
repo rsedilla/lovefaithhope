@@ -88,6 +88,11 @@ describe('case 10 and 11: every payment screenshot route is guarded (SKILL.md §
     'GET /staff/payments/to-review',
     'GET /staff/seats/:participantId/payment',
     'POST /staff/seats/:participantId/payment-proofs',
+    // The review step (permissions-payment-review.test.ts sends each of them as every refused caller).
+    'GET /staff/payments/:paymentId',
+    'GET /staff/payments/:paymentId/image',
+    'POST /staff/payments/:paymentId/approve',
+    'POST /staff/payments/:paymentId/reject',
   ];
   const PORTAL = ['GET /portal/seats/:participantId/clinic-proof'];
 

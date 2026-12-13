@@ -5,8 +5,9 @@
 //
 // Scope (§1.1, §4.4): the staff statements carry lfh.is_office() in their own WHERE, and row-level security
 // checks again (an office user sees every seat and payment; a therapist and a parent see none of these lists).
-// The parent statement names the actor's own guardian. No statement selects an image, a file name or a meeting
-// link; the reference number is never selected (§5.27).
+// The parent statement names the actor's own guardian. No statement selects a file name or a meeting link. The
+// image is read only through lfh.payment_proof_image() (PROOF_IMAGE), and the reference number only for the
+// office reviewer (PROOF_REVIEW); neither is ever logged (§5.26, §5.27).
 
 /**
  * The most proofs one seat takes (SKILL.md §5.24). An accepted copy of the database's limit in
@@ -110,3 +111,69 @@ export const PARENT_OWN_SEAT = `
 
 /** ADR 0047 Decision 2: only the status of the latest staff-added proof on the own seat. $1 = seat. */
 export const STAFF_PROOF_STATUS = `SELECT lfh.staff_proof_status($1::uuid)::text AS status`;
+
+// ---- review: one proof, its image, approve and reject (SKILL.md §5.25, §5.26) ----
+
+/**
+ * One proof for the review screen (design/payment-proof screens 15-21; ADR 0047 Decision 4): the seat, what was
+ * sent, who added it, where it stands, and which of the seat's proofs it is. The reference number is shown to
+ * the office reviewer only (it helps find the payment in the clinic's history) and is never logged (§5.27).
+ * Never the image: that has its own route through lfh.payment_proof_image(). $1 = payment.
+ */
+export const PROOF_REVIEW = `
+  SELECT ${SEAT_COLUMNS},
+         p.id AS payment_id, p.method::text AS method, p.reference_no, p.status::text AS status,
+         p.reject_reason::text AS reject_reason, p.created_at AS added_at, p.reviewed_at,
+         p.source::text AS source, p.uploaded_by_user_id = lfh.actor_id() AS by_you,
+         p.reviewed_by_user_id = lfh.actor_id() AS reviewed_by_you,
+         CASE WHEN p.source = 'staff' THEN (SELECT u.display_name FROM lfh.app_user u WHERE u.id = p.uploaded_by_user_id)
+              ELSE g.full_name END AS added_by_name,
+         p.image_deleted_at IS NULL AS image_kept,
+         (SELECT count(*) FROM lfh.payment q
+          WHERE q.participant_id = s.id AND (q.created_at, q.id) <= (p.created_at, p.id))::int AS number,
+         s.client_id, s.guardian_id, s.status::text AS seat_status, s.payment_required,
+         a.status = 'cancelled' AS session_cancelled
+  FROM lfh.payment p
+  JOIN lfh.appointment_participant s ON s.id = p.participant_id
+  JOIN lfh.appointment a ON a.id = s.appointment_id
+  JOIN lfh.booking_type b ON b.id = a.booking_type_id
+  JOIN lfh.client c ON c.id = s.client_id
+  JOIN lfh.guardian g ON g.id = s.guardian_id
+  WHERE p.id = $1::uuid AND lfh.is_office()`;
+
+/** Approving confirms that seat in the same transaction; a refused confirm raises and rolls back (0007). $1 = payment. */
+export const APPROVE = `SELECT lfh.approve_payment($1::uuid) AS ok`;
+
+/** Rejecting leaves the seat pending (0007). $1 = payment, $2 = reason from the list. */
+export const REJECT = `SELECT lfh.reject_payment($1::uuid, $2::lfh.payment_reject_reason) AS ok`;
+
+/** The image, only to the uploader and the office; the function writes the access-log row, also on a refusal (§5.26). */
+export const PROOF_IMAGE = `SELECT content_type, image FROM lfh.payment_proof_image($1::uuid)`;
+
+/**
+ * Whether the seat's confirmation email is queued (the database's enqueue trigger writes it when the seat is
+ * confirmed, §8.2). The office reads the outbox without its payload. $1 = seat.
+ */
+export const CONFIRMATION_QUEUED = `
+  SELECT EXISTS (
+    SELECT 1 FROM lfh.notification n
+    JOIN lfh.appointment_participant s ON s.id = n.participant_id
+    JOIN lfh.appointment a ON a.id = s.appointment_id
+    WHERE n.participant_id = $1::uuid AND n.channel = 'email' AND n.kind IN ('booking_confirmed', 'seat_confirmed')
+      AND n.appointment_revision = a.revision AND n.status <> 'cancelled'
+  ) AND lfh.is_office() AS queued`;
+
+/** How long before an online session the parent's Join button shows (a setting, §7.4), in minutes. */
+export const JOIN_WINDOW = `
+  SELECT (extract(epoch FROM s.join_window_before) / 60)::int AS minutes FROM lfh.clinic_setting s`;
+
+/** The soonest other proof waiting for review, for "Next" after a decision. $1 = the payment just reviewed. */
+export const NEXT_TO_REVIEW = `
+  SELECT p.id AS payment_id, coalesce(c.preferred_name, c.given_name) AS child_first_name, lower(a.slot) AS start_at
+  FROM lfh.payment p
+  JOIN lfh.appointment_participant s ON s.id = p.participant_id
+  JOIN lfh.appointment a ON a.id = s.appointment_id
+  JOIN lfh.client c ON c.id = s.client_id
+  WHERE p.status = 'submitted' AND p.id <> $1::uuid AND lfh.is_office()
+  ORDER BY lower(a.slot), p.created_at, p.id
+  LIMIT 1`;

@@ -74,7 +74,7 @@ const RULE_OF: Readonly<Record<string, ExceptionRule>> = { LF004: 'age', LF016: 
  * its words for the screen. A parent never learns that another family's row exists (§4.4). Anything not listed
  * stays a 500 with no detail (§11.3).
  */
-function fromDatabase(error: unknown, role: Principal['role']): unknown {
+export function fromDatabase(error: unknown, role: Principal['role']): unknown {
   const state = sqlState(error);
   if (!state) {
     return error;
