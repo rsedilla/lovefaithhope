@@ -28,6 +28,12 @@ For the re-run question:
 - **Bad:** a typo fix in a kit agent file costs a Guardian run.
 - **Unchanged:** the kit does not change this project's product; Claude Code and GitHub do not load the kit's `.claude/` or `.github/` files in this repository.
 
+## Cost
+₱0. No new service or library. Each fix to a kit agent file or PR template costs one Guardian run.
+
+## Sources
+- Architecture Guardian runs 1 and 2 on branch `docs/ai-harness-starter-kit` (findings F4 and N4).
+
 ## Follow-ups
 - If the kit moves to its own repository, remove `starter-kit/` from CLAUDE.md here in the same change.
 
