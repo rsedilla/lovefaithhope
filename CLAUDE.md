@@ -45,7 +45,7 @@ The main chat (Chief AI) plus 6 agents. Agents are kept only where a fresh, inde
 - Developer: `apps/`, `db/`, `infra/`, tests, and its own screenshots in `qa/dev-screens/`.
 - Speech Therapist Advisor: `clinical/`.
 - Reviewers: only their reports in `qa/`; the guardian writes nothing.
-- Chief AI: `SKILL.md`, `decisions/`, `architecture/`, `RELEASE.md`, `STATUS.md`, the PRD, CLAUDE.md, `.claude/`, `.github/`, `starter-kit/`.
+- Chief AI: `SKILL.md`, `decisions/`, `architecture/`, `RELEASE.md`, `STATUS.md`, the PRD, CLAUDE.md, `.claude/`, `.github/`, `starter-kit/` (ADR 0048).
 
 ## Data rules
 Previews and tests use synthetic data only. Health information is sensitive personal information under the Philippine Data Privacy Act.
@@ -62,7 +62,7 @@ Previews and tests use synthetic data only. Health information is sensitive pers
     - the Guardian rated the finding Low;
     - the fix only corrects a reference, a citation, a status note, a date or a typo, so that a document matches what the source of truth already says;
     - it changes no rule, fact, number, approval tag, decision status or approval state, command or instruction;
-    - it touches nothing in `SKILL.md`, this file, `clinical/`, `content/`, `apps/`, `db/`, `infra/`, `.github/` or `.claude/`.
+    - it touches nothing in `SKILL.md`, this file, `clinical/`, `content/`, `apps/`, `db/`, `infra/`, `.github/`, `.claude/`, `starter-kit/.github/` or `starter-kit/.claude/` (ADR 0048).
 
     The Chief AI fixes it, searches the repository for every other mention of the same rule, fact or number, and lists it in the PR as "fixed, not re-run".
   - **Batch the fixes, then one re-run on the final commit.**
