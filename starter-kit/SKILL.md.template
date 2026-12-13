@@ -87,7 +87,7 @@ CLAUDE.md holds the process rules (review, Definition of Done, API permission te
 - Example **15.n** The Architecture Guardian reviews every PR before human review, and again on fixes as CLAUDE.md "Mandatory review" requires. Every PR to `main` needs the designated approver's review.
 - Example **15.n** The API permission test suite in CLAUDE.md is written as API tests from the first endpoint that handles private data and stays green. A failing case is a release Blocker.
 - Example **15.n** When CI is added, all its checks become required status checks on `main` in the same change.
-- Example **15.n** Repository files are changed only with the editor tools (Edit / Write), never with `sed -i` or PowerShell `Set-Content` / `Add-Content` / `Out-File`, which can rewrite line endings or encoding. (If the line-ending hook in `HOOKS-PROPOSAL.md` is installed, it enforces this.)
+- Example **15.n** Hand edits to repository files use the editor tools (Edit / Write), never `sed -i` or PowerShell `Set-Content` / `Add-Content` / `Out-File`, which can rewrite line endings or encoding. Files written by the project's own tools (package manager, code generators, formatters, migration tools) are exempt. (If the line-ending hook in `HOOKS-PROPOSAL.md` is installed, it enforces this.)
 
 ## §16 Stop Conditions
 *Where the sources are silent or disagree. Do not build a guess. Build behind a setting where the source says so, otherwise stop and ask the named decider.*

@@ -12,14 +12,14 @@ Guards are a backstop, not a wall. Each one catches the common way of making the
 | # | Guard | Refuses | Why | Do instead |
 |---|---|---|---|---|
 | 1 | Line endings | `sed -i` (Bash), and `Set-Content`, `Add-Content` or `Out-File` (PowerShell), when the command names a file inside the repository | On Windows checkouts these rewrite the file's line endings (CRLF → LF) or its encoding, so a one-line change shows as a whole-file diff and can break scripts | Use the Edit / Write tools |
-| 2 | Owner's own database (best effort) | A `psql`, `pg_ctl`, `pg_dump`, `pg_restore`, `dbmate`, `createdb` or `dropdb` command, or a `postgres://` / `postgresql://` URL, that targets `localhost`, `127.0.0.1` or `::1` on port `5432`: either typed as the port, or with no port given (5432 is the default) | `5432` is the default port, often used by a database that belongs to the owner and not to the project. The project's test database runs on its own port (`{{TEST_DB_PORT}}`, for example `5433`) | Use the project's own port and connection settings |
+| 2 | Owner's own database (best effort) | A `psql`, `pg_ctl`, `pg_dump`, `pg_restore`, `dbmate`, `createdb` or `dropdb` command, or a `postgres://` / `postgresql://` URL, that targets `localhost`, `127.0.0.1` or `::1` on port `5432`: either typed as the port, or with no port given (5432 is the default). Allowed: a command that sets `PGPORT=` or `DATABASE_URL=` on the same line, and one run inside a container (`docker exec …`, `docker compose exec …`) | `5432` is the default port, often used by a database that belongs to the owner and not to the project. The project's test database runs on its own port (`{{TEST_DB_PORT}}`, for example `5433`) | Use the project's own port and connection settings |
 | 3 | Private folder | `git add` naming a `Private/` path; and `git add -A`, `git add .`, `git add --all` or `git commit -a` while `git status --porcelain` lists anything under `Private/`; and `git commit` while `git diff --cached --name-only` lists anything under `Private/` | Private material (pricing, client notes) must never reach a public repository, and a broad `git add` picks it up silently | Stage files by name; keep `Private/` in `.gitignore` too |
 | 4 | Secrets | Writing or editing `.env` / `.env.*` files (except `.env.example`), `*.pem`, `*.key`, `id_rsa*`; and new text that contains a real-looking secret: a `-----BEGIN ... PRIVATE KEY-----` block, an AWS key (`\bAKIA[0-9A-Z]{16}\b`), a GitHub token (`\bghp_[A-Za-z0-9]{36}\b`, `\bgithub_pat_[A-Za-z0-9_]{22,}\b`), an API key (`\bsk-[A-Za-z0-9_-]{20,}\b`) | `SKILL.md` §1: no secrets in the repository. A leaked secret has to be rotated even after the commit is removed | Put a placeholder in `.env.example`; the owner enters the real value on the server |
 
 Notes:
-- Guard 2 does not see a port set by an environment variable (`PGPORT`), a service file or a connection string built inside a script. It does not refuse non-local hosts, so a URL such as `postgres://…@postgres:5432` inside a Docker Compose network is allowed. Fill in `{{TEST_DB_PORT}}` when the kit is used.
+- Guard 2 cannot see a port set earlier in the session (an exported `PGPORT`, a `DATABASE_URL` in the environment), a service file or a connection string built inside a script. So a bare `psql` or `dbmate` with no port and no host on the line is refused even when the environment points at the project's database; the fix is to put the port (or `PGPORT=` / `DATABASE_URL=`) on the command line. It does not refuse non-local hosts, so a URL such as `postgres://…@postgres:5432` inside a Docker Compose network is allowed. Fill in `{{TEST_DB_PORT}}` when the kit is used.
 - Guard 3 assumes the private folder is called `Private/`; change the name if the project uses another.
-- Guard 4 has no generic `password=` pattern on purpose: it would refuse placeholder lines in `.env.example` and the made-up test passwords that tests need. Paths under `.env.example` and the project's test folders skip the content check.
+- Guard 4 has no generic `password=` pattern on purpose: it would refuse placeholder lines in `.env.example` and the made-up test passwords that tests need. Only `.env.example` skips the content check; test folders do not, because pasted real tokens often end up in tests.
 
 ## Suggested setup (not installed)
 
@@ -63,7 +63,7 @@ const name = path.split("/").pop();
 if (/^\.env(\..+)?$/.test(name) && name !== ".env.example") refuse("Guard 4: no .env files in the repo; use .env.example with placeholders.");
 if (/\.(pem|key)$/.test(name) || /^id_rsa/.test(name)) refuse("Guard 4: no key files in the repo.");
 
-const skipContent = name === ".env.example" || /\/(test|tests|__tests__)\//.test(path);
+const skipContent = name === ".env.example";
 const secret = [
   /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
   /\bAKIA[0-9A-Z]{16}\b/,
@@ -77,7 +77,7 @@ process.exit(0);
 
 `guard-commands.mjs` (guards 1–3) works the same way on `tool_input.command`:
 - Guard 1: refuse when the command has `sed` with `-i`, or `Set-Content` / `Add-Content` / `Out-File`, **and** a path argument that resolves inside `$CLAUDE_PROJECT_DIR`. Commands on files outside the repository are allowed.
-- Guard 2: for a Postgres tool or URL, refuse when the host is missing or local **and** the port is missing or exactly `5432` (match it as a whole number: `(?<![0-9])5432(?![0-9])`, so `54321` and `15432` pass).
+- Guard 2: for a Postgres tool or URL, refuse when the host is missing or local **and** the port is missing or exactly `5432` (match it as a whole number: `(?<![0-9])5432(?![0-9])`, so `54321` and `15432` pass). Allow it when the line sets `PGPORT=` or `DATABASE_URL=`, or runs through `docker exec` / `docker compose exec`.
 - Guard 3: for `git add -A` / `.` / `--all` and `git commit -a`, run `git status --porcelain` and refuse only if it lists a `Private/` path; for `git commit`, run `git diff --cached --name-only` and refuse only if it lists one.
 
 ## Before switching any guard on

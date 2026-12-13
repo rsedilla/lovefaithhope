@@ -44,4 +44,4 @@ Fill in the `SKILL.md` numbers once the rule book exists.
 - Notifications through the outbox, no duplicates (§8).
 - The service worker never caches private pages or API responses (§9).
 - Synthetic data only in seeds, tests and previews (§1).
-- Edit repository files only with the editor tools (§15).
+- Hand edits to repository files use the editor tools, not shell rewrites (§15).
