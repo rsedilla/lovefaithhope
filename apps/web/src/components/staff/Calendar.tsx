@@ -239,7 +239,7 @@ export function StaffCalendar() {
       )}
 
       {selectedSession && therapistId ? (
-        <SessionDialog appointment={selectedSession} onClose={() => setSelected(null)} onChanged={refresh} />
+        <SessionDialog appointment={selectedSession} office={session.role === 'coordinator' || session.role === 'admin'} onClose={() => setSelected(null)} onChanged={refresh} />
       ) : null}
       {selected?.kind === 'block' ? <BlockDialog block={selected.block} onClose={() => setSelected(null)} /> : null}
     </AppShell>
@@ -648,10 +648,13 @@ function Seats({ title, seats }: { title: string; seats: readonly CalendarSeat[]
 
 function SessionDialog({
   appointment: a,
+  office,
   onClose,
   onChanged,
 }: {
   appointment: CalendarAppointment;
+  /** A coordinator or admin: may add a family's payment screenshot (ADR 0047; the API decides). */
+  office: boolean;
   onClose: () => void;
   onChanged: () => void;
 }) {
@@ -732,6 +735,21 @@ function SessionDialog({
               {waitingPay.map((s) => s.firstName ?? 'This client').join(' and ')}’s family {online ? 'gets no Join button' : 'is not confirmed'} until the
               clinic approves their payment. <Flag kind="clinic" note="which services need payment" />
             </p>
+            {office ? (
+              <p className="row-actions">
+                {waitingPay.map((s) => (
+                  <a
+                    key={s.id}
+                    className="btn btn-tonal btn-sm"
+                    href={`/staff/payments/add?seat=${s.id}&from=session`}
+                    aria-label={`Add payment screenshot for ${s.firstName ?? 'this client'}, ${when}`}
+                  >
+                    <Icon name="image" />
+                    {waitingPay.length > 1 ? `Add ${s.firstName ?? 'this client'}’s payment screenshot` : 'Add payment screenshot'}
+                  </a>
+                ))}
+              </p>
+            ) : null}
           </div>
         </div>
       ) : null}

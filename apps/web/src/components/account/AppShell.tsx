@@ -37,7 +37,7 @@ export const STAFF_MENU: readonly MenuItem[] = [
   { id: 'mycal', icon: 'cal', label: 'My calendar', href: '/staff/calendar' },
   { id: 'breq', icon: 'clock', label: 'Booking requests', href: '/staff/soon?page=breq' },
   { id: 'aac', icon: 'chatq', label: 'AAC screening', href: '/staff/soon?page=aac' },
-  { id: 'proofs', icon: 'wallet', label: 'Payment proofs', href: '/staff/soon?page=proofs' },
+  { id: 'proofs', icon: 'wallet', label: 'Payment proofs', href: '/staff/payments' },
   { id: 'links', icon: 'link', label: 'Child links', href: '/staff/soon?page=links' },
   { id: 'emails', icon: 'mail', label: 'Emails not sent', href: '/staff/soon?page=emails' },
   { id: 'clients', icon: 'users', label: 'Clients', href: '/staff/soon?page=clients' },

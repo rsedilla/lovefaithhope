@@ -186,10 +186,12 @@ test('02 second step, then the staff shell with Menu A and an empty Today; sign-
       await expect(side.getByRole('link', { name: item, exact: true })).toBeVisible();
     }
     // Items without a screen yet open the one "coming in a later update" page, inside the shell.
-    await side.getByRole('link', { name: 'Payment proofs', exact: true }).click();
-    await page.waitForURL('**/staff/soon?page=proofs');
-    await expect(page.locator('h1')).toHaveText('Payment proofs');
-    await expect(side.getByRole('link', { name: 'Payment proofs', exact: true })).toHaveAttribute('aria-current', 'page');
+    // (Payment proofs has its own screen since ADR 0047; Child links is still to come.)
+    await expect(side.getByRole('link', { name: 'Payment proofs', exact: true })).toHaveAttribute('href', '/staff/payments');
+    await side.getByRole('link', { name: 'Child links', exact: true }).click();
+    await page.waitForURL('**/staff/soon?page=links');
+    await expect(page.locator('h1')).toHaveText('Child links');
+    await expect(side.getByRole('link', { name: 'Child links', exact: true })).toHaveAttribute('aria-current', 'page');
     await expectNoAxeViolations(page);
     await shot(page, info, '04b-staff-coming-soon', true, SHOTS);
     await side.getByRole('link', { name: 'Today', exact: true }).click();
