@@ -83,6 +83,7 @@ The agent files mention some Claude Code plugins and tools in comments (for exam
 | `{{PROJECT_BRIEF_PATH}}`, `{{PRD_PATH}}`, `{{AGENT_TEAM_DOC_PATH}}`, `{{DATA_MODEL_PATH}}`, `{{DEPLOY_SKILL_PATH}}` | Where those documents live | `00 Project Brief.md` |
 | `{{API_FRAMEWORK}}`, `{{WEB_FRAMEWORK}}`, `{{API_BASE_PATH}}` | The chosen stack (after the stack decision record) | `/api/v1` |
 | `{{PHONE_VIEWPORT}}`, `{{DESKTOP_VIEWPORT}}` | Screen sizes used in testing | `390×844`, `1366×900` |
+| `{{TEST_DB_PORT}}` | The port of the project's own test database (only if you install the hooks in `HOOKS-PROPOSAL.md`) | `5433` |
 | `{{SKILL_VERSION}}`, `{{SKILL_APPROVAL_DATE}}`, `{{ADR_RULE_BOOK_APPROVED}}` | Filled in when you approve the rule book | |
 
 When every blank is filled, ask Claude: "Search the repository for `{{` and show me anything left." The answer should be nothing.
