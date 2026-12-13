@@ -194,6 +194,40 @@ legend,.lab{font-weight:600;font-size:17px;margin-bottom:8px;display:block;paddi
 .vlist{display:grid;gap:10px}
 .kv{display:grid;grid-template-columns:120px 1fr;gap:6px 12px}
 .kv dt{font-weight:600}.kv dd{margin:0}
+body.parent .side,body.parent .topbar{display:none}
+body.parent .app{display:block}
+body.parent .main{padding:0;max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+.pp-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;background:#fff;border-bottom:1px solid var(--mist)}
+.pp-head .brand-p{display:flex;align-items:center;gap:10px}
+.pp-head .brand-p b{font:900 18px/1.1 Nunito,sans-serif;display:block}
+.pp-head .brand-p small{font-size:14px;font-weight:500}
+.pp-logo{width:40px;height:40px;border-radius:12px;background:var(--blush);display:grid;place-items:center}
+.pp-acct{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--mist);background:#fff;display:grid;place-items:center;color:var(--navy)}
+.pp-body{padding:18px 16px 24px;display:grid;gap:16px;flex:1}
+.pp-hello h1{font-size:30px}
+.pp-hello p{margin-top:4px}
+.pp-card{background:#fff;border:1px solid var(--mist);border-radius:22px;padding:18px 18px 20px;box-shadow:var(--shadow)}
+.pp-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.pp-top h2{font-size:22px;font-weight:800}
+.pp-when{background:var(--cream);border-radius:16px;padding:12px 14px;display:grid;gap:6px;margin-top:14px}
+.pp-when div{display:flex;gap:10px;align-items:center}
+.pp-path{list-style:none;padding:0;margin:18px 0 6px;display:grid;grid-template-columns:repeat(3,1fr);text-align:center;font-size:14px;font-weight:500;position:relative}
+.pp-path li{display:flex;flex-direction:column;align-items:center;gap:6px;position:relative}
+.pp-path li+li::before{content:"";position:absolute;top:17px;right:50%;width:100%;height:3px;background:var(--sage);z-index:0}
+.pp-path .dot{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--sage);color:#fff;position:relative;z-index:1;font-weight:600}
+.pp-path .now .dot{background:var(--peach);color:var(--navy);border:2px solid var(--navy)}
+.pp-note{display:flex;gap:12px;background:var(--mist);border-radius:18px;padding:14px 16px;margin-top:14px}
+.pp-note .i{margin-top:3px}
+.pp-next{margin:8px 0 0;padding:0;list-style:none;counter-reset:n;display:grid;gap:10px}
+.pp-next li{counter-increment:n;display:flex;gap:12px}
+.pp-next li::before{content:counter(n);width:28px;height:28px;flex:none;border-radius:50%;background:var(--mist);display:grid;place-items:center;font-weight:600;font-size:14px}
+.pp-help{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid var(--mist);border-radius:22px;padding:16px}
+.pp-help .txt{flex:1}
+.pp-help a{min-height:44px;display:inline-flex;align-items:center;font-weight:600}
+.pp-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#fff;border-top:1px solid var(--mist)}
+.pp-tabs a{min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;color:var(--navy);text-decoration:none;font-weight:500}
+.pp-tabs a[aria-current] .ic{background:var(--mist);border-radius:999px;padding:2px 16px}
+.pp-tabs a[aria-current]{font-weight:700}
 </style>
 </head>
 <body>
@@ -351,7 +385,7 @@ S['b-err-net']={t:'B error: connection dropped while sending',f:()=>`${pageHead(
 S['b-err-paid']={t:'B error: seat already has an approved proof',f:()=>errPage(`${SEAT.first}'s seat is already paid`,`A screenshot for this seat was approved on Wed 13 Jan, 9:41 AM, so the seat is confirmed. Nothing was added.`,[`<a class="btn p" href="#b-list">Back to No proof yet</a>`,`<span class="chip i">${I('checkc')}Confirmed</span>`])};
 S['b-err-cancelled']={t:'B error: session was cancelled meanwhile',f:()=>errPage(`This session was cancelled`,`${SEAT.first}'s ${SEAT.day} session was cancelled while you were adding the screenshot, so it wasn't added. Nothing was saved.`,[`<a class="btn p" href="#b-list">Back to No proof yet</a>`,`<span class="chip d">${I('x')}Cancelled</span>`])};
 S['b-err-waiting']={t:'B error: a screenshot is already waiting for review',f:()=>errPage(`A screenshot is already waiting for review`,`This seat already has one screenshot waiting (sent by the family in the portal, Wed 13 Jan, 9:58 AM). Review that one first. You can add another after you approve or reject it. Nothing was added.`,[`<a class="btn p" href="#s-review">${I('eye')}Review the waiting one</a><a class="btn s" href="#b-list">Back to No proof yet</a>`,`<span class="chip i">${I('clock')}Proof waiting for review</span>`])};
-S['b-err-limit']={t:'B error: 3 screenshots already sent for this seat',f:()=>errPage(`This seat already has 3 screenshots`,`That is the most one seat can take, so no more can be added. Nothing was added. <span class="flag">OPEN §16.68</span>`,[`<a class="btn p" href="#b-list">Back to No proof yet</a>`])};
+S['b-err-limit']={t:'B error: 3 screenshots already sent for this seat',f:()=>errPage(`This seat already has 3 screenshots`,`That is the most one seat can take, whoever sent them, so no more can be added here. Nothing was added. Message or call ${SEAT.pf} directly to sort out the payment.`,[`<a class="btn p" href="#b-list">Back to No proof yet</a>`])};
 // Option A: from the session
 function calBehind(){NAVCUR='cal';return `<div class="behind" aria-hidden="true"><h1>My <span class="grad">calendar</span></h1><p class="sub">Thursday, 14 January</p><div class="card list" style="margin-top:22px">${[['9:00 AM','Paolo Cruz','Speech Therapy, online'],['10:00 AM','Mika Reyes','Initial Assessment, online'],['11:00 AM','Nico Lim','AAC Screening, online'],['1:00 PM','Ella Tan','Parent Coaching, online'],['2:00 PM','Rafa Dizon','Speech Therapy, face-to-face, Room 1']].map(r=>`<div class="cal-row"><b>${r[0]}</b><span><b>${r[1]}</b><br>${r[2]}</span></div>`).join('')}</div></div><div class="scrim"></div>`;}
 function panel(inner,lab){return `<div class="panel" role="dialog" aria-modal="true" aria-labelledby="pn-h"><button class="x" type="button" aria-label="Close">${I('x')}</button>${inner}</div>`;}
@@ -388,13 +422,32 @@ S['s-review']={t:'All options: the review screen says staff added it',f:()=>{NAV
  <div class="note" style="margin-bottom:16px">${I('info')}<p><b>You added this screenshot yourself.</b> Before approving, find the payment in the clinic's GCash or bank history, not only on the picture.</p></div>
  <div class="vlist"><a class="btn p w" href="#">${I('checkc')}Approve and confirm seat</a><a class="btn s w" href="#">Reject</a></div>
  <p style="text-align:center;margin-top:10px">Approving confirms ${SEAT.first}'s seat and emails ${SEAT.pf}.</p><p class="small" style="justify-content:center;margin-top:6px">${I('eye')}Opening this proof is recorded in the access log.</p></div></div>`;}};
+// Parent portal: a staff-added screenshot waits (ADR 0047 Decision 2)
+S['p-staff-added']={t:'Parent portal: the clinic added your screenshot and is checking it',f:()=>`<header class="pp-head"><span class="brand-p"><span class="pp-logo">${I('home','style="color:var(--navy)"')}</span><span><b>Love Faith Hope</b><small>Parent portal</small></span></span><a class="pp-acct" href="#" aria-label="Account">${I('users')}</a></header>
+ <div class="pp-body">
+ <div class="pp-hello"><h1>Hi, Ana</h1><p>Here is Mika's next session.</p></div>
+ <article class="pp-card" aria-labelledby="pp-h">
+  <div class="pp-top"><div><h2 id="pp-h">Initial Assessment</h2><p>for Mika</p></div><span class="chip i">${I('video')}Online</span></div>
+  <p style="margin-top:12px"><span class="chip i">${I('clock')}Checking your payment</span></p>
+  <div class="pp-when"><div>${I('cal')}Thursday, 14 January</div><div>${I('clock')}10:00 to 11:00 AM</div></div>
+  <ol class="pp-path" aria-label="Booking progress"><li><span class="dot">${I('check')}</span>Booked<span class="sr">, done</span></li><li><span class="dot">${I('check')}</span>Payment received<span class="sr">, done</span></li><li class="now" aria-current="step"><span class="dot">3</span>Clinic confirms<span class="sr">, waiting</span></li></ol>
+  <div class="pp-note" role="status">${I('info')}<p><b>The clinic received your payment screenshot and is checking it.</b> You sent it to us by Messenger or email, and we added it to Mika's booking. You don't need to send it again.</p></div>
+  <h3 style="font-size:17px;font-weight:600;margin-top:16px">What happens next</h3>
+  <ol class="pp-next"><li>The clinic checks your payment.</li><li>We email you when your booking is confirmed.</li><li>The Join button appears here 15 minutes before your session.</li></ol>
+  <p class="small" style="margin-top:14px">${I('chat')}<span>Sent us the wrong picture? <a href="#">Message us</a> and we'll sort it out.</span></p>
+  <p style="margin-top:10px"><span class="flag">NEEDS CLINIC APPROVAL</span></p>
+ </article>
+ <div class="pp-help">${I('chat')}<div class="txt"><b style="font-weight:600">Need to ask something?</b><br>Message us on Messenger.</div><a href="#">Message us</a></div>
+ </div>
+ <nav class="pp-tabs" aria-label="Parent menu"><a href="#" aria-current="page"><span class="ic">${I('cal')}</span>Appointments</a><a href="#"><span class="ic">${I('right')}</span>Book</a><a href="#"><span class="ic">${I('users')}</span>Children</a><a href="#"><span class="ic">${I('lock')}</span>Account</a></nav>`};
 
-const ORDER=['b-list','b-add','b-filled','b-sending','b-added','b-err-type','b-err-size','b-err-net','b-err-paid','b-err-cancelled','b-err-waiting','b-err-limit','b-loading','b-list-error','b-empty','b-shared','a-panel','a-form','a-added','c-pick','c-whose','c-check','s-review'];
-const OPT={a:'Option A: from the session',b:'Option B: from the "No proof yet" list (recommended)',c:'Option C: screenshot first',s:'Shared'};
+const ORDER=['b-list','b-add','b-filled','b-sending','b-added','b-err-type','b-err-size','b-err-net','b-err-paid','b-err-cancelled','b-err-waiting','b-err-limit','b-loading','b-list-error','b-empty','b-shared','a-panel','a-form','a-added','c-pick','c-whose','c-check','s-review','p-staff-added'];
+const OPT={a:'Option A: from the session (chosen, ADR 0047)',b:'Option B: from the "No proof yet" list (chosen, ADR 0047)',c:'Option C: screenshot first (not chosen)',s:'Shared',p:'Parent portal (ADR 0047 Decision 2)'};
 function show(id){
  if(!S[id]) id='b-list';
  NAVCUR='proofs';
  const html=S[id].f();
+ document.body.classList.toggle('parent',id[0]==='p');
  document.getElementById('main').innerHTML=html;
  document.getElementById('nav').innerHTML=nav();
  document.getElementById('foot').textContent=`Mockup. ${OPT[id[0]]}. Screen: ${S[id].t}. Made-up names, times and numbers (Mika Reyes, Ana Reyes and the others are not real people). No fees. Not approved; nothing here is built.`;
