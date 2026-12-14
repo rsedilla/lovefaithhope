@@ -292,7 +292,8 @@ Run the script only through systemd (`systemctl start`), not by typing `lfh-stag
   - `<sha>: the edge refused the new Caddyfile on reload (exit ...)`: the new file passed `caddy validate` and the edge answered before, yet the running edge refused it and kept its old configuration. The old file went back (`rollback:` lines) and the SHA is written to `failed-shas`, so the update does not reload the production edge again on every run. Send the lines to the Chief AI.
   - `<sha>: the edge does not answer as expected after the reload (lfhspeechtherapy.com 502, expected 200)`: the new `Caddyfile` loaded but staging, production or the `www` redirect stopped answering as before. The old file went back and was reloaded (`rollback:` lines), and the SHA is written to `failed-shas` like a failed health check. Send the lines to the Chief AI.
   - `error: server file check for <sha> failed: could not download ...` (or `could not read ...`): GitHub could not be reached. Nothing was changed and the next run tries again. If it repeats for an hour, send the lines to the Chief AI.
-  - `error: an earlier run stopped while server files were installed ...`: a run was killed in the middle of an install (for example the server lost power), so the three files may be new and unchecked. Every run stops with this error until you clear it: see "Server files" below.
+  - `could not move the kept copies from /var/lib/lfh-staging-deploy/files/pending to /var/lib/lfh-staging-deploy/files/previous`: a good run installed and checked the files, but could not move the old copies to their usual place. Staging is fine; the next run stops with the error below until you move them: see "Server files" below.
+  - `error: an earlier run stopped while server files were installed ...`: either a run was killed in the middle of an install (for example the server lost power), so the three files may be new and unchecked; or it follows the `could not move the kept copies` line above, after a good run, and the files were installed and checked. Every run stops with this error until you clear it: see "Server files" below.
   - `error: rollback from ... failed earlier`: a rollback failed and **staging may be down** (see "A failed rollback" below). Every run stops with this error until you clear it.
   - `systemctl status lfh-staging-deploy.service --no-pager` shows `failed` only for the last run (a failed update, a failed rollback, an expired registry token).
 - **Pause** (before any change to staging by hand, section 5):
@@ -363,10 +364,20 @@ Run the script only through systemd (`systemctl start`), not by typing `lfh-stag
     cd /opt/lfh/staging && docker compose up -d --remove-orphans
     ```
     The next merge to `main` installs that commit's file again if it differs from the server's, so keep the timer paused until the Chief AI says a fix is merged.
-  - **"an earlier run stopped while server files were installed".** Pause the timer, then check staging and the edge (section 4). If both work, the files are fine; if not, put the old copies from `files/pending/` back as above (with `pending` in the path instead of `previous`). Then remove the folder and resume the timer:
-    ```
-    rm -r /var/lib/lfh-staging-deploy/files/pending
-    ```
+  - **"an earlier run stopped while server files were installed".** Pause the timer, then read the log (`sudo journalctl -u lfh-staging-deploy -n 50 --no-pager`).
+    - **If the run before it ended with `could not move the kept copies ...`** (after `healthy, staging updated` or `server files installed`), the files were installed and checked; `files/pending/` holds the old copies of a good run. Move them to `files/previous/` instead of deleting them. First remove the older copies, if that folder is there:
+      ```
+      rm -r /var/lib/lfh-staging-deploy/files/previous
+      ```
+      Then move the kept copies into it (if the command above said the folder does not exist, that is fine):
+      ```
+      mv /var/lib/lfh-staging-deploy/files/pending /var/lib/lfh-staging-deploy/files/previous
+      ```
+      Then resume the timer.
+    - **Otherwise** a run was killed during an install. Check staging and the edge (section 4). If both work, the files are fine; if not, put the old copies from `files/pending/` back as above (with `pending` in the path instead of `previous`). Then remove the folder and resume the timer:
+      ```
+      rm -r /var/lib/lfh-staging-deploy/files/pending
+      ```
   - **Production** still installs its own `compose.yaml` by hand with each release (section 5). The edge `compose.yaml` and every `.env` are never installed by the update.
   - **A merge that needs a new `.env` value** (a compose file or the `Caddyfile` that reads a name the server's staging or edge `.env` does not have yet): the update would install the file the moment the merge reaches `main`. So, before that pull request is merged: pause the timer ("Pause" above), add the value to `/opt/lfh/staging/.env` or `/opt/lfh/edge/.env`, and let the merge happen. For an edge value, once the new `Caddyfile` is in place, recreate the edge by hand (`cd /opt/lfh/edge && docker compose up -d --force-recreate`, after the check in section 3 step 3), because `caddy reload` keeps the old container's environment and never sees a new `.env` value. Then resume the timer. The Chief AI says in the pull request when this applies.
 - **Not watched:** the uptime monitor (§2.20) watches only production. If the timer stops, staging quietly stays on an old version; the checks above show it.
