@@ -1,6 +1,6 @@
 # ADR 0039: A compose-file change is installed by hand, and the staging update refuses to switch until it is
 
-- **Status:** Accepted (2026-12-11): the project owner.
+- **Status:** Accepted (2026-12-11): the project owner. Decisions 1 and 3 superseded for staging by ADR 0049 (2026-12-14): the staging update now installs the staging compose files itself; Decision 2 stays as its fallback; Decision 4 (production) unchanged.
 - **Changes:** `SKILL.md` §2.24 and §2.15 (production deploy order). Amends ADR 0020 (what the staging update does) without changing its rule that the update never writes the compose files.
 - **Date:** 2026-12-11
 - **Deciders:** Project owner.
@@ -41,3 +41,4 @@
 | 2026-12-11 | First version | Chief AI, on the project owner's decision |
 | 2026-12-11 | Guardian run 1: Decision 4 said production already installed compose files by hand; it did not. The production release steps now include it (`SKILL.md` §2.15, `infra/README.md` §5, `lfh-deploy` §3) | Chief AI |
 | 2026-12-11 | Guardian run 2: a production rollback puts the old compose file back first (`SKILL.md` §2.15, `lfh-deploy` §3) | Chief AI |
+| 2026-12-14 | Decisions 1 and 3 superseded for staging by ADR 0049 | Chief AI, on the project owner's decision |

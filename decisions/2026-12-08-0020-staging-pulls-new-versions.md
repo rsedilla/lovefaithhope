@@ -34,7 +34,7 @@
       - If the rollback itself fails, the run writes a `rollback-failed` marker (SHAs only). Every later run then stops with an error, without deploying, until a person fixes staging and removes the marker (`infra/README.md` §6.4).
    7. Log to the journal: only SHAs, steps and results. Never the token, `.env` contents or request data (§10.6).
 3. **What it does not do:**
-   - It doesn't touch production, the edge Caddy, the compose files or the Caddyfile. Changes to `infra/` files still reach the server by hand, as in `infra/README.md`.
+   - It doesn't touch production, the edge Caddy, the compose files or the Caddyfile. Changes to `infra/` files still reach the server by hand, as in `infra/README.md`. *(Amended by ADR 0049, 2026-12-14: the update now installs the staging compose files and the edge `Caddyfile` from the SHA it deploys.)*
    - It doesn't build anything (§2.14).
 4. **Production never deploys itself.** It stays manual, in quiet hours, after QA GO and clinic approval (§2.15, §2.16).
 5. **When the database arrives (Launch 2):** a run also starts the one-shot `migrate` container before `up -d`. That change comes with the database PR, under §12. Staging has no backups (§2.18), so a failed migration there is fixed by recreating staging's database.
@@ -68,3 +68,4 @@
 | 2026-12-08 | First version | Chief AI / project owner |
 | 2026-12-08 | Decision 2 step 4: pull before writing the tag (matches the script); install steps are `infra/README.md` §6 | Chief AI |
 | 2026-12-08 | Decision 2 step 6: `up -d` failure counts as a failed SHA; an interrupted run is not remembered; a failed rollback stops updates until cleared (Guardian run 1 findings 2–3) | Chief AI |
+| 2026-12-14 | Decision 2: amended by ADR 0049 (the update installs the staging compose files and the edge `Caddyfile`) | Chief AI, on the project owner's decision |

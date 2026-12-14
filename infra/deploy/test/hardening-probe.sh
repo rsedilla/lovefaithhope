@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # CI only: runs inside lfh-staging-deploy.service (same User= and hardening, ExecStart
 # swapped by a drop-in) to prove the commands the deploy script uses still work there
-# (ADR 0020). Uses a throwaway compose project in /opt/lfh/staging on the CI runner.
+# (ADR 0020, ADR 0049). Uses a throwaway compose project in /opt/lfh/staging on the CI runner, and
+# needs these files there, set up by CI as on the server (infra/README.md 6.5): /opt/lfh/staging/compose.yaml
+# and compose.staging.yaml and /opt/lfh/edge/Caddyfile owned by the unit's user, /opt/lfh/edge/compose.yaml
+# owned by root. What it cannot prove on CI: caddy reload and the edge checks (no edge runs there).
 set -euo pipefail
 umask 077
 cd /opt/lfh/staging
@@ -43,6 +46,39 @@ docker compose run --rm --no-deps -T probe true
 step "compose exec into the state folder and compose run --rm work"
 docker compose down --timeout 5 >/dev/null 2>&1
 
+# ADR 0049: caddy validate gets the downloaded Caddyfile from the state folder as a bind mount, so the
+# Docker daemon (outside this unit's private /tmp) must see that path; and the staging compose check
+# reads downloaded copies from the state folder with the staging folder as the project folder.
+cand="$STATE_DIRECTORY/probe-candidate"
+printf 'probe-candidate\n' > "$cand"
+chmod 644 "$cand"
+[[ "$(docker compose run --rm --no-deps -T -v "$cand:/probe-candidate:ro" probe cat /probe-candidate)" == probe-candidate ]]
+cp /opt/lfh/staging/compose.yaml "$STATE_DIRECTORY/probe-compose.yaml"
+docker compose --project-directory /opt/lfh/staging -f "$STATE_DIRECTORY/probe-compose.yaml" config -q
+rm -f -- "$cand" "$STATE_DIRECTORY/probe-compose.yaml"
+step "compose run with a state-folder file mounted, and compose config on a state-folder copy, work"
+
+# ADR 0049: the three server files are writable in place (same inode); the rest of the edge folder is not.
+in_place() {
+  local f="$1" keep ino
+  ino="$(stat -c %i "$f")"
+  keep="$(mktemp "$STATE_DIRECTORY/.probe.XXXXXX")"
+  cat -- "$f" > "$keep"
+  printf '# probe\n' >> "$f"
+  cat -- "$keep" > "$f"
+  rm -f -- "$keep"
+  [[ "$(stat -c %i "$f")" == "$ino" ]]
+}
+for f in /opt/lfh/staging/compose.yaml /opt/lfh/staging/compose.staging.yaml /opt/lfh/edge/Caddyfile; do
+  in_place "$f"
+  step "$f is writable in place (same inode)"
+done
+if [[ -w /opt/lfh/edge/compose.yaml ]] || printf '' >> /opt/lfh/edge/compose.yaml 2>/dev/null; then
+  step "FAIL: /opt/lfh/edge/compose.yaml is writable"
+  exit 1
+fi
+step "/opt/lfh/edge/compose.yaml is not writable"
+
 tmp="$(mktemp /opt/lfh/staging/.env.deploy.XXXXXX)"
 printf 'IMAGE_TAG=%s\n' "$sha" > "$tmp"
 chmod 600 "$tmp"
@@ -63,7 +99,7 @@ step "~/.docker/config.json readable (HOME=$HOME)"
 # Each path on its own: it must be on a read-only mount and refuse a new file. A failure
 # names the path and its mount, so the log explains itself.
 writable=0
-for path in "$HOME" "$HOME/.docker" /usr/local/bin /etc /opt/lfh; do
+for path in "$HOME" "$HOME/.docker" /usr/local/bin /etc /opt/lfh /opt/lfh/edge; do
   mnt="$(findmnt -no TARGET,OPTIONS -T "$path" 2>/dev/null || echo "? ?")"
   read -r target opts <<<"$mnt"
   probe_file="$path/.lfh-probe-$$"

@@ -268,6 +268,13 @@ jobs:
           [[ -f ~/.docker/config.json ]] || echo '{"auths":{}}' > ~/.docker/config.json
           sudo mkdir -p /opt/lfh/staging /etc/systemd/system/lfh-staging-deploy.service.d
           sudo chown "$(id -un):" /opt/lfh/staging
+          # ADR 0049: the three server files as the owner sets them up once (infra/README.md 6.5).
+          sudo mkdir -p /opt/lfh/edge
+          printf '# ci probe Caddyfile\n' | sudo tee /opt/lfh/edge/Caddyfile >/dev/null
+          sudo chown "$(id -un)" /opt/lfh/edge/Caddyfile
+          sudo chmod 644 /opt/lfh/edge/Caddyfile
+          printf 'services: {}\n' | sudo tee /opt/lfh/edge/compose.yaml >/dev/null
+          printf '# ci probe\n' > /opt/lfh/staging/compose.staging.yaml
           printf '%s\n' \
             'name: lfh-probe' \
             'services:' \
