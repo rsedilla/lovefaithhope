@@ -86,7 +86,11 @@ if [[ -n "${CADDY_BIN:-}" ]]; then
   (cd "$work" && exec "$bin" run --config test.json > stdout.txt 2> stderr.txt) &
   pid=$!
 else
-  docker run -d --name "$name" -p "127.0.0.1:$port:$port" -w /work -v "$work:/work" "$CADDY_IMAGE" \
+  # As this user, not root, so the log files Caddy creates (owner-only) can be read here. The image keeps Caddy's
+  # config and data folders at /config and /data (owned by root); XDG_CONFIG_HOME and XDG_DATA_HOME move them into
+  # the work folder, which this user owns (https://caddyserver.com/docs/conventions#file-locations).
+  docker run -d --name "$name" --user "$(id -u):$(id -g)" -p "127.0.0.1:$port:$port" -w /work -v "$work:/work" \
+    -e XDG_CONFIG_HOME=/work/config -e XDG_DATA_HOME=/work/data "$CADDY_IMAGE" \
     caddy run --config /work/test.json >/dev/null
 fi
 for _ in $(seq 1 50); do curl -s -o /dev/null "http://127.0.0.1:$port/" && break; sleep 0.2; done
@@ -94,18 +98,48 @@ name_q='Zelda%20Testchild'
 curl -s -o /dev/null -H "Referer: http://127.0.0.1:$port/staff/payments?q=$name_q" \
   "http://127.0.0.1:$port/api/v1/staff/payments/no-proof?q=$name_q&limit=5"
 curl -s -o /dev/null "http://127.0.0.1:$port/staff/booking?q=$name_q"
-# Caddy writes the entries as the requests end; give the files a moment.
-for _ in $(seq 1 25); do [[ -s "$work/access.log" ]] && grep -q 'staff/booking' "$work/access.log" && break; sleep 0.2; done
+# Caddy writes the entries as the requests end; give the files a moment. Both must exist and be readable by
+# this user, or every check below would read nothing: stop here and say why.
+ready=0
+for _ in $(seq 1 25); do
+  if [[ -r "$work/access.log" && -r "$work/caddy.log" ]] && grep -q 'staff/booking' "$work/access.log" 2>/dev/null; then
+    ready=1
+    break
+  fi
+  sleep 0.2
+done
+if (( ready == 0 )); then
+  for f in access.log caddy.log; do
+    if [[ ! -e "$work/$f" ]]; then printf '  FAIL %s was never written\n' "$f"
+    elif [[ ! -r "$work/$f" ]]; then printf '  FAIL %s exists but this user cannot read it\n' "$f"
+    fi
+  done
+  echo "  FAIL the logs never became readable with both requests in them"
+  exit 1
+fi
 sleep 0.5
 
 expect() { if eval "$2"; then printf '  ok   %s\n' "$1"; else printf '  FAIL %s\n' "$1"; fail=1; fi; }
+# The negative check: true only for a file this user can read that holds no name and no query value. A missing
+# or unreadable file is a failure, never a pass.
+holds_no_name() { [[ -r "$1" ]] && ! grep -qiE "zelda|testchild|limit=5" "$1"; }
 expect "the access log holds both requests" '[[ "$(grep -c "handled request" "$work/access.log")" -ge 2 ]]'
 expect "the access log holds the address without its query string" 'grep -qF "\"uri\":\"/api/v1/staff/payments/no-proof?redacted\"" "$work/access.log"'
 expect "the access log holds the Referer without its query string" 'grep -qF "/staff/payments?redacted" "$work/access.log"'
 expect "the failed request is in the default log, without its query string" 'grep -qF "\"uri\":\"/api/v1/staff/payments/no-proof?redacted\"" "$work/caddy.log"'
 for f in access.log caddy.log; do
-  expect "$f holds no name and no query value" '! grep -qiE "zelda|testchild|limit=5" "$work/$f"'
+  expect "$f holds no name and no query value" 'holds_no_name "$work/$f"'
 done
+# The negative check itself: a missing file and an unreadable file must fail it.
+expect "the negative check fails for a missing file" '! holds_no_name "$work/missing.log"'
+cp "$work/access.log" "$work/unreadable.log"
+chmod 000 "$work/unreadable.log"
+if [[ -r "$work/unreadable.log" ]]; then
+  echo "  skip the negative check on an unreadable file (this user can still read a mode-000 file, e.g. root or Windows)"
+else
+  expect "the negative check fails for an unreadable file" '! holds_no_name "$work/unreadable.log"'
+fi
+chmod 600 "$work/unreadable.log"
 
 (( fail == 0 )) && echo "caddy log check passed"
 exit "$fail"
