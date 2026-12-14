@@ -6,9 +6,9 @@ Data: made-up names, times and numbers only (§1.3). The sample screenshot is dr
 
 ## 1. The job
 
-Kim (coordinator or admin; at Launch 2 the clinic owner's own account, §4.23) has a GCash or bank-transfer screenshot that a family sent her by Messenger or email. She attaches it to **that family's seat** so it can be reviewed. The design must make three things true:
+The coordinator (a coordinator or admin account; at Launch 2 that is the clinic owner's own account, §4.23) has a GCash or bank-transfer screenshot that a family sent the clinic by Messenger or email. They attach it to **that family's seat** so it can be reviewed. The design must make three things true:
 
-1. Fast: few taps from where she is.
+1. Fast: few taps from where they are.
 2. It cannot land on the wrong family or seat (two identifiers, R4; payment belongs to the seat, §5.23, X6).
 3. Adding never confirms the seat. Approving stays a separate step on the review screen (§5.18, §5.25; ADR 0046 Decision 3; API cases 15 and 16; R5, X1).
 
@@ -16,7 +16,7 @@ Kim (coordinator or admin; at Launch 2 the clinic owner's own account, §4.23) h
 
 - A1. Launch 2 has one client per appointment (§5.30, ADR 0019), so one seat per session. The shared-session case is drawn only for later (screen `b-shared`).
 - A2. Only a coordinator or admin sees the "Add" controls. A therapist never sees them (case 15). With the single Launch 2 account, the clinic owner sees them in her admin role.
-- A3. Kim usually has the picture on her **phone** (Messenger), so the phone layout is the main one; the desktop layout is the same form, wider.
+- A3. The coordinator usually has the picture on their **phone** (Messenger), so the phone layout is the main one; the desktop layout is the same form, wider.
 - A4. The picture is chosen from the device's photos or files with a normal file input. No camera capture, no paste-from-clipboard in this version (paste could be added later; the file input already works with password managers and keyboards and needs no extra permissions).
 - A5. The picture is checked in the browser for type and size before sending, and checked again on the server by its first bytes (§5.24). The browser check is only for a quicker message.
 - A6. The upload uses the same rules as a parent upload (§5.24): PNG, JPEG or WebP, at most 5 MB decoded, at most 3 per seat (LF030), only one waiting at a time (partial unique, 23505), base64 JSON, `Idempotency-Key`, rate limit, no file name, no amount.
@@ -25,34 +25,34 @@ Kim (coordinator or admin; at Launch 2 the clinic owner's own account, §4.23) h
 
 ## 3. The three options
 
-All three use the same form (seat card, method, picture with preview, optional reference, the "doesn't confirm" note, a button that names the child) and the same success and review screens. They differ in **where Kim starts** and **in which order she picks the family and the picture**.
+All three use the same form (seat card, method, picture with preview, optional reference, the "doesn't confirm" note, a button that names the child) and the same success and review screens. They differ in **where the coordinator starts** and **in which order they pick the family and the picture**.
 
 ### Option A: from the session (screens a-01 to a-03). Chosen (owner, 2026-12-14, ADR 0047 Decision 1), as the second way in next to B
 
-Kim opens the session from My calendar or Today. The session panel (desktop side panel, phone full-height sheet) shows "No payment screenshot yet." and a tonal button **Add payment screenshot**. The form opens inside the same panel, with the seat card at the top. After adding, the panel shows a success box and **Review now**.
+The coordinator opens the session from My calendar or Today. The session panel (desktop side panel, phone full-height sheet) shows "No payment screenshot yet." and a tonal button **Add payment screenshot**. The form opens inside the same panel, with the seat card at the top. After adding, the panel shows a success box and **Review now**.
 
 - Steps once the session is open: Add payment screenshot, choose method, choose picture, (pick in the phone's picker), Add = **about 5 taps**. Finding the session first adds 2–4 (menu, day, session).
 - Wrong-family risk: low. The form only exists inside one seat (R1).
-- Weak spot: Kim has to know the session date. A family's Messenger message often doesn't say it, so she searches the calendar.
+- Weak spot: the coordinator has to know the session date. A family's Messenger message often doesn't say it, so they search the calendar.
 - Uses R1, R3, R4, R5, R6, R7, R9, R10.
 
 ### Option B: from a "No proof yet" list (screens b-01 to b-16). Chosen (owner, 2026-12-14, ADR 0047 Decision 1)
 
 Payment proofs gets a new tab **No proof yet** next to To review / Approved / Rejected. The existing "Waiting for payment" tile links to it. The list shows every seat waiting for payment, **soonest session first**, grouped by day, with a **Find a family** search (child's or parent's name). Each row: time, child's full name, "Parent: …", service and mode, account note, and **Add screenshot**. That opens a full-page form for that one seat. Success leads to **Review now** or **Back to No proof yet**.
 
-The same form is also reachable from the session panel (Option A's button), so Kim can start from either place. Both lead to the same page.
+The same form is also reachable from the session panel (Option A's button), so the coordinator can start from either place. Both lead to the same page.
 
 - Steps from the menu: Payment proofs, No proof yet, (type a name), Add screenshot, method, choose picture, (picker), Add = **about 6–7 taps**.
 - Wrong-family risk: low. The row and the form both show child + parent + date (R4); the button says "Add to Mika's seat".
-- Extra value: the list is also Kim's to-do list of families who still owe a proof, soonest first (R2), which today she would keep in her head or in Messenger.
+- Extra value: the list is also the coordinator's to-do list of families who still owe a proof, soonest first (R2), which today they would keep in their head or in Messenger.
 - Uses R1, R2, R3, R4, R5, R6, R7, R9, R10.
 
 ### Option C: screenshot first (screens c-01 to c-03). Not chosen (ADR 0047, options considered)
 
-Kim starts from the picture: **Add a screenshot a family sent** → choose the picture → "Whose payment is it?" search (child's or parent's name, results show child + parent + service + date) → check and add.
+The coordinator starts from the picture: **Add a screenshot a family sent** → choose the picture → "Whose payment is it?" search (child's or parent's name, results show child + parent + service + date) → check and add.
 
 - Steps: about **8 taps**, three screens.
-- Wrong-family risk: highest of the three. She matches a picture to a person from a search list, the step that goes wrong most often in accounting tools (QuickBooks/Xero matching, R8). The two "Mika" results in c-02 show why.
+- Wrong-family risk: highest of the three. The coordinator matches a picture to a person from a search list, the step that goes wrong most often in accounting tools (QuickBooks/Xero matching, R8). The two "Mika" results in c-02 show why.
 - The picture is held in browser memory only until matched, then sent once; no unmatched-inbox table (X2).
 - Uses R3, R4, R5, R6, R7, R8, R9, R10.
 
@@ -60,8 +60,8 @@ Kim starts from the picture: **Add a screenshot a family sent** → choose the p
 
 The project owner chose this on 2026-12-14 (ADR 0047 Decision 1), as the designer recommended. Build B and A's button; C's screens stay in the mockup only as a record of the option that was not chosen. The reasons:
 
-- It has a natural starting point that doesn't depend on Kim knowing the session date: the family's name.
-- It shows her who still owes a proof, soonest first, which is what she needs before each day's sessions (the session can't get a Join button until the proof is approved).
+- It has a natural starting point that doesn't depend on the coordinator knowing the session date: the family's name.
+- It shows the coordinator who still owes a proof, soonest first, which is what they need before each day's sessions (the session can't get a Join button until the proof is approved).
 - The form only ever belongs to one seat, so the wrong-family error is designed out rather than checked for (R1, R4).
 - The extra cost over A is one tab and one list query. The form, errors and success screens are shared.
 
@@ -93,10 +93,11 @@ Screen IDs match the mockup's screen picker. Screenshots: `screens/<option>-<nn>
 | c-pick, c-whose, c-check | Screenshot-first flow | Option C only |
 | s-review | Review proof (existing screen, one addition) | Shows "Added by: You, from a message or email" (R9; ADR 0047 Decision 4) |
 | p-staff-added | Parent portal, the family's own booking (phone) | A staff-added screenshot waits: "The clinic received your payment screenshot and is checking it" (ADR 0047 Decision 2; §5 "Parent portal") |
+| p-limit | Parent portal, the family's own booking (phone) | The seat has 3 screenshots, whoever added them: "This booking has 3 screenshots" (PP-08b; ADR 0047 Decision 6) |
 
 ## 5. On-screen text
 
-Tags: **DRAFT** = designer wording, needs the owner's OK. **NEEDS CLINIC APPROVAL** = a clinic practice the clinic owner must confirm. **OPEN §n** = waits on a listed decision. No string is clinical, the parent-portal strings PP-01 to PP-08 included; slp-content-check: PASS (no clinical claims, no outcomes, no fees, no credentials). `{child}` = child's first name; `{childFull}`, `{parentFull}`, `{parent}` = parent's first name.
+Tags: **DRAFT** = designer wording, needs the owner's OK. **NEEDS CLINIC APPROVAL** = a clinic practice the clinic owner must confirm. **OPEN §n** = waits on a listed decision. No string is clinical, the parent-portal strings PP-01 to PP-08b and the reject-screen strings SU-72 to SU-75 included; slp-content-check: PASS (no clinical claims, no outcomes, no fees, no credentials). `{child}` = child's first name; `{childFull}`, `{parentFull}`, `{parent}` = parent's first name.
 
 ### List (b-list and states)
 
@@ -118,7 +119,7 @@ Tags: **DRAFT** = designer wording, needs the owner's OK. **NEEDS CLINIC APPROVA
 
 | ID | Text | Tag |
 |---|---|---|
-| SU-20 | Page title "Add payment screenshot"; back link "No proof yet" (A: "Back to the session") | DRAFT |
+| SU-20 | Page heading "Add payment screenshot" (browser tab titles: §7, never a name); back link "No proof yet" (A: "Back to the session") | DRAFT |
 | SU-21 | Seat card label "This screenshot goes to"; "{childFull}"; "Parent: {parentFull}"; "Session" {service}; "When" {day}, {start} to {end}; chips mode + "Waiting for payment" | DRAFT |
 | SU-22 | Method legend "How did the family pay?"; options "GCash", "Bank transfer" (required, none preselected) | DRAFT |
 | SU-23 | Picture label "The screenshot"; hint "The picture the family sent you by Messenger or email. PNG, JPG or WebP, up to 5 MB." | DRAFT |
@@ -175,6 +176,17 @@ The API maps LF032 into "already paid" vs "cancelled" vs other by reading the se
 | SU-70 | Row "Added by": "You, from a message or email, {day}, {time}" or "{staff name}, from a message or email, …"; for a parent upload: "{parent}, in the portal, …" | DRAFT; showing it is decided (ADR 0047 Decision 4) |
 | SU-71 | Only when staff added it: note "**You added this screenshot yourself.** Before approving, find the payment in the clinic's GCash or bank history, not only on the picture." (another staff member: "**{name} added this screenshot.** Before approving, …") | DRAFT; showing it is decided (ADR 0047 Decision 4) |
 
+### Reject screen for a staff-added screenshot (ADR 0047 Decision 5)
+
+The reject screen is `design/payment-proof/` screen 17/18; only these strings differ when staff added the screenshot. "No message goes to {parent}" is said **once**, in the info box, not also under the question.
+
+| ID | Text | Tag |
+|---|---|---|
+| SU-72 | Under "Why can't you accept it?": "Only the clinic sees this reason." (in place of the parent-upload hint "{parent} sees this reason in the portal and can upload again."); the reason list's `NEEDS CLINIC APPROVAL` flag stays | DRAFT |
+| SU-73 | No "{parent} will see" preview box. Info box instead: "**No message goes to {parent}.** Tell them yourself by Messenger or phone, as you do for screenshots they send you." | DRAFT; decided (ADR 0047 Decision 5) |
+| SU-74 | Button "Reject screenshot" (parent upload keeps "Reject and tell the family") | DRAFT |
+| SU-75 | After rejecting: "No message went to {parent}. Tell them yourself by Messenger or phone. This seat can take 1 more screenshot." / "… 2 more screenshots." (at 3: "This seat has 3 screenshots, so no more can be added. Message or call {parent} directly to sort out the payment.", as SU-60) | DRAFT |
+
 ### Parent portal: a screenshot the clinic added (ADR 0047 Decision 2)
 
 A parent with a portal account sees, **on their own seat only**, that the clinic received the screenshot they sent by Messenger or email. They never see the image, the method, the reference number or who on staff added it, and never anything about another family's seat, a shared Dyad included (Decision 2). Decision 5: no message goes out when a staff-added screenshot is rejected; staff tell the family themselves.
@@ -182,7 +194,8 @@ A parent with a portal account sees, **on their own seat only**, that the clinic
 **Where it shows:**
 - The parent payment-proof screens in `design/payment-proof/` (not edited here; this spec only adds what differs when staff added the screenshot): "received, waiting" (`screens/09-parent-received-waiting-phone.png`), "confirmed" (`screens/12-parent-confirmed-join-phone.png`), "waiting for payment" with the upload form (`screens/01-parent-pending-phone.png`) and "three sent" (`screens/11-parent-three-sent-phone.png`).
 - The parent booking screens of build step (c) (S1–S6): the booking card and the booking details must use these strings wherever they show the seat's payment state.
-- Drawn as mockup screen `p-staff-added` (screenshot `screens/p-01-parent-clinic-added-checking-phone.png`), in the parent-portal style of `design/payment-proof/`.
+- Drawn as mockup screens `p-staff-added` (screenshot `screens/p-01-parent-clinic-added-checking-phone.png`) and `p-limit` (`screens/p-02-parent-booking-has-3-screenshots-phone.png`), in the parent-portal style of `design/payment-proof/`.
+- PP-08 and PP-08b change two strings of `design/payment-proof/` screens 10 and 11 for **every** seat (one wording, whoever added the screenshots). That folder is not edited here; the step (c) build uses the PP-08 wording, and this spec wins where they differ.
 
 | ID | State | Text | Tag |
 |---|---|---|---|
@@ -192,10 +205,13 @@ A parent with a portal account sees, **on their own seat only**, that the clinic
 | PP-04 | Same | "What happens next": "The clinic checks your payment." / "We email you when your booking is confirmed." / "The Join button appears here 15 minutes before your session." (same wording as `design/payment-proof/` screen 09) | NEEDS CLINIC APPROVAL |
 | PP-05 | Same | In place of screen 09's thumbnail and "Remove it" link (a parent can withdraw only a screenshot they sent themselves): "Sent us the wrong picture? Message us and we'll sort it out." with "Message us" opening Messenger | NEEDS CLINIC APPROVAL |
 | PP-06 | After staff approve it | The usual confirmed state from `design/payment-proof/` screen 12 (status "Confirmed", Join button in the join window), plus the line "The clinic checked your payment. Your booking is confirmed." No thumbnail, method or reference. The Confirmed email carries E43 "We received your payment." as for any approval (booking-emails spec). | NEEDS CLINIC APPROVAL |
-| PP-07 | After staff reject it | The seat goes back to waiting for payment: the usual "waiting for payment" state with the upload form from `design/payment-proof/` screen 01 (status chip "Waiting for payment"). No "not accepted" line and no reason, because the family never sent it through the site; staff tell them by Messenger or phone (Decision 5). | NEEDS CLINIC APPROVAL |
-| PP-08 | 3 screenshots on the seat, whoever sent them | The usual "three sent" state from `design/payment-proof/` screen 11 (staff uploads count, Decision 3). | NEEDS CLINIC APPROVAL |
+| PP-07 | After staff reject it | The seat goes back to waiting for payment: the usual "waiting for payment" state with the upload form from `design/payment-proof/` screen 01 (status chip "Waiting for payment"). No "not accepted" line and no reason, because the family never sent it through the site; staff tell them by Messenger or phone (Decision 5). The remaining count follows PP-08. | NEEDS CLINIC APPROVAL |
+| PP-08 | The seat already has 1 or 2 screenshots, whoever added them (the count counts every screenshot on the seat, so it always matches the limit the database enforces; ADR 0047 Decisions 3 and 6) | Under the upload button, wherever the parent can still upload: "You can send {n} more screenshot for this booking." (n = 1) / "You can send {n} more screenshots for this booking." (n = 2). Neutral about who sent the earlier ones: never "you sent", "you have sent" or "you used". Replaces `design/payment-proof/` screen 10's "You can send 2 more screenshots for this booking." for every seat, staff uploads or not. | NEEDS CLINIC APPROVAL; count decided (ADR 0047 Decision 6) |
+| PP-08b | The seat has 3 screenshots, whoever added them | Status heading "This booking has 3 screenshots" (replaces screen 11's "3 screenshots sent"). Body kept from screen 11: "That's the most we can take for one booking, so the upload button is gone. Message us or call, and we'll help you finish this booking." and the buttons "Message us on Messenger" (primary) and "Call the clinic". Status chip stays "Waiting for payment". Screen 11's "Latest reason from the clinic" box shows only when the most recent rejected screenshot is one the parent sent in the portal; when it was staff-added there is no reason to show (Decision 5), so the box is left out. Drawn as mockup screen `p-limit` (`screens/p-02-parent-booking-has-3-screenshots-phone.png`). | NEEDS CLINIC APPROVAL; count decided (ADR 0047 Decision 6) |
 
-Accessibility: the chip and the progress step carry a word as well as the icon and colour; the progress list has a visually hidden ", done" / ", waiting" per step; PP-03 is announced once when the page loads; "Message us" is a 44 px target.
+Accessibility: the chip and the progress step carry a word as well as the icon and colour; the progress list has a visually hidden ", done" / ", waiting" per step; PP-03 is announced once when the page loads; "Message us", "Message us on Messenger" and "Call the clinic" are at least 44 px targets. The browser tab title is "Appointments" (or the portal's existing booking-page title), never the child's name.
+
+The parent never sees the image, method, reference or uploader of a staff-added screenshot (Decision 2); PP-08 and PP-08b show only a number and say nothing about who added the screenshots.
 
 ## 6. Behaviour rules
 
@@ -219,7 +235,8 @@ Accessibility: the chip and the progress step carry a word as well as the icon a
 - Reference: `<input>` with `autocomplete="off"`, `inputmode="text"`, `aria-describedby` on the hint, `maxlength="40"`.
 - On submit with errors: focus moves to the error summary (`tabindex="-1"`, `role="alert"`); each summary link jumps to its field; each field error is tied with `aria-describedby`.
 - On a server error (SU-56 to SU-62): focus moves to the alert heading.
-- On success: focus moves to the success heading (SU-41); the page title changes to "Screenshot added to {child}'s seat".
+- On success: focus moves to the success heading (SU-41, which keeps the child's name on the page).
+- **Browser tab titles never hold a name** (child, parent or staff), because browsers keep titles in history and in the tab list. Titles: "No proof yet" (list), "Add payment screenshot" (form, all its error states), "Adding the screenshot" (sending), "Screenshot added" (success), "Payment proof" (review screen, and the reject screen), plus whatever site suffix the staff pages already use. The child's and parent's names stay in the on-page headings only (SU-21, SU-41, s-review heading).
 - While sending: `role="status"` live text SU-40.
 - Tabs on Payment proofs follow the APG tabs pattern (arrow keys between tabs, `aria-selected`), as in the existing Option B staff spec.
 - The row button's accessible name includes the child's full name, day and time (SU-06), so a screen-reader list of buttons is not a list of identical "Add screenshot".
@@ -237,7 +254,7 @@ Accessibility: the chip and the progress step carry a word as well as the icon a
 
 | Where | What | Never |
 |---|---|---|
-| `lfh.payment` row | `id, participant_id, uploaded_by_user_id` (Kim), `method`, `reference_no` (if typed), `status = submitted`, `created_at` | amount, file name |
+| `lfh.payment` row | `id, participant_id, uploaded_by_user_id` (the coordinator or admin who added it), `method`, `reference_no` (if typed), `status = submitted`, `created_at` | amount, file name |
 | `lfh.payment_proof` row | the image bytes and detected type, same transaction (LF033) | file name |
 | Change log (audit) | INSERT on `payment`: the columns above, with `reference_no` shown as redacted (data model 1.6a / audit config) | the image, the file name, the reference number (§5.27) |
 | `payment_proof` | not audited (holds the image) | n/a |
@@ -253,18 +270,19 @@ Accessibility: the chip and the progress step carry a word as well as the icon a
 
 ## 11. Questions and their answers
 
-The project owner answered 3, 4, 5, 7 and 10 on 2026-12-14 (ADR 0047). Questions 1, 2, 6 and 8 are for the clinic owner: they go to her as clinic list item 62, recorded in `SKILL.md` §16.78 (Decision 3 itself) and §16.79 (the device copy). Question 9 stays a later idea.
+The project owner answered 3, 4, 5, 7, 10 and 11 on 2026-12-14 (ADR 0047). Questions 1, 2, 6 and 8 are for the clinic owner: they go to her as clinic list item 62, recorded in `SKILL.md` §16.78 (Decision 3 itself) and §16.79 (the device copy). Question 9 stays a later idea.
 
 1. **Decision 3 itself** (§16.78): does the clinic owner confirm that staff may upload a family's screenshot for them? Nothing here goes to production until she does. **For the clinic** (clinic list item 62, §16.78).
-2. **Device copy.** After Kim downloads the picture from Messenger to her phone or computer, should she delete it there (SU-32)? Where may staff keep these pictures? (Clinic owner; counsel for the Data Privacy Act.) **For the clinic** (clinic list item 62, §16.79). Until answered, SU-32 stays `NEEDS CLINIC APPROVAL`.
-3. **Parent with an account.** **Decided (ADR 0047 Decision 2):** the parent sees, on their own seat only, that the clinic received their screenshot and is checking it; never the image, method or reference number. Strings PP-01 to PP-08 above.
+2. **Device copy.** After the coordinator downloads the picture from Messenger to their phone or computer, should they delete it there (SU-32)? Where may staff keep these pictures? (Clinic owner; counsel for the Data Privacy Act.) **For the clinic** (clinic list item 62, §16.79). Until answered, SU-32 stays `NEEDS CLINIC APPROVAL`.
+3. **Parent with an account.** **Decided (ADR 0047 Decision 2):** the parent sees, on their own seat only, that the clinic received their screenshot and is checking it; never the image, method or reference number. Strings PP-01 to PP-08b above.
 4. **The limit of 3.** **Decided (ADR 0047 Decision 3):** staff uploads count toward the 3 per seat; after 3, staff sort it out with the family directly (SU-60). §16.68 stays open only for screenshots a family withdrew.
 5. **"Added by" on the review screen.** **Decided (ADR 0047 Decision 4):** show who added it and "from a message or email", with the note to check the clinic's own GCash or bank history (SU-70, SU-71).
 6. **Past sessions in the list** (§16.58): should "No proof yet" keep listing a seat after its session time has passed, or move it elsewhere? **For the clinic** (clinic list item 62, §16.58 unchanged). Until answered, SU-07 stays OPEN §16.58.
 7. **Rejecting a staff-added proof.** **Decided (ADR 0047 Decision 5):** no message to the family; staff tell them by Messenger or phone. A parent with an account sees their seat back at waiting for payment (PP-07).
-8. **Phone use.** Will Kim mostly do this on her phone? **For the clinic** (clinic list item 62). The design works on both: B's list is the phone home for payments, and A's button covers the calendar on a computer.
-9. **Later idea, not for now:** a "Share to the clinic site" target from Messenger on Android (Web Share Target), so Kim could share the picture straight into the add form. Needs a developer check against §1.6 and the PWA rules (§9).
+8. **Phone use.** Will the coordinator (at Launch 2, the clinic owner) mostly do this on a phone? **For the clinic** (clinic list item 62). The design works on both: B's list is the phone home for payments, and A's button covers the calendar on a computer.
+9. **Later idea, not for now:** a "Share to the clinic site" target from Messenger on Android (Web Share Target), so the coordinator could share the picture straight into the add form. Needs a developer check against §1.6 and the PWA rules (§9).
 10. **Which option.** **Decided (ADR 0047 Decision 1):** B plus A's button. C not chosen.
+11. **PP-08, the parent's screenshot count.** **Decided (ADR 0047 Decision 6, project owner, 2026-12-14):** the count a parent sees includes staff uploads, in words neutral about who sent them: "You can send 1 more screenshot for this booking" and, at the limit, "This booking has 3 screenshots" (PP-08, PP-08b). Wording stays `NEEDS CLINIC APPROVAL`; built and tested with the parent screens, step (c).
 
 ## Change history
 
@@ -273,3 +291,4 @@ The project owner answered 3, 4, 5, 7 and 10 on 2026-12-14 (ADR 0047). Questions
 | 2026-12-13 | First version: three options, research, string table, states, open questions | UI/UX & Content Designer |
 | 2026-12-13 | Phone layout fixed at 375 px (no overflow), sidebar shows a coordinator, search placeholder shortened (SU-03) | UI/UX & Content Designer |
 | 2026-12-14 | Owner's decisions recorded (ADR 0047): B plus A's button chosen, C not chosen; parent-portal strings PP-01 to PP-08 and mockup screen `p-staff-added`; SU-60 updated for the shared limit of 3; questions 3, 4, 5, 7, 10 marked decided, 1, 2, 6, 8 sent to the clinic (item 62, §16.78, §16.79) | UI/UX & Content Designer |
+| 2026-12-14 | Guardian run 1: browser tab titles carry no names (M1, §7); the clinic owner's first name replaced by the role in prose and "Coordinator Test (synthetic)" in the mockup (L1, `SKILL.md` §14.18). PP-08 decided (ADR 0047 Decision 6): neutral count wording PP-08 / PP-08b, new mockup screen `p-limit`, question 11. Reject screen for a staff-added screenshot written down (SU-72 to SU-75), "no message goes to {parent}" said once. Desktop staff screenshots re-shot for the sidebar name | UI/UX & Content Designer |
