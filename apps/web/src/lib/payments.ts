@@ -157,6 +157,15 @@ export type UploadRefusal =
   | 'not_found'
   | 'type'
   | 'size'
+  /** 409 request_in_progress: the same upload is still being saved (§11.5). */
+  | 'in_progress'
+  /** 422 idempotency_key_reused: the key went with other answers; whether anything was saved is unknown here. */
+  | 'reused'
+  /** 503 try_again: the server is busy for a moment; nothing was saved. */
+  | 'busy'
+  /** Any other 400: something in the request couldn't be used; a retry of the same request won't help. */
+  | 'bad_request'
+  /** No answer at all, or a 5xx: whether it arrived is unknown, the same request may be sent again. */
   | 'network';
 
 /** Which spec error a failed upload is, from the HTTP status and the Problem code. */
@@ -164,12 +173,25 @@ export function refusalOf(status: number, code: string | undefined, fieldCode?: 
   if (status === 409 && (code === 'already_paid' || code === 'session_cancelled' || code === 'proof_waiting' || code === 'proof_limit' || code === 'seat_not_open')) {
     return code;
   }
+  if (status === 409 && code === 'request_in_progress') return 'in_progress';
+  if (status === 422) return 'reused';
+  if (status === 503) return 'busy';
   if (status === 429) return 'too_many_uploads';
   if (status === 404) return 'not_found';
   if (status === 413) return 'size';
   if (status === 400 && fieldCode === 'too_large') return 'size';
   if (status === 400 && fieldCode === 'not_an_image') return 'type';
+  if (status === 400) return 'bad_request';
   return 'network';
+}
+
+/**
+ * Whether an upload refusal is a definite answer, after which the next Send is a new attempt with a new
+ * Idempotency-Key (§11.5). A dropped connection, a busy server, a request still running and too many uploads
+ * keep the key, so a retry with unchanged answers can never save a second screenshot.
+ */
+export function uploadSettles(r: UploadRefusal | 'ok'): boolean {
+  return r !== 'network' && r !== 'busy' && r !== 'in_progress' && r !== 'too_many_uploads';
 }
 
 // ---- review: one proof, approve and reject (design/payment-proof screens 13-22; SKILL.md §5.25) ----
@@ -193,7 +215,7 @@ export const REJECT_REASONS: readonly { id: RejectReason; label: string; parentT
   {
     id: 'amount_mismatch',
     label: 'Amount doesn’t match the fee',
-    parentText: 'The amount on the screenshot doesn’t match the Initial Assessment fee. Please message us so we can sort it out.',
+    parentText: 'The amount on the screenshot doesn’t match the fee for this session. Please message us so we can sort it out.',
   },
   {
     id: 'not_found',

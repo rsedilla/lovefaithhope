@@ -535,6 +535,90 @@ test.describe('Parent appointment S4-S6 and the payment states (PP-01 to PP-08b)
     expect(problems.filter((x) => !x.includes('status of 404')), 'console errors').toEqual([]);
   });
 
+  test('a refused upload says nothing was saved and shows the seat as it is: proof_limit and session_cancelled reached in a race (M1)', async ({ page }, info) => {
+    test.setTimeout(120_000);
+    const problems = watchConsole(page);
+    const paid = makePaidType();
+    const t = await therapistFor([paid.id]);
+    const fam = await family(['Tala']);
+    giveConsent(fam.kids.Tala!, fam.guardianId, paid.id);
+    const full = seatFor(t, paid.id, fam.kids.Tala!, fam.guardianId, weekdayAhead(5), '10:00');
+    const gone = seatFor(t, paid.id, fam.kids.Tala!, fam.guardianId, weekdayAhead(8), '10:00');
+    for (let i = 0; i < 2; i += 1) review(staffProof(full.seatId), 'rejected', 'unclear');
+    await signInParent(page, fam.email);
+
+    // proof_limit: the page offers 1 more; the clinic adds and rejects a third before the parent presses Send.
+    await page.goto(`/portal/appointment?id=${full.appointmentId}`, { waitUntil: 'networkidle' });
+    await expect(page.getByText('You can send 1 more screenshot for this booking.')).toBeVisible();
+    await page.getByRole('button', { name: 'Upload payment proof' }).click();
+    await page.locator('#pp-m-gcash').check();
+    await page.locator('#pp-file').setInputFiles(PICTURE);
+    review(staffProof(full.seatId), 'rejected', 'unclear');
+    await page.getByRole('button', { name: 'Send proof' }).click();
+    const limit = page.getByRole('alert').filter({ hasText: 'Your screenshot wasn’t sent' });
+    await expect(limit).toBeFocused();
+    await expect(limit).toContainText('This booking already has 3 screenshots, the most one booking can take. Nothing was added.');
+    await expect(page.getByRole('heading', { name: 'This booking has 3 screenshots' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Upload payment proof' })).toHaveCount(0);
+    await expect(page.getByText('We received your proof')).toHaveCount(0);
+    expect(payments(full.seatId)).toBe('staff/rejected,staff/rejected,staff/rejected');
+    await checkScreen(page, info, 's4-11-refused-proof-limit');
+
+    // session_cancelled: the clinic cancels the session while the form is open.
+    await page.goto(`/portal/appointment?id=${gone.appointmentId}`, { waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: 'Upload payment proof' }).click();
+    await page.locator('#pp-m-bank').check();
+    await page.locator('#pp-file').setInputFiles(PICTURE);
+    sql(`UPDATE lfh.appointment_participant SET status = 'cancelled', cancelled_at = now() WHERE id = :'s';`, { s: gone.seatId });
+    sql(`UPDATE lfh.appointment SET status = 'cancelled' WHERE id = :'a' AND status <> 'cancelled';`, { a: gone.appointmentId });
+    await page.getByRole('button', { name: 'Send proof' }).click();
+    const cancelled = page.getByRole('alert').filter({ hasText: 'Your screenshot wasn’t sent' });
+    await expect(cancelled).toBeFocused();
+    await expect(cancelled).toContainText('This session was cancelled, so the screenshot wasn’t added. Nothing was saved.');
+    await expect(page.locator('.chip-status').filter({ hasText: 'Cancelled' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Upload payment proof' })).toHaveCount(0);
+    await expect(page.getByText('We received your proof')).toHaveCount(0);
+    expect(payments(gone.seatId)).toBe('none');
+    await checkScreen(page, info, 's4-12-refused-session-cancelled');
+    expect(problems.filter((x) => !x.includes('status of 409')), 'console errors').toEqual([]);
+  });
+
+  test('Idempotency-Key on the upload: a new key when an answer changes, the same key on a retry (M2; SKILL.md §11.5)', async ({ page }) => {
+    test.setTimeout(120_000);
+    const problems = watchConsole(page);
+    const paid = makePaidType();
+    const t = await therapistFor([paid.id]);
+    const fam = await family(['Tala']);
+    giveConsent(fam.kids.Tala!, fam.guardianId, paid.id);
+    const s = seatFor(t, paid.id, fam.kids.Tala!, fam.guardianId, weekdayAhead(5), '11:00');
+    await signInParent(page, fam.email);
+    await page.goto(`/portal/appointment?id=${s.appointmentId}`, { waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: 'Upload payment proof' }).click();
+    await page.locator('#pp-m-gcash').check();
+    await page.locator('#pp-file').setInputFiles(PICTURE);
+
+    // The first two sends lose their connection; the third goes through.
+    const keys: string[] = [];
+    await page.route('**/api/v1/portal/seats/*/payment-proofs', async (route) => {
+      keys.push(route.request().headers()['idempotency-key'] ?? '');
+      if (keys.length <= 2) await route.abort();
+      else await route.continue();
+    });
+    await page.getByRole('button', { name: 'Send proof' }).click();
+    await expect(page.getByRole('alert').filter({ hasText: 'The connection dropped while sending' })).toBeFocused();
+    await page.getByLabel('Reference number (optional)').fill('SYN 0000 5678'); // a changed answer
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect.poll(() => keys.length).toBe(2);
+    await expect(page.getByRole('alert').filter({ hasText: 'The connection dropped while sending' })).toBeVisible();
+    await page.getByRole('button', { name: 'Try again' }).click(); // unchanged answers
+    await expect(page.getByRole('status').filter({ hasText: 'We received your proof, we’ll confirm soon.' })).toBeFocused();
+    expect(keys).toHaveLength(3);
+    expect(keys[1], 'a changed reference number is a new attempt').not.toBe(keys[0]);
+    expect(keys[2], 'a retry with unchanged answers keeps the key').toBe(keys[1]);
+    expect(payments(s.seatId)).toBe('portal/submitted');
+    expect(problems.filter((x) => !x.includes('ERR_FAILED') && !x.includes('Failed to fetch')), 'console errors').toEqual([]);
+  });
+
   test('S4, S5 and S6 past the cut-off: too close to change it here', async ({ page }, info) => {
     test.setTimeout(120_000);
     const problems = watchConsole(page);

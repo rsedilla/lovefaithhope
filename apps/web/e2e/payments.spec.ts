@@ -446,7 +446,7 @@ test.describe('Payment proofs: review, approve and reject (SKILL.md §5.25, §5.
     await page.locator('#pr-unclear').focus();
     await page.keyboard.press('ArrowDown');
     await expect(page.locator('#pr-amount_mismatch')).toBeChecked();
-    await expect(page.locator('.pp-preview-msg')).toContainText('doesn’t match the Initial Assessment fee');
+    await expect(page.locator('.pp-preview-msg')).toContainText('doesn’t match the fee for this session');
     await page.keyboard.press('ArrowUp');
     await expect(page.locator('#pr-unclear')).toBeChecked();
     await expectVisibleFocus(page);

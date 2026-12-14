@@ -32,7 +32,9 @@ import {
   checkPicture,
   megabytes,
   referenceOk,
+  type UploadRefusal,
   refusalOf as uploadRefusalOf,
+  uploadSettles,
   sizeText,
   typeWord,
 } from '@/lib/payments';
@@ -176,6 +178,8 @@ export function AppointmentPage() {
   const [uploadOpen, setUploadOpen] = useState(() => typeof window !== 'undefined' && window.location.hash === '#upload');
   const [now] = useState(() => Date.now());
   const [sent, setSent] = useState(false);
+  // A refused upload: the page reads the booking again and says why nothing was saved (M1; §5.24, §5.25).
+  const [refused, setRefused] = useState<{ kind: ClosedUpload; n: number } | null>(null);
   useTitle('Appointment');
 
   useEffect(() => {
@@ -199,6 +203,13 @@ export function AppointmentPage() {
               {moved ? (
                 <Notice kind="ok" title={`Moved to ${dayTime(moved.start)}.`}>
                   {moved.emailed ? <p>We emailed you the new time.</p> : null}
+                </Notice>
+              ) : null}
+              {refused ? (
+                <Notice kind="alert" title={REFUSED_TEXT[refused.kind].title} focusKey={refused.n}>
+                  <p>
+                    {REFUSED_TEXT[refused.kind].text} <Flag kind="clinic" note="upload refusal wording" />
+                  </p>
                 </Notice>
               ) : null}
               {sent ? (
@@ -259,10 +270,19 @@ export function AppointmentPage() {
                       onOpen={() => setUploadOpen(true)}
                       onClose={() => setUploadOpen(false)}
                       onSent={(fresh) => {
+                        // Only a 201 gets here: the screenshot was saved.
                         setUploadOpen(false);
+                        setRefused(null);
                         setSent(true);
                         if (fresh) set(fresh);
                         else reload();
+                      }}
+                      onRefused={(kind) => {
+                        // Nothing was saved: read the seat again and show where it really stands, with the reason.
+                        setUploadOpen(false);
+                        setSent(false);
+                        setRefused({ kind, n: Date.now() });
+                        reload();
                       }}
                     />
                   ) : null}
@@ -306,6 +326,7 @@ function PaymentPart({
   onOpen,
   onClose,
   onSent,
+  onRefused,
 }: {
   a: PortalAppointmentDetail;
   seat: PortalSeatDetail;
@@ -313,6 +334,7 @@ function PaymentPart({
   onOpen: () => void;
   onClose: () => void;
   onSent: (fresh: PortalAppointmentDetail | null) => void;
+  onRefused: (kind: ClosedUpload) => void;
 }) {
   const pay = payState(seat);
   const p = seat.payment!;
@@ -440,7 +462,7 @@ function PaymentPart({
         </p>
       </div>
       {open ? (
-        <UploadForm seat={seat} onSent={onSent} onCancel={onClose} />
+        <UploadForm seat={seat} onSent={onSent} onRefused={onRefused} onCancel={onClose} />
       ) : (
         <p>
           <button className="btn btn-primary pb-primary" type="button" onClick={onOpen}>
@@ -476,12 +498,49 @@ function WhatNext({ join, online }: { join: string; online: boolean }) {
 
 // ---- the upload form (design/payment-proof option A) ----
 
+/** Refusals after which the page reads the booking again: nothing was saved, and the seat's state may have moved on. */
+type ClosedUpload = Extract<UploadRefusal, 'already_paid' | 'session_cancelled' | 'proof_waiting' | 'proof_limit' | 'seat_not_open' | 'reused'>;
+
+/**
+ * Why nothing was saved, in the API's words for each code (payments.service.ts closedSeat and uploadRefusal),
+ * said to the parent. The seat's own state (limit PP-08b, checking, confirmed, cancelled) shows below it, read
+ * again. 422: like the booking spec's "We couldn't tell if this was saved" (spec §4), check the booking first.
+ */
+const REFUSED_TEXT: Record<ClosedUpload, { title: string; text: string }> = {
+  proof_limit: {
+    title: 'Your screenshot wasn’t sent',
+    text: 'This booking already has 3 screenshots, the most one booking can take. Nothing was added. Message us or call, and we’ll help you finish this booking.',
+  },
+  proof_waiting: {
+    title: 'Your screenshot wasn’t sent',
+    text: 'A screenshot for this booking is already waiting for the clinic to check it. Nothing was added.',
+  },
+  already_paid: {
+    title: 'Your screenshot wasn’t sent',
+    text: 'The payment for this booking was already approved, so the booking is confirmed. Nothing was added.',
+  },
+  session_cancelled: {
+    title: 'Your screenshot wasn’t sent',
+    text: 'This session was cancelled, so the screenshot wasn’t added. Nothing was saved.',
+  },
+  seat_not_open: {
+    title: 'Your screenshot wasn’t sent',
+    text: 'This booking can’t take a screenshot now. Nothing was added. Message us and we’ll help.',
+  },
+  reused: {
+    title: 'We couldn’t tell if your screenshot was sent',
+    text: 'We loaded this booking again. Please check it first: if it says the clinic is checking your proof, you don’t need to send it again.',
+  },
+};
+
 type FieldKey = 'method' | 'picture' | 'reference';
 type Errors = Partial<Record<FieldKey, { summary: string; text: string }>>;
 interface Picture {
   dataUrl: string;
   type: PictureType;
   size: number;
+  /** Which choice of picture this is: a new choice is a changed answer, so a new Idempotency-Key. */
+  pick: string;
 }
 
 const WRONG_TYPE = {
@@ -490,21 +549,38 @@ const WRONG_TYPE = {
 };
 const tooBig = (mb: string) => ({ summary: 'This picture is too big', text: `It is ${mb} MB and the limit is 5 MB. A screenshot is usually much smaller than a camera photo. You can also crop the picture first.` });
 
-function UploadForm({ seat, onSent, onCancel }: { seat: PortalSeatDetail; onSent: (fresh: PortalAppointmentDetail | null) => void; onCancel: () => void }) {
+function UploadForm({
+  seat,
+  onSent,
+  onRefused,
+  onCancel,
+}: {
+  seat: PortalSeatDetail;
+  onSent: (fresh: PortalAppointmentDetail | null) => void;
+  onRefused: (kind: ClosedUpload) => void;
+  onCancel: () => void;
+}) {
   const [method, setMethod] = useState<PaymentMethod | null>(null);
   const [picture, setPicture] = useState<Picture | null>(null);
   const [pickError, setPickError] = useState<{ summary: string; text: string } | null>(null);
   const [reference, setReference] = useState('');
   const [errors, setErrors] = useState<Errors>({});
-  const [failed, setFailed] = useState<{ title: string; text: string } | null>(null);
+  const [failed, setFailed] = useState<{ title: string; text: string; n: number } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [key, setKey] = useState<string | null>(null);
+  // One Idempotency-Key per attempt (§11.5): a new key whenever an answer changes (the picture, the method or
+  // the reference number), the same key for a retry with unchanged answers, as on S2 (attemptKeys).
+  const [keys] = useState(() => attemptKeys(() => crypto.randomUUID()));
   const summaryRef = useRef<HTMLDivElement>(null);
   const failRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     document.getElementById('pp-m-gcash')?.focus();
   }, []);
+
+  // The "wasn't sent" box takes focus once it is on the page (spec §4 "Announced / focus").
+  useEffect(() => {
+    if (failed) failRef.current?.focus();
+  }, [failed]);
 
   async function onPick(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -530,8 +606,7 @@ function UploadForm({ seat, onSent, onCancel }: { seat: PortalSeatDetail; onSent
       return;
     }
     setPickError(null);
-    setPicture({ dataUrl, type: check.type, size: file.size });
-    setKey(crypto.randomUUID()); // one key per picture, kept for a retry (§11.5)
+    setPicture({ dataUrl, type: check.type, size: file.size, pick: crypto.randomUUID() });
   }
 
   function validate(): Errors {
@@ -551,12 +626,14 @@ function UploadForm({ seat, onSent, onCancel }: { seat: PortalSeatDetail; onSent
     const found = validate();
     setErrors(found);
     setFailed(null);
-    if (Object.keys(found).length > 0 || !picture || !method || !key) {
+    if (Object.keys(found).length > 0 || !picture || !method) {
       window.setTimeout(() => summaryRef.current?.focus(), 0);
       return;
     }
     setBusy(true);
     const ref = reference.trim();
+    const key = keys.keyFor(JSON.stringify({ p: picture.pick, m: method, r: ref }));
+    const show = (f: { title: string; text: string }) => setFailed({ ...f, n: Date.now() });
     try {
       const { data, error, response } = await api.POST('/api/v1/portal/seats/{participantId}/payment-proofs', {
         params: { path: { participantId: seat.participantId }, header: { 'Idempotency-Key': key } },
@@ -564,6 +641,7 @@ function UploadForm({ seat, onSent, onCancel }: { seat: PortalSeatDetail; onSent
       });
       if (leaveIfSignedOut(response.status)) return;
       if (data) {
+        keys.settle();
         setPicture(null); // drop the in-memory copy
         const fresh = await api
           .GET('/api/v1/portal/appointments/{appointmentId}', { params: { path: { appointmentId: data.appointmentId } } })
@@ -574,33 +652,58 @@ function UploadForm({ seat, onSent, onCancel }: { seat: PortalSeatDetail; onSent
       }
       const p = problemOf(error);
       const kind = uploadRefusalOf(response.status, p?.code, p?.errors?.[0]?.code);
-      if (kind === 'type' || kind === 'size') {
-        const why = kind === 'type' ? WRONG_TYPE : tooBig(megabytes(picture.size));
-        setPicture(null);
-        setPickError(why);
-        setErrors({ picture: why });
-        window.setTimeout(() => summaryRef.current?.focus(), 0);
-        return;
+      if (uploadSettles(kind)) keys.settle();
+      switch (kind) {
+        case 'type':
+        case 'size': {
+          const why = kind === 'type' ? WRONG_TYPE : tooBig(megabytes(picture.size));
+          setPicture(null);
+          setPickError(why);
+          setErrors({ picture: why });
+          window.setTimeout(() => summaryRef.current?.focus(), 0);
+          return;
+        }
+        case 'already_paid':
+        case 'session_cancelled':
+        case 'proof_waiting':
+        case 'proof_limit':
+        case 'seat_not_open':
+        case 'reused':
+          setPicture(null);
+          onRefused(kind);
+          return;
+        case 'not_found':
+          // The booking is no longer the family's to see: read it again (the page says it couldn't find it).
+          setPicture(null);
+          onRefused('seat_not_open');
+          return;
+        case 'too_many_uploads':
+          show({ title: 'Your screenshot wasn’t sent', text: 'Too many uploads in a short time. Wait a minute, then tap Try again. Your picture is still here.' });
+          return;
+        case 'busy':
+          show({ title: 'Your screenshot wasn’t sent', text: 'Our system is busy for a moment. Nothing was saved. Your picture and answers are still here. Wait a moment, then tap Try again.' });
+          return;
+        case 'in_progress':
+          show({
+            title: 'We’re still saving your screenshot',
+            text: 'Please wait a moment, then tap Try again. If it arrived, we won’t save it twice.',
+          });
+          return;
+        case 'bad_request':
+          show({ title: 'Your screenshot wasn’t sent', text: 'Something in the form couldn’t be used. Check your answers, then send it again. Or message us and we’ll help.' });
+          return;
+        case 'network':
+          show({
+            title: 'Your screenshot wasn’t sent',
+            text: 'The connection dropped while sending. Your picture and answers are still here. Check your signal or Wi-Fi, then tap Try again.',
+          });
+          return;
       }
-      if (kind === 'network') {
-        setFailed({
-          title: 'Your screenshot wasn’t sent',
-          text: 'The connection dropped while sending. Your picture and answers are still here. Check your signal or Wi-Fi, then tap Try again.',
-        });
-      } else if (kind === 'too_many_uploads') {
-        setFailed({ title: 'Your screenshot wasn’t sent', text: 'Too many uploads in a short time. Wait a minute, then tap Try again. Your picture is still here.' });
-      } else {
-        // Already paid, cancelled, waiting, at the limit or gone: the page reads the booking again (§5.24).
-        onSent(null);
-        return;
-      }
-      window.setTimeout(() => failRef.current?.focus(), 0);
     } catch {
-      setFailed({
+      show({
         title: 'Your screenshot wasn’t sent',
         text: 'The connection dropped while sending. Your picture and answers are still here. Check your signal or Wi-Fi, then tap Try again.',
       });
-      window.setTimeout(() => failRef.current?.focus(), 0);
     } finally {
       setBusy(false);
     }

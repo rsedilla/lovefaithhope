@@ -17,6 +17,7 @@ import {
   pictureType,
   referenceOk,
   refusalOf,
+  uploadSettles,
   rowNote,
   sizeError,
   sizeText,
@@ -144,8 +145,26 @@ describe('a refused upload, in the spec’s terms (SU-56 to SU-62)', () => {
     assert.equal(refusalOf(413, 'payload_too_large'), 'size');
     assert.equal(refusalOf(400, 'validation_failed', 'too_large'), 'size');
     assert.equal(refusalOf(400, 'validation_failed', 'not_an_image'), 'type');
-    assert.equal(refusalOf(503, 'try_again'), 'network');
     assert.equal(refusalOf(409, 'something_new'), 'network');
+    assert.equal(refusalOf(0, undefined), 'network', 'no answer at all');
+    assert.equal(refusalOf(500, undefined), 'network');
+  });
+  it('gives a busy server, a running request, a reused key and other 400s their own states (§11.5)', () => {
+    assert.equal(refusalOf(503, 'try_again'), 'busy');
+    assert.equal(refusalOf(409, 'request_in_progress'), 'in_progress');
+    assert.equal(refusalOf(422, 'idempotency_key_reused'), 'reused');
+    assert.equal(refusalOf(400, 'validation_failed', 'isEnum'), 'bad_request');
+    assert.equal(refusalOf(400, 'idempotency_key_required'), 'bad_request');
+  });
+  it('keeps the key only while the answer is unknown or the server asks to wait', () => {
+    for (const r of ['network', 'busy', 'in_progress', 'too_many_uploads']) assert.equal(uploadSettles(r), false, r);
+    for (const r of ['ok', 'already_paid', 'session_cancelled', 'proof_waiting', 'proof_limit', 'seat_not_open', 'not_found', 'type', 'size', 'reused', 'bad_request']) {
+      assert.equal(uploadSettles(r), true, r);
+    }
+  });
+  it('the amount reason names no service (L1)', () => {
+    const r = REJECT_REASONS.find((x) => x.id === 'amount_mismatch');
+    assert.equal(r.parentText, 'The amount on the screenshot doesn’t match the fee for this session. Please message us so we can sort it out.');
   });
 });
 

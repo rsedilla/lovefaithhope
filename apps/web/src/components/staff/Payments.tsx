@@ -649,7 +649,7 @@ function AddForm({ seat, back, onAdded }: { seat: PaymentSeat; back: { href: str
   const [pickError, setPickError] = useState<{ summary: string; text: string } | null>(null);
   const [reference, setReference] = useState('');
   const [errors, setErrors] = useState<Errors>({});
-  const [refusal, setRefusal] = useState<{ kind: UploadRefusal; seat: PaymentSeat | null } | null>(null);
+  const [refusal, setRefusal] = useState<{ kind: Exclude<UploadRefusal, 'in_progress' | 'reused' | 'busy' | 'bad_request'>; seat: PaymentSeat | null } | null>(null);
   const [busy, setBusy] = useState(false);
   const [idemKey, setIdemKey] = useState<string | null>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
@@ -724,7 +724,10 @@ function AddForm({ seat, back, onAdded }: { seat: PaymentSeat; back: { href: str
         return;
       }
       const p = problemOf(err);
-      const kind = refusalOf(response.status, p?.code, p?.errors?.[0]?.code);
+      const told = refusalOf(response.status, p?.code, p?.errors?.[0]?.code);
+      // The staff screens (design/staff-proof-upload SU-56) have one "wasn't added, try again" state for these;
+      // their own wording is the designer's to add. The parent form tells them apart (Appointment.tsx).
+      const kind = told === 'in_progress' || told === 'reused' || told === 'busy' || told === 'bad_request' ? 'network' : told;
       if (kind === 'type' || kind === 'size') {
         // The server's own check disagreed with the browser's: the picture can't be used (SU-51, SU-52).
         const why = kind === 'type' ? { summary: typeSummary(null), text: typeError(null) } : { summary: 'The picture is larger than 5 MB', text: sizeError(megabytes(picture.size)) };

@@ -1,6 +1,6 @@
 -- migrate:up
 -- 0018 two read functions for the parent's own seat on the booking screens (build step (c) of ADR 0046; ADR 0047
--- Decisions 2, 5 and 6; SKILL.md §4.4, §4.16, §5.24-5.26, §8.2; permission cases 4, 12 and 15).
+-- Decisions 2, 5 and 6; SKILL.md §4.4, §4.16, §5.24-5.26, §8.2; permission cases 4 and 15).
 --
 -- Why a migration: a parent reads only the payment rows they uploaded (payment_parent_select, F1) and nothing of
 -- the outbox (no parent policy on lfh.notification). The parent screens still need three facts the parent may
