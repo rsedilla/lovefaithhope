@@ -26,6 +26,7 @@
 ## Server steps after merge (ADR 0039, ADR 0049, `infra/README.md`)
 - [ ] Changes `infra/compose.yaml`, `infra/compose.staging.yaml` or `infra/caddy/Caddyfile`: <!-- no, or yes: the staging update installs them itself from the merge commit (ADR 0049); the owner checks its log line; the next production release installs a changed compose file by hand (infra/README.md §5) -->
 - [ ] Changes `infra/caddy/compose.yaml` (the edge's own compose file): <!-- no, or yes: the owner installs it by hand from the merge commit -->
+- [ ] Needs a new staging or edge `.env` value: <!-- no, or yes: BEFORE merging, the owner pauses the timer, adds the value (for an edge value, recreates the edge: a reload keeps the old environment), then resumes it (infra/README.md 6.4) -->
 - [ ] Changes `infra/deploy/`: <!-- no, or yes: the owner installs the script, service or timer again (infra/README.md 6.5) -->
 - [ ] After merge, the owner checks that staging runs the merge commit (`IMAGE_TAG`), not only that CI is green
 
