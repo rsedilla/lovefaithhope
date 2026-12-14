@@ -1,0 +1,105 @@
+# SKILL.md: {{PROJECT_NAME}} rule book
+
+<!--
+  Starter-kit template. Copy to the new project's root as SKILL.md.
+  Each section below has a heading and one line of guidance (in italics). Replace the guidance with
+  numbered rules (1.1, 1.2, ...). Lines marked "Example" are generic starting points: keep, change or delete them.
+  Delete this comment when done.
+-->
+
+**Status:** Draft. Becomes Version 1 when the owner approves it (record the approval in an ADR). Open points stay in §16 until decided.
+
+## Purpose
+This is the single list of binding rules for {{PROJECT_NAME}}.
+Every agent follows it. The Architecture Guardian reviews every PR against it.
+Each rule is short, checkable, and ends with its source in brackets. This file adds no new decisions.
+
+## Order of precedence
+1. Decisions by the project owner and the client ({{CLIENT_DECIDER_ROLE}}).
+2. **This file (SKILL.md).**
+3. ADRs in `decisions/`, `{{DATA_MODEL_PATH}}`, `{{PRD_PATH}}`.
+4. Agent files in `.claude/agents/`.
+
+If an agent instruction conflicts with this file, this file wins. If this file conflicts with an owner or client decision, the decision wins and this file is fixed.
+
+CLAUDE.md holds the process rules (review, Definition of Done, API permission test suite, branches); this file holds the product rules. Where they overlap, this file wins.
+
+## How this file changes
+- A new decision updates its ADR **and** this file in the same change (same PR).
+- Never restate a rule in another file. Cite it instead, for example `SKILL.md §4.6`.
+- Rule numbers are never reused. A removed rule keeps its number with the word "Removed" and the reason.
+- If the sources are silent or disagree, the point goes to §16 (Stop Conditions), not into a rule.
+
+## Source abbreviations
+*List the short names used in the brackets after each rule, for example: Brief = `{{PROJECT_BRIEF_PATH}}` · PRD = `{{PRD_PATH}}` · ADR 000N = `decisions/YYYY-MM-DD-000N-*.md` · DM = `{{DATA_MODEL_PATH}}` · agent:name = `.claude/agents/<name>.md`.*
+
+---
+
+## §1 Non-negotiable principles
+*The handful of rules that never bend: who may see whose data, synthetic data only, never invent facts, approval tags, no secrets in the repo, boring tools.*
+- Example **1.n** Previews, tests, seeds and mockups use synthetic data only, never real people.
+- Example **1.n** Never invent prices, credentials, {{DOMAIN}} claims, outcomes or reviews. Final approval belongs to the project owner and {{CLIENT_DECIDER_ROLE}}.
+- Example **1.n** Points that need a human decision are marked `{{DOMAIN_APPROVAL_TAG}}`, `NEEDS CLIENT APPROVAL` or `NEEDS COUNSEL REVIEW`. Agents never decide them.
+- Example **1.n** No secrets and no server addresses in the repo; configuration comes from environment variables on the server.
+- Example **1.n** Every hard-to-reverse choice has an ADR. A decision is never edited away; a change gets a new ADR that says "Supersedes ####".
+
+## §2 Platform and stack
+*The chosen frameworks, database, hosting, email and other services, each pinned to its ADR; anything new needs an ADR first.*
+
+## §3 Accounts and sign-in
+*How people sign up and sign in, password and second-step rules, session lifetimes, cookie settings, account recovery.*
+
+## §4 Roles and access
+*Every role, what each may read and change, where access is checked (API and database), database logins per job, default deny.*
+
+## §5 Domain rules
+*The client's business rules (for example booking, ordering or eligibility), with values the client approves; unapproved values stay tagged and are not built as binding.*
+
+## §6 Concurrency, capacity and conflicts
+*Which conflicts the database itself must stop (double booking, stock, unique claims), and how the conflict error is shown to the user.*
+
+## §7 Sensitive links and external integrations
+*Rules for any link, file or third-party integration that must reach only the right person (where it may and may not appear).*
+
+## §8 Notifications
+*Channels allowed (and not allowed), the outbox pattern, no duplicate sends, what may never appear in subjects, previews or push text.*
+
+## §9 Offline, caching and browser storage
+*What the service worker and browser may cache or store, the deny-list of private paths, clearing caches on sign-out.*
+
+## §10 Audit, logs and retention
+*What is logged and with which actor, what must never be logged (secrets, codes, sensitive fields), how long each kind of data is kept.*
+
+## §11 API rules
+*Base path and versioning, error format, idempotency keys on writes, input validation, generated client types, no internal details in errors.*
+
+## §12 Migrations
+*How schema changes are written and run: down section or recovery note, expand-then-contract, safe DDL on live tables, never drop history.*
+
+## §13 Accessibility, wording and design
+*WCAG 2.2 AA, target size, status as icon plus word, reading level and language, research step before a new screen, original design only.*
+
+## §14 Domain content and credentials
+*Rules for {{DOMAIN}} wording and professional titles, the `{{DOMAIN_APPROVAL_TAG}}` flow, sources for every claim, no individual advice.*
+
+## §15 Coding-agent rules
+*Short "never" rules for coding agents: no client-only checks, no string-built SQL, no new library without an ADR, one feature per branch, browser check before hand-off.*
+- Example **15.n** The Architecture Guardian reviews every PR before human review, and again on fixes as CLAUDE.md "Mandatory review" requires. Every PR to `main` needs the designated approver's review.
+- Example **15.n** The API permission test suite in CLAUDE.md is written as API tests from the first endpoint that handles private data and stays green. A failing case is a release Blocker.
+- Example **15.n** When CI is added, all its checks become required status checks on `main` in the same change.
+- Example **15.n** Hand edits to repository files use the editor tools (Edit / Write), never `sed -i` or PowerShell `Set-Content` / `Add-Content` / `Out-File`, which can rewrite line endings or encoding. Files written by the project's own tools (package manager, code generators, formatters, migration tools) are exempt. (If the line-ending hook in `HOOKS-PROPOSAL.md` is installed, it enforces this.)
+
+## §16 Stop Conditions
+*Where the sources are silent or disagree. Do not build a guess. Build behind a setting where the source says so, otherwise stop and ask the named decider.*
+
+Format for each item: **16.n** the open question, what the sources say, what to build meanwhile (if anything). **Decider** (owner / client / {{DOMAIN_EXPERT_ROLE}} / counsel).
+When decided, strike the question through, add "Decided YYYY-MM-DD (ADR ####)" and point to the rule that now settles it. Never delete or renumber an item.
+
+### Owner
+- **16.1** *(first open owner question)*
+
+### Client and {{DOMAIN_EXPERT_ROLE}}
+- **16.n** *(first open client question)*
+
+### Counsel
+- **16.n** *(first open legal or privacy question)*
