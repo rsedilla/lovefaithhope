@@ -317,8 +317,8 @@ Run the script only through systemd (`systemctl start`), not by typing `lfh-stag
 
   | What failed | Written to `failed-shas`? |
   |---|---|
-  | A server file did not pass its check, is missing or cannot be written; a download failed; the edge did not answer before a `Caddyfile` change | No: nothing installed, tried again |
-  | Pull, database, dump; `migrate` timed out or hit a Docker fault; a stop or reboot | No: files and images put back, tried again |
+  | A server file did not pass its check, is missing or cannot be written; a download failed | No: nothing installed, tried again |
+  | Pull, database, dump; `migrate` timed out or hit a Docker fault; the edge did not answer before a `Caddyfile` change (checked after `migrate`, so the `Caddyfile` is not installed); a stop or reboot | No: files and images put back, tried again; migrations that ran stay applied |
   | `migrate` failed | Yes |
   | The edge refused the new `Caddyfile` on reload, or stopped answering after it | Yes: old `Caddyfile` back and reloaded |
   | `compose up` or the health check failed | Yes: files and images put back |

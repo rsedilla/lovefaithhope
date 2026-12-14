@@ -355,7 +355,9 @@ edge_answers() {
 # and the files of $1 are known to be on the server. Never fails the run: a deploy that is healthy
 # stays (a pending folder that could not be moved stops the next run, which says so).
 finish_files() {
-  INSTALLED=(); STAGING_FILES_INSTALLED=""
+  # The install happened and is good: from here the exit trap must never remove $PENDING_DIR
+  # (if the move below fails, it holds the only old copies).
+  INSTALLED=(); STAGING_FILES_INSTALLED=""; PENDING_CREATED=""
   if [[ -d "$PENDING_DIR" ]]; then
     { rm -rf -- "$KEPT_DIR" && mv -- "$PENDING_DIR" "$KEPT_DIR"; } \
       || log "could not move the kept copies from $PENDING_DIR to $KEPT_DIR"
@@ -413,6 +415,7 @@ rollback() {
     fi
   fi
   if [[ -z "$why" ]]; then
+    PENDING_CREATED=""
     rm -rf -- "$PENDING_DIR" || log "rollback: could not remove $PENDING_DIR"
     return 0
   fi

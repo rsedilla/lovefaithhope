@@ -193,6 +193,13 @@ cat > "$BIN/sha256sum" <<'EOF'
 if [[ -n "${FAKE_SHA256_RC:-}" ]]; then echo "sha256sum: read error" >&2; exit "$FAKE_SHA256_RC"; fi
 exec "$REAL_SHA256SUM" "$@"
 EOF
+# mv fails on demand for the move of the kept copies (files/pending -> files/previous); otherwise the real one.
+REAL_MV="$(command -v mv)"; export REAL_MV
+cat > "$BIN/mv" <<'EOF'
+#!/usr/bin/env bash
+if [[ -n "${FAKE_MV_PENDING_FAIL:-}" && " $* " == *"/files/pending "* ]]; then echo "mv: cannot move" >&2; exit 1; fi
+exec "$REAL_MV" "$@"
+EOF
 REAL_FLOCK=""
 if command -v flock >/dev/null; then
   REAL_FLOCK="$(command -v flock)"
@@ -219,7 +226,7 @@ setup() {
   export LFH_EDGE_DIR="$CASE/edge" FAKE_EDGE_STATE="$CASE/edge-state" LFH_EDGE_TRIES=2 LFH_EDGE_INTERVAL=0.1
   unset FAKE_GIT_OUTPUT FAKE_GIT_RC FAKE_MISSING FAKE_REGISTRY_DENIED FAKE_PULL_RC FAKE_UP_RC FAKE_BAD_TAG FAKE_STUCK FAKE_PS_OUTPUT FAKE_UP_FAIL_TAGS FAKE_UP_SLEEP_TAG \
     FAKE_DB_UP_RC FAKE_DUMP_RC FAKE_DUMP_EMPTY FAKE_MIGRATE_RC FAKE_MIGRATE_SLEEP FAKE_INFO_RC FAKE_CURL_RC FAKE_CURL_FAIL_FILES FAKE_CURL_REDIRECT FAKE_SHA256_RC \
-    FAKE_CONFIG_RC FAKE_VALIDATE_RC FAKE_RELOAD_FAIL_ON FAKE_EDGE_DOWN FAKE_DUMP_SLEEP FAKE_HIDE_KEPT_COMPOSE
+    FAKE_CONFIG_RC FAKE_VALIDATE_RC FAKE_RELOAD_FAIL_ON FAKE_EDGE_DOWN FAKE_DUMP_SLEEP FAKE_HIDE_KEPT_COMPOSE FAKE_MV_PENDING_FAIL
   mkdir -p "$LFH_STAGING_DIR" "$LFH_DEPLOY_STATE_DIR" "$TMPDIR" "$LFH_EDGE_DIR/holding" "$FAKE_EDGE_STATE" "$CASE/prod" \
     "$FAKE_RAW_DIR/$NEW/caddy"; : > "$CALLS"
   # The server's three files (ADR 0049), and the same bytes at the new SHA on the raw host.
@@ -652,6 +659,15 @@ same_sha; printf '# newer\n' >> "$FAKE_RAW_DIR/$OLD/compose.yaml"
 printf '%s\n' 3333333333333333333333333333333333333333 > "$LFH_DEPLOY_STATE_DIR/previous-tag"; deploy
 rc_is 0; tag_is "$OLD"
 grep -qx 3333333333333333333333333333333333333333 "$LFH_DEPLOY_STATE_DIR/previous-tag" && ok "previous-tag kept" || bad "previous-tag is $(cat "$LFH_DEPLOY_STATE_DIR/previous-tag")"
+
+setup "ADR 0049: a good run whose kept copies cannot be moved to previous/: pending/ kept with the old copies, the next run refuses"
+change_raw compose.yaml "c1"; export FAKE_MV_PENDING_FAIL=1; deploy
+rc_is 0; tag_is "$NEW"; not_failed; no_marker
+[[ "$OUT" == *"could not move the kept copies from $LFH_DEPLOY_STATE_DIR/files/pending to $LFH_DEPLOY_STATE_DIR/files/previous"* ]] && ok "says the move failed" || bad "no line: $OUT"
+file_is "$LFH_DEPLOY_STATE_DIR/files/pending/compose.yaml" "$CASE/before.compose.yaml" "the old copy, not removed by the exit trap"
+unset FAKE_MV_PENDING_FAIL; : > "$CALLS"; deploy
+rc_is 1; no_docker
+[[ "$OUT" == "error: an earlier run stopped while server files were installed"* ]] && ok "next run refuses until someone has looked" || bad "unexpected output: $OUT"
 
 # --- download and read failures: nothing changes, retried next run ---
 setup "server file download fails: unit fails, not recorded, nothing pulled, retried next run"
