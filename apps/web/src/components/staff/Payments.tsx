@@ -26,6 +26,9 @@ import {
   refusalOf,
   rowNote,
   uploadSettles,
+  type SeatClosedReason,
+  afterUnsureUpload,
+  seatClosedReason,
   sizeError,
   sizeText,
   staffAddedLead,
@@ -436,7 +439,7 @@ interface Picture {
  * The in-form "wasn't added" states (SU-56 to SU-62). The texts for in_progress, busy, bad_request and the
  * unsure 422 are the developer's (Guardian run 2, P-1), flagged until the designer words them.
  */
-const STAFF_TRY_AGAIN: Partial<Record<UploadRefusal, { title: string; text: string; flag: boolean }>> = {
+const STAFF_TRY_AGAIN: Partial<Record<UploadRefusal | 'network_unchecked', { title: string; text: string; flag: boolean }>> = {
   network: {
     title: 'The screenshot wasn’t added',
     text: 'The connection dropped while sending. The picture and your answers are still here. Check the signal or Wi-Fi, then press Add again.',
@@ -461,6 +464,12 @@ const STAFF_TRY_AGAIN: Partial<Record<UploadRefusal, { title: string; text: stri
   bad_request: {
     title: 'The screenshot wasn’t added',
     text: 'Something in the form couldn’t be used. Check the answers, then press Add again.',
+    flag: true,
+  },
+  // An unsure 422 whose seat could not be read again.
+  network_unchecked: {
+    title: 'We couldn’t tell if the screenshot was added',
+    text: 'We couldn’t check this seat. Open it again from the No proof yet list before you add the screenshot again.',
     flag: true,
   },
   reused: {
@@ -508,16 +517,10 @@ function backOf(from: string | null, seat: PaymentSeat | null): { href: string; 
   return { href: '/staff/payments', label: 'No proof yet' };
 }
 
-type ClosedReason = 'already_paid' | 'session_cancelled' | 'proof_waiting' | 'proof_limit' | 'seat_not_open';
+type ClosedReason = SeatClosedReason;
 
 /** Why the seat as read can't take a screenshot. */
-function closedReason(seat: PaymentSeat): ClosedReason {
-  if (seat.approvedAt) return 'already_paid';
-  if (seat.sessionCancelled) return 'session_cancelled';
-  if (seat.waiting) return 'proof_waiting';
-  if (seat.moreAllowed === 0) return 'proof_limit';
-  return 'seat_not_open';
-}
+const closedReason = seatClosedReason;
 
 /** Why a seat can't take a screenshot, in the spec's words (SU-57 to SU-61). */
 function Closed({ seat, reason, back }: { seat: PaymentSeat; reason: ClosedReason; back: { href: string; label: string } }) {
@@ -814,11 +817,13 @@ function AddForm({ seat, back, onAdded }: { seat: PaymentSeat; back: { href: str
   ) {
     return <Closed seat={refusal.seat ?? seat} reason={refusal.kind} back={back} />;
   }
-  // An unsure 422: when the seat read again has a screenshot waiting, it is the one to check before adding another.
-  if (refusal?.kind === 'reused' && refusal.seat?.waiting) {
-    return <Closed seat={refusal.seat} reason="proof_waiting" back={back} />;
+  // An unsure 422: the seat read again decides. Closed (a screenshot waiting, approved, cancelled, at the limit):
+  // its closed state. Not readable: say so. Open with nothing waiting: nothing was added (STAFF_TRY_AGAIN.reused).
+  const unsure = refusal?.kind === 'reused' ? afterUnsureUpload(refusal.seat) : null;
+  if (refusal?.seat && unsure && unsure !== 'open' && unsure !== 'unchecked') {
+    return <Closed seat={refusal.seat} reason={unsure} back={back} />;
   }
-  const tryAgain = refusal ? STAFF_TRY_AGAIN[refusal.kind] : undefined;
+  const tryAgain = refusal ? STAFF_TRY_AGAIN[unsure === 'unchecked' ? 'network_unchecked' : refusal.kind] : undefined;
 
   return (
     <div className="bk-grid pp-grid">

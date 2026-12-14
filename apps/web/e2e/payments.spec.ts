@@ -373,6 +373,45 @@ test.describe('Payment proofs: add a family’s screenshot (ADR 0047)', () => {
     expect(problems.filter((p) => !p.includes('net::ERR_FAILED') && !p.includes('Failed to fetch') && !p.includes('status of 503')), 'console').toEqual([]);
   });
 
+  test('an unsure 422: the seat read again decides; a failed re-read says so; a cancelled seat shows its closed state (§13.10)', async ({ page }, info) => {
+    const problems = watchConsole(page);
+    const typeId = makePaidType();
+    const office = await createTherapist('coordinator', 'Coordinator Test U. (synthetic)');
+    setUsualHours(office);
+    const day = dayFor(info);
+    const a = seatFor(office, typeId, 'Ana', 'Mika', day, '09:00');
+    const b = seatFor(office, typeId, 'Joy', 'Lia', day, '11:00');
+    await signInStaff(page, office);
+    const unsure = '{"code":"idempotency_key_reused","status":422}';
+
+    // The re-read fails: the form can't say whether it was added.
+    await page.goto(`/staff/payments/add?seat=${a.seatId}&from=list`, { waitUntil: 'networkidle' });
+    await page.locator('#pp-file').setInputFiles(PICTURE);
+    await page.getByRole('radio', { name: 'GCash' }).check();
+    await page.route('**/api/v1/staff/seats/*/payment-proofs', (route) => route.fulfill({ status: 422, contentType: 'application/problem+json', body: unsure }));
+    await page.route('**/api/v1/staff/seats/*/payment', (route) => route.abort());
+    await page.getByRole('button', { name: 'Add to Mika’s seat' }).click();
+    await expect(page.getByRole('heading', { name: 'We couldn’t tell if the screenshot was added' })).toBeFocused();
+    await expect(page.getByText(/We couldn’t check this seat\. Open it again from the No proof yet list/)).toBeVisible();
+    await expect(page.getByText(/no screenshot is waiting on it/)).toHaveCount(0);
+    await expect(page.getByText('NEEDS CLINIC APPROVAL: upload error wording (SU-56)')).toBeVisible();
+    await page.unroute('**/api/v1/staff/seats/*/payment');
+    expect(paymentOf(a.seatId)).toBe('none');
+
+    // The seat was cancelled meanwhile: the re-read shows it, so the form shows the cancelled state.
+    await page.goto(`/staff/payments/add?seat=${b.seatId}&from=list`, { waitUntil: 'networkidle' });
+    await page.locator('#pp-file').setInputFiles(PICTURE);
+    await page.getByRole('radio', { name: 'GCash' }).check();
+    sql(`UPDATE lfh.appointment_participant SET status = 'cancelled', cancelled_at = now() WHERE id = :'s';`, { s: b.seatId });
+    sql(`UPDATE lfh.appointment SET status = 'cancelled' WHERE id = :'a' AND status <> 'cancelled';`, { a: b.appointmentId });
+    await page.getByRole('button', { name: 'Add to Lia’s seat' }).click();
+    await expect(page.getByText('This session was cancelled')).toBeVisible();
+    await expect(page.getByText(/no screenshot is waiting on it/)).toHaveCount(0);
+    await page.unroute('**/api/v1/staff/seats/*/payment-proofs');
+    expect(paymentOf(b.seatId)).toBe('none');
+    expect(problems.filter((p) => !p.includes('status of 422') && !p.includes('net::ERR_FAILED') && !p.includes('Failed to fetch')), 'console').toEqual([]);
+  });
+
   test('a-panel: the session panel offers the add button to the office, opening the form for that seat', async ({ page }, info) => {
     const problems = watchConsole(page);
     const typeId = makePaidType();

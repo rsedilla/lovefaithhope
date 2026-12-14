@@ -194,6 +194,30 @@ export function uploadSettles(r: UploadRefusal | 'ok'): boolean {
   return r !== 'network' && r !== 'busy' && r !== 'in_progress' && r !== 'too_many_uploads';
 }
 
+export type SeatClosedReason = 'already_paid' | 'session_cancelled' | 'proof_waiting' | 'proof_limit' | 'seat_not_open';
+
+/** Why a seat as read can't take a screenshot (SU-57 to SU-61), in the order the spec gives them. */
+export function seatClosedReason(seat: Pick<PaymentSeat, 'approvedAt' | 'sessionCancelled' | 'waiting' | 'moreAllowed'>): SeatClosedReason {
+  if (seat.approvedAt) return 'already_paid';
+  if (seat.sessionCancelled) return 'session_cancelled';
+  if (seat.waiting) return 'proof_waiting';
+  if (seat.moreAllowed === 0) return 'proof_limit';
+  return 'seat_not_open';
+}
+
+/**
+ * After an unsure 422 on the staff add form, what the seat read again says (§13.10): `unchecked` when it could
+ * not be read; the seat's closed state when it can no longer take a screenshot (a waiting one included); `open`
+ * only when it is open with nothing waiting, which means the earlier attempt added nothing.
+ */
+export function afterUnsureUpload(
+  seat: Pick<PaymentSeat, 'canAdd' | 'approvedAt' | 'sessionCancelled' | 'waiting' | 'moreAllowed'> | null,
+): 'unchecked' | 'open' | SeatClosedReason {
+  if (!seat) return 'unchecked';
+  if (seat.canAdd && !seat.waiting) return 'open';
+  return seatClosedReason(seat);
+}
+
 // ---- review: one proof, approve and reject (design/payment-proof screens 13-22; SKILL.md §5.25) ----
 
 export type PaymentReview = S['PaymentReview'];
