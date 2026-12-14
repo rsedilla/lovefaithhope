@@ -281,6 +281,33 @@ describe('case 15: no therapist and no other family sees a proof (SKILL.md §5.2
     assert.deepEqual(denied.sort(), [t1.id, t2.id].sort(), 'the database logs each refused call');
   });
 
+  it('case 15 (§10.5): a role-check refusal of the image route reads no record and writes no access-log row; the office’s view writes one', async () => {
+    const dyad = await makeSeats(owner, paidDyad, t1.therapistId, [famA, famB], coordinator.id);
+    const [seatA] = dyad.seats as [string, string];
+    const added = await addProof(desk, seatA);
+    assert.equal(added.status, 201, JSON.stringify(added.body));
+    const paymentId = (added.body as Json).paymentId as string;
+    const count = async () => (await owner.query<{ n: number }>('SELECT count(*)::int AS n FROM audit.access_log')).rows[0]!.n;
+
+    // Therapist 1 (the session's own) and Parent A (the seat's own parent) are refused by the role check: 403
+    // forbidden, before any record is read, so no access-log row (SKILL.md §10.5 as amended, ADR 0047).
+    for (const [who, b] of [['Therapist 1', b1], ['Parent A', parentA]] as const) {
+      const before = await count();
+      const img = await getImage(b, paymentId);
+      assert.equal(img.status, 403, who);
+      assert.equal((JSON.parse(img.bytes.toString('utf8')) as Json).code, 'forbidden', who);
+      assert.equal(img.bytes.includes(Buffer.from('IDAT')), false, `${who}: no picture bytes`);
+      assert.equal(await count(), before, `${who}: no access-log row`);
+    }
+
+    // Positive control: the office's view of the same image writes its row.
+    const before = await count();
+    const seen = await getImage(desk, paymentId);
+    assert.equal(seen.status, 200);
+    assert.equal(await count(), before + 1, 'the office view writes one access-log row');
+    assert.deepEqual((await imageViews(paymentId)).map((v) => [v.outcome, v.actor]), [['allowed', coordinator.id]]);
+  });
+
   it('case 15: in the shared Dyad, Parent A can’t open Parent B’s proof, staff-added or sent in the portal; the database refuses too', async () => {
     const dyad = await makeSeats(owner, paidDyad, t1.therapistId, [famA, famB], coordinator.id);
     const [, seatB] = dyad.seats as [string, string];

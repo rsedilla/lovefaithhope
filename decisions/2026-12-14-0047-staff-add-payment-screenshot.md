@@ -1,7 +1,7 @@
 # ADR 0047: Staff add a family's payment screenshot from a "No proof yet" list
 
 - **Status:** Accepted (2026-12-14): the project owner for Decisions 1–6; the Chief AI for how they are carried out, which the project owner may overrule. Carries out ADR 0046 Decision 3, which the clinic owner still confirms (`SKILL.md` §16.78).
-- **Changes:** `SKILL.md` §5.24, §5.25, §5.26, §16.79 (new); CLAUDE.md permission case 15; `design/staff-proof-upload/`.
+- **Changes:** `SKILL.md` §5.24, §5.25, §5.26, §10.5 (Amendment 1), §16.79 (new); CLAUDE.md permission case 15; `design/staff-proof-upload/`.
 - **Date:** 2026-12-14
 - **Deciders:** Project owner (Decisions 1–6). Chief AI (how they are carried out).
 
@@ -33,6 +33,9 @@
 - **Before production:** the clinic owner confirms ADR 0046 Decision 3 (§16.78) and answers §16.79.
 - **Open, unchanged:** §16.58 (whether a seat stays in the list after its session time); §16.68 (withdrawn proofs and the limit).
 
+## Amendment 1 (2026-12-14, Chief AI ruling; Guardian run 1 L3, run 2 N1)
+**A request refused by the role check writes no access-log row.** `SKILL.md` §5.26 logs every view of a proof image and §10.5 logs denied and not-found attempts. A parent or therapist calling a staff-only route, the image route included, is refused with 403 by the role check before any record is looked up, so nothing about a client was read and no access-log row is written. This is how every role-guarded route already works. A call that passes the role check and is then refused or not found (for example an office call for a proof that does not exist) still writes its row. Written into `SKILL.md` §10.5; tested through the API (case 15). The project owner may overrule.
+
 ## Cost
 ₱0.
 
@@ -40,4 +43,5 @@
 | Date | Change | By |
 |---|---|---|
 | 2026-12-14 | First version | Chief AI, on the project owner's decisions |
+| 2026-12-14 | Amendment 1: a role-refused request writes no access-log row (`SKILL.md` §10.5) | Chief AI |
 | 2026-12-14 | Decision 6 (PP-08: the parent's count includes staff uploads); "Kim" replaced by the role, synthetic or role names only (`SKILL.md` §14.18; Guardian run 1 L1) | Chief AI, on the project owner's decision |

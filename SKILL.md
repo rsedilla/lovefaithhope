@@ -257,7 +257,7 @@ Brief = `00 Project Brief.md` · PRD = `03 Release Plan (PRD).md` · ADR 000N = 
 - **10.2** `audit.change_log` is written only by AFTER triggers on the tables listed in DM 1.11. The actor comes from `app.user_id`; the label for jobs, auth and migrations comes from the login, never from a setting. [DM 1.11]
 - **10.3** Change-log values follow a per-table allow-list in `audit.column_policy()`. Every other column is stored as `"[redacted]"`. CI fails if an audited column is not classified exactly once. [ADR 0002 Enforcement (amended); DM 1.11, 3.8]
 - **10.4** A new column on an audited table is classified in the same migration. [DM §10]
-- **10.5** The API writes one `audit.access_log` row each time a child's record is viewed, including denied and not-found attempts, in the same transaction. [ADR 0002 Enforcement 3; DM 1.11]
+- **10.5** The API writes one `audit.access_log` row each time a child's record is viewed, including denied and not-found attempts, in the same transaction. A request the role check refuses (403) before any record is read is not a view and writes no row. [ADR 0002 Enforcement 3; DM 1.11; ADR 0047 Amendment 1]
 - **10.6** Sign-in and account security events go to `audit.auth_event` with no passwords, codes or IP addresses. [ADR 0002 Rate limiting; DM 1.11]
 - **10.7** Only coordinators and admins read audit logs. [ADR 0002 Roles; DM 4.5]
 - **10.8** API logs are structured JSON with a request ID. They hold user UUIDs only: never names, emails, phone numbers, Zoom links, cookies or request bodies. [ADR 0003 Logs; PRD §6 Privacy]

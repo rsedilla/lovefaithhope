@@ -109,7 +109,7 @@ ADR 0046 Decision 3 and 4(b), ADR 0047; `SKILL.md` §5.22–5.27.
 - **Rate limit:** 30 uploads per hour per account (sliding window). Over it answers 429 `too_many_uploads` with `Retry-After` in seconds.
 - Staff uploads count toward the 3 screenshots a seat may hold (ADR 0047 Decision 3).
 - No route returns a file name or a meeting link. The reference number goes only to the office reviewer. Only the image route returns the picture, with the type stored at upload, `X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'; sandbox` and `Cache-Control: no-store`; it is never a public URL (§5.26, §9.8).
-- Every route that answers with a family's details writes an access-log row; the image route writes one on every call that reaches `lfh.payment_proof_image()`, a refused one included (§10.5). A call refused for its role (a parent or therapist) gets 403 before any data is read and writes no access-log row, as on every role-guarded route: nothing about a client was looked up (Chief AI ruling 2026-12-14, Guardian run 1 L3).
+- Every route that answers with a family's details writes an access-log row; the image route writes one on every call that reaches `lfh.payment_proof_image()`, a refused one included (§10.5). A call refused for its role (a parent or therapist) gets 403 before any data is read and writes no access-log row, as on every role-guarded route: nothing about a client was looked up (`SKILL.md` §10.5, ADR 0047 Amendment 1).
 - A parent reaches only their own seat; another family's seat answers 404 `not_found`, the same as one that does not exist (§4.4, cases 1, 2 and 15).
 
 | Route | Access | Does | Answers |
