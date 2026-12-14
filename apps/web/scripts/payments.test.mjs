@@ -1,5 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { attemptKeys } from '../src/lib/parent-booking.ts';
 import {
   REJECT_REASONS,
   addLabel,
@@ -161,6 +162,20 @@ describe('a refused upload, in the spec’s terms (SU-56 to SU-62)', () => {
     for (const r of ['ok', 'already_paid', 'session_cancelled', 'proof_waiting', 'proof_limit', 'seat_not_open', 'not_found', 'type', 'size', 'reused', 'bad_request']) {
       assert.equal(uploadSettles(r), true, r);
     }
+  });
+  it('the upload forms (parent and staff) key one attempt by picture choice, method and reference (§11.5)', () => {
+    let n = 0;
+    const keys = attemptKeys(() => `k${++n}`);
+    const answers = (p, m, r) => JSON.stringify({ p, m, r });
+    const first = keys.keyFor(answers('pick1', 'gcash', ''));
+    assert.equal(keys.keyFor(answers('pick1', 'gcash', '')), first, 'a retry after a dropped send keeps the key');
+    const changedRef = keys.keyFor(answers('pick1', 'gcash', 'SYN 1'));
+    assert.notEqual(changedRef, first, 'a changed reference number is a new attempt');
+    assert.notEqual(keys.keyFor(answers('pick1', 'bank_transfer', 'SYN 1')), changedRef, 'a changed method is a new attempt');
+    assert.notEqual(keys.keyFor(answers('pick2', 'bank_transfer', 'SYN 1')), changedRef, 'another picture is a new attempt');
+    const last = keys.keyFor(answers('pick2', 'bank_transfer', 'SYN 1'));
+    if (uploadSettles('reused')) keys.settle();
+    assert.notEqual(keys.keyFor(answers('pick2', 'bank_transfer', 'SYN 1')), last, 'after a 422 the next Add is a new attempt');
   });
   it('the amount reason names no service (L1)', () => {
     const r = REJECT_REASONS.find((x) => x.id === 'amount_mismatch');

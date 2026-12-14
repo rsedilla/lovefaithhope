@@ -320,22 +320,57 @@ test.describe('Payment proofs: add a family’s screenshot (ADR 0047)', () => {
     await expect(card).toContainText('You added this screenshot yourself.');
     await expect(page.getByText(/come in a later update/)).toHaveCount(0);
 
-    // The connection drops while sending (SU-56): the picture and answers stay; a retry with the same key adds one.
+    // The connection drops while sending (SU-56): the picture and answers stay. A changed answer (the reference
+    // number) is a new attempt with a new Idempotency-Key; a retry with unchanged answers keeps the key, and
+    // exactly one screenshot is added (§11.5; Guardian run 2, P-1).
     await page.goto(`/staff/payments/add?seat=${other.seatId}&from=list`, { waitUntil: 'networkidle' });
     await page.locator('#pp-file').setInputFiles(PICTURE);
     await page.getByRole('radio', { name: 'Bank transfer' }).check();
-    await page.route('**/api/v1/staff/seats/*/payment-proofs', (route) => route.abort());
+    const keys: string[] = [];
+    await page.route('**/api/v1/staff/seats/*/payment-proofs', async (route) => {
+      keys.push(route.request().headers()['idempotency-key'] ?? '');
+      if (keys.length <= 2) await route.abort();
+      else await route.continue();
+    });
     await page.getByRole('button', { name: 'Add to Lia’s seat' }).click();
     await expect(page.getByRole('heading', { name: 'The screenshot wasn’t added' })).toBeFocused();
     await expect(page.getByText(/The picture and your answers are still here/)).toBeVisible();
     await expect(page.getByText(/^PNG picture/)).toBeVisible();
     await shot(page, info, 'b-11-error-connection', true, SHOTS);
-    await page.unroute('**/api/v1/staff/seats/*/payment-proofs');
+    await page.getByLabel('Reference number (optional)').fill('SYN 0000 3300'); // a changed answer
     await page.getByRole('button', { name: 'Add to Lia’s seat' }).click();
+    await expect.poll(() => keys.length).toBe(2);
+    await expect(page.getByRole('heading', { name: 'The screenshot wasn’t added' })).toBeFocused();
+    await page.getByRole('button', { name: 'Add to Lia’s seat' }).click(); // unchanged answers
     await expect(page.getByRole('heading', { name: 'Screenshot added to Lia’s seat' })).toBeFocused();
+    await page.unroute('**/api/v1/staff/seats/*/payment-proofs');
+    expect(keys).toHaveLength(3);
+    expect(keys[1], 'a changed reference number is a new attempt').not.toBe(keys[0]);
+    expect(keys[2], 'a retry with unchanged answers keeps the key').toBe(keys[1]);
     expect(paymentOf(other.seatId)).toBe('staff/submitted/true');
 
-    expect(problems.filter((p) => !p.includes('net::ERR_FAILED') && !p.includes('Failed to fetch')), 'console').toEqual([]);
+    // A busy server (503) has its own words and a flag; nothing is added and the key is kept for the retry.
+    const third = seatFor(office, typeId, 'Rosa', 'Nina', day, '15:00');
+    await page.goto(`/staff/payments/add?seat=${third.seatId}&from=list`, { waitUntil: 'networkidle' });
+    await page.locator('#pp-file').setInputFiles(PICTURE);
+    await page.getByRole('radio', { name: 'GCash' }).check();
+    const busyKeys: string[] = [];
+    await page.route('**/api/v1/staff/seats/*/payment-proofs', async (route) => {
+      busyKeys.push(route.request().headers()['idempotency-key'] ?? '');
+      if (busyKeys.length === 1) await route.fulfill({ status: 503, contentType: 'application/problem+json', body: '{"code":"try_again","status":503}' });
+      else await route.continue();
+    });
+    await page.getByRole('button', { name: 'Add to Nina’s seat' }).click();
+    await expect(page.getByRole('heading', { name: 'The screenshot wasn’t added' })).toBeFocused();
+    await expect(page.getByText(/The system is busy for a moment/)).toBeVisible();
+    await expect(page.getByText('NEEDS CLINIC APPROVAL: upload error wording (SU-56)')).toBeVisible();
+    await page.getByRole('button', { name: 'Add to Nina’s seat' }).click();
+    await expect(page.getByRole('heading', { name: 'Screenshot added to Nina’s seat' })).toBeFocused();
+    await page.unroute('**/api/v1/staff/seats/*/payment-proofs');
+    expect(busyKeys[1], 'a retry after 503 keeps the key').toBe(busyKeys[0]);
+    expect(paymentOf(third.seatId)).toBe('staff/submitted/true');
+
+    expect(problems.filter((p) => !p.includes('net::ERR_FAILED') && !p.includes('Failed to fetch') && !p.includes('status of 503')), 'console').toEqual([]);
   });
 
   test('a-panel: the session panel offers the add button to the office, opening the form for that seat', async ({ page }, info) => {

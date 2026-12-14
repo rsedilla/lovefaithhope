@@ -1,5 +1,5 @@
 -- The parent's two seat read functions for the booking screens (migration 0018; ADR 0047 Decisions 2, 5 and 6;
--- SKILL.md §4.4, §4.16, §5.24-5.26, §8.2; permission cases 2, 4, 12 and 15, database half). Directly against the
+-- SKILL.md §4.4, §4.16, §5.24-5.26, §8.2; permission cases 4 and 15, database half). Directly against the
 -- database: lfh.parent_seat_proofs() gives only the seat's own parent the count (staff uploads included) and the
 -- newest proof's source and status, never an image, method, reference number or uploader; everyone else gets an
 -- empty set. lfh.parent_notice_queued() answers only the seat's own parent, only for the four booking email kinds

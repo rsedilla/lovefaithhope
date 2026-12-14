@@ -565,7 +565,7 @@ function UploadForm({
   const [pickError, setPickError] = useState<{ summary: string; text: string } | null>(null);
   const [reference, setReference] = useState('');
   const [errors, setErrors] = useState<Errors>({});
-  const [failed, setFailed] = useState<{ title: string; text: string; n: number } | null>(null);
+  const [failed, setFailed] = useState<{ title: string; text: string; n: number; flag?: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   // One Idempotency-Key per attempt (§11.5): a new key whenever an answer changes (the picture, the method or
   // the reference number), the same key for a retry with unchanged answers, as on S2 (attemptKeys).
@@ -633,7 +633,7 @@ function UploadForm({
     setBusy(true);
     const ref = reference.trim();
     const key = keys.keyFor(JSON.stringify({ p: picture.pick, m: method, r: ref }));
-    const show = (f: { title: string; text: string }) => setFailed({ ...f, n: Date.now() });
+    const show = (f: { title: string; text: string; flag?: boolean }) => setFailed({ ...f, n: Date.now() });
     try {
       const { data, error, response } = await api.POST('/api/v1/portal/seats/{participantId}/payment-proofs', {
         params: { path: { participantId: seat.participantId }, header: { 'Idempotency-Key': key } },
@@ -681,16 +681,25 @@ function UploadForm({
           show({ title: 'Your screenshot wasn’t sent', text: 'Too many uploads in a short time. Wait a minute, then tap Try again. Your picture is still here.' });
           return;
         case 'busy':
-          show({ title: 'Your screenshot wasn’t sent', text: 'Our system is busy for a moment. Nothing was saved. Your picture and answers are still here. Wait a moment, then tap Try again.' });
+          show({
+            title: 'Your screenshot wasn’t sent',
+            text: 'Our system is busy for a moment. Nothing was saved. Your picture and answers are still here. Wait a moment, then tap Try again.',
+            flag: true,
+          });
           return;
         case 'in_progress':
           show({
             title: 'We’re still saving your screenshot',
             text: 'Please wait a moment, then tap Try again. If it arrived, we won’t save it twice.',
+            flag: true,
           });
           return;
         case 'bad_request':
-          show({ title: 'Your screenshot wasn’t sent', text: 'Something in the form couldn’t be used. Check your answers, then send it again. Or message us and we’ll help.' });
+          show({
+            title: 'Your screenshot wasn’t sent',
+            text: 'Something in the form couldn’t be used. Check your answers, then send it again. Or message us and we’ll help.',
+            flag: true,
+          });
           return;
         case 'network':
           show({
@@ -735,7 +744,15 @@ function UploadForm({
           <Icon name="wifioff" />
           <div>
             <b>{failed.title}</b>
-            <p>{failed.text}</p>
+            <p>
+              {failed.text}
+              {failed.flag ? (
+                <>
+                  {' '}
+                  <Flag kind="clinic" note="upload error wording" />
+                </>
+              ) : null}
+            </p>
           </div>
         </div>
       ) : null}
