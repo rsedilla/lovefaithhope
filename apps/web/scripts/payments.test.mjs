@@ -1,7 +1,14 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  REJECT_REASONS,
   addLabel,
+  approveRefusedWhy,
+  decisionBanner,
+  nextText,
+  ordinalText,
+  pictureAlt,
+  proofStatusText,
   addedByText,
   base64Of,
   byDay,
@@ -139,5 +146,69 @@ describe('a refused upload, in the spec’s terms (SU-56 to SU-62)', () => {
     assert.equal(refusalOf(400, 'validation_failed', 'not_an_image'), 'type');
     assert.equal(refusalOf(503, 'try_again'), 'network');
     assert.equal(refusalOf(409, 'something_new'), 'network');
+  });
+});
+
+describe('the review step (design/payment-proof screens 15-21; SKILL.md §5.25; ADR 0047 Decision 5)', () => {
+  const proof = {
+    ...seat,
+    paymentId: 'p1',
+    method: 'gcash',
+    addedAt: '2027-01-13T10:12:00+08:00',
+    addedBy: { source: 'portal', name: 'Ana Halimbawa', you: false },
+    status: 'approved',
+    referenceNo: null,
+    rejectReason: null,
+    reviewedAt: '2027-01-13T11:00:00+08:00',
+    reviewedByYou: true,
+    number: 1,
+    imageKept: true,
+    state: 'confirmed',
+    sessionCancelled: false,
+    hasAccount: true,
+  };
+
+  it('offers exactly the database’s reject reasons, each with what the parent sees', () => {
+    assert.deepEqual(
+      REJECT_REASONS.map((r) => r.id),
+      ['unclear', 'amount_mismatch', 'not_found', 'not_a_payment', 'other_booking'],
+    );
+    for (const r of REJECT_REASONS) {
+      assert.ok(r.label && r.parentText, r.id);
+    }
+  });
+
+  it('after approving: the seat is confirmed, the family emailed, the Join window from the setting (online, with an account)', () => {
+    const b = decisionBanner({ proof, confirmationQueued: true, joinWindowMinutes: 15, next: null });
+    assert.equal(b.title, 'Approved. Mika’s seat is confirmed.');
+    assert.equal(b.text, 'We emailed Ana. The Join button shows in the portal 15 minutes before the session.');
+    const noAccount = decisionBanner({ proof: { ...proof, hasAccount: false }, confirmationQueued: true, joinWindowMinutes: 15, next: null });
+    assert.equal(noAccount.text, 'We emailed Ana.');
+    const f2f = decisionBanner({ proof: { ...proof, mode: 'face_to_face' }, confirmationQueued: true, joinWindowMinutes: null, next: null });
+    assert.equal(f2f.text, 'We emailed Ana.');
+  });
+
+  it('after rejecting: a staff-added proof tells staff to tell the family themselves; a portal one shows the reason in the portal; never an email', () => {
+    const rejected = { ...proof, status: 'rejected', rejectReason: 'unclear', state: 'waiting_for_payment', moreAllowed: 2 };
+    const staff = decisionBanner({ proof: { ...rejected, addedBy: { source: 'staff', name: 'Kim', you: true } }, confirmationQueued: false, joinWindowMinutes: null, next: null });
+    assert.equal(staff.title, 'Not accepted. Mika’s seat is still waiting for payment.');
+    assert.equal(staff.text, 'No message went to Ana. Tell them yourself by Messenger or phone. This seat can take 2 more screenshots.');
+    const portal = decisionBanner({ proof: { ...rejected, moreAllowed: 0 }, confirmationQueued: false, joinWindowMinutes: null, next: null });
+    assert.equal(portal.text, 'Ana sees the reason in the portal. No email is sent. This seat can’t take more screenshots.');
+  });
+
+  it('names the next proof, the screenshot’s number, its status and its text alternative', () => {
+    assert.equal(nextText({ paymentId: 'p2', childFirstName: 'Sofia', start: '2027-01-18T14:00:00+08:00' }), 'Next: Sofia, Mon 18 Jan, 2:00 PM');
+    assert.equal(ordinalText({ number: 2, proofsSent: 3 }), 'Screenshot 2 of 3 for this seat');
+    assert.equal(proofStatusText({ status: 'submitted', reviewedAt: null, rejectReason: null, sessionCancelled: false }), 'Pending, waiting for approval');
+    assert.equal(proofStatusText({ status: 'rejected', reviewedAt: null, rejectReason: 'not_found', sessionCancelled: false }), 'Not accepted: payment not found in our account');
+    assert.equal(pictureAlt({ addedBy: { source: 'portal', name: 'Ana Halimbawa', you: false } }), 'Payment screenshot sent by Ana Halimbawa');
+    assert.equal(pictureAlt({ addedBy: { source: 'staff', name: 'Kim', you: true } }), 'Payment screenshot added by staff from a message or email');
+  });
+
+  it('says why an approval was refused (screen 21), with a plain fallback', () => {
+    assert.match(approveRefusedWhy('consent_required', 'Mika'), /online-session consent/);
+    assert.match(approveRefusedWhy('slot_taken', 'Mika'), /another session/);
+    assert.equal(approveRefusedWhy(undefined, 'Mika'), 'Something about the booking changed. Open the session to check it.');
   });
 });

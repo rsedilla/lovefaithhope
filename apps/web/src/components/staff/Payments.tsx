@@ -10,7 +10,7 @@ import {
   type PaymentMethod,
   type PaymentSeat,
   type PictureType,
-  type ProofSeat,
+  type ReviewDecision,
   type ReviewProof,
   type UploadRefusal,
   addLabel,
@@ -37,6 +37,7 @@ import { Flag } from '../Flag';
 import { Icon } from '../Icon';
 import { AppShell, ShellLoading } from '../account/AppShell';
 import { usePrivatePage } from '../account/PrivateGuard';
+import { DecisionBanner, FocusHeading, ModeChip, ReviewScreen, reviewHref } from './PaymentReview';
 import { LoadError, Skeleton, leaveIfSignedOut, setQuery, useQuery } from './ScheduleParts';
 
 // Payment proofs for the clinic office (design/staff-proof-upload/spec.md, Option B with Option A's button; ADR
@@ -45,7 +46,8 @@ import { LoadError, Skeleton, leaveIfSignedOut, setQuery, useQuery } from './Sch
 // decide every rule; this screen checks the picture early and shows their answers in the spec's words.
 // Nothing is stored on the device (§9.9): the chosen picture lives in memory as a data URL until the page is
 // left, the form is cancelled or the upload succeeds. No file name is read, shown or sent (§5.27). Strings are
-// the spec's SU-xx (all DRAFT; SU-07 OPEN §16.58, SU-32 NEEDS CLINIC APPROVAL §16.79).
+// the spec's SU-xx (all DRAFT; SU-07 OPEN §16.58, SU-32 NEEDS CLINIC APPROVAL §16.79). Opening one proof
+// (?proof=<id>) shows the review screen (PaymentReview.tsx): approve or reject (SKILL.md §5.25).
 
 const OFFICE: readonly SessionInfo['role'][] = ['coordinator', 'admin'];
 const isOffice = (s: SessionInfo) => OFFICE.includes(s.role);
@@ -63,15 +65,6 @@ function NotForThisAccount() {
         </a>
       </p>
     </section>
-  );
-}
-
-function ModeChip({ mode }: { mode: ProofSeat['mode'] }) {
-  return (
-    <span className="chip-status chip-i">
-      <Icon name={mode === 'online' ? 'video' : 'pin'} />
-      {mode === 'online' ? 'Online' : 'Face-to-face'}
-    </span>
   );
 }
 
@@ -98,6 +91,9 @@ export function StaffPayments() {
   const session = usePrivatePage('staff');
   const query = useQuery();
   const tab: Tab = query?.get('tab') === 'review' ? 'review' : 'none';
+  const proofId = query?.get('proof') ?? null;
+  const step = query?.get('step') === 'reject' ? 'reject' : 'view';
+  const [decided, setDecided] = useState<ReviewDecision | null>(null);
   const [q, setQ] = useState('');
   const [sent, setSent] = useState('');
   const [tick, reload] = useFocusTick();
@@ -152,8 +148,37 @@ export function StaffPayments() {
   const counts: Record<Tab, number | null> = { review: reviewCount, none: waitingCount };
 
   function choose(next: Tab, focus = false) {
+    setDecided(null);
     setQuery({ tab: next === 'none' ? null : next }, true);
     if (focus) tabRefs.current[next]?.focus();
+  }
+  function open(paymentId: string) {
+    setDecided(null);
+    setQuery({ proof: paymentId, step: null, tab: null });
+    window.scrollTo(0, 0);
+  }
+  function toList() {
+    setQuery({ proof: null, step: null, tab: 'review' });
+  }
+
+  if (office && proofId) {
+    return (
+      <AppShell kind="staff" active="proofs" session={session} counts={reviewCount ? { proofs: reviewCount } : undefined}>
+        <ReviewScreen
+          key={proofId}
+          paymentId={proofId}
+          step={step}
+          onStep={(s) => setQuery({ step: s === 'reject' ? 'reject' : null })}
+          onBack={toList}
+          onDecided={(d) => {
+            setDecided(d);
+            setQuery({ proof: null, step: null, tab: 'review' }, true);
+            reload();
+            window.scrollTo(0, 0);
+          }}
+        />
+      </AppShell>
+    );
   }
   function onTabKey(e: KeyboardEvent<HTMLButtonElement>, at: number) {
     const keys: Record<string, number> = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: TABS.length - 1 };
@@ -177,6 +202,7 @@ export function StaffPayments() {
         <NotForThisAccount />
       ) : (
         <>
+          {decided ? <DecisionBanner decision={decided} onNext={open} /> : null}
           <ul className="tiles pp-tiles">
             <li>
               <a className={`tile${tab === 'review' ? ' on' : ''}`} href="?tab=review" onClick={(e) => (e.preventDefault(), choose('review'))}>
@@ -226,7 +252,7 @@ export function StaffPayments() {
             {tab === 'none' ? (
               <NoProofPanel q={q} onQ={setQ} sent={sent} data={noProof} onRetry={reload} onReview={() => choose('review', true)} reviewCount={reviewCount} />
             ) : (
-              <ReviewPanel data={toReview} onRetry={reload} />
+              <ReviewPanel data={toReview} onRetry={reload} onOpen={open} />
             )}
           </div>
         </>
@@ -333,17 +359,13 @@ function NoProofPanel({
   );
 }
 
-function ReviewPanel({ data, onRetry }: { data: Loaded<readonly ReviewProof[]>; onRetry: () => void }) {
+function ReviewPanel({ data, onRetry, onOpen }: { data: Loaded<readonly ReviewProof[]>; onRetry: () => void; onOpen: (paymentId: string) => void }) {
   if (data === 'loading') return <Skeleton label="Loading proofs waiting for review…" />;
   if (data === 'error' || data === 'missing') {
     return <LoadError title="The list didn’t load" text="Nothing was changed. Check the connection, then try again." onRetry={onRetry} />;
   }
   return (
     <>
-      <p className="bk-note pp-later">
-        <Icon name="info" />
-        <span>Opening, approving and rejecting a proof come in a later update. Until then this list shows what is waiting and who added it.</span>
-      </p>
       {data.length === 0 ? (
         <section className="card panel empty-card" aria-labelledby="pp-rev-empty">
           <h2 id="pp-rev-empty">No proofs waiting for review</h2>
@@ -376,6 +398,19 @@ function ReviewPanel({ data, onRetry }: { data: Loaded<readonly ReviewProof[]>; 
                     </p>
                   </div>
                 ) : null}
+                <p className="row-actions">
+                  <a
+                    className="btn btn-primary"
+                    href={reviewHref(p.paymentId)}
+                    aria-label={`Review ${p.childFirstName}’s proof`}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      onOpen(p.paymentId);
+                    }}
+                  >
+                    Review
+                  </a>
+                </p>
               </li>
             );
           })}
@@ -395,19 +430,6 @@ interface Picture {
 
 type FieldKey = 'method' | 'picture' | 'reference';
 type Errors = Partial<Record<FieldKey, { summary: string; text: string }>>;
-
-/** A heading that takes focus when it appears (server errors and success, spec §7). */
-function FocusHeading({ children, className }: { children: ReactNode; className?: string }) {
-  const ref = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    ref.current?.focus();
-  }, []);
-  return (
-    <h2 tabIndex={-1} ref={ref} className={className}>
-      {children}
-    </h2>
-  );
-}
 
 function SeatCard({ seat, label, chip }: { seat: PaymentSeat; label: string; chip: 'waiting' | 'review' }) {
   return (
@@ -472,7 +494,7 @@ function Closed({ seat, reason, back }: { seat: PaymentSeat; reason: ClosedReaso
     const who = seat.waiting ? ` (${seat.waiting.source === 'portal' ? 'sent by the family in the portal' : 'added by staff'}, ${dayTime(seat.waiting.addedAt)})` : '';
     text = `This seat already has one screenshot waiting${who}. Review that one first. You can add another after you approve or reject it. Nothing was added.`;
     extra = (
-      <a className="btn btn-tonal" href="/staff/payments?tab=review">
+      <a className="btn btn-tonal" href={seat.waiting ? reviewHref(seat.waiting.paymentId) : '/staff/payments?tab=review'}>
         Review the waiting one
       </a>
     );
@@ -596,7 +618,7 @@ function Added({ seat, from }: { seat: PaymentSeat; from: string | null }) {
           </li>
         </ol>
         <p className="row-actions">
-          <a className="btn btn-primary" href="/staff/payments?tab=review">
+          <a className="btn btn-primary" href={seat.waiting ? reviewHref(seat.waiting.paymentId) : '/staff/payments?tab=review'}>
             Review now
           </a>
           {from === 'session' ? (

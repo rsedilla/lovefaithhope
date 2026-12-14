@@ -772,6 +772,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/staff/payments/{paymentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["StaffPaymentsController_review"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/payments/{paymentId}/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["StaffPaymentsController_image"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/payments/{paymentId}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["StaffPaymentsController_approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/payments/{paymentId}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["StaffPaymentsController_reject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/portal/seats/{participantId}/clinic-proof": {
         parameters: {
             query?: never;
@@ -1552,6 +1616,88 @@ export interface components {
             paymentId: string;
             /** @description The seat after the upload: still waiting for payment (an upload never confirms it). */
             seat: components["schemas"]["PaymentSeat"];
+        };
+        PaymentReview: {
+            /** Format: uuid */
+            participantId: string;
+            /** Format: uuid */
+            appointmentId: string;
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+            service: string;
+            /** @enum {string} */
+            mode: "online" | "face_to_face";
+            /** @description The child’s first (or preferred) name. */
+            childFirstName: string;
+            childFamilyName: string;
+            /** @description The parent or guardian of this seat. */
+            parentName: string;
+            /** @description True when the parent has a portal account. */
+            hasAccount: boolean;
+            /** @description Proofs on this seat so far, every status and every uploader (§5.24, ADR 0047 Decision 3). */
+            proofsSent: number;
+            /** @description How many of them were not accepted (rejected). */
+            notAccepted: number;
+            /** @description How many more this seat can take (the database’s limit of 3 per seat, §5.24). */
+            moreAllowed: number;
+            /** Format: uuid */
+            paymentId: string;
+            /** @enum {string} */
+            method: "gcash" | "bank_transfer";
+            /** Format: date-time */
+            addedAt: string;
+            /** @description Who added it (ADR 0047 Decision 4). */
+            addedBy: components["schemas"]["AddedBy"];
+            /**
+             * @description `submitted` = waiting for review.
+             * @enum {string}
+             */
+            status: "submitted" | "approved" | "rejected" | "withdrawn";
+            /** @description The reference number sent with it, for the reviewer to find the payment. Never logged (§5.27). */
+            referenceNo?: string | null;
+            /** @enum {string|null} */
+            rejectReason?: "unclear" | "amount_mismatch" | "not_found" | "not_a_payment" | "other_booking" | null;
+            /** Format: date-time */
+            reviewedAt?: string | null;
+            /** @description True when the signed-in user approved or rejected it. */
+            reviewedByYou: boolean;
+            /** @description Which of the seat’s proofs this is (1 = the first sent). */
+            number: number;
+            /** @description False once the image was deleted (retention or erasure, §5.27). */
+            imageKept: boolean;
+            /**
+             * @description The seat’s state now.
+             * @enum {string}
+             */
+            state: "confirmed" | "waiting_for_payment" | "waiting_for_clinic" | "waitlisted" | "cancelled" | "attended" | "no_show";
+            /** @description The session was cancelled. */
+            sessionCancelled: boolean;
+        };
+        NextProof: {
+            /** Format: uuid */
+            paymentId: string;
+            childFirstName: string;
+            /** Format: date-time */
+            start: string;
+        };
+        ReviewDecision: {
+            /** @description The proof and its seat after the decision. */
+            proof: components["schemas"]["PaymentReview"];
+            /** @description True when the seat’s confirmation email is queued (approve only). */
+            confirmationQueued: boolean;
+            /** @description For an approved online seat: how many minutes before the session the Join button shows (a setting, §7.4). */
+            joinWindowMinutes?: number | null;
+            /** @description The soonest other proof waiting for review. */
+            next?: components["schemas"]["NextProof"] | null;
+        };
+        RejectDto: {
+            /**
+             * @description Why the proof can’t be accepted, from the list (§5.25). No free text.
+             * @enum {string}
+             */
+            reason: "unclear" | "amount_mismatch" | "not_found" | "not_a_payment" | "other_booking";
         };
         ClinicProof: {
             /**
@@ -4937,6 +5083,305 @@ export interface operations {
             };
             /** @description Problem Details (RFC 9457) */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    StaffPaymentsController_review: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The payment proof. */
+                paymentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentReview"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    StaffPaymentsController_image: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The payment proof. */
+                paymentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The image bytes. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": string;
+                    "image/jpeg": string;
+                    "image/webp": string;
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    StaffPaymentsController_approve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID made by the client for this one decision (SKILL.md §11.5). Sending it again never decides twice. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                /** @description The payment proof. */
+                paymentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewDecision"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    StaffPaymentsController_reject: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID made by the client for this one decision (SKILL.md §11.5). Sending it again never decides twice. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                /** @description The payment proof. */
+                paymentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewDecision"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

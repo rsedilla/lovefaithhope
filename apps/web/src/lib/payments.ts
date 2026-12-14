@@ -171,3 +171,120 @@ export function refusalOf(status: number, code: string | undefined, fieldCode?: 
   if (status === 400 && fieldCode === 'not_an_image') return 'type';
   return 'network';
 }
+
+// ---- review: one proof, approve and reject (design/payment-proof screens 13-22; SKILL.md §5.25) ----
+
+export type PaymentReview = S['PaymentReview'];
+export type ReviewDecision = S['ReviewDecision'];
+export type RejectReason = S['RejectDto']['reason'];
+
+/**
+ * The reject reasons: what staff pick and what the parent sees (design/payment-proof/notes.md). The list and
+ * both texts are NEEDS CLINIC APPROVAL (O4). The parent text shows in the portal for a proof the parent sent;
+ * a staff-added proof's rejection is told to the family by staff directly (ADR 0047 Decision 5).
+ */
+export const REJECT_REASONS: readonly { id: RejectReason; label: string; parentText: string }[] = [
+  {
+    id: 'unclear',
+    label: 'Screenshot is unclear or cut off',
+    parentText: 'The screenshot is blurry or cut off, so we can’t read the amount or reference number. Send a clear screenshot that shows the whole success screen.',
+  },
+  {
+    id: 'amount_mismatch',
+    label: 'Amount doesn’t match the fee',
+    parentText: 'The amount on the screenshot doesn’t match the Initial Assessment fee. Please message us so we can sort it out.',
+  },
+  {
+    id: 'not_found',
+    label: 'Payment not found in our account',
+    parentText:
+      'We couldn’t find this payment in the clinic’s GCash or bank account yet. Check it went to the account under How to pay, or message us with the date and time you paid.',
+  },
+  {
+    id: 'not_a_payment',
+    label: 'Not a payment screenshot',
+    parentText: 'This picture doesn’t show a payment. Send a screenshot of the success screen after you pay.',
+  },
+  {
+    id: 'other_booking',
+    label: 'Payment is for another booking',
+    parentText: 'This payment seems to be for a different booking. Upload the screenshot for this booking, or message us.',
+  },
+];
+
+export function reasonLabel(id: RejectReason | null | undefined): string {
+  return REJECT_REASONS.find((r) => r.id === id)?.label ?? '';
+}
+
+/** The parent's first name, for short sentences ("emails Ana"). */
+export function firstNameOf(full: string): string {
+  return full.trim().split(/\s+/)[0] || 'the family';
+}
+
+/** "Screenshot 2 of 3 for this seat" */
+export function ordinalText(p: Pick<PaymentReview, 'number' | 'proofsSent'>): string {
+  return `Screenshot ${p.number} of ${Math.max(p.number, p.proofsSent)} for this seat`;
+}
+
+/** The picture's text alternative: who sent it, never what it shows (staff read it visually). */
+export function pictureAlt(p: Pick<PaymentReview, 'addedBy'>): string {
+  return p.addedBy.source === 'portal' ? `Payment screenshot sent by ${p.addedBy.name}` : 'Payment screenshot added by staff from a message or email';
+}
+
+/** Where a proof stands, for the status row. */
+export function proofStatusText(p: Pick<PaymentReview, 'status' | 'reviewedAt' | 'rejectReason' | 'sessionCancelled'>): string {
+  if (p.status === 'submitted') return p.sessionCancelled ? 'Waiting for approval, but the session was cancelled' : 'Pending, waiting for approval';
+  if (p.status === 'approved') return `Approved${p.reviewedAt ? ` ${dayTime(p.reviewedAt)}` : ''}`;
+  if (p.status === 'rejected') return `Not accepted${p.rejectReason ? `: ${reasonLabel(p.rejectReason).toLowerCase()}` : ''}`;
+  return 'Removed by the family';
+}
+
+/** Why the seat couldn't be confirmed (design screen 21), from the API's Problem code. */
+export function approveRefusedWhy(code: string | undefined, child: string): string {
+  switch (code) {
+    case 'consent_required':
+      return `${child} needs the online-session consent first. Ask the family to give it, then approve again.`;
+    case 'slot_taken':
+    case 'child_already_booked':
+      return `${child} or the therapist already has another session at that time. Open the session to move it first.`;
+    case 'appointment_full':
+      return 'The session has no free seat for this client.';
+    case 'rule_not_met':
+      return `A booking rule for this service isn’t met for ${child} (for example age or a step not done yet). Open the session to check it.`;
+    case 'mode_not_allowed':
+    case 'service_not_offered':
+      return 'This service isn’t offered this way any more. Open the session to check it.';
+    case 'appointment_closed':
+      return 'The session is over or cancelled.';
+    default:
+      return 'Something about the booking changed. Open the session to check it.';
+  }
+}
+
+/** "Next: Sofia, Mon 7 Dec, 2:00 PM" */
+export function nextText(next: NonNullable<ReviewDecision['next']>): string {
+  return `Next: ${next.childFirstName}, ${dayTime(next.start)}`;
+}
+
+/** The banner after a decision (design screens 19-20; ADR 0047 Decision 5 for a staff-added rejection). */
+export function decisionBanner(d: ReviewDecision): { title: string; text: string } {
+  const p = d.proof;
+  const parent = firstNameOf(p.parentName);
+  if (p.status === 'approved') {
+    const emailed = d.confirmationQueued ? `We emailed ${parent}.` : `No confirmation email could be queued for ${parent}.`;
+    const join =
+      p.mode === 'online' && p.hasAccount && d.joinWindowMinutes !== null
+        ? ` The Join button shows in the portal ${d.joinWindowMinutes} minutes before the session.`
+        : '';
+    return { title: `Approved. ${p.childFirstName}’s seat is confirmed.`, text: `${emailed}${join}` };
+  }
+  const more = p.moreAllowed === 1 ? '1 more screenshot' : `${p.moreAllowed} more screenshots`;
+  const tell =
+    p.addedBy.source === 'staff'
+      ? `No message went to ${parent}. Tell them yourself by Messenger or phone.`
+      : `${parent} sees the reason in the portal. No email is sent.`;
+  return {
+    title: `Not accepted. ${p.childFirstName}’s seat is still waiting for payment.`,
+    text: `${tell} ${p.moreAllowed > 0 ? `This seat can take ${more}.` : 'This seat can’t take more screenshots.'}`,
+  };
+}

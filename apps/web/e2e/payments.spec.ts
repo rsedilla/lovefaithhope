@@ -2,13 +2,14 @@ import { type Page, type TestInfo, expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { crc32, deflateSync } from 'node:zlib';
-import { ownClientIp, sql } from './account-kit';
+import { createParent, ownClientIp, sql } from './account-kit';
 import { expectNoAxeViolations, shot, watchConsole } from './helpers';
 import { type TherapistAccount, createTherapist, manilaDate, setUsualHours, signInStaff } from './schedule-kit';
 
 // The staff payment screenshot upload in the browser (design/staff-proof-upload/spec.md, Option B with Option
 // A's button; ADR 0046 Decision 3, ADR 0047), end to end against the test database: the No proof yet list, the
-// add form with its checks, errors and success, the session panel's button, and "Added by" on the review data.
+// add form with its checks, errors and success, the session panel's button, and the review step (open a proof,
+// see the picture, reject with a reason, approve and confirm, a refused approval; SKILL.md §5.25, §5.26).
 // Synthetic families and a synthetic picture only (SKILL.md §1.3, §12.12). Screenshots go to
 // qa/dev-screens/staff-proof-upload (§15.12).
 
@@ -108,6 +109,38 @@ function paymentOf(seatId: string): string {
     `SELECT coalesce(string_agg(source::text || '/' || status::text || '/' || (uploaded_by_user_id IS NOT NULL)::text, ','), 'none')
      FROM lfh.payment WHERE participant_id = :'s';`,
     { s: seatId },
+  );
+}
+
+/** A waiting proof written on the owner login; the database sets `source` from the uploader's role. */
+function proofFor(seatId: string, uploaderId: string, method: 'gcash' | 'bank_transfer', ref: string): string {
+  return sql(
+    `WITH p AS (INSERT INTO lfh.payment (participant_id, uploaded_by_user_id, method, reference_no)
+                VALUES (:'s', :'u', :'m', nullif(:'r', '')) RETURNING id),
+          i AS (INSERT INTO lfh.payment_proof (payment_id, content_type, image) SELECT p.id, 'image/png', decode(:'img', 'base64') FROM p RETURNING payment_id)
+     SELECT payment_id FROM i;`,
+    { s: seatId, u: uploaderId, m: method, r: ref, img: PICTURE.buffer.toString('base64') },
+  );
+}
+
+/** Gives the seat's guardian a portal account. */
+function linkAccount(seatId: string, userId: string): void {
+  sql(`UPDATE lfh.guardian SET user_id = :'u' WHERE id = (SELECT guardian_id FROM lfh.appointment_participant WHERE id = :'s');`, { s: seatId, u: userId });
+}
+
+function proofState(paymentId: string): string {
+  return sql(`SELECT status::text || '/' || coalesce(reject_reason::text, '-') FROM lfh.payment WHERE id = :'p';`, { p: paymentId });
+}
+
+function imageViews(paymentId: string): number {
+  return Number(sql(`SELECT count(*) FROM audit.access_log WHERE payment_id = :'p' AND resource = 'payment_proof' AND outcome = 'allowed';`, { p: paymentId }));
+}
+
+function confirmations(seatId: string): number {
+  return Number(
+    sql(`SELECT count(*) FROM lfh.notification WHERE participant_id = :'s' AND channel = 'email' AND kind IN ('booking_confirmed', 'seat_confirmed');`, {
+      s: seatId,
+    }),
   );
 }
 
@@ -269,14 +302,21 @@ test.describe('Payment proofs: add a family’s screenshot (ADR 0047)', () => {
     await expect(page.getByText(/added by staff, /)).toBeVisible();
     await checkScreen(page, info, 'b-10-error-proof-already-waiting');
 
-    // s-review: To review shows who added it and the check-the-bank note (SU-70, SU-71).
+    // s-review: "Review the waiting one" opens that proof, which says who added it and the check-the-bank note
+    // (SU-70, SU-71); To review lists it the same way.
     await page.getByRole('link', { name: 'Review the waiting one' }).click();
-    await page.waitForURL('**/staff/payments?tab=review');
+    await page.waitForURL('**/staff/payments?proof=*');
+    await expect(page.locator('h1')).toHaveText('Mika’s payment proof');
+    await expect(page.locator('.pp-facts')).toContainText('You, from a message or email,');
+    await expect(page.locator('.pp-lead')).toContainText('You added this screenshot yourself.');
+    await expect(page.locator('.pp-lead')).toContainText('find the payment in the clinic’s GCash or bank history');
+    await checkScreen(page, info, 's-01-review-shows-staff-added');
+    await page.getByRole('button', { name: 'All proofs' }).click();
     await expect(page.getByRole('tab', { name: /To review/ })).toHaveAttribute('aria-selected', 'true');
     const card = page.locator('.pp-review li').filter({ hasText: fam.child });
     await expect(card).toContainText('You, from a message or email,');
     await expect(card).toContainText('You added this screenshot yourself.');
-    await checkScreen(page, info, 's-01-review-shows-staff-added');
+    await expect(page.getByText(/come in a later update/)).toHaveCount(0);
 
     // The connection drops while sending (SU-56): the picture and answers stay; a retry with the same key adds one.
     await page.goto(`/staff/payments/add?seat=${other.seatId}&from=list`, { waitUntil: 'networkidle' });
@@ -333,5 +373,174 @@ test.describe('Payment proofs: add a family’s screenshot (ADR 0047)', () => {
     await expect(page.getByText(/gets no Join button/)).toBeVisible();
     await expect(page.getByRole('link', { name: /Add payment screenshot/ })).toHaveCount(0);
     expect(problems, 'console').toEqual([]);
+  });
+});
+
+test.describe('Payment proofs: review, approve and reject (SKILL.md §5.25, §5.26; ADR 0047 Decisions 4, 5)', () => {
+  test('review-*: To review, the viewer, full size, reject with a reason, approve and confirm, a refused approval', async ({ page }, info) => {
+    test.setTimeout(180_000);
+    const problems = watchConsole(page);
+    const typeId = makePaidType();
+    const kim = await createTherapist('coordinator', 'Kim R. (synthetic)');
+    setUsualHours(kim);
+    const day = dayFor(info);
+    const mika = seatFor(kim, typeId, 'Ana', 'Mika', day, '08:00');
+    const sofia = seatFor(kim, typeId, 'Carla', 'Sofia', day, '12:00');
+    const paolo = seatFor(kim, typeId, 'Dani', 'Paolo', day, '16:00');
+    const parent = await createParent();
+    linkAccount(mika.seatId, parent.id);
+    const pMika = proofFor(mika.seatId, parent.id, 'gcash', 'SYN 0000 7701');
+    const pSofia = proofFor(sofia.seatId, kim.id, 'bank_transfer', '');
+    const pPaolo = proofFor(paolo.seatId, kim.id, 'gcash', '');
+    await signInStaff(page, kim);
+
+    // review-01: To review, each proof with its Review button; no "later update" line any more.
+    await page.goto('/staff/payments?tab=review', { waitUntil: 'networkidle' });
+    const mikaCard = page.locator('.pp-review li').filter({ hasText: mika.child });
+    await expect(mikaCard).toContainText(`${mika.parent}, in the portal,`);
+    await expect(page.getByText(/come in a later update/)).toHaveCount(0);
+    await checkScreen(page, info, 'review-01-to-review-list');
+
+    // review-02: the viewer. The picture comes from /api/v1 only, and each view is in the access log.
+    await mikaCard.getByRole('link', { name: 'Review Mika’s proof' }).click();
+    await page.waitForURL(`**/staff/payments?proof=${pMika}`);
+    await expect(page.locator('h1')).toHaveText('Mika’s payment proof');
+    const img = page.locator('img.pp-img');
+    await expect(img).toHaveAttribute('src', `/api/v1/staff/payments/${pMika}/image`);
+    await expect(img).toHaveAttribute('alt', `Payment screenshot sent by ${mika.parent}`);
+    await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBe(240);
+    await expect(page.locator('.pp-facts')).toContainText('SYN 0000 7701');
+    await expect(page.locator('.pp-facts')).toContainText(`${mika.parent}, in the portal,`);
+    await expect(page.locator('.pp-lead')).toHaveCount(0);
+    await expect(page.getByText('Opening this proof is recorded in the access log.')).toBeVisible();
+    await expect(page.getByText('Approving confirms Mika’s seat and emails Ana.')).toBeVisible();
+    await expect(page.getByText('Screenshot 1 of 1 for this seat')).toBeVisible();
+    expect(imageViews(pMika)).toBeGreaterThanOrEqual(1);
+    await checkScreen(page, info, 'review-02-proof-viewer');
+
+    // Full size by keyboard: a dialog; Esc closes it and focus returns to the button.
+    const fullBtn = page.getByRole('button', { name: 'Full size' });
+    await fullBtn.focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    await expect(fullBtn).toBeFocused();
+    await expectVisibleFocus(page);
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('dialog', { name: 'Payment screenshot, full size' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(fullBtn).toBeFocused();
+
+    // review-03: reject needs a reason from the list; the parent's text shows before sending.
+    await page.getByRole('button', { name: 'Reject', exact: true }).click();
+    await page.waitForURL('**step=reject');
+    await expect(page.locator('h1')).toHaveText('Reject Mika’s proof');
+    await expect(page.getByText('NEEDS CLINIC APPROVAL: reason list')).toBeVisible();
+    await page.getByRole('button', { name: 'Reject and tell the family' }).click();
+    await expect(page.getByText('Choose why you can’t accept it.')).toBeVisible();
+    expect(proofState(pMika)).toBe('submitted/-');
+    await page.getByRole('radio', { name: 'Screenshot is unclear or cut off' }).check();
+    await expect(page.locator('.pp-preview-msg')).toContainText('Ana will see');
+    await expect(page.locator('.pp-preview-msg')).toContainText('The screenshot is blurry or cut off');
+    await page.locator('#pr-unclear').focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(page.locator('#pr-amount_mismatch')).toBeChecked();
+    await expect(page.locator('.pp-preview-msg')).toContainText('doesn’t match the Initial Assessment fee');
+    await page.keyboard.press('ArrowUp');
+    await expect(page.locator('#pr-unclear')).toBeChecked();
+    await expectVisibleFocus(page);
+    await checkScreen(page, info, 'review-03-reject-reason');
+    await page.getByRole('button', { name: 'Reject and tell the family' }).click();
+
+    // review-04: back on the list with the result; the seat still waits; no email.
+    const rejected = page.getByRole('heading', { name: 'Not accepted. Mika’s seat is still waiting for payment.' });
+    await expect(rejected).toBeFocused();
+    await expect(page.locator('.pp-result')).toContainText('Ana sees the reason in the portal. No email is sent. This seat can take 2 more screenshots.');
+    expect(proofState(pMika)).toBe('rejected/unclear');
+    expect(seatStatus(mika.seatId)).toBe('pending');
+    expect(confirmations(mika.seatId)).toBe(0);
+    await expect(page.getByRole('link', { name: /^Next: / })).toBeVisible();
+    await checkScreen(page, info, 'review-04-after-reject');
+
+    // "Next" opens the soonest other waiting proof (it may be another test's, so only its shape is checked).
+    await page.getByRole('link', { name: /^Next: / }).click();
+    await page.waitForURL('**/staff/payments?proof=*');
+    await expect(page.locator('h1')).toHaveText(/’s payment proof$/);
+
+    // review-05: approve a proof staff added: Added by you, the bank-history note; approving confirms the seat.
+    await page.goto(`/staff/payments?proof=${pSofia}`, { waitUntil: 'networkidle' });
+    await expect(page.locator('.pp-lead')).toContainText('You added this screenshot yourself.');
+    await expect(page.locator('img.pp-img')).toHaveAttribute('alt', 'Payment screenshot added by staff from a message or email');
+    await page.getByRole('button', { name: 'Approve and confirm seat' }).click();
+    const approved = page.getByRole('heading', { name: 'Approved. Sofia’s seat is confirmed.' });
+    await expect(approved).toBeFocused();
+    await expect(page.locator('.pp-result')).toContainText('We emailed Carla.');
+    await expect(page.locator('.pp-result')).not.toContainText('Join button', { useInnerText: true });
+    expect(proofState(pSofia)).toBe('approved/-');
+    expect(seatStatus(sofia.seatId)).toBe('confirmed');
+    expect(confirmations(sofia.seatId)).toBe(1);
+    expect(seatStatus(mika.seatId)).toBe('pending');
+    await checkScreen(page, info, 'review-05-after-approve');
+
+    // review-06: a refused approval keeps nothing (§16.63): the consent was withdrawn meanwhile.
+    sql(`UPDATE lfh.telepractice_consent SET withdrawn_at = now() WHERE client_id = (SELECT client_id FROM lfh.appointment_participant WHERE id = :'s');`, {
+      s: paolo.seatId,
+    });
+    await page.goto(`/staff/payments?proof=${pPaolo}`, { waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: 'Approve and confirm seat' }).click();
+    await expect(page.getByRole('heading', { name: 'Not approved: the seat couldn’t be confirmed' })).toBeFocused();
+    await expect(page.locator('.pp-alert')).toContainText('Nothing was changed. The proof is still waiting and no email was sent.');
+    await expect(page.locator('.pp-alert')).toContainText('Paolo needs the online-session consent first.');
+    expect(proofState(pPaolo)).toBe('submitted/-');
+    expect(seatStatus(paolo.seatId)).toBe('pending');
+    expect(confirmations(paolo.seatId)).toBe(0);
+    await checkScreen(page, info, 'review-06-approve-refused');
+
+    // review-07: rejecting a proof staff added sends the family nothing; the screen says to tell them directly.
+    await page.getByRole('button', { name: 'Back to the proof' }).click();
+    await page.getByRole('button', { name: 'Reject', exact: true }).click();
+    await expect(page.locator('.pp-preview-msg')).toHaveCount(0);
+    await expect(page.getByText('No message goes to Dani.')).toBeVisible();
+    await page.getByRole('radio', { name: 'Payment not found in our account' }).check();
+    await expect(page.locator('.pp-preview-msg')).toHaveCount(0);
+    await checkScreen(page, info, 'review-07-reject-staff-added');
+    await page.getByRole('button', { name: 'Reject screenshot' }).click();
+    await expect(page.getByRole('heading', { name: 'Not accepted. Paolo’s seat is still waiting for payment.' })).toBeFocused();
+    await expect(page.locator('.pp-result')).toContainText('No message went to Dani. Tell them yourself by Messenger or phone.');
+    expect(proofState(pPaolo)).toBe('rejected/not_found');
+
+    // A decided proof opened again shows where it stands, with no buttons.
+    await page.goto(`/staff/payments?proof=${pSofia}`, { waitUntil: 'networkidle' });
+    await expect(page.locator('.pp-facts')).toContainText(/Approved /);
+    await expect(page.getByRole('button', { name: 'Approve and confirm seat' })).toHaveCount(0);
+
+    // The one 409 is the refused approval above (review-06), which the browser logs as a failed request.
+    expect(problems.filter((p) => !p.includes('status of 409')), 'console').toEqual([]);
+    expect(problems.filter((p) => p.includes('status of 409')).length, 'only the refused approval').toBeLessThanOrEqual(1);
+  });
+
+  test('review-08: loading and an unknown proof; a therapist gets “You can’t do this”', async ({ page }, info) => {
+    const problems = watchConsole(page);
+    const kim = await createTherapist('admin', 'Kim L. (synthetic)');
+    await signInStaff(page, kim);
+    await page.route('**/api/v1/staff/payments/*', async (route) => {
+      await new Promise((r) => setTimeout(r, 1500));
+      await route.continue();
+    });
+    await page.goto(`/staff/payments?proof=${randomUUID()}`);
+    await expect(page.getByText('Loading the payment proof…')).toBeVisible();
+    await shot(page, info, 'review-08-loading', false, SHOTS);
+    await expect(page.getByRole('heading', { name: 'We couldn’t find that proof' })).toBeVisible();
+    await expectNoAxeViolations(page);
+    await shot(page, info, 'review-09-not-found', false, SHOTS);
+    await page.unroute('**/api/v1/staff/payments/*');
+    await page.getByRole('button', { name: 'Open To review' }).click();
+    await expect(page.getByRole('tab', { name: /To review/ })).toHaveAttribute('aria-selected', 'true');
+
+    const t = await createTherapist('therapist', 'Liza R. (synthetic)');
+    await page.context().clearCookies();
+    await signInStaff(page, t);
+    await page.goto(`/staff/payments?proof=${randomUUID()}`, { waitUntil: 'networkidle' });
+    await expect(page.getByRole('heading', { name: 'You can’t do this' })).toBeVisible();
+    expect(problems.filter((p) => !p.includes('404')), 'console').toEqual([]);
   });
 });
