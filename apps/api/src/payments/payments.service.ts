@@ -317,10 +317,15 @@ export class PaymentsService {
           if (!seen || seen.state !== 'done' || !seen.resource_id) {
             throw new ProblemException(409, 'request_in_progress', 'This request is still running. Please try again.');
           }
+          // The replayed answer names the child again: it is read through the logging path (§10.5).
           const own = (await c.query<{ participant_id: string }>(SQL.OWN_PAYMENT_SEAT, [seen.resource_id])).rows[0];
-          const again = own ? await this.seatIn(c, own.participant_id) : undefined;
-          if (!again) {
+          if (!own) {
+            await c.query(BOOKING.ACCESS_LOG, ['view', 'client', null, null, null, 'not_found']);
             return new After(notFound());
+          }
+          const again = await this.seatOrRefusal(c, own.participant_id);
+          if (again instanceof After) {
+            return again;
           }
           return { value: { paymentId: seen.resource_id, seat: paymentSeat(again) }, replayed: true };
         }
@@ -437,6 +442,10 @@ export class PaymentsService {
     const minutes =
       approved && row.mode === 'online' ? ((await c.query<{ minutes: number }>(SQL.JOIN_WINDOW, [])).rows[0]?.minutes ?? null) : null;
     const next = (await c.query<{ payment_id: string; child_first_name: string; start_at: Date }>(SQL.NEXT_TO_REVIEW, [row.payment_id])).rows[0];
+    if (next) {
+      // "Next: <child>" names another seat's child: that read is in the access log too (§10.5).
+      await c.query(BOOKING.ACCESS_LOG, ['list', 'client', null, null, null, 'allowed']);
+    }
     return {
       proof,
       confirmationQueued: queued,

@@ -150,9 +150,11 @@ export async function createApp(config: AppConfig, mailer: Mailer): Promise<Nest
   app.use(requestContext);
   app.use(sameOriginJsonOnly(config.publicOrigin));
   // Every body is JSON of at most 8 kB, except the staff payment screenshot upload (ADR 0011, ADR 0047), and
-  // that only for a request carrying a session cookie, so a signed-out sender never gets the large parser. The
-  // session guard still decides access after parsing (§4.3). body-parser skips a body only once it was read
-  // to the end, so the parser is chosen here, one per request.
+  // that only for a request whose Cookie header carries a session cookie name. This only checks that the cookie
+  // is there, not that the session is real: a request with no session cookie never gets the large parser, but
+  // a made-up cookie does, and is then refused by the session guard (401) after parsing, with nothing stored
+  // (§4.3); the upload limit (7 MB) bounds what such a request can cost. body-parser skips a body only once it
+  // was read to the end, so the parser is chosen here, one per request.
   const smallJson = express.json({ limit: BODY_LIMIT, strict: true, type: 'application/json' });
   const uploadJson = express.json({ limit: UPLOAD_BODY_LIMIT, strict: true, type: 'application/json' });
   app.use((req: express.Request, res: express.Response, next: express.NextFunction) => {

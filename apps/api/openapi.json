@@ -5974,7 +5974,7 @@
           "id": {
             "type": "string",
             "format": "uuid",
-            "description": "The seat (appointment participant) ID; the office uses it to add a payment screenshot (ADR 0047)."
+            "description": "The seat (appointment participant) ID, sent to the office only (coordinator, admin), which uses it to add a payment screenshot (ADR 0047). A therapist never gets it (SKILL.md §4.4)."
           },
           "firstName": {
             "type": "string",
@@ -5995,7 +5995,6 @@
           }
         },
         "required": [
-          "id",
           "state"
         ]
       },

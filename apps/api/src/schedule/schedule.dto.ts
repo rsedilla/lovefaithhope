@@ -338,8 +338,12 @@ export const SEAT_STATES = [
 export type SeatState = (typeof SEAT_STATES)[number];
 
 export class CalendarSeat {
-  @ApiProperty({ format: 'uuid', description: 'The seat (appointment participant) ID; the office uses it to add a payment screenshot (ADR 0047).' })
-  id!: string;
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description:
+      'The seat (appointment participant) ID, sent to the office only (coordinator, admin), which uses it to add a payment screenshot (ADR 0047). A therapist never gets it (SKILL.md §4.4).',
+  })
+  id?: string;
 
   @ApiPropertyOptional({ type: String, nullable: true, description: 'First name, or null when the client is not visible to the reader.' })
   firstName!: string | null;

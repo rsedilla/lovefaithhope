@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { Principal } from '../common/access.js';
+import { OFFICE_ROLES, type Principal } from '../common/access.js';
 import { ProblemException } from '../common/problem.js';
 import { AppDb } from '../db/app-db.js';
 import { type Queryable, sqlState } from '../db/pool.js';
@@ -509,6 +509,7 @@ export class ScheduleService {
 
   async calendar(principal: Principal, reqId: string, therapistId: string, view: CalendarView, date: string): Promise<Calendar> {
     const { from, to } = viewRange(view, date);
+    const office = OFFICE_ROLES.includes(principal.role);
     const found = await this.run(principal, reqId, async (c): Promise<Calendar | null> => {
       const therapist = await this.therapistForSessions(c, therapistId);
       if (!therapist) {
@@ -533,8 +534,10 @@ export class ScheduleService {
       await c.query(SQL.ACCESS_LOG, ['list', 'appointment', null, 'allowed']);
 
       const appointments: CalendarAppointment[] = appts.rows.map((a) => {
+        // Seat IDs go to the office only: a therapist has no use for them and must not collect IDs of seats it
+        // can't open, `otherSeats` included (§4.4; the office adds payment screenshots with them, ADR 0047).
         const seats: CalendarSeat[] = a.seats.map((s) => ({
-          id: s.id,
+          ...(office ? { id: s.id } : {}),
           firstName: s.firstName,
           state: seatState(s.status, s.paymentRequired),
         }));

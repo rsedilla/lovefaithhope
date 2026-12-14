@@ -1170,9 +1170,9 @@ export interface components {
         CalendarSeat: {
             /**
              * Format: uuid
-             * @description The seat (appointment participant) ID; the office uses it to add a payment screenshot (ADR 0047).
+             * @description The seat (appointment participant) ID, sent to the office only (coordinator, admin), which uses it to add a payment screenshot (ADR 0047). A therapist never gets it (SKILL.md §4.4).
              */
-            id: string;
+            id?: string;
             /** @description First name, or null when the client is not visible to the reader. */
             firstName?: string | null;
             /** @enum {string} */

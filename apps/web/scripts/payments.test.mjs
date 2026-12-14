@@ -125,11 +125,11 @@ describe('the list and review words', () => {
 
   it('says who added a proof (SU-70) and leads the bank-history note only for staff (SU-71)', () => {
     const at = '2027-01-13T09:12:00+08:00';
-    assert.equal(addedByText({ addedAt: at, addedBy: { source: 'staff', name: 'Kim C.', you: true } }), 'You, from a message or email, Wed 13 Jan, 9:12 AM');
-    assert.equal(addedByText({ addedAt: at, addedBy: { source: 'staff', name: 'Kim C.', you: false } }), 'Kim C., from a message or email, Wed 13 Jan, 9:12 AM');
+    assert.equal(addedByText({ addedAt: at, addedBy: { source: 'staff', name: 'Coordinator Test C.', you: true } }), 'You, from a message or email, Wed 13 Jan, 9:12 AM');
+    assert.equal(addedByText({ addedAt: at, addedBy: { source: 'staff', name: 'Coordinator Test C.', you: false } }), 'Coordinator Test C., from a message or email, Wed 13 Jan, 9:12 AM');
     assert.equal(addedByText({ addedAt: at, addedBy: { source: 'portal', name: 'Ana Halimbawa', you: false } }), 'Ana Halimbawa, in the portal, Wed 13 Jan, 9:12 AM');
-    assert.equal(staffAddedLead({ addedBy: { source: 'staff', name: 'Kim C.', you: true } }), 'You added this screenshot yourself.');
-    assert.equal(staffAddedLead({ addedBy: { source: 'staff', name: 'Kim C.', you: false } }), 'Kim C. added this screenshot.');
+    assert.equal(staffAddedLead({ addedBy: { source: 'staff', name: 'Coordinator Test C.', you: true } }), 'You added this screenshot yourself.');
+    assert.equal(staffAddedLead({ addedBy: { source: 'staff', name: 'Coordinator Test C.', you: false } }), 'Coordinator Test C. added this screenshot.');
     assert.equal(staffAddedLead({ addedBy: { source: 'portal', name: 'Ana', you: false } }), null);
   });
 });
@@ -188,13 +188,13 @@ describe('the review step (design/payment-proof screens 15-21; SKILL.md §5.25; 
     assert.equal(f2f.text, 'We emailed Ana.');
   });
 
-  it('after rejecting: a staff-added proof tells staff to tell the family themselves; a portal one shows the reason in the portal; never an email', () => {
+  it('after rejecting: a staff-added proof tells staff to tell the family themselves; a portal one keeps the reason with the screenshot; never an email', () => {
     const rejected = { ...proof, status: 'rejected', rejectReason: 'unclear', state: 'waiting_for_payment', moreAllowed: 2 };
-    const staff = decisionBanner({ proof: { ...rejected, addedBy: { source: 'staff', name: 'Kim', you: true } }, confirmationQueued: false, joinWindowMinutes: null, next: null });
+    const staff = decisionBanner({ proof: { ...rejected, addedBy: { source: 'staff', name: 'Coordinator Test', you: true } }, confirmationQueued: false, joinWindowMinutes: null, next: null });
     assert.equal(staff.title, 'Not accepted. Mika’s seat is still waiting for payment.');
     assert.equal(staff.text, 'No message went to Ana. Tell them yourself by Messenger or phone. This seat can take 2 more screenshots.');
     const portal = decisionBanner({ proof: { ...rejected, moreAllowed: 0 }, confirmationQueued: false, joinWindowMinutes: null, next: null });
-    assert.equal(portal.text, 'Ana sees the reason in the portal. No email is sent. This seat can’t take more screenshots.');
+    assert.equal(portal.text, 'No email went to Ana. The reason is kept with the screenshot. This seat can’t take more screenshots.');
   });
 
   it('names the next proof, the screenshot’s number, its status and its text alternative', () => {
@@ -203,7 +203,7 @@ describe('the review step (design/payment-proof screens 15-21; SKILL.md §5.25; 
     assert.equal(proofStatusText({ status: 'submitted', reviewedAt: null, rejectReason: null, sessionCancelled: false }), 'Pending, waiting for approval');
     assert.equal(proofStatusText({ status: 'rejected', reviewedAt: null, rejectReason: 'not_found', sessionCancelled: false }), 'Not accepted: payment not found in our account');
     assert.equal(pictureAlt({ addedBy: { source: 'portal', name: 'Ana Halimbawa', you: false } }), 'Payment screenshot sent by Ana Halimbawa');
-    assert.equal(pictureAlt({ addedBy: { source: 'staff', name: 'Kim', you: true } }), 'Payment screenshot added by staff from a message or email');
+    assert.equal(pictureAlt({ addedBy: { source: 'staff', name: 'Coordinator Test', you: true } }), 'Payment screenshot added by staff from a message or email');
   });
 
   it('says why an approval was refused (screen 21), with a plain fallback', () => {

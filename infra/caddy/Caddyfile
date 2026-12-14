@@ -7,6 +7,15 @@
 # the holding page; "site" serves the real site.
 {
 	email {$ACME_EMAIL}
+	# Caddy's own log (docker logs) also writes the request address when a request fails, for example when the
+	# api is down: the same filter as the access log below cuts its query string (SKILL.md 10.8, 10.9).
+	log default {
+		format filter {
+			request>uri regexp \?.*$ ?redacted
+			request>headers>Referer regexp \?.*$ ?redacted
+			wrap json
+		}
+	}
 }
 
 (base-headers) {
@@ -28,6 +37,9 @@
 
 # Access logs hold IP addresses: kept 14 days, NEEDS CLINIC APPROVAL (SKILL.md 10.9, 16.27).
 # A new file every 24 hours (or at 10 MiB); rolled files older than 14 days are deleted.
+# The query string is cut from the logged address and from the Referer header before the entry is written:
+# a search (?q=) carries a child's or parent's name, and the log keeps no names (SKILL.md 1.6, 10.8, 10.9).
+# Checked by infra/test/caddy-log-check.sh.
 (site) {
 	import headers
 	encode zstd gzip
@@ -37,6 +49,11 @@
 			roll_size 10MiB
 			roll_keep 30
 			roll_keep_for 336h
+		}
+		format filter {
+			request>uri regexp \?.*$ ?redacted
+			request>headers>Referer regexp \?.*$ ?redacted
+			wrap json
 		}
 	}
 	@private path /portal* /staff* /account*

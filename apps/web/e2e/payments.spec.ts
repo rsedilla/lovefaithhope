@@ -207,12 +207,12 @@ test.describe('Payment proofs: add a family’s screenshot (ADR 0047)', () => {
     test.setTimeout(180_000);
     const problems = watchConsole(page);
     const typeId = makePaidType();
-    const kim = await createTherapist('coordinator', 'Kim C. (synthetic)');
-    setUsualHours(kim);
+    const office = await createTherapist('coordinator', 'Coordinator Test C. (synthetic)');
+    setUsualHours(office);
     const day = dayFor(info);
-    const fam = seatFor(kim, typeId, 'Ana', 'Mika', day, '10:00');
-    const other = seatFor(kim, typeId, 'Joy', 'Lia', day, '14:00');
-    await signInStaff(page, kim);
+    const fam = seatFor(office, typeId, 'Ana', 'Mika', day, '10:00');
+    const other = seatFor(office, typeId, 'Joy', 'Lia', day, '14:00');
+    await signInStaff(page, office);
 
     // The menu item opens the list on the No proof yet tab (SU-01).
     if (info.project.name === 'phone') {
@@ -289,7 +289,8 @@ test.describe('Payment proofs: add a family’s screenshot (ADR 0047)', () => {
     await page.getByRole('button', { name: 'Add to Mika’s seat' }).click();
     const done = page.getByRole('heading', { name: 'Screenshot added to Mika’s seat' });
     await expect(done).toBeFocused();
-    await expect(page).toHaveTitle(/Screenshot added to Mika’s seat/);
+    // The tab title names nobody (browser history keeps it); the heading names the child.
+    await expect(page).toHaveTitle('Screenshot added, staff | Love Faith Hope');
     await expect(page.getByText('Mika’s seat is still waiting for payment. Nothing is confirmed yet, and Ana hasn’t been emailed.')).toBeVisible();
     await expect(page.locator('.pp-done img')).toHaveCount(0);
     expect(paymentOf(fam.seatId)).toBe('staff/submitted/true');
@@ -307,6 +308,7 @@ test.describe('Payment proofs: add a family’s screenshot (ADR 0047)', () => {
     await page.getByRole('link', { name: 'Review the waiting one' }).click();
     await page.waitForURL('**/staff/payments?proof=*');
     await expect(page.locator('h1')).toHaveText('Mika’s payment proof');
+    await expect(page).toHaveTitle('Payment proof, staff | Love Faith Hope');
     await expect(page.locator('.pp-facts')).toContainText('You, from a message or email,');
     await expect(page.locator('.pp-lead')).toContainText('You added this screenshot yourself.');
     await expect(page.locator('.pp-lead')).toContainText('find the payment in the clinic’s GCash or bank history');
@@ -339,11 +341,11 @@ test.describe('Payment proofs: add a family’s screenshot (ADR 0047)', () => {
   test('a-panel: the session panel offers the add button to the office, opening the form for that seat', async ({ page }, info) => {
     const problems = watchConsole(page);
     const typeId = makePaidType();
-    const kim = await createTherapist('admin', 'Kim A. (synthetic)');
-    setUsualHours(kim);
+    const office = await createTherapist('admin', 'Admin Test A. (synthetic)');
+    setUsualHours(office);
     const day = dayFor(info);
-    const fam = seatFor(kim, typeId, 'Rina', 'Paolo', day, '09:00');
-    await signInStaff(page, kim);
+    const fam = seatFor(office, typeId, 'Rina', 'Paolo', day, '09:00');
+    await signInStaff(page, office);
     await page.goto(`/staff/calendar?view=day&date=${day}`, { waitUntil: 'networkidle' });
     await page.locator('button.sess').filter({ hasText: 'Paolo' }).first().click();
     const add = page.getByRole('link', { name: /^Add payment screenshot for Paolo, / });
@@ -381,18 +383,18 @@ test.describe('Payment proofs: review, approve and reject (SKILL.md §5.25, §5.
     test.setTimeout(180_000);
     const problems = watchConsole(page);
     const typeId = makePaidType();
-    const kim = await createTherapist('coordinator', 'Kim R. (synthetic)');
-    setUsualHours(kim);
+    const office = await createTherapist('coordinator', 'Coordinator Test R. (synthetic)');
+    setUsualHours(office);
     const day = dayFor(info);
-    const mika = seatFor(kim, typeId, 'Ana', 'Mika', day, '08:00');
-    const sofia = seatFor(kim, typeId, 'Carla', 'Sofia', day, '12:00');
-    const paolo = seatFor(kim, typeId, 'Dani', 'Paolo', day, '16:00');
+    const mika = seatFor(office, typeId, 'Ana', 'Mika', day, '08:00');
+    const sofia = seatFor(office, typeId, 'Carla', 'Sofia', day, '12:00');
+    const paolo = seatFor(office, typeId, 'Dani', 'Paolo', day, '16:00');
     const parent = await createParent();
     linkAccount(mika.seatId, parent.id);
     const pMika = proofFor(mika.seatId, parent.id, 'gcash', 'SYN 0000 7701');
-    const pSofia = proofFor(sofia.seatId, kim.id, 'bank_transfer', '');
-    const pPaolo = proofFor(paolo.seatId, kim.id, 'gcash', '');
-    await signInStaff(page, kim);
+    const pSofia = proofFor(sofia.seatId, office.id, 'bank_transfer', '');
+    const pPaolo = proofFor(paolo.seatId, office.id, 'gcash', '');
+    await signInStaff(page, office);
 
     // review-01: To review, each proof with its Review button; no "later update" line any more.
     await page.goto('/staff/payments?tab=review', { waitUntil: 'networkidle' });
@@ -454,7 +456,7 @@ test.describe('Payment proofs: review, approve and reject (SKILL.md §5.25, §5.
     // review-04: back on the list with the result; the seat still waits; no email.
     const rejected = page.getByRole('heading', { name: 'Not accepted. Mika’s seat is still waiting for payment.' });
     await expect(rejected).toBeFocused();
-    await expect(page.locator('.pp-result')).toContainText('Ana sees the reason in the portal. No email is sent. This seat can take 2 more screenshots.');
+    await expect(page.locator('.pp-result')).toContainText('No email went to Ana. The reason is kept with the screenshot. This seat can take 2 more screenshots.');
     expect(proofState(pMika)).toBe('rejected/unclear');
     expect(seatStatus(mika.seatId)).toBe('pending');
     expect(confirmations(mika.seatId)).toBe(0);
@@ -500,6 +502,9 @@ test.describe('Payment proofs: review, approve and reject (SKILL.md §5.25, §5.
     await page.getByRole('button', { name: 'Reject', exact: true }).click();
     await expect(page.locator('.pp-preview-msg')).toHaveCount(0);
     await expect(page.getByText('No message goes to Dani.')).toBeVisible();
+    // SU-72/SU-73: "no message" is said once, in the info box; the hint only says who sees the reason.
+    await expect(page.locator('#pr-hint')).toContainText('Only the clinic sees this reason.');
+    await expect(page.getByText(/no message/i)).toHaveCount(1);
     await page.getByRole('radio', { name: 'Payment not found in our account' }).check();
     await expect(page.locator('.pp-preview-msg')).toHaveCount(0);
     await checkScreen(page, info, 'review-07-reject-staff-added');
@@ -520,8 +525,8 @@ test.describe('Payment proofs: review, approve and reject (SKILL.md §5.25, §5.
 
   test('review-08: loading and an unknown proof; a therapist gets “You can’t do this”', async ({ page }, info) => {
     const problems = watchConsole(page);
-    const kim = await createTherapist('admin', 'Kim L. (synthetic)');
-    await signInStaff(page, kim);
+    const office = await createTherapist('admin', 'Admin Test L. (synthetic)');
+    await signInStaff(page, office);
     await page.route('**/api/v1/staff/payments/*', async (route) => {
       await new Promise((r) => setTimeout(r, 1500));
       await route.continue();

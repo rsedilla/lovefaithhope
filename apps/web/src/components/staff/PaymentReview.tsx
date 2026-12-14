@@ -30,7 +30,7 @@ import { Icon } from '../Icon';
 import { Dialog, LoadError, Skeleton, leaveIfSignedOut } from './ScheduleParts';
 
 // The review step for payment proofs (design/payment-proof screens 15-21; design/staff-proof-upload s-review;
-// SKILL.md §5.25, §5.26; ADR 0047 Decisions 4 and 5). Kim opens one waiting proof, looks at the picture, and
+// SKILL.md §5.25, §5.26; ADR 0047 Decisions 4 and 5). A coordinator or admin opens one waiting proof, looks at the picture, and
 // approves it (which confirms that seat and queues the confirmation) or rejects it with a reason from the list
 // (the seat stays waiting for payment). The API and the database decide; this screen shows their answers.
 // The picture is loaded straight from /api/v1 by an <img> (same origin, `img-src 'self'`); the API sends it with
@@ -268,9 +268,17 @@ export function ReviewScreen({
   const data: Loaded<PaymentReview> = got?.key === key ? got.data : 'loading';
   const proof = typeof data === 'object' ? data : null;
 
+  // The tab title holds no name: browsers keep titles in history (SKILL.md §1.6; design/staff-proof-upload spec).
+  // The child's name stays in the on-page heading only.
+  const shown = proof !== null;
   useEffect(() => {
-    if (proof) document.title = `${proof.childFirstName}’s payment proof | Love Faith Hope`;
-  }, [proof]);
+    if (!shown) return;
+    const before = document.title;
+    document.title = 'Payment proof, staff | Love Faith Hope';
+    return () => {
+      document.title = before;
+    };
+  }, [shown]);
 
   async function decide(kind: 'approve' | 'reject') {
     if (!proof || busy) return;
@@ -394,8 +402,8 @@ export function ReviewScreen({
               <legend className="pp-legend">Why can’t you accept it?</legend>
               <p className="hint" id="pr-hint">
                 {staffAdded
-                  ? `${parent} gets no message about it: you added this screenshot, so tell them yourself.`
-                  : `${parent} sees this reason in the portal and can upload again.`}{' '}
+                  ? 'Only the clinic sees this reason.'
+                  : `${parent} gets no email about it. The reason is kept with the screenshot.`}{' '}
                 <Flag kind="clinic" note="reason list" />
               </p>
               {refusal?.kind === 'reason' ? (

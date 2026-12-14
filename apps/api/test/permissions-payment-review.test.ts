@@ -89,6 +89,18 @@ async function noticesOf(appointmentId: string): Promise<number> {
   return (await owner.query<{ n: number }>('SELECT count(*)::int AS n FROM lfh.notification WHERE appointment_id = $1', [appointmentId])).rows[0]!.n;
 }
 
+/** The newest access-log row now, and the rows an actor wrote after it (action, child, outcome). */
+async function accessMark(): Promise<string> {
+  return (await owner.query<{ id: string }>('SELECT coalesce(max(id), 0)::text AS id FROM audit.access_log')).rows[0]!.id;
+}
+async function accessSince(mark: string, actor: string): Promise<[string, string | null, string][]> {
+  const r = await owner.query<{ action: string; client_id: string | null; outcome: string }>(
+    'SELECT action::text AS action, client_id::text AS client_id, outcome::text AS outcome FROM audit.access_log WHERE id > $1::bigint AND actor_user_id = $2 ORDER BY id',
+    [mark, actor],
+  );
+  return r.rows.map((x) => [x.action, x.client_id, x.outcome]);
+}
+
 async function imageViews(paymentId: string): Promise<{ outcome: string; actor: string }[]> {
   return (
     await owner.query<{ outcome: string; actor: string }>(
@@ -365,6 +377,21 @@ describe('case 16: approving confirms that seat only; rejecting leaves it pendin
     assert.equal(await noticesOf(appointmentId), before);
   });
 
+  it('case 16: the answer after a decision names the next proof’s child, and that read is in the access log (§10.5)', async () => {
+    const decided = await waitingProof();
+    await waitingProof();
+    const mark = await accessMark();
+    const r = await reject(desk, decided.paymentId, 'unclear');
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    const next = (r.body as Json).next;
+    assert.ok(next && typeof next.childFirstName === 'string', 'a next proof is named');
+    assert.notEqual(next.paymentId, decided.paymentId);
+    assert.deepEqual(await accessSince(mark, coordinator.id), [
+      ['view', decided.family.clientId, 'allowed'],
+      ['list', null, 'allowed'],
+    ]);
+  });
+
   it('case 16: two reviewers approving at the same moment: exactly one approval and one confirmation', async () => {
     const { seat, paymentId } = await waitingProof();
     const both = await Promise.all([approve(desk, paymentId), approve(boss, paymentId)]);
@@ -399,9 +426,20 @@ describe('case 12: a retried decision with the same Idempotency-Key decides once
     const { paymentId } = await waitingProof();
     const key = randomUUID();
     assert.equal((await reject(boss, paymentId, 'not_found', key)).status, 200);
+    await waitingProof();
+    const mark = await accessMark();
     const again = await reject(boss, paymentId, 'not_found', key);
     assert.equal(again.status, 200);
     assert.equal(again.headers.get('idempotent-replayed'), 'true');
+    // The replayed answer names this child and the next proof's: both reads are in the access log (§10.5).
+    assert.ok((again.body as Json).next, 'a next proof is named');
+    assert.deepEqual(
+      (await accessSince(mark, admin.id)).map(([action, , outcome]) => [action, outcome]),
+      [
+        ['view', 'allowed'],
+        ['list', 'allowed'],
+      ],
+    );
     assert.equal((await reject(boss, paymentId, 'unclear', key)).status, 422, 'another reason with the same key');
   });
 });

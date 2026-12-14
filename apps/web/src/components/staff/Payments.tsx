@@ -41,7 +41,7 @@ import { DecisionBanner, FocusHeading, ModeChip, ReviewScreen, reviewHref } from
 import { LoadError, Skeleton, leaveIfSignedOut, setQuery, useQuery } from './ScheduleParts';
 
 // Payment proofs for the clinic office (design/staff-proof-upload/spec.md, Option B with Option A's button; ADR
-// 0046 Decision 3, ADR 0047). Kim adds, to one family's seat, the screenshot the family sent by Messenger or
+// 0046 Decision 3, ADR 0047). Office staff add, to one family's seat, the screenshot the family sent by Messenger or
 // email. Adding never confirms the seat: approving stays its own step (SKILL.md §5.25). The API and the database
 // decide every rule; this screen checks the picture early and shows their answers in the spec's words.
 // Nothing is stored on the device (§9.9): the chosen picture lives in memory as a data URL until the page is
@@ -548,9 +548,16 @@ export function StaffAddProof() {
     };
   }, [office, seatId, key]);
 
+  // No name in the tab title (browser history keeps it, SKILL.md §1.6); the heading below names the child.
+  const isAdded = added !== null;
   useEffect(() => {
-    if (added) document.title = `Screenshot added to ${added.childFirstName}’s seat | Love Faith Hope`;
-  }, [added]);
+    if (!isAdded) return;
+    const before = document.title;
+    document.title = 'Screenshot added, staff | Love Faith Hope';
+    return () => {
+      document.title = before;
+    };
+  }, [isAdded]);
 
   if (!session) return <ShellLoading />;
   const data: Loaded<PaymentSeat> = query === null ? 'loading' : !seatId ? 'missing' : got?.key === key ? got.data : 'loading';

@@ -180,7 +180,8 @@ export type RejectReason = S['RejectDto']['reason'];
 
 /**
  * The reject reasons: what staff pick and what the parent sees (design/payment-proof/notes.md). The list and
- * both texts are NEEDS CLINIC APPROVAL (O4). The parent text shows in the portal for a proof the parent sent;
+ * both texts are NEEDS CLINIC APPROVAL (O4). The parent text is kept for the parent's own view of a proof they
+ * sent; no built screen shows it yet, so the staff screens do not promise that the parent sees it;
  * a staff-added proof's rejection is told to the family by staff directly (ADR 0047 Decision 5).
  */
 export const REJECT_REASONS: readonly { id: RejectReason; label: string; parentText: string }[] = [
@@ -282,7 +283,7 @@ export function decisionBanner(d: ReviewDecision): { title: string; text: string
   const tell =
     p.addedBy.source === 'staff'
       ? `No message went to ${parent}. Tell them yourself by Messenger or phone.`
-      : `${parent} sees the reason in the portal. No email is sent.`;
+      : `No email went to ${parent}. The reason is kept with the screenshot.`;
   return {
     title: `Not accepted. ${p.childFirstName}’s seat is still waiting for payment.`,
     text: `${tell} ${p.moreAllowed > 0 ? `This seat can take ${more}.` : 'This seat can’t take more screenshots.'}`,

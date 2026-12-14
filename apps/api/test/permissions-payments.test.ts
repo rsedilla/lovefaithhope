@@ -47,6 +47,18 @@ function assertLooksNotFound(answer: Answer, missing: Answer, what: string): voi
   assert.deepEqual(pick(answer), pick(missing), what);
 }
 
+/** The newest access-log row now, and the rows an actor wrote after it (action, child, outcome). */
+async function accessMark(): Promise<string> {
+  return (await owner.query<{ id: string }>('SELECT coalesce(max(id), 0)::text AS id FROM audit.access_log')).rows[0]!.id;
+}
+async function accessSince(mark: string, actor: string): Promise<[string, string | null, string][]> {
+  const r = await owner.query<{ action: string; client_id: string | null; outcome: string }>(
+    'SELECT action::text AS action, client_id::text AS client_id, outcome::text AS outcome FROM audit.access_log WHERE id > $1::bigint AND actor_user_id = $2 ORDER BY id',
+    [mark, actor],
+  );
+  return r.rows.map((x) => [x.action, x.client_id, x.outcome]);
+}
+
 /** A family with a paid single session of its own with Therapist 1; returns the family and the seat. */
 async function paidSeat(opts: { account?: boolean } = {}): Promise<{ family: Family; seat: string; appointmentId: string }> {
   const family = await makeFamily(owner, opts);
@@ -162,11 +174,23 @@ describe('case 10 and 11: every payment screenshot route is guarded (SKILL.md §
     assert.equal((await paymentsOf(owner, seat)).length, 0);
   });
 
-  it('case 10: a signed-out sender never gets the large body parser (8 kB, 413)', async () => {
+  it('case 10: only a request that carries a session cookie gets the large body parser; without one, 8 kB (413)', async () => {
     const { seat } = await paidSeat();
     const big = { method: 'gcash', image: 'A'.repeat(20_000) };
     const r = await new Browser(server).request('POST', addPath(seat), big, { 'Idempotency-Key': randomUUID() });
     assert.equal(r.status, 413);
+    assert.equal((await paymentsOf(owner, seat)).length, 0);
+  });
+
+  it('case 10/11: a made-up session cookie gets the large parser but is still refused (401), and nothing is stored', async () => {
+    const { seat } = await paidSeat();
+    const forger = new Browser(server);
+    forger.cookie = 'made-up-session-id-that-was-never-issued';
+    const big = { method: 'gcash', image: PICTURE + 'A'.repeat(20_000) };
+    const r = await forger.request('POST', addPath(seat), big, { 'Idempotency-Key': randomUUID() });
+    assert.equal(r.status, 401, JSON.stringify(r.body));
+    assert.equal((await paymentsOf(owner, seat)).length, 0, 'no proof stored');
+    assert.equal(await seatStatus(owner, seat), 'pending');
   });
 });
 
@@ -367,14 +391,18 @@ describe('the "No proof yet" list and the review data (ADR 0047 Decisions 1 and 
 
 describe('case 12: a retried upload with the same Idempotency-Key adds one proof (SKILL.md §11.5)', () => {
   it('case 12: the same picture sent twice with one key: one proof, the same answer, marked replayed; another body with that key is 422', async () => {
-    const { seat } = await paidSeat();
+    const { family, seat } = await paidSeat();
     const key = randomUUID();
     const first = await add(desk, seat, {}, key);
     assert.equal(first.status, 201, JSON.stringify(first.body));
+    const mark = await accessMark();
     const again = await add(desk, seat, {}, key);
     assert.equal(again.status, 201);
     assert.equal(again.headers.get('idempotent-replayed'), 'true');
     assert.equal((again.body as Json).paymentId, (first.body as Json).paymentId);
+    // The replayed answer names the child again, so it is in the access log too (§10.5).
+    assert.equal((again.body as Json).seat.childFirstName, family.firstName);
+    assert.deepEqual(await accessSince(mark, coordinator.id), [['view', family.clientId, 'allowed']]);
     assert.equal((await paymentsOf(owner, seat)).length, 1);
     const other = await add(desk, seat, { image: png({ colour: 0x11 }).toString('base64') }, key);
     assert.equal(other.status, 422);

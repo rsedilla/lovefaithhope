@@ -214,6 +214,9 @@ jobs:
               -v "$PWD/infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro" \
               "$CADDY_IMAGE" caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
           done
+      # Searches send names as ?q=; no Caddy log may keep a query string (SKILL.md §1.6, §10.9; Guardian M2).
+      - name: Edge Caddy logs hold no query string
+        run: bash infra/test/caddy-log-check.sh
       - name: Web image Caddyfile
         run: |
           docker run --rm -v "$PWD/infra/web/Caddyfile:/etc/caddy/Caddyfile:ro" \

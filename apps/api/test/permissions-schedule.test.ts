@@ -265,8 +265,28 @@ describe('case 5: Therapist 2 never reaches Therapist 1’s schedule, links or c
     const mine = ((r.body as Json).appointments as Json[]).find((a) => a.id === appt.id);
     assert.ok(mine, 'the therapist still sees their own appointment');
     const seatId = (await owner.query<{ id: string }>('SELECT id FROM lfh.appointment_participant WHERE appointment_id = $1', [appt.id])).rows[0]!.id;
-    assert.deepEqual(mine.otherSeats, [{ id: seatId, firstName: null, state: 'cancelled' }]);
+    // No seat ID for a therapist, not even of a seat it can't open (otherSeats); the office gets it (ADR 0047).
+    assert.deepEqual(mine.otherSeats, [{ firstName: null, state: 'cancelled' }]);
     assert.ok(!JSON.stringify(r.body).includes('Child'));
+    assert.ok(!JSON.stringify(r.body).includes(seatId), 'the seat ID is nowhere in the therapist’s answer');
+    const forOffice = await office.get(`/staff/therapists/${t2.therapistId}/calendar?view=day&date=${date}`);
+    const theirs = ((forOffice.body as Json).appointments as Json[]).find((a) => a.id === appt.id);
+    assert.deepEqual(theirs?.otherSeats.map((s: Json) => [s.id, s.state]), [[seatId, 'cancelled']], 'the office gets the seat ID');
+  });
+
+  it('case 5: a therapist’s calendar carries no seat ID at all, for any seat group', async () => {
+    for (const [b, path] of [
+      [b1, `/staff/therapists/me/calendar?view=month&date=${day()}`],
+      [b2, `/staff/therapists/me/calendar?view=month&date=${day()}`],
+    ] as const) {
+      const r = await b.get(path);
+      assert.equal(r.status, 200);
+      const seats = ((r.body as Json).appointments as Json[]).flatMap((a) => [...a.confirmedSeats, ...a.unconfirmedSeats, ...a.otherSeats]);
+      assert.ok(seats.every((s: Json) => !('id' in s)), JSON.stringify(seats));
+    }
+    const all = ((await office.get(`/staff/therapists/${t1.therapistId}/calendar?view=month&date=${day()}`)).body as Json).appointments as Json[];
+    const officeSeats = all.flatMap((a) => [...a.confirmedSeats, ...a.unconfirmedSeats, ...a.otherSeats]);
+    assert.ok(officeSeats.length > 0 && officeSeats.every((s: Json) => typeof s.id === 'string'), 'the office gets every seat ID');
   });
 
   it('case 5: the list of therapists holds only one’s own row for a therapist, every therapist for the office', async () => {
