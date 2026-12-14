@@ -557,6 +557,7 @@ mkdir -p "$LFH_DEPLOY_STATE_DIR/files/pending"; deploy
 rc_is 1; env_unchanged; no_docker
 [[ "$OUT" == "error: an earlier run stopped while server files were installed; check staging and the edge (the old files are in $LFH_DEPLOY_STATE_DIR/files/pending), then remove $LFH_DEPLOY_STATE_DIR/files/pending" ]] \
   && ok "says what to check and what to remove" || bad "unexpected output: $OUT"
+[[ ! -e "$LFH_DEPLOY_STATE_DIR/files/pending/.good-run" ]] && ok "no good-run marker (not a good run)" || bad "good-run marker present"
 ! grep -q '^git' "$CALLS" && ok "stops before looking for a new version" || bad "git called"
 
 # ADR 0049 Decision 8: the first run of the new script installs the files of the SHA staging runs already.
@@ -665,9 +666,18 @@ change_raw compose.yaml "c1"; export FAKE_MV_PENDING_FAIL=1; deploy
 rc_is 0; tag_is "$NEW"; not_failed; no_marker
 [[ "$OUT" == *"could not move the kept copies from $LFH_DEPLOY_STATE_DIR/files/pending to $LFH_DEPLOY_STATE_DIR/files/previous"* ]] && ok "says the move failed" || bad "no line: $OUT"
 file_is "$LFH_DEPLOY_STATE_DIR/files/pending/compose.yaml" "$CASE/before.compose.yaml" "the old copy, not removed by the exit trap"
+grep -qx "$NEW" "$LFH_DEPLOY_STATE_DIR/files/pending/.good-run" 2>/dev/null && ok "pending/ says it holds the old copies of the good run $NEW" || bad "no good-run marker in pending/"
 unset FAKE_MV_PENDING_FAIL; : > "$CALLS"; deploy
 rc_is 1; no_docker
-[[ "$OUT" == "error: an earlier run stopped while server files were installed"* ]] && ok "next run refuses until someone has looked" || bad "unexpected output: $OUT"
+[[ "$OUT" == "error: the kept copies of the good run $NEW could not be moved to $LFH_DEPLOY_STATE_DIR/files/previous; staging is fine: move them (infra/README.md 6.4)" ]] \
+  && ok "next run refuses and says the files were installed and checked" || bad "unexpected output: $OUT"
+# The owner's fix (infra/README.md): move pending/ to previous/. The next run then deploys a newer SHA.
+"$REAL_MV" -- "$LFH_DEPLOY_STATE_DIR/files/pending" "$LFH_DEPLOY_STATE_DIR/files/previous"
+NEWER=3333333333333333333333333333333333333333; mkdir -p "$FAKE_RAW_DIR/$NEWER"; cp -r "$FAKE_RAW_DIR/$NEW/." "$FAKE_RAW_DIR/$NEWER/"
+printf '# c2\n' >> "$FAKE_RAW_DIR/$NEWER/compose.yaml"; export FAKE_SHA="$NEWER"; : > "$CALLS"; deploy
+rc_is 0; tag_is "$NEWER"; no_pending
+file_is "$LFH_STAGING_DIR/compose.yaml" "$FAKE_RAW_DIR/$NEWER/compose.yaml" "the file at the newer SHA"
+file_is "$LFH_DEPLOY_STATE_DIR/files/previous/compose.yaml" "$FAKE_RAW_DIR/$NEW/compose.yaml" "the copy from before this run"
 
 # --- download and read failures: nothing changes, retried next run ---
 setup "server file download fails: unit fails, not recorded, nothing pulled, retried next run"

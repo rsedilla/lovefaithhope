@@ -100,6 +100,7 @@ declare -A FILE_SERVER=(
 FILES_DIR="$STATE_DIR/files"
 PENDING_DIR="$FILES_DIR/pending"
 KEPT_DIR="$FILES_DIR/previous"
+GOOD_RUN_MARK=".good-run" # in $PENDING_DIR: the SHA of the good run whose old copies these are
 # The SHA whose three files are known to be on the server (written after a good run). Until it
 # names the SHA staging runs, a run checks the files even when there is no new SHA (ADR 0049
 # Decision 8: the first run of this script installs the files of the SHA staging already runs).
@@ -359,6 +360,10 @@ finish_files() {
   # (if the move below fails, it holds the only old copies).
   INSTALLED=(); STAGING_FILES_INSTALLED=""; PENDING_CREATED=""
   if [[ -d "$PENDING_DIR" ]]; then
+    # Say in the folder itself that these copies belong to a good run, so that if the move fails
+    # the next run can tell this case from a run killed mid-install (it moves along with the copies).
+    printf '%s\n' "$1" > "$PENDING_DIR/$GOOD_RUN_MARK" \
+      || log "could not write $PENDING_DIR/$GOOD_RUN_MARK"
     { rm -rf -- "$KEPT_DIR" && mv -- "$PENDING_DIR" "$KEPT_DIR"; } \
       || log "could not move the kept copies from $PENDING_DIR to $KEPT_DIR"
   fi
@@ -454,8 +459,16 @@ if [[ -e "$ROLLBACK_FAILED_FILE" ]]; then
   [[ "${bad_old:-}" =~ $SHA_RE ]] || bad_old="?"
   die "rollback from $bad_sha to $bad_old failed earlier; fix staging by hand, then remove $ROLLBACK_FAILED_FILE"
 fi
-# A run was killed (no exit trap) while server files were installed: they may be new and unchecked.
+# Old copies left behind. Either a good run could not move them (it wrote $GOOD_RUN_MARK first:
+# the files were installed and checked), or a run was killed (no exit trap) while server files
+# were installed: they may be new and unchecked.
 if [[ -e "$PENDING_DIR" ]]; then
+  if [[ -f "$PENDING_DIR/$GOOD_RUN_MARK" ]]; then
+    good_sha=""
+    read -r good_sha _ < "$PENDING_DIR/$GOOD_RUN_MARK" || true
+    [[ "${good_sha:-}" =~ $SHA_RE ]] || good_sha="?"
+    die "the kept copies of the good run $good_sha could not be moved to $KEPT_DIR; staging is fine: move them (infra/README.md 6.4)"
+  fi
   die "an earlier run stopped while server files were installed; check staging and the edge (the old files are in $PENDING_DIR), then remove $PENDING_DIR"
 fi
 
