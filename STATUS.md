@@ -3,7 +3,7 @@
 Owner: Chief AI · Last updated: 2026-12-14 · Phase: **1, Plan and decisions** (see `02 Roadmap.md`)
 
 ## Done
-- [x] ~~Reusable starter kit `starter-kit/` (ADR 0048), PR #46 merged as 5819467; Guardian PASS on 22ebdf2; documents only, no server files changed (staging still switches to its images; owner checks IMAGE_TAG)~~ (2026-12-14)
+- [x] ~~Reusable starter kit `starter-kit/` (ADR 0048), PR #46 merged as 5819467; Guardian PASS on 22ebdf2; documents only, no server files changed (staging still switches to its images; owner checks IMAGE_TAG)~~. It copies the process rules as of 61de90f (CLAUDE.md "Mandatory review", ADR 0031); nobody keeps it in step when those change, so refresh it from CLAUDE.md before using it on a new project (ADR 0048 Decision 3). (2026-12-14)
 - [x] ~~Booking emails, migrations 0014 and 0015 (ADR 0046 step (a)), PR #45 merged as e501fd9; staging confirmed on e501fd9~~ (2026-12-13)
 - [x] ~~Phase 0: brief, 10 agents + skills, GitHub repo, roadmap, PWA requirement~~ (2026-12-02)
 - [x] ~~Official logo + brand colors (`design/brand/brand.md`)~~ (2026-12-02)
