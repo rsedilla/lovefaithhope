@@ -21,6 +21,9 @@ import { ScheduleController } from './schedule/schedule.controller.js';
 import { ScheduleService } from './schedule/schedule.service.js';
 import { PortalBookingController, StaffBookingController } from './booking/booking.controller.js';
 import { BookingService } from './booking/booking.service.js';
+import { PortalPaymentsController, StaffPaymentsController, UPLOAD_BODY_LIMIT, UPLOAD_PATH } from './payments/payments.controller.js';
+import { PROOF_UPLOAD_LIMITER, PaymentsService, uploadLimiter } from './payments/payments.service.js';
+import { SESSION_COOKIE } from './auth/cookie.js';
 import { bodyParserErrors, requestContext, sameOriginJsonOnly } from './common/http.js';
 import { JsonLogger } from './common/logger.js';
 import { type FieldError, ProblemException, ProblemFilter } from './common/problem.js';
@@ -52,6 +55,8 @@ export const CONTROLLERS: readonly Type<unknown>[] = [
   PortalController,
   StaffBookingController,
   PortalBookingController,
+  StaffPaymentsController,
+  PortalPaymentsController,
 ];
 
 /** Largest JSON body accepted. The form's longest answer is 300 characters; a password is at most 1 KB. */
@@ -98,6 +103,8 @@ class AppModule {
         SubmissionRateLimitGuard,
         ScheduleService,
         BookingService,
+        { provide: PROOF_UPLOAD_LIMITER, useFactory: () => uploadLimiter() },
+        PaymentsService,
       ],
     };
   }
@@ -142,7 +149,19 @@ export async function createApp(config: AppConfig, mailer: Mailer): Promise<Nest
 
   app.use(requestContext);
   app.use(sameOriginJsonOnly(config.publicOrigin));
-  app.use(express.json({ limit: BODY_LIMIT, strict: true, type: 'application/json' }));
+  // Every body is JSON of at most 8 kB, except the staff payment screenshot upload (ADR 0011, ADR 0047), and
+  // that only for a request whose Cookie header carries a session cookie name. This only checks that the cookie
+  // is there, not that the session is real: a request with no session cookie never gets the large parser, but
+  // a made-up cookie does, and is then refused by the session guard (401) after parsing, with nothing stored
+  // (§4.3); the upload limit (7 MB) bounds what such a request can cost. body-parser skips a body only once it
+  // was read to the end, so the parser is chosen here, one per request.
+  const smallJson = express.json({ limit: BODY_LIMIT, strict: true, type: 'application/json' });
+  const uploadJson = express.json({ limit: UPLOAD_BODY_LIMIT, strict: true, type: 'application/json' });
+  app.use((req: express.Request, res: express.Response, next: express.NextFunction) => {
+    const withSession = (req.headers.cookie ?? '').includes(`${SESSION_COOKIE}=`);
+    const parser = req.method === 'POST' && withSession && UPLOAD_PATH.test(req.path) ? uploadJson : smallJson;
+    parser(req, res, next);
+  });
   app.use(bodyParserErrors);
 
   app.useGlobalPipes(

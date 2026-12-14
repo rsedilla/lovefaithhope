@@ -37,6 +37,12 @@ check "web image copies the staging build to /srv/staging" 'grep -qxF "COPY --fr
 check "web image builds both (npm run build:all)" 'grep -qxF "RUN npm run build:all" web.Dockerfile'
 check "web image copies nothing else into /srv" '[[ "$(grep -cE "^COPY .* /srv" web.Dockerfile)" == 2 ]]'
 check "web Caddyfile root follows LFH_ENV, unset fails closed" '[[ "$(grep -cE "^[[:space:]]*root " web/Caddyfile)" == 1 ]] && grep -qF "root * /srv/{\$LFH_ENV:unset}" web/Caddyfile'
+# Searches carry names in ?q=; the edge Caddy's two loggers (default and each site's access log) cut the
+# query string. infra/test/caddy-log-check.sh proves the filter works; this only checks it is still there.
+uri_filter='request>uri regexp \?.*$ ?redacted'
+ref_filter='request>headers>Referer regexp \?.*$ ?redacted'
+check "edge Caddyfile cuts the query string from both logs" \
+  '[[ "$(grep -cF "$uri_filter" caddy/Caddyfile)" == 2 && "$(grep -cF "$ref_filter" caddy/Caddyfile)" == 2 ]]'
 # config resolves env_file into environment, so this check reads the files themselves.
 check "no service uses env_file (each lists its names)" '! grep -qE "^[[:space:]]*env_file:" compose.yaml compose.staging.yaml'
 

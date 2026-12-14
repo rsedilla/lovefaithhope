@@ -99,6 +99,31 @@ All are **Staff** routes under `/staff`. `:therapistId` is `me` or a therapist's
 | `POST /portal/appointments/:appointmentId/move` | Parent | Changes the time only, before the cut-off (§5.15) | 200; 404; 409 |
 | `POST /portal/appointments/:appointmentId/cancel` | Parent | Cancels before the cut-off; the body is `{}` (any field sent answers 400) and the reason is recorded as the parent's request | 200; 404; 409 `too_late_to_change`, `appointment_closed` |
 
+## Routes (Launch 2: payment screenshots)
+
+ADR 0046 Decision 3 and 4(b), ADR 0047; `SKILL.md` §5.22–5.27.
+- **Office** means a coordinator or admin with the second step done. A therapist gets 403 on every `/staff/payments` and `/staff/seats` route: a therapist never adds or sees a payment proof (§5.24, §5.26, case 15).
+- The upload, approve and reject routes need an `Idempotency-Key` header (a UUID), as for booking (§11.5, case 12).
+- **Adding never confirms a seat.** Only approve confirms it, through `lfh.approve_payment()`, in the same transaction that queues the confirmation; if the seat can't be confirmed, nothing is kept (§5.25, case 16). Nothing in any body sets the payment aside (§5.18).
+- The upload sends the image as base64 in JSON, on its own body limit (7 MB of JSON for a 5 MB picture, ADR 0011); every other route keeps the usual limit. PNG, JPEG or WebP only; the API checks the bytes, not the name, and strips the metadata (§5.24).
+- **Rate limit:** 30 uploads per hour per account (sliding window). Over it answers 429 `too_many_uploads` with `Retry-After` in seconds.
+- Staff uploads count toward the 3 screenshots a seat may hold (ADR 0047 Decision 3).
+- No route returns a file name or a meeting link. The reference number goes only to the office reviewer. Only the image route returns the picture, with the type stored at upload, `X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'; sandbox` and `Cache-Control: no-store`; it is never a public URL (§5.26, §9.8).
+- Every route that answers with a family's details writes an access-log row; the image route writes one on every call that reaches `lfh.payment_proof_image()`, a refused one included (§10.5). A call refused for its role (a parent or therapist) gets 403 before any data is read and writes no access-log row, as on every role-guarded route: nothing about a client was looked up (`SKILL.md` §10.5, ADR 0047 Amendment 1).
+- A parent reaches only their own seat; another family's seat answers 404 `not_found`, the same as one that does not exist (§4.4, cases 1, 2 and 15).
+
+| Route | Access | Does | Answers |
+|---|---|---|---|
+| `GET /staff/payments/no-proof?q=` | Office | Seats waiting for a payment screenshot, with none waiting for review and none approved; optional search (ADR 0047 Decision 1) | 200 |
+| `GET /staff/payments/to-review` | Office | Proofs waiting for review, each with who added it: the family through the portal, or a named staff member (ADR 0047 Decision 4) | 200 |
+| `GET /staff/seats/:participantId/payment` | Office | One seat and where its payment stands, for the add form | 200; 404 |
+| `POST /staff/seats/:participantId/payment-proofs` | Office | Adds the screenshot a family sent by message or email. It waits for review like a family's own upload | 201; 400; 404; 409 `already_paid`, `session_cancelled`, `seat_not_open`, `proof_waiting`, `proof_limit`; 413; 429 `too_many_uploads`; 503 `try_again` |
+| `GET /staff/payments/:paymentId` | Office | One proof for review: the seat, what was sent, who added it, its status and number. Never the image | 200; 404 |
+| `GET /staff/payments/:paymentId/image` | Office | The proof's image bytes, through `lfh.payment_proof_image()` | 200 image; 404 |
+| `POST /staff/payments/:paymentId/approve` | Office | Approves and confirms the seat; queues the confirmation. Body `{}` | 200; 404; 409 `proof_not_waiting`, `seat_not_confirmed` or a booking code (below); 503 `try_again` |
+| `POST /staff/payments/:paymentId/reject` | Office | Rejects with a reason from the list; the seat keeps waiting for payment. No message goes to the family (ADR 0047 Decision 5) | 200; 404; 409 `proof_not_waiting`; 503 `try_again` |
+| `GET /portal/seats/:participantId/clinic-proof` | Parent | Whether the clinic added a screenshot for this seat, and where it stands (`checking`, `approved`, `not_accepted`). Never the picture or its details (ADR 0047 Decision 2) | 200; 404 |
+
 ## Error codes
 
 ### Every route
@@ -167,6 +192,23 @@ Field codes inside `validation_failed`: `not_https`, `too_long`, `not_a_link` (l
 
 `request_in_progress` and `idempotency_key_reused` are under "Every route".
 
+### Payment screenshots
+| Status | `code` | Meaning |
+|---|---|---|
+| 400 | `idempotency_key_required` | An upload, approve or reject came without an `Idempotency-Key` |
+| 400 | `validation_failed`, field `image`: `not_an_image` | The bytes are not a PNG, JPEG or WebP picture |
+| 400 | `validation_failed`, field `image`: `too_large` | The picture is larger than 5 MB |
+| 404 | `not_found` | The seat or proof does not exist, or is not the caller's. One answer for both (§4.4, case 15) |
+| 409 | `already_paid` | A screenshot for this seat was already approved, so the seat is confirmed. Nothing was added |
+| 409 | `session_cancelled` | The session or seat was cancelled. Nothing was added |
+| 409 | `seat_not_open` | The seat can't take a screenshot now for another reason. Nothing was added |
+| 409 | `proof_waiting` | A screenshot for this seat is already waiting for review (one at a time) |
+| 409 | `proof_limit` | The seat already holds 3 screenshots, staff uploads included (ADR 0047 Decision 3) |
+| 409 | `proof_not_waiting` | Approve or reject: the proof was decided a moment ago, or is no longer waiting. Nothing was changed |
+| 409 | `seat_not_confirmed` | Approve: the seat could not be confirmed, so the proof was not approved. Nothing was changed. Where the seat's own rule is known, the booking code is given instead (for example `appointment_full`, `child_already_booked`, `consent_required`) |
+| 429 | `too_many_uploads` | More than 30 uploads in an hour from this account. `Retry-After` gives the wait in seconds |
+| 503 | `try_again` | The database refused after one retry (deadlock) |
+
 ### From the database
 The `LFxxx` and `23P01` codes are listed in `db/data-model.md` §3.10. Each one gets a row here when the increment that can raise it is built. The database is the rule; these are its words for the caller (`SKILL.md` §6.11, §11.4). A database error not listed here answers 500 with no detail (§11.3).
 
@@ -193,3 +235,16 @@ Raised by booking (Increment 3):
 | `LF020` | 409 `first_session_by_clinic` |
 | `LF023` | 409 `not_open_for_booking` |
 | `LF031` | 409 `payment_needed` |
+
+Raised by payment screenshots (migrations 0007 and 0016):
+
+| Database code | Answers |
+|---|---|
+| `42501`, `23503` | 404 `not_found` |
+| `LF030` | 409 `proof_limit` |
+| `23505` on the one-waiting index | 409 `proof_waiting` |
+| `23514` on the image checks | 400 `validation_failed`, field `image`: `not_an_image` |
+| `LF032` on upload | 409 `already_paid`, `session_cancelled` or `seat_not_open`: the API reads the seat again to say which |
+| `LF032` on approve or reject | 409 `proof_not_waiting` |
+| Any other `LFxxx` or `23xxx` on approve | the booking answer above where one is listed, else 409 `seat_not_confirmed` |
+| `40P01` | 503 `try_again` |

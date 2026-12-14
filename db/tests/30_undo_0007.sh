@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
-# The real undo steps, 0015's to 0007's down sections, run once on this test's own clone (guardian finding 13).
+# The real undo steps, 0017's to 0007's down sections, run once on this test's own clone (guardian finding 13).
 # This is a test OF the undo, not a reset: the suite never resets with undo steps (ADR 0015). Checks:
+#   down 0017 -> staff_proof_status() and seat_amount_due() without the link check again (0016's and 0007's
+#                bodies), same grants; nothing else changes;
+#   down 0016 -> no office upload policy, no staff_proof_status(); the `source` column, its type and every row stay
+#                (SKILL.md §12.13), with 'portal' as its default again for parent uploads;
 #   down 0015 -> the therapist-change trigger and its function are gone, nothing else changes;
 #   down 0014 -> meeting_link_for_notification() is 0007's again (no appointment_rescheduled), the setting is off,
 #                every table and row still there;
@@ -11,8 +15,8 @@
 #                still there (SKILL.md §12.13);
 #   down 0008 -> check_invite() gone, every table and row still there (SKILL.md §12.13);
 #   down 0007 -> no policy, no app/worker/auth table grant, no 0007 function; every table and row still there;
-#   up 0007 to 0015 -> policies, grants and functions exactly as before, the setting on again;
-#   down nine times -> the ninth step (0006) refuses with its recovery note and changes nothing.
+#   up 0007 to 0017 -> policies, grants and functions exactly as before, the setting on again;
+#   down again to 0007, then once more -> that step (0006) refuses with its recovery note and changes nothing.
 . "$(dirname "$0")/_concurrent.sh"
 export DATABASE_URL="postgres://lfh_owner:${LFH_TEST_OWNER_PW}@${PGHOST}:${PGPORT}/${TESTDB}?sslmode=disable"
 dm() { "$DBMATE" --migrations-dir "$MIGRATIONS_DIR" --no-dump-schema "$@"; }
@@ -37,6 +41,24 @@ SETTING="SELECT email_includes_meeting_link FROM lfh.clinic_setting"
 LINKACL="SELECT array_to_string(proacl, ',') FROM pg_proc WHERE oid = to_regprocedure('lfh.meeting_link_for_notification(uuid)')"
 before_acl=$(sql -c "$LINKACL")
 check "$(sql -c "$LINKFN")/$(sql -c "$SETTING")" "t/t" "before the undo: 0014's function and the setting on"
+STAFF="SELECT (SELECT count(*) FROM pg_policy WHERE polname IN ('payment_office_insert', 'payment_proof_office_insert')) || '/' || (SELECT count(*) FROM pg_proc WHERE oid = to_regprocedure('lfh.staff_proof_status(uuid)')) || '/' || (SELECT count(*) FROM pg_attribute WHERE attrelid = 'lfh.payment'::regclass AND attname = 'source' AND NOT attisdropped)"
+SRCDEF="SELECT coalesce(pg_get_expr(d.adbin, d.adrelid), 'none') FROM pg_attribute a LEFT JOIN pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum WHERE a.attrelid = 'lfh.payment'::regclass AND a.attname = 'source'"
+check "$(sql -c "$STAFF")/$(sql -c "$SRCDEF")" "2/1/1/none" "before the undo: 0016's two policies, its function and the source column (no default)"
+LINKCHECK="SELECT string_agg((position('can_see_client' IN prosrc) > 0)::text, '/' ORDER BY proname) FROM pg_proc WHERE oid IN (to_regprocedure('lfh.seat_amount_due(uuid)'), to_regprocedure('lfh.staff_proof_status(uuid)'))"
+FNACL="SELECT string_agg(coalesce(array_to_string(proacl, ','), ''), '|' ORDER BY proname) FROM pg_proc WHERE oid IN (to_regprocedure('lfh.seat_amount_due(uuid)'), to_regprocedure('lfh.staff_proof_status(uuid)'))"
+check "$(sql -c "$LINKCHECK")" "true/true" "before the undo: 0017's link check in seat_amount_due() and staff_proof_status()"
+before_fnacl=$(sql -c "$FNACL")
+dm down > "$WORK/down17.out" 2>&1; rc=$?
+check "$rc" 0 "0017 down runs"
+check "$(sql -c "$LINKCHECK")" "false/false" "0017 down: both functions have their earlier bodies (no link check)"
+check "$(sql -c "$FNACL")" "$before_fnacl" "0017 down: both functions keep their grants"
+check "$(sql -c "$TABLES")/$(sql -c "$ROWS")" "$before_tables/$before_rows" "0017 down: every table and row is still there"
+dm down > "$WORK/down16.out" 2>&1; rc=$?
+check "$rc" 0 "0016 down runs"
+check "$(sql -c "$STAFF")" "0/0/1" "0016 down: the office upload policies and staff_proof_status() are gone, the source column stays (history)"
+check "$(sql -c "$SRCDEF")" "'portal'::lfh.payment_source" "0016 down: parent uploads get 'portal' again by default"
+check "$(sql -c "SELECT position('is_office' IN prosrc) FROM pg_proc WHERE oid = 'lfh.payment_insert_scope()'::regprocedure")" 0 "0016 down: 0005's scope trigger (parents only) is back"
+check "$(sql -c "$TABLES")/$(sql -c "$ROWS")" "$before_tables/$before_rows" "0016 down: every table and row is still there"
 TLINK="SELECT (SELECT count(*) FROM pg_trigger WHERE tgname = 'appointment_therapist_link') || '/' || (SELECT count(*) FROM pg_proc WHERE oid = to_regprocedure('lfh.appointment_therapist_link()'))"
 check "$(sql -c "$TLINK")" "1/1" "before the undo: 0015's trigger and function"
 dm down > "$WORK/down15.out" 2>&1; rc=$?
@@ -99,13 +121,15 @@ check "$(sql -c "$TABLES")" "$before_tables" "0007 down: every table is still th
 check "$(sql -c "$ROWS")" "$before_rows" "0007 down: every row is still there"
 check "$(sql -c "SELECT has_table_privilege('lfh_backup', 'lfh.client', 'SELECT')")" "t" "0007 down: lfh_backup keeps its SELECT"
 dm up > "$WORK/up.out" 2>&1; rc=$?
-check "$rc" 0 "0007 to 0015 up run again after their downs"
-check "$(sql -c "$SNAP")" "$before_snap" "0007 to 0015 up again: policies, grants, functions and triggers exactly as before"
+check "$rc" 0 "0007 to 0017 up run again after their downs"
+check "$(sql -c "$SNAP")" "$before_snap" "0007 to 0017 up again: policies, grants, functions and triggers exactly as before"
+check "$(sql -c "$LINKCHECK")" "true/true" "0017 up again: the link check is back in both functions"
 check "$(sql -c "$LINKFN")/$(sql -c "$SETTING")" "t/t" "0014 up again: its function and the setting on"
 check "$(sql -c "$TLINK")" "1/1" "0015 up again: its trigger and function"
+check "$(sql -c "$STAFF")/$(sql -c "$SRCDEF")" "2/1/1/none" "0016 up again: its policies and function, and the source column without a default"
 check "$(sql -c "SELECT count(*) FROM pg_constraint WHERE conrelid = 'lfh.notification'::regclass AND NOT convalidated")" 0 "0013 up again: every notification CHECK is validated"
 check "$(sql -c "SELECT count(*) FROM pg_index WHERE indexrelid = 'lfh.notification_recovery_once'::regclass AND indisvalid AND indisunique")" 1 "0011 up again: the unique index is valid"
-for v in 15 14 13 12 11 10; do dm down > "$WORK/down${v}b.out" 2>&1; done
+for v in 17 16 15 14 13 12 11 10; do dm down > "$WORK/down${v}b.out" 2>&1; done
 dm down > "$WORK/down9b.out" 2>&1
 dm down > "$WORK/down0b.out" 2>&1
 dm down > "$WORK/down1b.out" 2>&1

@@ -749,7 +749,7 @@ A refusal ends with `lfh-db: first-staff-account-undo: refused or failed; nothin
 
 ## Notes
 
-- Logs: Docker logs rotate at 10 MB x 5 files per container. Caddy access logs (they hold IP addresses) are in the `lfh_caddy_logs` volume: a new file every 24 hours, and rolled files older than 14 days are deleted. The 14 days are `NEEDS CLINIC APPROVAL` (§10.9, §16.27). Caddy rolls on the first request after the 24 hours, so an entry can live up to about a day longer; the uptime monitor (§2.20) keeps requests coming. The API logs no names, emails or phone numbers (§10.8).
+- Logs: Docker logs rotate at 10 MB x 5 files per container. Caddy access logs (they hold IP addresses) are in the `lfh_caddy_logs` volume: a new file every 24 hours, and rolled files older than 14 days are deleted. The 14 days are `NEEDS CLINIC APPROVAL` (§10.9, §16.27). Caddy rolls on the first request after the 24 hours, so an entry can live up to about a day longer; the uptime monitor (§2.20) keeps requests coming. Both Caddy logs (the access log and Caddy's own log in `docker logs`) cut the query string from the request address and the Referer header, because a search sends a name as `?q=` (`infra/test/caddy-log-check.sh`). The API logs no names, emails or phone numbers (§10.8).
 - Staging uses `MAIL_TRANSPORT=memory`, so it sends no email: code emails stay queued and the API logs `outbox.not_started` once at start-up. It keeps `memory` and sends nothing until all three ADR 0043 conditions are true (`SKILL.md` §2.13):
   - the clinic owner has agreed (done 2026-12-12, ADR 0043 history);
   - the clinic's Brevo account, its sending-domain records and a staging-only SMTP key exist (ADR 0037);
