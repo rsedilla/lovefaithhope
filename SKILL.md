@@ -71,12 +71,12 @@ Brief = `00 Project Brief.md` · PRD = `03 Release Plan (PRD).md` · ADR 000N = 
 - **2.24** Staging updates itself:
   - A timer on the server checks the latest commit on `main`. When all three of its images exist, it moves staging to that SHA: pull, pre-deploy dump, `migrate`, switch. It checks health and rolls back the images if a check fails. A failed `migrate` means no switch.
   - GitHub gets no key or access to the server.
-  - The update touches only the staging images and the staging database, never production, the edge or the compose files.
-  - A compose-file change is installed on the server by hand, by the project owner, from the merge commit. Before it pulls, the update compares the server's compose files with those at the new SHA. If one differs, it changes nothing, logs one line naming the file, and ends as a failed run. The SHA is not recorded as failed and is tried again on the next run (ADR 0039).
+  - The update touches only the staging images, the staging database and three named files: the staging `compose.yaml` and `compose.staging.yaml`, and the edge `Caddyfile`. Never production, any `.env`, the edge `compose.yaml` or its own script and unit (ADR 0049).
+  - Before it pulls, the update compares those three files with the ones at the new SHA (public repository, no token). A file that differs is checked first (`docker compose config -q`; `caddy validate` with the edge's own image and mounts), and only a valid one is installed, in place, keeping the old copy. The edge reloads without a restart, and staging and the production holding page must still answer. If a file fails its check, nothing changes: one log line names the file, the run fails, and the SHA is not recorded as failed. If anything after the install fails, the old files and the previous images go back (ADR 0039 Decision 2, ADR 0049).
   - A SHA that failed is not retried. A timeout or Docker fault in `migrate` counts as a server fault and is retried (ADR 0026).
   - Production never deploys itself (§2.15, §2.16).
   
-  [ADR 0020; ADR 0026; ADR 0039]
+  [ADR 0020; ADR 0026; ADR 0039; ADR 0049]
 
 ## §3 Accounts and sign-in
 
@@ -472,3 +472,4 @@ Where the sources are silent or disagree. Do not build a guess. Build behind a s
 - **16.77** ~~Whether staging may send email through the clinic's Brevo account, and with which sender.~~ **Decided 2026-12-11 (ADR 0043, project owner): yes, with a staging sender, only to the test address (§2.13); the clinic owner agreed as account holder on 2026-12-12 (ADR 0043 history).** Was: Staging mail would share the Free plan's daily limit with production (ADR 0037) and go out from the clinic's sending domain (§8.14). Until decided, staging keeps `MAIL_TRANSPORT=memory` and sends nothing. [ADR 0041 Not decided; Guardian review 2026-12-11] **Project owner, with the clinic owner as account holder (§16.2).**
 - **16.78** The clinic owner confirms ADR 0046 Decision 3: a coordinator or admin may upload, to a family's seat, the payment screenshot the family sent by message or email. Decided by the project owner on her behalf on 2026-12-12; built before her answer, not released to production until she confirms. [ADR 0046 Status] **Clinic owner.**
 - **16.79** A payment screenshot a family sends staff by Messenger or email: after staff add it to the seat, must they delete the copy on their phone or computer, and where may staff keep these pictures? Until decided, the add screen shows a tip to delete the device copy, tagged `NEEDS CLINIC APPROVAL`. [ADR 0047; `design/staff-proof-upload/spec.md` SU-32] **Clinic owner + counsel.**
+- **16.80** Once production serves the real site (`PROD_SITE=site`), does the edge `Caddyfile` keep installing itself from `main` with the staging update, or only with a production release? Until production switches, it installs itself (ADR 0049 Decision 7). **Project owner**, before that switch.
