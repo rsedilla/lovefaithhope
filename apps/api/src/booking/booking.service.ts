@@ -8,6 +8,8 @@ import { INVITE_CODE_LENGTH, hmac, newAlphabetCode } from '../auth/crypto.js';
 import { AppDb } from '../db/app-db.js';
 import { type Queryable, sqlState } from '../db/pool.js';
 import type { SessionMode } from '../schedule/schedule.dto.js';
+import { JOIN_WINDOW, PROOFS_PER_SEAT } from '../payments/payments.sql.js';
+import type { ProofSource, ProofStatus, RejectReason } from '../payments/payments.dto.js';
 import { seatState } from '../schedule/schedule.service.js';
 import { THERAPIST_IN_SCOPE } from '../schedule/schedule.sql.js';
 import { clinicIso } from '../schedule/time.js';
@@ -15,11 +17,16 @@ import type {
   AppointmentStatus,
   ClientChoice,
   ConsentText,
+  EmailKind,
   ExceptionRule,
   FamilyChoice,
   InviteCode,
   PortalAppointment,
+  PortalAppointmentDetail,
+  PortalAppointments,
   PortalBookDto,
+  PortalChildren,
+  PortalSeatDetail,
   PortalServices,
   Slots,
   StaffAppointment,
@@ -229,8 +236,22 @@ interface PortalAppointmentRow {
   mode: SessionMode;
   status: AppointmentStatus;
   service: string;
-  seats: { clientId: string; firstName: string | null; status: SeatStatus; paymentRequired: boolean }[];
+  booking_type_id: string;
+  change_until: Date;
+  can_change: boolean;
+  notice_minutes: number;
+  ahead_minutes: number;
+  length_minutes: number;
+  seats: { participantId: string; clientId: string; firstName: string | null; status: SeatStatus; paymentRequired: boolean; own: boolean }[];
 }
+
+/** The outbox kinds a parent's own action queues (migration 0018), in the screen's words. */
+const EMAIL_OF: Readonly<Record<string, EmailKind>> = {
+  booking_received: 'booked',
+  booking_confirmed: 'confirmed',
+  appointment_rescheduled: 'moved',
+  appointment_cancelled: 'cancelled',
+};
 
 interface PairRow {
   client_id: string;
@@ -753,13 +774,106 @@ export class BookingService {
     return r.guardian_id;
   }
 
+  /** The parent's own children: those they may book for, and those waiting for the clinic (§1.1). */
+  portalChildren(principal: Principal, reqId: string): Promise<PortalChildren> {
+    return this.read(principal, reqId, async (c) => {
+      const r = await c.query<{ client_id: string; first_name: string; initial: string; link: 'confirmed' | 'pending' }>(SQL.PORTAL_CHILDREN, []);
+      // The answer names children: one access-log row per read (§10.5).
+      await c.query(SQL.ACCESS_LOG, ['list', 'client', null, null, null, 'allowed']);
+      return { children: r.rows.map((x) => ({ clientId: x.client_id, firstName: x.first_name, initial: x.initial, link: x.link })) };
+    });
+  }
+
+  /** The parent's own upcoming sessions (PRD FR-31). */
+  portalAppointments(principal: Principal, reqId: string): Promise<PortalAppointments> {
+    return this.read(principal, reqId, async (c) => {
+      const r = await c.query<PortalAppointmentRow>(SQL.PORTAL_UPCOMING, []);
+      await c.query(SQL.ACCESS_LOG, ['list', 'appointment', null, null, null, 'allowed']);
+      return { appointments: r.rows.map(portalAppointment) };
+    });
+  }
+
+  /** One of the parent's own sessions, with what the parent may still do and where the payment stands. */
+  portalAppointment(principal: Principal, reqId: string, appointmentId: string): Promise<PortalAppointmentDetail> {
+    return this.read(principal, reqId, async (c): Promise<PortalAppointmentDetail | After> => {
+      const a = await this.portalAppointmentOrRefusal(c, appointmentId);
+      return a instanceof After ? a : this.portalDetail(c, a);
+    });
+  }
+
+  /**
+   * The detail of a session for its parent. Of the parent's own seat (its guardian is the actor) only: the
+   * screenshot count with staff-added ones (ADR 0047 Decision 6), the newest one's source and status, the
+   * reason only when the newest is the family's own rejected portal upload (Decision 5), and which booking
+   * emails were queued (migration 0018). Never an image, method, reference number or uploader (§5.26).
+   */
+  private async portalDetail(c: Queryable, a: PortalAppointmentRow): Promise<PortalAppointmentDetail> {
+    const seats: PortalSeatDetail[] = [];
+    for (const s of a.seats) {
+      let payment: PortalSeatDetail['payment'] = null;
+      let emailed: EmailKind[] = [];
+      if (s.own) {
+        const p = (
+          await c.query<{ proofs: number; latest_source: ProofSource | null; latest_status: ProofStatus | null }>(SQL.PARENT_SEAT_PROOFS, [s.participantId])
+        ).rows[0];
+        if (p && (s.paymentRequired || p.proofs > 0)) {
+          let rejectReason: RejectReason | null = null;
+          if (p.latest_source === 'portal' && p.latest_status === 'rejected') {
+            const own = (await c.query<{ status: string; reject_reason: RejectReason | null }>(SQL.OWN_LATEST_UPLOAD, [s.participantId])).rows[0];
+            rejectReason = own?.status === 'rejected' ? own.reject_reason : null;
+          }
+          payment = {
+            needed: s.paymentRequired,
+            proofs: p.proofs,
+            moreAllowed: Math.max(0, PROOFS_PER_SEAT - p.proofs),
+            latest: p.latest_source && p.latest_status ? { from: p.latest_source, status: p.latest_status } : null,
+            rejectReason,
+          };
+        }
+        emailed = (await c.query<{ kind: string }>(SQL.OWN_NOTICES, [s.participantId])).rows.map((r) => EMAIL_OF[r.kind]!).filter(Boolean);
+      }
+      seats.push({
+        participantId: s.participantId,
+        clientId: s.clientId,
+        firstName: s.firstName,
+        state: seatState(s.status, s.paymentRequired),
+        own: s.own,
+        payment,
+        emailed,
+      });
+    }
+    return {
+      ...portalAppointment(a),
+      bookingTypeId: a.booking_type_id,
+      changeUntil: clinicIso(a.change_until),
+      canChange: a.can_change,
+      noticeMinutes: a.notice_minutes,
+      lengthMinutes: a.length_minutes,
+      aheadMinutes: a.ahead_minutes,
+      joinWindowMinutes:
+        a.mode === 'online' ? ((await c.query<{ minutes: number }>(JOIN_WINDOW, [])).rows[0]?.minutes ?? null) : null,
+      seats,
+    };
+  }
+
   portalServices(principal: Principal, reqId: string, clientId: string): Promise<PortalServices> {
     return this.read(principal, reqId, async (c): Promise<PortalServices | After> => {
       const own = await this.ownClient(c, clientId);
       if (own instanceof After) {
         return own;
       }
-      const r = await c.query<ServiceRow & { starts: 'pending' | 'confirmed' }>(SQL.PORTAL_SERVICES, [clientId]);
+      const r = await c.query<
+        ServiceRow & {
+          starts: 'pending' | 'confirmed';
+          length_online: number | null;
+          length_face_to_face: number | null;
+          lead_minutes: number;
+          ahead_minutes: number;
+          notice_minutes: number;
+          initial_assessment: boolean;
+          rules_approved: boolean;
+        }
+      >(SQL.PORTAL_SERVICES, [clientId]);
       return {
         services: r.rows.map((s) => ({
           bookingTypeId: s.id,
@@ -769,6 +883,13 @@ export class BookingService {
           needsPayment: s.requires_payment,
           starts: s.starts,
           consentOnFile: s.consent_on_file,
+          lengthOnlineMinutes: s.online ? s.length_online : null,
+          lengthFaceToFaceMinutes: s.face_to_face ? s.length_face_to_face : null,
+          leadMinutes: s.lead_minutes,
+          aheadMinutes: s.ahead_minutes,
+          noticeMinutes: s.notice_minutes,
+          initialAssessment: s.initial_assessment,
+          rulesApproved: s.rules_approved,
         })),
         consent: await this.consentText(c),
       };
@@ -792,6 +913,18 @@ export class BookingService {
     });
   }
 
+  /** Free times to move the parent's own session to (S5): its own therapist, service and mode (§5.15, §6.12). */
+  portalMoveSlots(principal: Principal, reqId: string, appointmentId: string, q: { from: string; to: string }): Promise<Slots> {
+    return this.read(principal, reqId, async (c): Promise<Slots | After> => {
+      const a = await this.portalAppointmentOrRefusal(c, appointmentId);
+      if (a instanceof After) {
+        return a;
+      }
+      const out = await this.slots(c, SQL.PORTAL_MOVE_SLOTS, [a.id, q.from, q.to], { bookingTypeId: a.booking_type_id, ...q });
+      return a.can_change ? out : { ...out, slots: [] };
+    });
+  }
+
   private async portalAppointmentIn(c: Queryable, appointmentId: string): Promise<PortalAppointmentRow | null> {
     return (await c.query<PortalAppointmentRow>(SQL.PORTAL_APPOINTMENT, [appointmentId])).rows[0] ?? null;
   }
@@ -806,13 +939,13 @@ export class BookingService {
     return a;
   }
 
-  private async portalAgain(c: Queryable, id: string): Promise<PortalAppointment | null> {
+  private async portalAgain(c: Queryable, id: string): Promise<PortalAppointmentDetail | null> {
     const a = await this.portalAppointmentIn(c, id);
     if (!a) {
       return null;
     }
     await c.query(SQL.ACCESS_LOG, ['view', 'appointment', null, id, null, 'allowed']);
-    return portalAppointment(a);
+    return this.portalDetail(c, a);
   }
 
   /**
@@ -820,7 +953,7 @@ export class BookingService {
    * time for; the room, the length and what the seat starts as are the database's (§5.11, §5.16, §5.23). The
    * body can name none of them (§5.15, permission case 9).
    */
-  portalBook(principal: Principal, reqId: string, body: PortalBookDto, idem: Idempotency): Promise<Written<PortalAppointment>> {
+  portalBook(principal: Principal, reqId: string, body: PortalBookDto, idem: Idempotency): Promise<Written<PortalAppointmentDetail>> {
     return this.write(
       principal,
       reqId,
@@ -870,7 +1003,7 @@ export class BookingService {
         await this.insertAppointment(c, id, type.id, therapistId, body.mode, body.start, slot.end_at);
         await c.query(SQL.SEAT_INSERT, [id, body.clientId, guardianId, type.parent_seat_status, consentId, [], null]);
         await c.query(SQL.ACCESS_LOG, ['view', 'appointment', body.clientId, id, guardianId, 'allowed']);
-        return { id, value: portalAppointment((await this.portalAppointmentIn(c, id))!) };
+        return { id, value: await this.portalDetail(c, (await this.portalAppointmentIn(c, id))!) };
       },
       (c, id) => this.portalAgain(c, id),
     );
@@ -881,7 +1014,7 @@ export class BookingService {
    * a change inside the cancel window, and a time outside the booking window or working hours; the time must
    * also be one lfh.free_slots() offers, so buffers hold (§6.12).
    */
-  portalMove(principal: Principal, reqId: string, appointmentId: string, start: string, idem: Idempotency): Promise<Written<PortalAppointment>> {
+  portalMove(principal: Principal, reqId: string, appointmentId: string, start: string, idem: Idempotency): Promise<Written<PortalAppointmentDetail>> {
     return this.write(
       principal,
       reqId,
@@ -902,14 +1035,14 @@ export class BookingService {
             throw slotTaken();
           }
         }
-        return { id: a.id, value: portalAppointment((await this.portalAppointmentIn(c, a.id))!) };
+        return { id: a.id, value: await this.portalDetail(c, (await this.portalAppointmentIn(c, a.id))!) };
       },
       (c, id) => this.portalAgain(c, id),
     );
   }
 
   /** A parent cancels their own single-client session before the cancel window (§5.15). */
-  portalCancel(principal: Principal, reqId: string, appointmentId: string, idem: Idempotency): Promise<Written<PortalAppointment>> {
+  portalCancel(principal: Principal, reqId: string, appointmentId: string, idem: Idempotency): Promise<Written<PortalAppointmentDetail>> {
     return this.write(
       principal,
       reqId,
@@ -924,7 +1057,7 @@ export class BookingService {
           throw closed();
         }
         await c.query(SQL.PORTAL_CANCEL, [a.id]);
-        return { id: a.id, value: portalAppointment((await this.portalAppointmentIn(c, a.id))!) };
+        return { id: a.id, value: await this.portalDetail(c, (await this.portalAppointmentIn(c, a.id))!) };
       },
       (c, id) => this.portalAgain(c, id),
     );

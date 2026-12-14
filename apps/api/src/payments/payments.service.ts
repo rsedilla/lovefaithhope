@@ -14,6 +14,7 @@ import type {
   ClinicProof,
   ClinicProofState,
   NoProofList,
+  ParentAddedProof,
   PaymentMethod,
   PaymentReview,
   PaymentSeat,
@@ -286,7 +287,57 @@ export class PaymentsService {
    * checked and cleaned, then both rows are written in one transaction with the Idempotency-Key row. Never
    * approves: the seat stays waiting for payment (§5.25, case 16).
    */
-  async addProof(principal: Principal, reqId: string, participantId: string, body: StaffProofDto, idem: Idempotency): Promise<Written<AddedProof>> {
+  addProof(principal: Principal, reqId: string, participantId: string, body: StaffProofDto, idem: Idempotency): Promise<Written<AddedProof>> {
+    return this.upload(principal, reqId, participantId, body, idem, {
+      check: (c, id) => this.seatOrRefusal(c, id),
+      value: async (c, id, paymentId) => ({ paymentId, seat: paymentSeat((await this.seatIn(c, id))!) }),
+      seatNow: (c, id) => this.seatIn(c, id).then((r) => (r ? { approved: r.approved_at !== null, cancelled: r.session_cancelled || r.seat_status === 'cancelled' } : undefined)),
+    });
+  }
+
+  /**
+   * The parent sends a payment screenshot for their own seat in the portal (§5.24; design/payment-proof option A).
+   * The same checks as a staff upload; the database decides whether the seat can take it (payment_parent_insert:
+   * the own seat, pending, needing payment, session not cancelled; one waiting, 3 per seat). Another family's
+   * seat, a second guardian of the same child and a seat that doesn't exist all answer the same 404 (case 15).
+   */
+  addOwnProof(principal: Principal, reqId: string, participantId: string, body: StaffProofDto, idem: Idempotency): Promise<Written<ParentAddedProof>> {
+    const own = (c: Queryable, id: string) =>
+      c.query<{ client_id: string; appointment_id: string; seat_status: string; session_cancelled: boolean }>(SQL.PARENT_PAY_SEAT, [id]).then((r) => r.rows[0]);
+    return this.upload(principal, reqId, participantId, body, idem, {
+      check: async (c, id) => {
+        const seat = await own(c, id);
+        if (!seat) {
+          await c.query(BOOKING.ACCESS_LOG, ['view', 'appointment', null, null, null, 'denied']);
+          return new After(notFound());
+        }
+        await c.query(BOOKING.ACCESS_LOG, ['view', 'appointment', seat.client_id, seat.appointment_id, null, 'allowed']);
+        return seat;
+      },
+      value: async (c, id, paymentId) => ({ paymentId, appointmentId: (await own(c, id))!.appointment_id }),
+      seatNow: (c, id) =>
+        own(c, id).then((r) => (r ? { approved: r.seat_status === 'confirmed', cancelled: r.session_cancelled || r.seat_status === 'cancelled' } : undefined)),
+      // A parent's insert on a seat that can't take a proof is refused by row-level security (payment_parent_insert,
+      // 42501): on the parent's own seat that is said in words; on any other seat it stays a 404 (case 15).
+      deniedOnOwnSeat: true,
+    });
+  }
+
+  private async upload<V>(
+    principal: Principal,
+    reqId: string,
+    participantId: string,
+    body: StaffProofDto,
+    idem: Idempotency,
+    side: {
+      /** The seat, or a logged not-found refusal (§10.5). */
+      check: (c: Queryable, participantId: string) => Promise<unknown>;
+      value: (c: Queryable, participantId: string, paymentId: string) => Promise<V>;
+      /** Read again after an LF032, to say why (already paid, cancelled). */
+      seatNow: (c: Queryable, participantId: string) => Promise<{ approved: boolean; cancelled: boolean } | undefined>;
+      deniedOnOwnSeat?: boolean;
+    },
+  ): Promise<Written<V>> {
     const rate = this.limiter.hit(principal.userId);
     if (!rate.allowed) {
       throw new ProblemException(429, 'too_many_uploads', 'Too many uploads in a short time. Please wait, then try again.', undefined, {
@@ -303,8 +354,8 @@ export class PaymentsService {
     }
     const hash = requestHash(idem.route, { method: body.method, referenceNo: body.referenceNo ?? null, image: body.image });
 
-    const once = (): Promise<Written<AddedProof> | After> =>
-      this.db.asActor(principal, reqId, async (c): Promise<Written<AddedProof> | After> => {
+    const once = (): Promise<Written<V> | After> =>
+      this.db.asActor(principal, reqId, async (c): Promise<Written<V> | After> => {
         await c.query(BOOKING.IDEM_PURGE, [idem.key]);
         const claimed = await c.query(BOOKING.IDEM_CLAIM, [idem.key, hash]);
         if (claimed.rowCount === 0) {
@@ -318,18 +369,18 @@ export class PaymentsService {
             throw new ProblemException(409, 'request_in_progress', 'This request is still running. Please try again.');
           }
           // The replayed answer names the child again: it is read through the logging path (§10.5).
-          const own = (await c.query<{ participant_id: string }>(SQL.OWN_PAYMENT_SEAT, [seen.resource_id])).rows[0];
-          if (!own) {
+          const mine = (await c.query<{ participant_id: string }>(SQL.OWN_PAYMENT_SEAT, [seen.resource_id])).rows[0];
+          if (!mine) {
             await c.query(BOOKING.ACCESS_LOG, ['view', 'client', null, null, null, 'not_found']);
             return new After(notFound());
           }
-          const again = await this.seatOrRefusal(c, own.participant_id);
+          const again = await side.check(c, mine.participant_id);
           if (again instanceof After) {
             return again;
           }
-          return { value: { paymentId: seen.resource_id, seat: paymentSeat(again) }, replayed: true };
+          return { value: await side.value(c, mine.participant_id, seen.resource_id), replayed: true };
         }
-        const seat = await this.seatOrRefusal(c, participantId);
+        const seat = await side.check(c, participantId);
         if (seat instanceof After) {
           // The refusal commits for its access-log row; the key must not stay behind half-done.
           await c.query(BOOKING.IDEM_PURGE_OWN, [idem.key]);
@@ -339,11 +390,10 @@ export class PaymentsService {
         await c.query(SQL.PAYMENT_INSERT, [id, participantId, body.method, body.referenceNo ?? null]);
         await c.query(SQL.PROOF_INSERT, [id, image.type, image.bytes]);
         await c.query(BOOKING.IDEM_DONE, [idem.key, 201, id]);
-        const after = (await this.seatIn(c, participantId))!;
-        return { value: { paymentId: id, seat: paymentSeat(after) }, replayed: false };
+        return { value: await side.value(c, participantId, id), replayed: false };
       });
 
-    let out: Written<AddedProof> | After;
+    let out: Written<V> | After;
     try {
       try {
         out = await once();
@@ -354,7 +404,7 @@ export class PaymentsService {
         out = await once();
       }
     } catch (error) {
-      throw await this.uploadRefusal(error, principal, reqId, participantId);
+      throw await this.uploadRefusal(error, principal, reqId, participantId, side.seatNow, side.deniedOnOwnSeat === true);
     }
     if (out instanceof After) {
       throw out.problem;
@@ -367,32 +417,56 @@ export class PaymentsService {
    * read again in a new transaction: already paid, cancelled meanwhile, or changed for another reason (spec
    * §10, SU-57, SU-58, SU-61).
    */
-  private async uploadRefusal(error: unknown, principal: Principal, reqId: string, participantId: string): Promise<unknown> {
-    switch (sqlState(error)) {
+  private async uploadRefusal(
+    error: unknown,
+    principal: Principal,
+    reqId: string,
+    participantId: string,
+    seatNow: (c: Queryable, participantId: string) => Promise<{ approved: boolean; cancelled: boolean } | undefined>,
+    deniedOnOwnSeat: boolean,
+  ): Promise<unknown> {
+    const state = sqlState(error);
+    switch (state) {
       case '40P01':
         return new ProblemException(503, 'try_again', 'Please try again.');
-      case '42501':
       case '23503':
         return notFound();
+      case '42501':
+        // For a parent, row-level security refuses an insert on a seat that can't take a proof now
+        // (payment_parent_insert): on the parent's own seat that is said in words below; any other seat stays 404.
+        return deniedOnOwnSeat ? this.closedSeat(principal, reqId, participantId, seatNow, true) : notFound();
       case 'LF030':
         return new ProblemException(409, 'proof_limit', 'This seat already has 3 screenshots, the most one seat can take. Nothing was added.');
       case '23505':
         return new ProblemException(409, 'proof_waiting', 'A screenshot for this seat is already waiting for review. Nothing was added.');
       case '23514':
         return imageProblem('not_an_image');
-      case 'LF032': {
-        const seat = await this.db.asActor(principal, reqId, (c) => this.seatIn(c, participantId)).catch(() => undefined);
-        if (seat?.approved_at) {
-          return new ProblemException(409, 'already_paid', 'A screenshot for this seat was already approved, so the seat is confirmed. Nothing was added.');
-        }
-        if (seat && (seat.session_cancelled || seat.seat_status === 'cancelled')) {
-          return new ProblemException(409, 'session_cancelled', 'This session was cancelled, so the screenshot wasn’t added. Nothing was saved.');
-        }
-        return new ProblemException(409, 'seat_not_open', 'This seat can’t take a screenshot now. Nothing was added.');
-      }
+      case 'LF032':
+        return this.closedSeat(principal, reqId, participantId, seatNow, false);
       default:
         return error;
     }
+  }
+
+  /** Why a seat can't take a proof now, read again in a new transaction: already paid, cancelled, or other. */
+  private async closedSeat(
+    principal: Principal,
+    reqId: string,
+    participantId: string,
+    seatNow: (c: Queryable, participantId: string) => Promise<{ approved: boolean; cancelled: boolean } | undefined>,
+    unknownIsNotFound: boolean,
+  ): Promise<ProblemException> {
+    const seat = await this.db.asActor(principal, reqId, (c) => seatNow(c, participantId)).catch(() => undefined);
+    if (!seat && unknownIsNotFound) {
+      return notFound();
+    }
+    if (seat?.approved) {
+      return new ProblemException(409, 'already_paid', 'A screenshot for this seat was already approved, so the seat is confirmed. Nothing was added.');
+    }
+    if (seat?.cancelled) {
+      return new ProblemException(409, 'session_cancelled', 'This session was cancelled, so the screenshot wasn’t added. Nothing was saved.');
+    }
+    return new ProblemException(409, 'seat_not_open', 'This seat can’t take a screenshot now. Nothing was added.');
   }
 
   // ---- review: one proof, its image, approve and reject (§5.25, §5.26) ----

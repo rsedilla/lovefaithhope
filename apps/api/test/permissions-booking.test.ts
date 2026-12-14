@@ -554,6 +554,10 @@ describe('case 10 and 11: every booking route is guarded (SKILL.md §3.13, §4.3
     'POST /staff/appointments/:appointmentId/cancel',
   ];
   const PORTAL = [
+    'GET /portal/children',
+    'GET /portal/appointments',
+    'GET /portal/appointments/:appointmentId',
+    'GET /portal/appointments/:appointmentId/free-slots',
     'GET /portal/clients/:clientId/services',
     'GET /portal/booking/slots',
     'POST /portal/appointments',
@@ -597,6 +601,10 @@ describe('case 10 and 11: every booking route is guarded (SKILL.md §3.13, §4.3
       ['POST', `/staff/guardians/${famB.guardianId}/invite`],
     ];
     const portalCalls: [string, string, unknown?][] = [
+      ['GET', '/portal/children'],
+      ['GET', '/portal/appointments'],
+      ['GET', `/portal/appointments/${id}`],
+      ['GET', `/portal/appointments/${id}/free-slots?from=${day}&to=${day}`],
       ['GET', `/portal/clients/${famB.clientId}/services`],
       ['GET', `/portal/booking/slots?clientId=${famB.clientId}&bookingTypeId=${plain.id}&mode=online&from=${day}&to=${day}`],
       ['POST', '/portal/appointments', portalBody(famB, plain)],

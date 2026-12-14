@@ -8,14 +8,17 @@ import { CurrentPrincipal } from '../auth/session.guard.js';
 import { AppointmentParams, TherapistParams } from '../schedule/schedule.dto.js';
 import {
   ClientParams,
+  DaysQuery,
   FamiliesQuery,
   FamilyChoices,
   GuardianParams,
   InviteCode,
   MoveDto,
-  PortalAppointment,
+  PortalAppointmentDetail,
+  PortalAppointments,
   PortalBookDto,
   PortalCancelDto,
+  PortalChildren,
   PortalServices,
   PortalSlotsQuery,
   ServicesQuery,
@@ -186,6 +189,50 @@ export class StaffBookingController {
 export class PortalBookingController {
   constructor(private readonly booking: BookingService) {}
 
+  /** The parent's own children: bookable ones (confirmed link) and ones waiting for the clinic. */
+  @Get('children')
+  @ApiOkResponse({ type: PortalChildren })
+  @ApiProblems(401, 403)
+  children(@CurrentPrincipal() principal: Principal, @Res({ passthrough: true }) res: Response): Promise<PortalChildren> {
+    return this.booking.portalChildren(principal, reqIdOf(res));
+  }
+
+  /** The parent's own upcoming sessions, soonest first (PRD FR-31). */
+  @Get('appointments')
+  @ApiOkResponse({ type: PortalAppointments })
+  @ApiProblems(401, 403)
+  appointments(@CurrentPrincipal() principal: Principal, @Res({ passthrough: true }) res: Response): Promise<PortalAppointments> {
+    return this.booking.portalAppointments(principal, reqIdOf(res));
+  }
+
+  /**
+   * One of the parent's own sessions: until when it can still be moved or cancelled here, and, for the own seat,
+   * where the payment stands and which emails were queued. Anything else answers 404 (§4.4).
+   */
+  @Get('appointments/:appointmentId')
+  @ApiOkResponse({ type: PortalAppointmentDetail })
+  @ApiProblems(400, 401, 403, 404)
+  appointment(
+    @Param() params: AppointmentParams,
+    @CurrentPrincipal() principal: Principal,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<PortalAppointmentDetail> {
+    return this.booking.portalAppointment(principal, reqIdOf(res), params.appointmentId);
+  }
+
+  /** Free times to move one of the parent's own sessions to (S5): the session's own therapist, service and mode. */
+  @Get('appointments/:appointmentId/free-slots')
+  @ApiOkResponse({ type: Slots })
+  @ApiProblems(400, 401, 403, 404)
+  moveSlots(
+    @Param() params: AppointmentParams,
+    @Query() query: DaysQuery,
+    @CurrentPrincipal() principal: Principal,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<Slots> {
+    return this.booking.portalMoveSlots(principal, reqIdOf(res), params.appointmentId, query);
+  }
+
   /** What this child may be booked into now (lfh.bookable_types(), §5.13). */
   @Get('clients/:clientId/services')
   @ApiOkResponse({ type: PortalServices })
@@ -213,14 +260,14 @@ export class PortalBookingController {
   /** Books the parent's own child. Starts as the clinic's settings say (§5.16, §5.23). */
   @Post('appointments')
   @IdempotencyHeader()
-  @ApiCreatedResponse({ type: PortalAppointment })
+  @ApiCreatedResponse({ type: PortalAppointmentDetail })
   @ApiProblems(400, 401, 403, 404, 409, 422, 503)
   async book(
     @Body() body: PortalBookDto,
     @Headers('idempotency-key') key: string | undefined,
     @CurrentPrincipal() principal: Principal,
     @Res({ passthrough: true }) res: Response,
-  ): Promise<PortalAppointment> {
+  ): Promise<PortalAppointmentDetail> {
     const idem = { key: idempotencyKey(key), route: 'POST /portal/appointments', body };
     return answer(res, await this.booking.portalBook(principal, reqIdOf(res), body, idem));
   }
@@ -229,7 +276,7 @@ export class PortalBookingController {
   @Post('appointments/:appointmentId/move')
   @HttpCode(200)
   @IdempotencyHeader()
-  @ApiOkResponse({ type: PortalAppointment })
+  @ApiOkResponse({ type: PortalAppointmentDetail })
   @ApiProblems(400, 401, 403, 404, 409, 422, 503)
   async move(
     @Param() params: AppointmentParams,
@@ -237,7 +284,7 @@ export class PortalBookingController {
     @Headers('idempotency-key') key: string | undefined,
     @CurrentPrincipal() principal: Principal,
     @Res({ passthrough: true }) res: Response,
-  ): Promise<PortalAppointment> {
+  ): Promise<PortalAppointmentDetail> {
     const idem = { key: idempotencyKey(key), route: `POST /portal/appointments/${params.appointmentId}/move`, body };
     return answer(res, await this.booking.portalMove(principal, reqIdOf(res), params.appointmentId, body.start, idem));
   }
@@ -246,7 +293,7 @@ export class PortalBookingController {
   @Post('appointments/:appointmentId/cancel')
   @HttpCode(200)
   @IdempotencyHeader()
-  @ApiOkResponse({ type: PortalAppointment })
+  @ApiOkResponse({ type: PortalAppointmentDetail })
   @ApiProblems(400, 401, 403, 404, 409, 422, 503)
   async cancel(
     @Param() params: AppointmentParams,
@@ -254,7 +301,7 @@ export class PortalBookingController {
     @Headers('idempotency-key') key: string | undefined,
     @CurrentPrincipal() principal: Principal,
     @Res({ passthrough: true }) res: Response,
-  ): Promise<PortalAppointment> {
+  ): Promise<PortalAppointmentDetail> {
     const idem = { key: idempotencyKey(key), route: `POST /portal/appointments/${params.appointmentId}/cancel`, body: {} };
     return answer(res, await this.booking.portalCancel(principal, reqIdOf(res), params.appointmentId, idem));
   }

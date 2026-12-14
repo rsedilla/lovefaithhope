@@ -14,7 +14,7 @@
  * lfh.payment_insert_guard(), used only to say "N more allowed" on the screen; the database still refuses the
  * 4th with LF030.
  */
-const PROOFS_PER_SEAT = 3;
+export const PROOFS_PER_SEAT = 3;
 
 const SEAT_COLUMNS = `
   s.id AS participant_id, a.id AS appointment_id, lower(a.slot) AS start_at, upper(a.slot) AS end_at,
@@ -108,6 +108,18 @@ export const TO_REVIEW = `
 export const PARENT_OWN_SEAT = `
   SELECT s.client_id, s.appointment_id FROM lfh.appointment_participant s
   WHERE s.id = $1::uuid AND lfh.actor_role() = 'parent' AND s.guardian_id = lfh.actor_guardian_id()`;
+
+/**
+ * The parent's own seat for an upload (§5.24; case 15): its guardian is the actor's and the actor has a confirmed
+ * link to the child (as lfh.parent_may_pay_seat() and migration 0017). Whether it can take a proof now is the
+ * database's (payment_parent_insert, the upload guard). $1 = seat.
+ */
+export const PARENT_PAY_SEAT = `
+  SELECT s.client_id, s.appointment_id, s.status::text AS seat_status, a.status = 'cancelled' AS session_cancelled
+  FROM lfh.appointment_participant s
+  JOIN lfh.appointment a ON a.id = s.appointment_id
+  WHERE s.id = $1::uuid AND lfh.actor_role() = 'parent' AND s.guardian_id = lfh.actor_guardian_id()
+    AND lfh.can_see_client(s.client_id)`;
 
 /** ADR 0047 Decision 2: only the status of the latest staff-added proof on the own seat. $1 = seat. */
 export const STAFF_PROOF_STATUS = `SELECT lfh.staff_proof_status($1::uuid)::text AS status`;

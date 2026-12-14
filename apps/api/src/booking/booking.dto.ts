@@ -12,6 +12,7 @@ import {
   type ValidationOptions,
   registerDecorator,
 } from 'class-validator';
+import { PROOF_SOURCES, PROOF_STATUSES, type ProofSource, type ProofStatus, REJECT_REASONS, type RejectReason } from '../payments/payments.dto.js';
 import { SEAT_STATES, SESSION_MODES, type SeatState, type SessionMode } from '../schedule/schedule.dto.js';
 import { isCalendarDate, isInstant } from '../schedule/time.js';
 
@@ -89,6 +90,16 @@ export class SlotsQuery {
   @IsIn(SESSION_MODES)
   mode!: SessionMode;
 
+  @ApiProperty({ format: 'date', description: 'First day, clinic time.' })
+  @IsCalendarDate()
+  from!: string;
+
+  @ApiProperty({ format: 'date', description: 'Last day, clinic time; at most 31 days after `from` (SKILL.md §6.14).' })
+  @IsCalendarDate()
+  to!: string;
+}
+
+export class DaysQuery {
   @ApiProperty({ format: 'date', description: 'First day, clinic time.' })
   @IsCalendarDate()
   from!: string;
@@ -407,6 +418,27 @@ export class PortalService {
 
   @ApiProperty()
   consentOnFile!: boolean;
+
+  @ApiPropertyOptional({ type: Number, nullable: true, description: 'Minutes of an online session; null when not offered online. A rule value from the database (§5.11).' })
+  lengthOnlineMinutes!: number | null;
+
+  @ApiPropertyOptional({ type: Number, nullable: true, description: 'Minutes of a face-to-face session; null when not offered face-to-face.' })
+  lengthFaceToFaceMinutes!: number | null;
+
+  @ApiProperty({ description: 'How soon a session may be booked, in minutes from now (the booking window, §5.13).' })
+  leadMinutes!: number;
+
+  @ApiProperty({ description: 'How far ahead a session may be booked, in minutes from now.' })
+  aheadMinutes!: number;
+
+  @ApiProperty({ description: 'Until how long before the session a parent may move or cancel it, in minutes (§5.15).' })
+  noticeMinutes!: number;
+
+  @ApiProperty({ description: 'True for the Initial Assessment (the first visit), for its description on the screen.' })
+  initialAssessment!: boolean;
+
+  @ApiProperty({ description: 'False while the clinic has not approved this service’s rule values: the screen flags them as samples.' })
+  rulesApproved!: boolean;
 }
 
 export class PortalServices {
@@ -449,4 +481,108 @@ export class PortalAppointment {
 
   @ApiProperty({ type: [PortalSeat], description: 'The family’s own seat only (§4.6).' })
   seats!: PortalSeat[];
+}
+
+export class PortalChild {
+  @ApiProperty({ format: 'uuid' })
+  clientId!: string;
+
+  @ApiProperty()
+  firstName!: string;
+
+  @ApiProperty({ description: 'The first letter of the family name, for "Mika R.".' })
+  initial!: string;
+
+  @ApiProperty({ enum: ['confirmed', 'pending'], description: 'pending = the clinic has not confirmed the link yet; such a child can’t be booked.' })
+  link!: 'confirmed' | 'pending';
+}
+
+export class PortalChildren {
+  @ApiProperty({ type: [PortalChild], description: 'The signed-in parent’s own children only (§1.1).' })
+  children!: PortalChild[];
+}
+
+export class PortalLatestProof {
+  @ApiProperty({ enum: PROOF_SOURCES, description: 'portal = the family sent it here; staff = the clinic added one the family sent by message or email.' })
+  from!: ProofSource;
+
+  @ApiProperty({ enum: PROOF_STATUSES })
+  status!: ProofStatus;
+}
+
+export class PortalSeatPayment {
+  @ApiProperty({ description: 'The seat waits for an approved payment proof before it is confirmed (§5.23).' })
+  needed!: boolean;
+
+  @ApiProperty({ description: 'Screenshots on this seat, staff-added ones included (ADR 0047 Decision 6).' })
+  proofs!: number;
+
+  @ApiProperty({ description: 'How many more the seat can take (SKILL.md §5.24).' })
+  moreAllowed!: number;
+
+  @ApiPropertyOptional({ type: PortalLatestProof, nullable: true, description: 'The newest screenshot on the seat: who added it and where it stands. Never its image, method, reference number or uploader.' })
+  latest!: PortalLatestProof | null;
+
+  @ApiPropertyOptional({
+    enum: REJECT_REASONS,
+    nullable: true,
+    description: 'Only when the newest screenshot is the family’s own portal upload and was not accepted (ADR 0047 Decision 5).',
+  })
+  rejectReason!: RejectReason | null;
+}
+
+export const EMAIL_KINDS = ['booked', 'confirmed', 'moved', 'cancelled'] as const;
+export type EmailKind = (typeof EMAIL_KINDS)[number];
+
+export class PortalSeatDetail extends PortalSeat {
+  @ApiProperty({ format: 'uuid' })
+  participantId!: string;
+
+  @ApiProperty({ description: 'True when the signed-in parent is this seat’s guardian (only then payment and emails are shown).' })
+  own!: boolean;
+
+  @ApiPropertyOptional({ type: PortalSeatPayment, nullable: true, description: 'Null when the seat needs no payment and has none, or is not the parent’s own.' })
+  payment!: PortalSeatPayment | null;
+
+  @ApiProperty({
+    enum: EMAIL_KINDS,
+    isArray: true,
+    description: 'The booking emails queued for this seat at the session’s current time (§8.2). Empty for a seat that is not the parent’s own.',
+  })
+  emailed!: EmailKind[];
+}
+
+export class PortalAppointmentDetail extends PortalAppointment {
+  @ApiProperty({ format: 'uuid' })
+  bookingTypeId!: string;
+
+  @ApiProperty({ format: 'date-time', description: 'Until when a parent may move or cancel it here (§5.15).' })
+  changeUntil!: string;
+
+  @ApiProperty({ description: 'True while the parent may still move or cancel it here: a single-client session, before the cut-off, not cancelled or completed.' })
+  canChange!: boolean;
+
+  @ApiProperty({ description: 'The notice period for a move or cancel, in minutes (§5.15).' })
+  noticeMinutes!: number;
+
+  @ApiProperty({ description: 'The session’s length in minutes.' })
+  lengthMinutes!: number;
+
+  @ApiProperty({ description: 'How far ahead the service may be booked, in minutes from now (the window a move may use, §5.13).' })
+  aheadMinutes!: number;
+
+  @ApiPropertyOptional({
+    type: Number,
+    nullable: true,
+    description: 'Online only: how many minutes before the start the Join button shows (§7.4), for the wording. Null face-to-face.',
+  })
+  joinWindowMinutes!: number | null;
+
+  @ApiProperty({ type: [PortalSeatDetail], description: 'The family’s own seat only (§4.6).' })
+  declare seats: PortalSeatDetail[];
+}
+
+export class PortalAppointments {
+  @ApiProperty({ type: [PortalAppointment], description: 'Upcoming sessions with a live seat of the family’s, soonest first; at most 50.' })
+  appointments!: PortalAppointment[];
 }

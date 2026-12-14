@@ -1,0 +1,945 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { api } from '@/api/client';
+import { problemOf } from '@/lib/auth';
+import {
+  MODE_LABEL,
+  type PortalChild,
+  type PortalServices,
+  type Refusal,
+  type SessionMode,
+  type Slot,
+  bookedCase,
+  bookedLine,
+  childLabel,
+  dayTime,
+  lastBookableDay,
+  lengthOf,
+  lengthText,
+  modesOf,
+  periodText,
+  possessive,
+  refusalOf,
+  settles,
+  whenLong,
+} from '@/lib/parent-booking';
+import { CLINIC } from '@/content/clinic';
+import { manilaToday } from '@/lib/schedule';
+import { Flag } from '../Flag';
+import { Icon } from '../Icon';
+import { StatusChip } from '../StatusChip';
+import { AppShell, ShellLoading } from '../account/AppShell';
+import { usePrivatePage } from '../account/PrivateGuard';
+import { leaveIfSignedOut } from '../staff/ScheduleParts';
+import { ContactButtons, FreeTimes, HelpLine, Notice, Track } from './parts';
+import { store } from './store';
+
+// S1 Book a session, S2 Check and book, S3 Booked (design/parent-booking/spec.md §3; PRD FR-23 to FR-26, FR-30a).
+// Every rule is the API's and the database's (SKILL.md §5.11-5.16, §5.20, §5.23): which children and services,
+// which free times, the lengths, the window, the notice period, whether consent is needed and what the booking
+// starts as. The screens only ask and say the answer. Answers between S1 and S2 live in memory (store.ts).
+
+type Load<T> = { state: 'loading' } | { state: 'error' } | { state: 'ready'; data: T };
+
+function useTitle(text: string) {
+  useEffect(() => {
+    document.title = `${text} | Love Faith Hope`;
+  }, [text]);
+}
+
+/** Offline: the line above the primary button, and the button waits (spec §4 "Offline"). */
+function useOnline(): boolean {
+  const [online, setOnline] = useState(true);
+  useEffect(() => {
+    const update = () => setOnline(navigator.onLine);
+    update();
+    window.addEventListener('online', update);
+    window.addEventListener('offline', update);
+    return () => {
+      window.removeEventListener('online', update);
+      window.removeEventListener('offline', update);
+    };
+  }, []);
+  return online;
+}
+
+function OfflineLine({ online }: { online: boolean }) {
+  return (
+    <p className="pb-offline" role="status">
+      {online ? null : (
+        <>
+          <Icon name="wifioff" />
+          You’re offline. Your choices are still here. Book when you’re back online.
+        </>
+      )}
+    </p>
+  );
+}
+
+// ---- S1 ----
+
+type Missing = 'child' | 'mode' | 'time';
+const MISSING_TEXT: Record<Missing, string> = {
+  child: 'Choose who the session is for.',
+  mode: 'Choose online or face-to-face.',
+  time: 'Choose a time.',
+};
+
+export function BookStart() {
+  const session = usePrivatePage('portal');
+  const router = useRouter();
+  useTitle('Book a session');
+  const [children, setChildren] = useState<Load<PortalChild[]>>({ state: 'loading' });
+  const [childId, setChildId] = useState<string | null>(null);
+  const [svcAnswer, setSvcAnswer] = useState<{ key: string; data: PortalServices | null } | null>(null);
+  const [serviceId, setServiceId] = useState<string | null>(null);
+  const [mode, setMode] = useState<SessionMode | null>(null);
+  const [slot, setSlot] = useState<Slot | null>(null);
+  const [missing, setMissing] = useState<Missing | null>(null);
+  const [back] = useState(() => store.back());
+  const [timesKey, setTimesKey] = useState(0);
+  const [live, setLive] = useState('');
+  const [tries, setTries] = useState(0);
+  const [svcTries, setSvcTries] = useState(0);
+  const online = useOnline();
+  const restored = useRef(store.draft());
+
+  useEffect(() => {
+    store.setBack(null);
+  }, []);
+
+  useEffect(() => {
+    if (!session) return;
+    let on = true;
+    void api
+      .GET('/api/v1/portal/children')
+      .then(({ data, response }) => {
+        if (!on || leaveIfSignedOut(response.status)) return;
+        if (!data) return setChildren({ state: 'error' });
+        setChildren({ state: 'ready', data: data.children });
+        const bookable = data.children.filter((c) => c.link === 'confirmed');
+        const keep = restored.current && bookable.some((c) => c.clientId === restored.current!.child.clientId) ? restored.current.child.clientId : null;
+        setChildId(keep ?? (bookable.length === 1 ? bookable[0]!.clientId : null));
+      })
+      .catch(() => on && setChildren({ state: 'error' }));
+    return () => {
+      on = false;
+    };
+  }, [session, tries]);
+
+  useEffect(() => {
+    if (!childId) return;
+    const key = `${childId}|${svcTries}`;
+    let on = true;
+    void api
+      .GET('/api/v1/portal/clients/{clientId}/services', { params: { path: { clientId: childId } } })
+      .then(({ data, response }) => {
+        if (!on || leaveIfSignedOut(response.status)) return;
+        setSvcAnswer({ key, data: data ?? null });
+        if (!data) return;
+        const r = restored.current;
+        const keep = r && r.child.clientId === childId && data.services.some((s) => s.bookingTypeId === r.service.bookingTypeId) ? r.service.bookingTypeId : null;
+        const id = keep ?? (data.services.length === 1 ? data.services[0]!.bookingTypeId : null);
+        setServiceId(id);
+        const s = data.services.find((x) => x.bookingTypeId === id);
+        const allowed = s ? modesOf(s).filter((m) => m !== 'online' || data.consent) : [];
+        if (keep && r && allowed.includes(r.mode) && back?.refusal !== 'online_closed') setMode(r.mode);
+        else setMode(allowed.length === 1 && s && modesOf(s).length === 1 ? allowed[0]! : null);
+        restored.current = null;
+      })
+      .catch(() => on && setSvcAnswer({ key, data: null }));
+    return () => {
+      on = false;
+    };
+    // `back` is read once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [childId, svcTries]);
+
+  // The group S2 sent the parent back to takes focus (spec S2 "Change").
+  useEffect(() => {
+    if (!back?.focus || back.refusal) return;
+    const t = window.setTimeout(() => document.getElementById(`pb-${back.focus}`)?.focus(), 50);
+    return () => window.clearTimeout(t);
+  }, [back, svcAnswer]);
+
+  const svcNow = childId && svcAnswer?.key === `${childId}|${svcTries}` ? svcAnswer : null;
+  const services: Load<PortalServices> | null = !childId
+    ? null
+    : !svcNow
+      ? { state: 'loading' }
+      : svcNow.data
+        ? { state: 'ready', data: svcNow.data }
+        : { state: 'error' };
+  const list = children.state === 'ready' ? children.data : [];
+  const bookable = list.filter((c) => c.link === 'confirmed');
+  const waiting = list.filter((c) => c.link === 'pending');
+  const child = bookable.find((c) => c.clientId === childId) ?? null;
+  const svc = services?.state === 'ready' ? services.data : null;
+  const service = svc?.services.find((s) => s.bookingTypeId === serviceId) ?? null;
+  const allModes = service ? modesOf(service) : [];
+  const onlineClosed = !!svc && !svc.consent;
+  const modes = allModes.filter((m) => m !== 'online' || !onlineClosed);
+  const today = manilaToday();
+
+  function change(what: 'child' | 'service' | 'mode') {
+    setSlot(null);
+    setMissing(null);
+    if (what === 'child') {
+      setServiceId(null);
+      setMode(null);
+    }
+    if (what === 'service') setMode(null);
+    setTimesKey((k) => k + 1);
+    setLive('Free times updated. Choose a time.');
+  }
+
+  function next(e: FormEvent) {
+    e.preventDefault();
+    const gap: Missing | null = !child ? 'child' : !service || !mode ? 'mode' : !slot ? 'time' : null;
+    setMissing(gap);
+    if (gap) {
+      window.setTimeout(() => document.getElementById(`pb-${gap}`)?.focus(), 0);
+      return;
+    }
+    store.setDraft({ child: child!, service: service!, mode: mode!, slot: slot!, consent: svc?.consent ?? null, modes: allModes });
+    router.push('/portal/book/check');
+  }
+
+  if (!session) return <ShellLoading />;
+
+  const loadTimes = (from: string, to: string) =>
+    api
+      .GET('/api/v1/portal/booking/slots', {
+        params: { query: { clientId: child!.clientId, bookingTypeId: service!.bookingTypeId, mode: mode!, from, to } },
+      })
+      .then(({ data, response }) => ({ status: response.status, slots: data ? data.slots : null }));
+
+  const length = service ? lengthOf(service, mode) : null;
+  const missingId = missing ? `pb-miss-${missing}` : undefined;
+
+  return (
+    <AppShell kind="parent" active="book" session={session}>
+      <div className="phead">
+        <div>
+          <h1 tabIndex={-1}>Book a session</h1>
+          <p>Pick a free time. You check everything before it is booked.</p>
+        </div>
+      </div>
+      <p className="sr" role="status" aria-live="polite">
+        {children.state === 'loading' ? 'Loading.' : live}
+      </p>
+      <div className="bk-grid pb-grid">
+        <form className="card pb-card" onSubmit={next} noValidate>
+          {back?.refusal === 'taken' ? (
+            <Notice kind="alert" title="Just taken, please choose another time">
+              <p>
+                {back.taken ? `Someone booked ${dayTime(back.taken.start)} a moment ago. ` : ''}Nothing was booked for you, and your other answers are kept.{' '}
+                <Flag kind="open" note="§16.19" />
+              </p>
+            </Notice>
+          ) : null}
+          {back?.refusal === 'child' && child ? (
+            <Notice kind="alert" title={`${child.firstName} already has a session at that time`}>
+              <p>Choose another time, or open your appointments to move or cancel the other one. <Flag kind="open" note="§16.25" /></p>
+              <p>
+                <a className="link-btn" href="/portal">
+                  See my appointments
+                </a>
+              </p>
+            </Notice>
+          ) : null}
+          {back?.refusal === 'online_closed' ? (
+            <Notice kind="alert" icon="clock" title="Online booking isn’t open yet">
+              <p>Choose face-to-face, or message us and we’ll help.</p>
+            </Notice>
+          ) : null}
+          {back?.refusal === 'not_open' ? (
+            <Notice kind="alert" title="This can’t be booked here">
+              <p>Something about this booking changed. Choose again, or message us and we’ll help.</p>
+            </Notice>
+          ) : null}
+
+          {children.state === 'loading' ? (
+            <div className="skel-wrap" aria-hidden="true">
+              <span className="skel" />
+              <span className="skel" />
+            </div>
+          ) : null}
+          {children.state === 'error' ? (
+            <Notice kind="alert" title="We couldn’t load this page">
+              <p>Check your signal or Wi-Fi, then try again.</p>
+              <p>
+                <button
+                  className="btn btn-primary"
+                  type="button"
+                  onClick={() => {
+                    setChildren({ state: 'loading' });
+                    setTries((n) => n + 1);
+                  }}
+                >
+                  Try again
+                </button>
+              </p>
+            </Notice>
+          ) : null}
+
+          {children.state === 'ready' && bookable.length === 0 ? (
+            <div className="info-box pb-box">
+              <Icon name="users" />
+              <div>
+                <b>No child to book for yet</b>
+                <p>You can book once the clinic confirms your child.</p>
+                {waiting.map((c) => (
+                  <p key={c.clientId} className="pb-waiting">
+                    {c.firstName}’s link is waiting for the clinic to confirm. <StatusChip kind="clinic" />
+                  </p>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
+          {bookable.length > 0 ? (
+            <fieldset className="field pb-group" aria-describedby={missing === 'child' ? missingId : undefined}>
+              <legend id="pb-child" tabIndex={-1}>
+                Who is the session for?
+              </legend>
+              {missing === 'child' ? <MissingLine id={missingId!} text={MISSING_TEXT.child} /> : null}
+              <div className="pb-chips">
+                {bookable.map((c) => (
+                  <div className="pb-chip" key={c.clientId}>
+                    <input
+                      type="radio"
+                      name="pb-child"
+                      id={`pb-c-${c.clientId}`}
+                      checked={childId === c.clientId}
+                      onChange={() => {
+                        setChildId(c.clientId);
+                        change('child');
+                      }}
+                    />
+                    <label htmlFor={`pb-c-${c.clientId}`}>{childLabel(c)}</label>
+                  </div>
+                ))}
+              </div>
+              {waiting.map((c) => (
+                <p key={c.clientId} className="pb-waiting">
+                  {c.firstName}’s link is waiting for the clinic to confirm. <StatusChip kind="clinic" />
+                </p>
+              ))}
+            </fieldset>
+          ) : null}
+
+          {bookable.length > 1 && !child ? (
+            <div className="info-box pb-box">
+              <Icon name="users" />
+              <p>Choose who the session is for to see what you can book.</p>
+            </div>
+          ) : null}
+
+          {child && services?.state === 'loading' ? (
+            <div className="skel-wrap" role="status">
+              <span className="sr">Loading.</span>
+              <span className="skel" aria-hidden="true" />
+            </div>
+          ) : null}
+          {child && services?.state === 'error' ? (
+            <Notice kind="alert" title="We couldn’t load what you can book">
+              <p>Check your signal or Wi-Fi, then try again. Your answers so far are kept.</p>
+              <p>
+                <button className="btn btn-primary" type="button" onClick={() => setSvcTries((n) => n + 1)}>
+                  Try again
+                </button>
+              </p>
+            </Notice>
+          ) : null}
+
+          {child && svc && svc.services.length === 0 ? (
+            <div className="info-box pb-box">
+              <Icon name="info" />
+              <div>
+                <b>There is nothing to book for {child.firstName} online right now.</b>
+                <p>Message us and we’ll help.</p>
+                <ContactButtons />
+              </div>
+            </div>
+          ) : null}
+
+          {child && svc && svc.services.length > 0 ? (
+            <div className="field pb-group">
+              {svc.services.length === 1 && service ? (
+                <>
+                  <p className="pb-label">Service</p>
+                  <p>
+                    <b>{service.name}</b>
+                    {lengthText(service, mode) ? `, ${lengthText(service, mode)}` : ''}.{service.initialAssessment ? ` It is ${possessive(child.firstName)} first visit.` : ''}
+                  </p>
+                </>
+              ) : (
+                <fieldset className="field">
+                  <legend>Service</legend>
+                  <div className="radios">
+                    {svc.services.map((s) => (
+                      <div className="radio" key={s.bookingTypeId}>
+                        <input
+                          type="radio"
+                          name="pb-service"
+                          id={`pb-s-${s.bookingTypeId}`}
+                          checked={serviceId === s.bookingTypeId}
+                          onChange={() => {
+                            setServiceId(s.bookingTypeId);
+                            change('service');
+                          }}
+                        />
+                        <label htmlFor={`pb-s-${s.bookingTypeId}`}>
+                          <span>
+                            {s.name}
+                            <small>{lengthText(s, null)}</small>
+                          </span>
+                        </label>
+                      </div>
+                    ))}
+                  </div>
+                </fieldset>
+              )}
+              {service?.initialAssessment ? (
+                <details className="bk-details">
+                  <summary>What is the Initial Assessment?</summary>
+                  <p>
+                    The first visit is a chance for the therapist to get to know your child and hear your concerns. It is not a test your child can pass or
+                    fail. Afterwards, the therapist will talk with you about which service fits best. <Flag kind="slp" note="booking rules §2.7" />
+                  </p>
+                  <div className="pb-blush">
+                    <p>
+                      If a child is losing words or skills they already had, please contact us or your pediatrician promptly. <Flag kind="slp" note="§14.8; C4: inside or outside this box" />
+                    </p>
+                  </div>
+                </details>
+              ) : null}
+            </div>
+          ) : null}
+
+          {child && service ? (
+            <fieldset className="field pb-group" aria-describedby={missing === 'mode' ? missingId : undefined}>
+              <legend id="pb-mode" tabIndex={-1}>
+                Online or face-to-face?
+              </legend>
+              {missing === 'mode' ? <MissingLine id={missingId!} text={MISSING_TEXT.mode} /> : null}
+              {service.initialAssessment ? (
+                <p className="hint">
+                  <Flag kind="slp" note="both modes for the Initial Assessment (booking rules §1A)" />
+                </p>
+              ) : null}
+              {modes.length > 1 ? (
+                <div className="pb-chips">
+                  {modes.map((m) => (
+                    <div className="pb-chip" key={m}>
+                      <input
+                        type="radio"
+                        name="pb-mode"
+                        id={`pb-m-${m}`}
+                        checked={mode === m}
+                        onChange={() => {
+                          setMode(m);
+                          change('mode');
+                        }}
+                      />
+                      <label htmlFor={`pb-m-${m}`}>
+                        <Icon name={m === 'online' ? 'video' : 'pin'} />
+                        {MODE_LABEL[m]}
+                      </label>
+                    </div>
+                  ))}
+                </div>
+              ) : modes.length === 1 ? (
+                <p className="pb-one-mode">
+                  <Icon name={modes[0] === 'online' ? 'video' : 'pin'} />
+                  {MODE_LABEL[modes[0]!]}
+                </p>
+              ) : null}
+              {onlineClosed && service.online ? (
+                <p className="pb-note">
+                  <Icon name="clock" />
+                  <span>
+                    {modes.length > 0 ? 'Online booking isn’t open yet. Choose face-to-face, or message us and we’ll help.' : 'Online booking isn’t open yet. Message us and we’ll help.'}{' '}
+                    <Flag kind="slp" note="consent wording (§5.20)" />
+                  </span>
+                </p>
+              ) : null}
+              {onlineClosed && modes.length === 0 ? <ContactButtons /> : null}
+            </fieldset>
+          ) : null}
+
+          {child && service && !mode && modes.length > 0 ? (
+            <div className="info-box pb-box">
+              <Icon name="cal" />
+              <p>Choose online or face-to-face to see the free times.</p>
+            </div>
+          ) : null}
+
+          {child && service && mode ? (
+            <section className="pb-group" aria-labelledby="pb-times-h">
+              <h2 id="pb-times-h">Choose a day and time</h2>
+              <p>
+                {length !== null ? `Each session is ${periodText(length)}. ` : ''}Times are Philippine time.{' '}
+                {service.rulesApproved ? null : <Flag kind="slp" note="length (ADR 0032), start times and buffers (§16.30)" />}
+              </p>
+              <span id="pb-time" tabIndex={-1} />
+              {missing === 'time' ? <MissingLine id={missingId!} text={MISSING_TEXT.time} /> : null}
+              <FreeTimes
+                id="pb-slots"
+                load={loadTimes}
+                lastDay={lastBookableDay(today, service.aheadMinutes)}
+                chosen={slot?.start ?? null}
+                onChoose={(s) => {
+                  setSlot(s);
+                  setMissing(null);
+                }}
+                reloadKey={`${child.clientId}|${service.bookingTypeId}|${mode}|${timesKey}`}
+                error={null}
+                windowText={`the next ${periodText(service.aheadMinutes)}`}
+                samples={false}
+              />
+              <p className="hint">
+                You can book from {periodText(service.leadMinutes)} ahead, up to {periodText(service.aheadMinutes)} ahead. <Flag kind="clinic" note="booking rules Q15" />
+              </p>
+            </section>
+          ) : null}
+
+          {bookable.length > 0 ? (
+            <>
+              <OfflineLine online={online} />
+              <p>
+                <button className="btn btn-primary pb-primary" type="submit" aria-disabled={!online || undefined} disabled={!online}>
+                  Continue with the time you chose
+                </button>
+              </p>
+            </>
+          ) : null}
+        </form>
+        <aside className="bk-aside">
+          <div className="info-box pb-box">
+            <Icon name="chat" />
+            <p>
+              Not sure what to pick? Message us on Messenger or call. We’ll help you book. <Flag kind="clinic" />
+            </p>
+          </div>
+        </aside>
+      </div>
+      <HelpLine />
+    </AppShell>
+  );
+}
+
+function MissingLine({ id, text }: { id: string; text: string }) {
+  return (
+    <p className="err" id={id}>
+      <Icon name="alert" />
+      <span>{text}</span>
+    </p>
+  );
+}
+
+// ---- S2 ----
+
+export function BookCheck() {
+  const session = usePrivatePage('portal');
+  const router = useRouter();
+  useTitle('Check and book');
+  const [draft] = useState(() => store.draft());
+  const [agreed, setAgreed] = useState(false);
+  const [consentError, setConsentError] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<{ kind: Refusal; n: number } | null>(null);
+  const [failures, setFailures] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const online = useOnline();
+
+  useEffect(() => {
+    if (!draft) router.replace('/portal/book');
+  }, [draft, router]);
+
+  if (!session || !draft) return <ShellLoading />;
+  const { child, service, mode, slot, consent } = draft;
+  const needsConsent = mode === 'online' && !service.consentOnFile;
+  const length = lengthOf(service, mode);
+  const canF2f = draft.modes.includes('face_to_face');
+
+  function toS1(focus: 'child' | 'mode' | 'time', refusal: 'taken' | 'child' | 'online_closed' | 'not_open' | null = null) {
+    store.setBack({ focus, refusal, taken: refusal === 'taken' ? slot : null });
+    router.push('/portal/book');
+  }
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (busy || paused || !online) return;
+    if (needsConsent && !agreed) {
+      setConsentError(true);
+      window.setTimeout(() => document.getElementById('pb-consent')?.focus(), 0);
+      return;
+    }
+    const answers = JSON.stringify({ c: child.clientId, s: service.bookingTypeId, m: mode, t: slot.start, v: needsConsent ? consent?.version : null });
+    const key = store.keys.keyFor(answers);
+    setBusy(true);
+    setProblem(null);
+    try {
+      const { data, error, response } = await api.POST('/api/v1/portal/appointments', {
+        params: { header: { 'Idempotency-Key': key } },
+        body: {
+          clientId: child.clientId,
+          bookingTypeId: service.bookingTypeId,
+          mode,
+          start: slot.start,
+          ...(needsConsent && consent ? { consentVersion: consent.version } : {}),
+        },
+      });
+      if (leaveIfSignedOut(response.status)) return;
+      if (data) {
+        store.keys.settle();
+        store.setDraft(null);
+        store.setBooked({ appointment: data, childName: child.firstName });
+        router.push('/portal/book/done');
+        return;
+      }
+      const kind = refusalOf(response.status, problemOf(error)?.code);
+      if (settles(kind)) store.keys.settle();
+      if (kind === 'taken' || kind === 'child') return toS1('time', kind);
+      if (kind === 'online_closed') return toS1('mode', 'online_closed');
+      if (kind === 'not_open') return toS1('child', 'not_open');
+      if (kind === 'consent') {
+        setConsentError(true);
+        window.setTimeout(() => document.getElementById('pb-consent')?.focus(), 0);
+        return;
+      }
+      if (kind === 'in_progress') {
+        setPaused(true);
+        window.setTimeout(() => setPaused(false), 5000);
+      }
+      if (kind === 'failed') setFailures((n) => n + 1);
+      setProblem({ kind, n: Date.now() });
+    } catch {
+      setFailures((n) => n + 1);
+      setProblem({ kind: 'failed', n: Date.now() });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <AppShell kind="parent" active="book" session={session}>
+      <a className="link-btn bk-back" href="/portal/book" onClick={(e) => (e.preventDefault(), toS1('time'))}>
+        <Icon name="chevl" />
+        Back to the free times
+      </a>
+      <div className="phead">
+        <div>
+          <h1 tabIndex={-1}>Check and book</h1>
+        </div>
+      </div>
+      <div className="bk-grid pb-grid">
+        <form className="card pb-card" onSubmit={(e) => void submit(e)} noValidate>
+          <section aria-labelledby="pb-sum-h">
+            <h2 id="pb-sum-h">Check your booking</h2>
+            <dl className="pb-sum">
+              <div>
+                <dt>Child</dt>
+                <dd>
+                  {child.firstName}
+                  <a className="pb-change" href="/portal/book" aria-label="Change child" onClick={(e) => (e.preventDefault(), toS1('child'))}>
+                    Change
+                  </a>
+                </dd>
+              </div>
+              <div>
+                <dt>Service</dt>
+                <dd>
+                  {service.name}
+                  {length !== null ? `, ${periodText(length)}` : ''}
+                </dd>
+              </div>
+              <div>
+                <dt>How</dt>
+                <dd>
+                  {MODE_LABEL[mode]}
+                  <a className="pb-change" href="/portal/book" aria-label="Change online or face-to-face" onClick={(e) => (e.preventDefault(), toS1('mode'))}>
+                    Change
+                  </a>
+                </dd>
+              </div>
+              <div>
+                <dt>When</dt>
+                <dd>
+                  {whenLong(slot.start, slot.end)}
+                  <a className="pb-change" href="/portal/book" aria-label="Change day and time" onClick={(e) => (e.preventDefault(), toS1('time'))}>
+                    Change
+                  </a>
+                </dd>
+              </div>
+              <div>
+                <dt>With</dt>
+                <dd>
+                  The clinic’s therapist <Flag kind="clinic" note="therapist name and title (§14.2-14.3)" />
+                </dd>
+              </div>
+              {mode === 'online' && !needsConsent ? (
+                <div>
+                  <dt>Consent</dt>
+                  <dd>You already agreed to online sessions for {child.firstName}.</dd>
+                </div>
+              ) : null}
+            </dl>
+          </section>
+
+          {needsConsent ? (
+            <section aria-labelledby="pb-consent-h" className="pb-consent">
+              <h2 id="pb-consent-h">Consent for online sessions</h2>
+              <p>Please read this before {possessive(child.firstName)} first online session.</p>
+              {consent ? <p className="bk-consent-text">{consent.text}</p> : null}
+              <p className="hint">
+                <Flag kind="slp" note="consent text (booking rules §6, Q23)" />
+              </p>
+              <label className="check wide">
+                <input
+                  type="checkbox"
+                  id="pb-consent"
+                  checked={agreed}
+                  aria-invalid={consentError || undefined}
+                  aria-describedby={consentError ? 'pb-consent-err' : undefined}
+                  onChange={(e) => {
+                    setAgreed(e.target.checked);
+                    if (e.target.checked) setConsentError(false);
+                  }}
+                />
+                <span>I have read this and I agree to online sessions for {child.firstName}.</span>
+              </label>
+              {consentError ? (
+                <p className="err" id="pb-consent-err">
+                  <Icon name="alert" />
+                  <span>
+                    Tick the box to agree to online sessions.
+                    {canF2f ? (
+                      <>
+                        {' Or '}
+                        <a className="pb-inline" href="/portal/book" onClick={(e) => (e.preventDefault(), toS1('mode'))}>
+                          go back and choose face-to-face
+                        </a>
+                        .
+                      </>
+                    ) : null}
+                  </span>
+                </p>
+              ) : null}
+              <p className="hint">
+                We save that you agreed, which version you read, and the date and time. We ask again only if this text changes. <Flag kind="open" note="§16.26" />
+              </p>
+            </section>
+          ) : null}
+
+          {problem?.kind === 'failed' ? (
+            <Notice kind="alert" title="Your booking wasn’t saved" focusKey={problem.n}>
+              <p>The connection dropped or something went wrong on our side. Your answers are still here. Check your signal or Wi-Fi, then try again.</p>
+              {failures >= 2 ? <p>Still not working? Message us or call the clinic.</p> : null}
+            </Notice>
+          ) : null}
+          {problem?.kind === 'in_progress' ? (
+            <Notice kind="alert" icon="clock" title="We’re still saving this" focusKey={problem.n}>
+              <p>Please wait a moment. Then check My appointments before you try again, so it isn’t booked twice.</p>
+              <p>
+                <a className="link-btn" href="/portal">
+                  See my appointments
+                </a>
+              </p>
+            </Notice>
+          ) : null}
+          {problem?.kind === 'reused' || problem?.kind === 'not_found' ? (
+            <Notice kind="alert" title="We couldn’t tell if this was saved" focusKey={problem.n}>
+              <p>Please check My appointments first. If the booking isn’t there, start again.</p>
+              <p className="pb-actions">
+                <a className="btn btn-primary" href="/portal">
+                  See my appointments
+                </a>
+                <a
+                  className="link-btn"
+                  href="/portal/book"
+                  onClick={() => {
+                    store.keys.settle();
+                    store.setDraft(null);
+                  }}
+                >
+                  Start again
+                </a>
+              </p>
+            </Notice>
+          ) : null}
+          {problem?.kind === 'too_late' ? (
+            <Notice kind="alert" title="This time can’t be booked any more" focusKey={problem.n}>
+              <p>Choose another time.</p>
+            </Notice>
+          ) : null}
+
+          <OfflineLine online={online} />
+          <div role="status" aria-live="polite" className="sr">
+            {busy ? 'Booking your time.' : ''}
+          </div>
+          <p>
+            <button className="btn btn-primary pb-primary" type="submit" aria-disabled={busy || paused || !online || undefined}>
+              {busy ? (
+                <>
+                  <span className="spinner" aria-hidden="true" />
+                  Booking…
+                </>
+              ) : problem?.kind === 'failed' ? (
+                'Try booking again'
+              ) : (
+                'Book this time'
+              )}
+            </button>
+          </p>
+        </form>
+        <aside className="bk-aside">
+          {service.needsPayment ? (
+            <div className="info-box pb-box">
+              <Icon name="wallet" />
+              <p>
+                <b>After you book</b> We hold this time for {child.firstName}. To confirm it, pay the {service.name} fee by GCash or bank transfer, then upload a
+                screenshot here. The clinic checks it and confirms. <Flag kind="clinic" note="fee amount (§16.64)" />
+              </p>
+            </div>
+          ) : (
+            <div className="info-box pb-box">
+              <Icon name="clock" />
+              <p>
+                <b>After you book</b>{' '}
+                {service.starts === 'confirmed' ? 'Your booking is confirmed straight away. We’ll email you.' : 'The clinic checks your booking and confirms it. We’ll email you.'}{' '}
+                <Flag kind="open" note="§16.24" />
+              </p>
+            </div>
+          )}
+          <div className="info-box pb-box">
+            <Icon name="clock" />
+            <p>
+              <b>Plans change?</b> You can move or cancel here up to {periodText(service.noticeMinutes)} before the session. <Flag kind="clinic" note="FR-27" />
+            </p>
+          </div>
+        </aside>
+      </div>
+      <HelpLine />
+    </AppShell>
+  );
+}
+
+// ---- S3 ----
+
+export function BookDone() {
+  const session = usePrivatePage('portal');
+  const router = useRouter();
+  useTitle('Booked');
+  const [booked] = useState(() => store.booked());
+
+  useEffect(() => {
+    if (!booked) router.replace('/portal');
+  }, [booked, router]);
+
+  if (!session || !booked) return <ShellLoading />;
+  const a = booked.appointment;
+  const seat = a.seats.find((s) => s.own) ?? a.seats[0]!;
+  const name = seat.firstName ?? booked.childName;
+  const which = bookedCase(seat);
+  const emailed = seat.emailed.includes('booked') || seat.emailed.includes('confirmed');
+  const line = `${bookedLine(name, a)}${emailed ? ' We emailed you the details.' : ''}`;
+  const href = `/portal/appointment?id=${a.id}`;
+
+  return (
+    <AppShell kind="parent" active="appointments" session={session}>
+      <div className="phead">
+        <div>
+          <h1>Booked</h1>
+        </div>
+      </div>
+      <div className="pb-narrow">
+        <Notice
+          kind="ok"
+          title={which === 'payment' ? 'Booked. Now waiting for payment.' : which === 'clinic' ? 'Booked. Now waiting for the clinic.' : 'Booked and confirmed.'}
+        >
+          <p>
+            {line} <span lang="fil">Salamat po!</span> <Flag kind="clinic" note="Taglish line" />
+          </p>
+        </Notice>
+        <section className="card pb-card" aria-label={`${possessive(name)} ${a.service}`}>
+          <p className="pb-chips-row">
+            <StatusChip kind={which === 'payment' ? 'payment' : which === 'clinic' ? 'clinic' : 'confirmed'} />
+            <StatusChip kind={a.mode === 'online' ? 'online' : 'f2f'} />
+          </p>
+          {which === 'payment' ? (
+            <>
+              <Track
+                steps={[
+                  { label: 'Booked', state: 'done' },
+                  { label: 'Send payment proof', state: 'now' },
+                  { label: 'Confirmed', state: 'later' },
+                ]}
+              />
+              <p>
+                To confirm this booking, pay the {a.service} fee by GCash or bank transfer, then upload a screenshot of your payment.{' '}
+                <Flag kind="clinic" note="fee amount (§16.64)" />
+              </p>
+              <p className="pb-actions">
+                <a className="btn btn-primary" href={`${href}#upload`}>
+                  <Icon name="image" />
+                  Upload payment proof
+                </a>
+                <a className="link-btn" href={href}>
+                  See this appointment
+                </a>
+              </p>
+              <p>
+                Please upload your proof before your session. <Flag kind="open" note="§16.58" />
+              </p>
+              {a.mode === 'online' ? <p>The Join button for Zoom shows here after the clinic confirms, shortly before the session.</p> : null}
+            </>
+          ) : which === 'clinic' ? (
+            <>
+              <Track
+                steps={[
+                  { label: 'Booked', state: 'done' },
+                  { label: 'Clinic confirms', state: 'now' },
+                  { label: 'Confirmed', state: 'later' },
+                ]}
+              />
+              <p>
+                The clinic checks your booking and confirms it. We’ll email you. <Flag kind="open" note="§16.24" />
+              </p>
+              <p className="pb-actions">
+                <a className="btn btn-primary" href={href}>
+                  See this appointment
+                </a>
+              </p>
+            </>
+          ) : (
+            <>
+              {a.mode === 'online' ? <p>The Join button for Zoom shows here shortly before the session.</p> : <FaceToFaceWhere />}
+              <p className="pb-actions">
+                <a className="btn btn-primary" href={href}>
+                  See this appointment
+                </a>
+              </p>
+            </>
+          )}
+        </section>
+      </div>
+      <HelpLine text="Questions about your booking?" />
+    </AppShell>
+  );
+}
+
+export function FaceToFaceWhere() {
+  return (
+    <p>
+      At our Binondo clinic: {CLINIC.address}.{' '}
+      <a className="pb-inline" href={CLINIC.mapsUrl} target="_blank" rel="noopener noreferrer">
+        Get directions
+      </a>
+    </p>
+  );
+}
