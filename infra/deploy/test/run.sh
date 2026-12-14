@@ -16,6 +16,7 @@ COMPOSE_MARK=synthetic-compose-text-must-never-be-logged
 # The edge host names the script checks (its defaults).
 STG_HOST=staging.lfhspeechtherapy.com
 PROD_HOST=lfhspeechtherapy.com
+WWW_HOST=www.lfhspeechtherapy.com
 # The migrate job's container name: COMPOSE_PROJECT_NAME from .env + the first 12 characters of the SHA.
 MIG_NAME="lfh-staging-migrate-${NEW:0:12}"
 
@@ -101,6 +102,10 @@ case "$1 $2" in
     tag="$(envtag)"
     echo "docker compose up envtag=$tag" >> "$CALLS"
     echo "up-files envtag=$tag compose=$(sum "$LFH_STAGING_DIR/compose.yaml")" >> "$CALLS"
+    # Makes the rollback unable to put compose.yaml back: its kept copy goes missing.
+    if [[ -n "${FAKE_HIDE_KEPT_COMPOSE:-}" && -f "$LFH_DEPLOY_STATE_DIR/files/pending/compose.yaml" ]]; then
+      mv "$LFH_DEPLOY_STATE_DIR/files/pending/compose.yaml" "$LFH_DEPLOY_STATE_DIR/hidden-compose.yaml"
+    fi
     echo "Container lfh-staging-api-1 Started" >&2
     if [[ "$tag" == "${FAKE_UP_SLEEP_TAG:-none}" ]]; then : > "$LFH_STAGING_DIR/../up-started"; sleep 2; fi
     rc="${FAKE_UP_RC:-0}"
@@ -109,6 +114,7 @@ case "$1 $2" in
     exit "$rc" ;;
   "compose exec")
     echo "docker compose exec ${*:3} envtag=$(envtag)" >> "$CALLS"
+    if [[ -n "${FAKE_DUMP_SLEEP:-}" ]]; then : > "$LFH_STAGING_DIR/../dump-started"; sleep 2; fi
     rc="${FAKE_DUMP_RC:-0}"
     if (( rc != 0 )); then echo "pg_dump: error: $(envval CLINIC_INBOX)" >&2; exit "$rc"; fi
     [[ -n "${FAKE_DUMP_EMPTY:-}" ]] || printf 'PGDMP-synthetic'
@@ -160,7 +166,7 @@ if [[ -n "$resolve" ]]; then
   [[ "$resolve" == "$host:443:127.0.0.1" ]] || { code 000; exit 6; }
   if [[ -n "${FAKE_EDGE_DOWN:-}" ]]; then code 000; exit 7; fi
   if grep -q BREAKS-EDGE "$FAKE_EDGE_STATE/loaded"; then code 502; exit 0; fi
-  case "$host" in staging.*) code 401 ;; *) code 200 ;; esac
+  case "$host" in staging.*) code 401 ;; www.*) code 301 ;; *) code 200 ;; esac
   exit 0
 fi
 file="${url##*/}"; rel="${url#"$LFH_RAW_BASE"/}"; sha="${rel%%/*}"; path="${rel#*/}"
@@ -213,7 +219,7 @@ setup() {
   export LFH_EDGE_DIR="$CASE/edge" FAKE_EDGE_STATE="$CASE/edge-state" LFH_EDGE_TRIES=2 LFH_EDGE_INTERVAL=0.1
   unset FAKE_GIT_OUTPUT FAKE_GIT_RC FAKE_MISSING FAKE_REGISTRY_DENIED FAKE_PULL_RC FAKE_UP_RC FAKE_BAD_TAG FAKE_STUCK FAKE_PS_OUTPUT FAKE_UP_FAIL_TAGS FAKE_UP_SLEEP_TAG \
     FAKE_DB_UP_RC FAKE_DUMP_RC FAKE_DUMP_EMPTY FAKE_MIGRATE_RC FAKE_MIGRATE_SLEEP FAKE_INFO_RC FAKE_CURL_RC FAKE_CURL_FAIL_FILES FAKE_CURL_REDIRECT FAKE_SHA256_RC \
-    FAKE_CONFIG_RC FAKE_VALIDATE_RC FAKE_RELOAD_FAIL_ON FAKE_EDGE_DOWN
+    FAKE_CONFIG_RC FAKE_VALIDATE_RC FAKE_RELOAD_FAIL_ON FAKE_EDGE_DOWN FAKE_DUMP_SLEEP FAKE_HIDE_KEPT_COMPOSE
   mkdir -p "$LFH_STAGING_DIR" "$LFH_DEPLOY_STATE_DIR" "$TMPDIR" "$LFH_EDGE_DIR/holding" "$FAKE_EDGE_STATE" "$CASE/prod" \
     "$FAKE_RAW_DIR/$NEW/caddy"; : > "$CALLS"
   # The server's three files (ADR 0049), and the same bytes at the new SHA on the raw host.
@@ -390,11 +396,13 @@ if (( MODES )); then
 fi
 grep -qx "docker compose edge-exec -T caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile live=$new_c" "$CALLS" \
   && ok "caddy reload in the running edge (no restart), after the install" || bad "reload not as expected: $(grep edge-exec "$CALLS")"
-for h in "$STG_HOST" "$PROD_HOST"; do
+for h in "$STG_HOST" "$PROD_HOST" "$WWW_HOST"; do
   [[ "$(grep -c "^curl .*--resolve $h:443:127.0.0.1 https://$h/$" "$CALLS")" == 2 ]] && ok "edge asked for $h on this server, before and after" || bad "checks of $h: $(grep -- '--resolve' "$CALLS")"
 done
-v="$(line_of 'edge-run')"; b="$(line_of '--resolve')"; r="$(line_of 'edge-exec')"; p="$(line_of 'pull args')"
-[[ -n "$v" && -n "$b" && -n "$r" && -n "$p" ]] && (( v < b && b < r && r < p )) && ok "order: validate, edge check, install and reload, then pull" || bad "wrong order: validate $v check $b reload $r pull $p"
+v="$(line_of 'edge-run')"; p="$(line_of 'pull args')"; x="$(line_of 'compose exec -T postgres')"; m="$(line_of 'compose run')"
+b="$(line_of '--resolve')"; r="$(line_of 'edge-exec')"; u="$(line_of "compose up envtag=$NEW")"
+[[ -n "$v" && -n "$p" && -n "$x" && -n "$m" && -n "$b" && -n "$r" && -n "$u" ]] && (( v < p && p < x && x < m && m < b && b < r && r < u )) \
+  && ok "order: validate, then pull, dump and migrate, then edge check, install and reload, then the switch" || bad "wrong order: validate $v pull $p dump $x migrate $m check $b reload $r up $u"
 ! grep -q '^docker compose config' "$CALLS" && ok "staging files unchanged: no compose check" || bad "compose check ran"
 
 setup "ADR 0049: both compose files and the Caddyfile differ: all three installed, one line each"
@@ -436,9 +444,14 @@ change_raw compose.yaml "a valid change"; change_raw caddy/Caddyfile "INVALID-CA
 invalid_refused "$(refused_line "Caddyfile did not pass the check (caddy validate, exit 1)")"
 [[ "$(grep -c "^docker rm -- lfh-edge-validate-${NEW:0:12}$" "$CALLS")" == 2 ]] && ok "validate container cleared before and removed after" || bad "removals: $(grep '^docker rm' "$CALLS")"
 
-setup "ADR 0049: the edge does not answer before a Caddyfile change: nothing installed, not recorded (a server problem)"
+setup "ADR 0049: the edge does not answer before a Caddyfile change: Caddyfile not installed, staging not switched, not recorded (a server problem)"
 change_raw caddy/Caddyfile "a valid change"; export FAKE_EDGE_DOWN=1; deploy
-invalid_refused "$(refused_line "Caddyfile: the edge does not answer as expected before the change ($STG_HOST 000, expected 401, $PROD_HOST 000, expected 200)")"
+rc_is 1; env_unchanged; not_failed; no_marker; no_pending; no_secret; others_same; no_app_up; cands_gone
+file_is "$LFH_EDGE_DIR/Caddyfile" "$CASE/before.Caddyfile" "its old bytes (not installed)"
+reloads_are 0
+[[ "$OUT" == *"$NEW: Caddyfile not installed: the edge does not answer as expected before the change ($STG_HOST 000, expected 401, $PROD_HOST 000, expected 200, $WWW_HOST 000, expected 301). Not recorded as failed: the next run tries again"* ]] \
+  && ok "one line naming the file and what the edge answered" || bad "unexpected output: $OUT"
+[[ "$OUT" != *"rollback"* ]] && ok "nothing to roll back" || bad "rollback ran: $OUT"
 
 setup "ADR 0049: Caddyfile missing on the server: not created, nothing installed, not recorded"
 rm -f -- "${LFH_EDGE_DIR:?}/Caddyfile"; others > "$CASE/others.before"; deploy
@@ -461,22 +474,25 @@ else
   printf 'write-permission test skipped: this filesystem keeps no Unix modes (CI runs it)\n'
 fi
 
-setup "ADR 0049: the edge refuses the new Caddyfile on reload: old file back and reloaded, not recorded, images untouched"
+setup "ADR 0049: the edge refuses the new Caddyfile on reload (after validate passed and the edge answered): old file back and reloaded, SHA recorded, not switched"
 change_raw caddy/Caddyfile "RELOAD-REFUSED"; deploy
-rc_is 1; env_unchanged; not_failed; no_marker; no_pending; no_secret; others_same; no_app_up; no_pull
+rc_is 1; env_unchanged; is_failed; no_marker; no_pending; no_secret; others_same; no_app_up
 file_is "$LFH_EDGE_DIR/Caddyfile" "$CASE/before.Caddyfile" "its old bytes again"
 same_inode "$LFH_EDGE_DIR/Caddyfile"; loaded_is "$CASE/before.Caddyfile" "the old Caddyfile"; reloads_are 2
-[[ "$OUT" == *"$NEW: the edge did not reload the new Caddyfile (exit 1); it keeps running the old one"* ]] && ok "says the reload failed" || bad "no reload line: $OUT"
+[[ "$OUT" == *"$NEW: the edge refused the new Caddyfile on reload (exit 1); it keeps running the old one"* ]] && ok "says the reload failed" || bad "no reload line: $OUT"
 [[ "$OUT" == *"rollback: putting back the server files kept before the install (Caddyfile)"* && "$OUT" == *"rollback: the edge runs the old Caddyfile and answers"* ]] \
   && ok "puts the old file back and checks the edge" || bad "no rollback lines: $OUT"
 [[ ! -e "$LFH_DEPLOY_STATE_DIR/files/previous" ]] && ok "no kept copies after a failed run" || bad "previous written"
+printf '%s\n' "$OLD" > "$LFH_DEPLOY_STATE_DIR/files-sha"; : > "$CALLS"; deploy
+rc_is 0; env_unchanged
+[[ "$OUT" == "latest main $NEW failed before; staging stays on $OLD" ]] && reloads_are 2 && ok "not tried again: the production edge is not reloaded every run" || bad "retried: $OUT"
 
 setup "ADR 0049: the edge stops answering after the reload: old Caddyfile back and reloaded, SHA recorded"
 change_raw caddy/Caddyfile "BREAKS-EDGE"; deploy
-rc_is 1; env_unchanged; is_failed; no_marker; no_pending; others_same; no_app_up; no_pull
+rc_is 1; env_unchanged; is_failed; no_marker; no_pending; others_same; no_app_up
 file_is "$LFH_EDGE_DIR/Caddyfile" "$CASE/before.Caddyfile" "its old bytes again"
 same_inode "$LFH_EDGE_DIR/Caddyfile"; loaded_is "$CASE/before.Caddyfile" "the old Caddyfile"; reloads_are 2
-[[ "$OUT" == *"$NEW: the edge does not answer as expected after the reload ($STG_HOST 502, expected 401, $PROD_HOST 502, expected 200)"* ]] && ok "names the host and status" || bad "no line: $OUT"
+[[ "$OUT" == *"$NEW: the edge does not answer as expected after the reload ($STG_HOST 502, expected 401, $PROD_HOST 502, expected 200, $WWW_HOST 502, expected 301)"* ]] && ok "names the host and status" || bad "no line: $OUT"
 
 setup "ADR 0049: the new SHA is unhealthy after files were installed: compose file and Caddyfile back, edge reloaded, old images, SHA recorded"
 stg_old="$(sha256sum < "$LFH_STAGING_DIR/compose.yaml" | cut -c1-64)"
@@ -562,6 +578,80 @@ rc_is 0; tag_is "$OLD"; not_failed; no_pending
 new_o="$(sha256sum < "$FAKE_RAW_DIR/$OLD/compose.yaml" | cut -c1-64)"
 grep -qx "up-files envtag=$OLD compose=$new_o" "$CALLS" && ok "started with the new compose.yaml" || bad "no up with the new file: $(grep up-files "$CALLS")"
 [[ "$OUT" == *"$OLD: healthy, staging updated"* ]] && ok "healthy" || bad "unexpected output: $OUT"
+
+setup "ADR 0049: pull fails while a Caddyfile change waits: the edge is never touched, kept copies removed, not recorded"
+change_raw caddy/Caddyfile "a valid change"; export FAKE_PULL_RC=1; deploy
+rc_is 1; env_unchanged; not_failed; no_marker; no_pending; no_secret; others_same
+file_is "$LFH_EDGE_DIR/Caddyfile" "$CASE/before.Caddyfile" "its old bytes (never installed)"
+reloads_are 0
+! grep -q -- '--resolve' "$CALLS" && ok "the edge was not even asked" || bad "edge checked: $(grep -- '--resolve' "$CALLS")"
+[[ "$OUT" != *"rollback"* ]] && ok "nothing to roll back" || bad "rollback ran: $OUT"
+
+for fault in "FAKE_DB_UP_RC=1" "FAKE_DUMP_RC=1" "FAKE_MIGRATE_RC=124"; do
+  setup "ADR 0049: server fault ($fault) while a Caddyfile change waits: the edge is never touched, not recorded"
+  change_raw caddy/Caddyfile "a valid change"; export "${fault?}"; deploy
+  rc_is 1; env_unchanged; not_failed; no_marker; no_pending
+  file_is "$LFH_EDGE_DIR/Caddyfile" "$CASE/before.Caddyfile" "its old bytes (never installed)"
+  reloads_are 0
+done
+
+setup "ADR 0049: migrate fails while a Caddyfile change waits: SHA recorded, the edge never touched"
+change_raw caddy/Caddyfile "a valid change"; export FAKE_MIGRATE_RC=1; deploy
+rc_is 1; env_unchanged; is_failed; no_marker; no_pending
+file_is "$LFH_EDGE_DIR/Caddyfile" "$CASE/before.Caddyfile" "its old bytes (never installed)"
+reloads_are 0
+
+setup "ADR 0049: stop signal before the first install (during the dump, only the Caddyfile changed): no false pending alarm, nothing touched"
+change_raw caddy/Caddyfile "a valid change"; export FAKE_DUMP_SLEEP=1
+set +e
+bash "$SCRIPT" > "$CASE/out" 2>&1 & runpid=$!
+for _ in $(seq 1 100); do [[ -e "$CASE/dump-started" ]] && break; sleep 0.1; done
+kill -TERM "$runpid"; wait "$runpid"; RC=$?
+set -e
+OUT="$(cat "$CASE/out")"
+[[ -e "$CASE/dump-started" ]] && ok "signal sent during the dump" || bad "dump never started"
+[[ "$RC" != 0 ]] && ok "exit non-zero ($RC)" || bad "exit 0 after a stop"
+env_unchanged; not_failed; no_marker; no_pending
+file_is "$LFH_EDGE_DIR/Caddyfile" "$CASE/before.Caddyfile" "its old bytes"
+reloads_are 0
+unset FAKE_DUMP_SLEEP; : > "$CALLS"; deploy
+rc_is 0; tag_is "$NEW"
+file_is "$LFH_EDGE_DIR/Caddyfile" "$FAKE_RAW_DIR/$NEW/caddy/Caddyfile" "the new file on the next run"
+
+setup "ADR 0049: a compose file cannot be put back in the rollback: the Caddyfile is still put back and reloaded, staging not started on mixed files, marker written"
+change_raw compose.yaml "c1"; change_raw caddy/Caddyfile "c3"; export FAKE_BAD_TAG="$NEW" FAKE_HIDE_KEPT_COMPOSE=1; deploy
+rc_is 1; is_failed
+grep -qx "$NEW $OLD" "$LFH_DEPLOY_STATE_DIR/rollback-failed" 2>/dev/null && ok "marker holds the two SHAs" || bad "marker missing or wrong"
+[[ "$OUT" == *"rollback: could not put back compose.yaml; staging needs a look"* ]] && ok "names the file it could not put back" || bad "no line: $OUT"
+file_is "$LFH_EDGE_DIR/Caddyfile" "$CASE/before.Caddyfile" "its old bytes again"
+loaded_is "$CASE/before.Caddyfile" "the old Caddyfile"; reloads_are 2
+[[ "$OUT" == *"rollback: the edge runs the old Caddyfile and answers"* ]] && ok "edge checked after the put-back" || bad "no edge line: $OUT"
+! grep -q "^docker compose up envtag=$OLD" "$CALLS" && ok "staging not started on a mix of old and new files" || bad "compose up ran"
+
+setup "ADR 0049: newest main failed before, but the running SHA's files are owed: the catch-up still runs for the running SHA"
+same_sha; export FAKE_SHA="$NEW"; printf '# newer\n' >> "$FAKE_RAW_DIR/$OLD/caddy/Caddyfile"
+printf '%s\n' "$NEW" > "$LFH_DEPLOY_STATE_DIR/failed-shas"; deploy
+rc_is 0; env_unchanged; no_pending
+[[ "$OUT" == "latest main $NEW failed before; staging stays on $OLD"* && "$OUT" == *"$OLD: server files installed; staging already runs $OLD" ]] \
+  && ok "says the newest failed, then installs the running SHA's files" || bad "unexpected output: $OUT"
+file_is "$LFH_EDGE_DIR/Caddyfile" "$FAKE_RAW_DIR/$OLD/caddy/Caddyfile" "the running SHA's file"
+grep -q "^curl .*$LFH_RAW_BASE/$OLD/infra/caddy/Caddyfile$" "$CALLS" && ! grep -q "^curl .*$LFH_RAW_BASE/$NEW/" "$CALLS" \
+  && ok "files read at the running SHA, never at the failed one" || bad "curl: $(grep '^curl' "$CALLS")"
+grep -qx "$OLD" "$LFH_DEPLOY_STATE_DIR/files-sha" && ok "files-sha written for the running SHA" || bad "files-sha not written"
+: > "$CALLS"; deploy
+rc_is 0; no_docker
+[[ "$OUT" == "latest main $NEW failed before; staging stays on $OLD" ]] && ok "next run: one line, nothing else" || bad "unexpected output: $OUT"
+
+setup "ADR 0049: newest main and the running SHA's catch-up both failed: one line, nothing tried"
+same_sha; export FAKE_SHA="$NEW"; printf '%s\n%s\n' "$NEW" "$OLD" > "$LFH_DEPLOY_STATE_DIR/failed-shas"; deploy
+rc_is 0; env_unchanged; no_docker
+[[ "$OUT" == "latest main $NEW failed before; staging stays on $OLD" ]] && ok "one line" || bad "unexpected output: $OUT"
+
+setup "ADR 0049: a catch-up redeploy of the running SHA keeps previous-tag as the tag that ran before"
+same_sha; printf '# newer\n' >> "$FAKE_RAW_DIR/$OLD/compose.yaml"
+printf '%s\n' 3333333333333333333333333333333333333333 > "$LFH_DEPLOY_STATE_DIR/previous-tag"; deploy
+rc_is 0; tag_is "$OLD"
+grep -qx 3333333333333333333333333333333333333333 "$LFH_DEPLOY_STATE_DIR/previous-tag" && ok "previous-tag kept" || bad "previous-tag is $(cat "$LFH_DEPLOY_STATE_DIR/previous-tag")"
 
 # --- download and read failures: nothing changes, retried next run ---
 setup "server file download fails: unit fails, not recorded, nothing pulled, retried next run"
@@ -681,6 +771,7 @@ rc_is 1; env_unchanged; is_failed; no_app_up; no_secret; no_marker
 [[ "$OUT" != *"rollback"* ]] && ok "nothing to roll back (images never switched)" || bad "rollback ran: $OUT"
 grep -qx "docker info" "$CALLS" && ok "asked the daemon before blaming the SHA" || bad "docker info not called"
 [[ "$(grep -c "^docker rm -- $MIG_NAME$" "$CALLS")" == 2 ]] && ok "migrate container removed before and after" || bad "removals: $(grep '^docker rm' "$CALLS")"
+printf '%s\n' "$OLD" > "$LFH_DEPLOY_STATE_DIR/files-sha"   # nothing owed for the running SHA
 cp "$LFH_STAGING_DIR/.env" "$CASE/env.before"; : > "$CALLS"; unset FAKE_MIGRATE_RC; deploy
 rc_is 0; env_unchanged; no_docker
 [[ "$OUT" == "latest main $NEW failed before; staging stays on $OLD" ]] && ok "next run does not retry it" || bad "unexpected output: $OUT"
@@ -788,7 +879,7 @@ rc_is 1; env_unchanged; not_failed; no_secret; no_marker
 ! grep -q 'docker compose up' "$CALLS" && ok "no compose up" || bad "compose up was called"
 
 setup "failed SHA not retried, but said on every run"
-printf '%s\n' "$NEW" > "$LFH_DEPLOY_STATE_DIR/failed-shas"; deploy
+printf '%s\n' "$NEW" > "$LFH_DEPLOY_STATE_DIR/failed-shas"; printf '%s\n' "$OLD" > "$LFH_DEPLOY_STATE_DIR/files-sha"; deploy
 rc_is 0; env_unchanged; no_docker
 [[ "$OUT" == "latest main $NEW failed before; staging stays on $OLD" ]] && ok "one line saying so" || bad "unexpected output: $OUT"
 
