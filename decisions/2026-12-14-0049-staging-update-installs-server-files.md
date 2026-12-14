@@ -1,10 +1,10 @@
 # ADR 0049: The staging update installs changed server files itself: the staging compose files and the edge Caddyfile
 
-- **Status:** Accepted (2026-12-14): the project owner for Decision 1; the Chief AI for how it is carried out (Decisions 2–8), which the project owner may overrule.
+- **Status:** Accepted (2026-12-14): the project owner for Decision 1; the Chief AI for how it is carried out (Decisions 2–9), which the project owner may overrule.
 - **Supersedes:** ADR 0039 Decisions 1 and 3 for staging (the owner no longer installs the staging compose files by hand, and the update now writes them). ADR 0039 Decision 2 (no switch while the server's files differ) stays, as the fallback when an install fails. ADR 0039 Decision 4 (production) is unchanged. Amends ADR 0020 (what the staging update may touch).
 - **Changes:** `SKILL.md` §2.24, §16.80 (new); `infra/deploy/`, `infra/README.md` §6 and §7.2; the `lfh-deploy` runbook; the pull request template.
 - **Date:** 2026-12-14
-- **Deciders:** Project owner (Decision 1). Chief AI (Decisions 2–8).
+- **Deciders:** Project owner (Decision 1). Chief AI (Decisions 2–9).
 
 ## Context
 - Since ADR 0039, every merge that changes a server file needs the project owner at the console: download at the merge commit, check the `sha256`, keep the old copy, install, and for the edge also validate and restart. PR #47 changed the edge `Caddyfile` (search names no longer reach the logs), the fourth such round in a week.
@@ -27,6 +27,9 @@
 6. **Least access.** The update may write only those three files, in place, keeping their owner and mode, and nothing else under `/opt/lfh/edge` or `/opt/lfh/staging` beyond what it already writes. No general `sudo` and no new key. Its systemd hardening stays; it gains only the paths it needs. (The update already runs Docker commands, so its account is already close to root on this server; this decision does not widen that, and the files it may write are named one by one.)
 7. **Production never deploys itself** (§2.15, §2.16, unchanged). Its release steps keep the hand install of changed compose files from the release commit (ADR 0039 Decision 4). The edge is the one shared piece: an edge change from `main` reaches the production holding page through Decisions 3–5. When production serves the real site (`PROD_SITE=site`), whether edge changes keep installing themselves is decided again before that switch (open point below).
 8. **One last hand install, then none for these files.** The project owner installs the new update script and its unit once (`infra/README.md` 6.5), with the `sha256` values the Chief AI reads from the merge commit. The edge `Caddyfile` from PR #47 (8cc6991) is not installed by hand: the first run of the new update installs it. Changes to the update script or its unit stay a hand install (ADR 0020 Decision 3).
+9. **A catch-up check when there is no new SHA** (developer's design, Chief AI 2026-12-14). The update records, in its state directory, the SHA whose three files it last confirmed on the server (`files-sha`). When that differs from the SHA staging runs, the next run checks and installs the files even without a new commit: if only the `Caddyfile` changed (or nothing), it installs it, records the SHA and stops, with no redeploy; if a staging compose file changed, it runs the normal deploy on the same SHA (pull, dump, `migrate`, switch, health) so the new file takes effect. This is how the PR #47 `Caddyfile` arrives when the old update has already moved staging to the newest SHA (Decision 8). Three small downloads, once per SHA.
+
+**How access is given (Decision 6, developer's design).** Once, at the last hand install, the owner makes the admin user the owner of the three files (group unchanged), and the `Caddyfile` mode 644 (the edge container runs as root without `DAC_OVERRIDE`, so it reads the file as "other"; its content is public). The unit gets `ReadWritePaths=` for `/opt/lfh/staging` (as before) and the single file `/opt/lfh/edge/Caddyfile`; the rest of `/opt/lfh/edge` stays read-only. Writes are in place (`cat > file`), so the edge's single-file mount sees them. The unit's time limits grow (`TimeoutStartSec=70min`, `TimeoutStopSec=16min`) for the extra downloads and checks.
 
 ## Consequences
 - **Good:** after a merge the owner does nothing for these files; staging and the edge follow `main` within minutes, and a bad file never reaches them, because it is validated first and rolled back on failure.
@@ -44,3 +47,4 @@
 | Date | Change | By |
 |---|---|---|
 | 2026-12-14 | First version | Chief AI, on the project owner's decision |
+| 2026-12-14 | Decision 9 (catch-up check without a new SHA) and how access is given, from the developer's build | Chief AI |

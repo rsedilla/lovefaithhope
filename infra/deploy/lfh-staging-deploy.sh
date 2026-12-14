@@ -7,13 +7,20 @@
 # Installed as /usr/local/bin/lfh-staging-deploy and run by lfh-staging-deploy.timer
 # as the admin user (docker group, read-only GHCR login). See infra/README.md.
 #
-# Touches only IMAGE_TAG in the staging .env and the staging database (migrations, seeds).
-# Never production, the edge or compose files.
-# Reads, besides .env: the latest SHA (git ls-remote) and both compose files at that SHA (curl),
-# from the public repository with no token. If a server compose file differs from the one at
-# the new SHA, the run changes nothing and fails until the owner installs the files (ADR 0039).
-# Logs SHAs, steps and results only: never .env contents, tokens or docker output that
-# could hold them (SKILL.md §10.6).
+# Touches only: IMAGE_TAG in the staging .env, the staging database (migrations, seeds), and three
+# server files, each written in place (same inode, owner and mode) and only after it passed its check
+# (SKILL.md §2.24, ADR 0049):
+#   infra/compose.yaml          -> /opt/lfh/staging/compose.yaml          (docker compose config -q)
+#   infra/compose.staging.yaml  -> /opt/lfh/staging/compose.staging.yaml  (docker compose config -q)
+#   infra/caddy/Caddyfile       -> /opt/lfh/edge/Caddyfile                (caddy validate, then caddy reload)
+# Never production, any .env but staging's IMAGE_TAG line, the edge compose.yaml, or this script and
+# its unit (ADR 0020 Decision 3). The edge is shared with the production holding page: it is checked
+# before and after a Caddyfile change, and the old file goes back if it does not answer as before.
+# Reads, besides .env: the latest SHA (git ls-remote) and the three files at that SHA (curl), from
+# the public repository with no token. The server's copies replaced by a run are kept in
+# $STATE_DIR/files/pending while it runs, then in files/previous until the next good install.
+# Logs SHAs, steps, results and sha256 sums only: never file contents, .env contents, tokens or
+# docker output that could hold them (SKILL.md §10.6).
 #
 # Every path and knob below can be overridden from the environment, for the tests in
 # infra/deploy/test/.
@@ -23,13 +30,13 @@ umask 077
 REPO_URL="${LFH_REPO_URL:-https://github.com/rsedilla/lovefaithhope.git}"
 BRANCH_REF="${LFH_BRANCH_REF:-refs/heads/main}"
 STAGING_DIR="${LFH_STAGING_DIR:-/opt/lfh/staging}"
+# The edge Caddy's folder (infra/README.md §2): only its Caddyfile is ever written.
+EDGE_DIR="${LFH_EDGE_DIR:-/opt/lfh/edge}"
 # systemd sets STATE_DIRECTORY from StateDirectory= in the service.
 STATE_DIR="${LFH_DEPLOY_STATE_DIR:-${STATE_DIRECTORY:-/var/lib/lfh-staging-deploy}}"
 # The compose services whose health decides a deploy (infra/compose.yaml).
 SERVICES="web api"
-# The compose files the server must hold exactly as they are at the new SHA (ADR 0039), and
-# where they are read: <raw base>/<sha>/infra/<file>, public, no token.
-COMPOSE_FILES="compose.yaml compose.staging.yaml"
+# Where the three files are read: <raw base>/<sha>/<repo path>, public, no token.
 RAW_BASE="${LFH_RAW_BASE:-https://raw.githubusercontent.com/rsedilla/lovefaithhope}"
 HEALTH_TIMEOUT="${LFH_HEALTH_TIMEOUT:-180}"
 HEALTH_INTERVAL="${LFH_HEALTH_INTERVAL:-5}"
@@ -39,18 +46,33 @@ COMPOSE_TIMEOUT="${LFH_COMPOSE_TIMEOUT:-300}"
 MIGRATE_TIMEOUT="${LFH_MIGRATE_TIMEOUT:-300}"
 # Local Docker daemon calls in the health loop (compose ps, docker inspect).
 DOCKER_TIMEOUT="${LFH_DOCKER_TIMEOUT:-20}"
+# The file checks and the edge reload (docker compose config, caddy validate, caddy reload).
+CHECK_TIMEOUT="${LFH_CHECK_TIMEOUT:-120}"
+# The edge must answer these, host=status, before a Caddyfile change and after the reload: staging
+# asks for its password (401: no credentials are sent, so none are needed here) and production
+# answers 200 (the holding page, or the site once PROD_SITE=site). Asked of the edge on this server
+# (curl --resolve to EDGE_ADDR) over HTTPS with the certificate checked, so DNS and the network outside
+# play no part.
+EDGE_CHECKS="${LFH_EDGE_CHECKS:-staging.lfhspeechtherapy.com=401 lfhspeechtherapy.com=200}"
+EDGE_ADDR="${LFH_EDGE_ADDR:-127.0.0.1}"
+EDGE_TRIES="${LFH_EDGE_TRIES:-3}"
+EDGE_INTERVAL="${LFH_EDGE_INTERVAL:-3}"
+EDGE_CURL_TIMEOUT="${LFH_EDGE_CURL_TIMEOUT:-10}"
 # A call that ignores TERM at its timeout gets KILL this many seconds later, so every call
 # has a hard limit of its timeout + KILL_AFTER.
 KILL_AFTER="${LFH_KILL_AFTER:-10}"
 # Worst case of one run, every call at its hard limit (timeout + 10 s KILL_AFTER):
-#   ls-remote 70 + 3 manifest checks 210 + 2 compose file downloads 140 + pull 310
-#   + database up 310 + dump 310 + clear an old migrate container 30 + migrate 310 + up 310
-#   + health 275 (180 + interval 5 + one last loop: ps 30 + 2 inspects 60) = 2275 s;
-#   a rollback adds up 310 + health 275 = 585 s.
+#   ls-remote 70 + 3 manifest checks 210 + 3 file downloads 210
+#   + compose config 130 + caddy validate 190 (clear an old container 30, run 130, remove 30)
+#   + edge check before 126 (3 tries x 2 hosts x 20, 2 waits x 3) + caddy reload 130 + edge check after 126
+#   + pull 310 + database up 310 + dump 310 + clear an old migrate container 30 + migrate 310 + up 310
+#   + health 275 (180 + interval 5 + one last loop: ps 30 + 2 inspects 60) = 3047 s;
+#   a rollback adds caddy reload 130 + edge check 126 + up 310 + health 275 = 841 s
+#   (putting the three files back is local and small).
 #   (A failed migrate adds a container removal 30 + docker info 30, but then the run ends.)
-# Total 2860 s (about 48 min), under TimeoutStartSec=50min (3000 s).
-# After a stop signal only the rollback runs: 585 s (under 10 min), under
-# TimeoutStopSec=12min (720 s).
+# Total 3888 s (about 65 min), under TimeoutStartSec=70min (4200 s).
+# After a stop signal only the rollback and two container removals run: 901 s (about 15 min),
+# under TimeoutStopSec=16min (960 s).
 
 ENV_FILE="$STAGING_DIR/.env"
 FAILED_FILE="$STATE_DIR/failed-shas"
@@ -58,6 +80,30 @@ PREVIOUS_FILE="$STATE_DIR/previous-tag"
 LOCK_FILE="$STATE_DIR/lock"
 # Written when a rollback fails; holds SHAs only. Every later run stops until it is removed.
 ROLLBACK_FAILED_FILE="$STATE_DIR/rollback-failed"
+# The server files (ADR 0049). The order is the install order: staging's two, then the edge's.
+FILE_NAMES=(compose.yaml compose.staging.yaml Caddyfile)
+declare -A FILE_REPO=(
+  [compose.yaml]=infra/compose.yaml
+  [compose.staging.yaml]=infra/compose.staging.yaml
+  [Caddyfile]=infra/caddy/Caddyfile
+)
+declare -A FILE_SERVER=(
+  [compose.yaml]="$STAGING_DIR/compose.yaml"
+  [compose.staging.yaml]="$STAGING_DIR/compose.staging.yaml"
+  [Caddyfile]="$EDGE_DIR/Caddyfile"
+)
+# The server's copies a run replaces, kept while it runs (pending), then until the next good
+# install (previous). A pending folder left at the start of a run means a run was killed while
+# files were installed: every later run stops until someone has looked (infra/README.md 6.4).
+FILES_DIR="$STATE_DIR/files"
+PENDING_DIR="$FILES_DIR/pending"
+KEPT_DIR="$FILES_DIR/previous"
+# The SHA whose three files are known to be on the server (written after a good run). Until it
+# names the SHA staging runs, a run checks the files even when there is no new SHA (ADR 0049
+# Decision 8: the first run of this script installs the files of the SHA staging already runs).
+FILES_SHA_FILE="$STATE_DIR/files-sha"
+EDGE_CHECK_RE='^[a-z0-9.-]+=[0-9]{3}$'
+IPV4_RE='^[0-9]{1,3}(\.[0-9]{1,3}){3}$'
 # Pre-deploy dumps of the staging database (synthetic data only), newest DUMP_KEEP kept.
 DUMP_DIR="$STATE_DIR/dumps"
 DUMP_KEEP="${LFH_DUMP_KEEP:-3}"
@@ -76,32 +122,45 @@ unset IMAGE_TAG WEB_IMAGE API_IMAGE MIGRATE_IMAGE COMPOSE_FILE COMPOSE_PROJECT_N
   DB_BACKUP_PASSWORD APP_ENV PUBLIC_ORIGIN TRUST_PROXY_HOPS MAIL_TRANSPORT MAIL_FROM CLINIC_INBOX \
   SMTP_HOST SMTP_PORT SMTP_USER SMTP_PASS FEE_LIST_JSON DB_HOST DB_PORT CODE_HMAC_KEY RECOVERY_HMAC_KEY \
   TOTP_ENC_KEY SESSION_PARENT_IDLE_HOURS SESSION_PARENT_ABSOLUTE_HOURS SESSION_STAFF_IDLE_HOURS \
-  SESSION_STAFF_ABSOLUTE_HOURS STAGING_MAIL_ALLOWLIST
+  SESSION_STAFF_ABSOLUTE_HOURS STAGING_MAIL_ALLOWLIST \
+  ACME_EMAIL STAGING_USER STAGING_PASS_HASH PROD_SITE
+# (The last line: the names the edge's .env holds, infra/env/edge.env.example.)
 
 log() { printf '%s\n' "$*"; }
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 
 # --- state kept across runs and used by the exit trap ---
 TMP_FILES=()
+TMP_DIRS=()
 SWITCHED_FROM=""   # set just before .env points at the new SHA; cleared when the deploy is done
 NEW_SHA=""
-DEPLOY_FAILED=""   # set only when compose up or the health check failed: then the SHA is recorded
-                   # (a failed migrate is recorded too, but before the switch: see step 5)
+DEPLOY_FAILED=""   # set when the SHA is to blame (compose up, health, edge check after the reload, or
+                   # migrate after a file install): the rollback then records it
+                   # (a failed migrate with no file installed is recorded at once: see step 5)
 INTERRUPTED=""     # set by a stop signal: roll back, but the SHA is not to blame
 MIGRATE_CONTAINER="" # the migrate job's container name while it may still run; removed on exit
+VALIDATE_CONTAINER="" # the same for the caddy validate job (step 3b)
+INSTALLED=()       # server files this run wrote (names from FILE_NAMES); put back by the rollback
+STAGING_FILES_INSTALLED="" # set when a staging compose file was written: the rollback then also
+                           # brings staging's containers back in line with the old files
+ROLLBACK_TAG=""    # the tag staging ran when the files were installed
+EDGE_BAD=""        # what the last edge check saw, for the log (hosts and status codes only)
 
 cleanup() {
   local rc=$?
   trap '' TERM INT   # let the rollback finish
-  # A stop during migrate: the job container would keep running without its client.
+  # A stop during migrate or caddy validate: the job container would keep running without its client.
   [[ -z "$MIGRATE_CONTAINER" ]] || remove_container "$MIGRATE_CONTAINER"
-  if [[ -n "$SWITCHED_FROM" ]]; then
-    # Reached only through a failure or a stop after .env was switched: put the old version back.
+  [[ -z "$VALIDATE_CONTAINER" ]] || remove_container "$VALIDATE_CONTAINER"
+  if [[ -n "$SWITCHED_FROM" || ${#INSTALLED[@]} -gt 0 ]]; then
+    # Reached only through a failure or a stop after a file was installed or .env was switched:
+    # put the old files and the old version back.
     rollback || true
     rc=1
   fi
   local f
   for f in "${TMP_FILES[@]+"${TMP_FILES[@]}"}"; do rm -f -- "$f"; done
+  for f in "${TMP_DIRS[@]+"${TMP_DIRS[@]}"}"; do rm -rf -- "$f"; done
   exit "$rc"
 }
 trap cleanup EXIT
@@ -228,11 +287,83 @@ wait_healthy() {
   done
 }
 
-# Put the previous tag back. Safe to run whether or not .env was already switched.
-# Returns 1 and writes $ROLLBACK_FAILED_FILE if staging could not be brought back.
+# sha256 of a file, or nothing.
+file_sum() { sha256sum < "$1" 2>/dev/null | cut -d' ' -f1; }
+
+# Write $1's bytes into the existing file $2 in place: same inode, owner and mode. The edge mounts
+# its Caddyfile as a single file, so a new inode (rename) would never reach the running edge.
+# Then read it back. Returns 1 on any failure.
+write_in_place() {
+  local src="$1" dst="$2" want got
+  want="$(file_sum "$src")" || return 1
+  [[ "$want" =~ ^[0-9a-f]{64}$ && -f "$dst" ]] || return 1
+  cat -- "$src" > "$dst" || return 1
+  got="$(file_sum "$dst")" || return 1
+  [[ "$got" == "$want" ]]
+}
+
+# Run docker compose in the edge folder, so it uses the edge's own compose.yaml, .env, image and
+# mounts. Quiet: its errors can quote the edge .env (SKILL.md §10.6). Status in EDGE_RC.
+EDGE_RC=0
+edge_compose() {
+  local limit="$1" rc=0
+  shift
+  (cd "$EDGE_DIR" && timeout -k "$KILL_AFTER" "$limit" docker compose "$@" >/dev/null 2>&1) || rc=$?
+  EDGE_RC=$rc
+  (( rc == 0 ))
+}
+
+# Make the running edge load /etc/caddy/Caddyfile again, without a restart. Caddy keeps its
+# running configuration when the new one fails to load.
+edge_reload() {
+  edge_compose "$CHECK_TIMEOUT" exec -T caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
+}
+
+# Does the edge answer every EDGE_CHECKS entry with its status? A few tries, a short wait between.
+# Only the status codes are read; no body, header or curl message is kept or logged.
+edge_answers() {
+  local try=1 entry host want got bad
+  while :; do
+    bad=""
+    for entry in $EDGE_CHECKS; do
+      host="${entry%=*}"; want="${entry#*=}"
+      got="$(timeout -k "$KILL_AFTER" "$EDGE_CURL_TIMEOUT" curl -q -sS -o /dev/null -w '%{http_code}' \
+        --proto =https --max-time "$EDGE_CURL_TIMEOUT" --resolve "$host:443:$EDGE_ADDR" "https://$host/" 2>/dev/null)" || true
+      [[ "$got" =~ ^[0-9]{3}$ ]] || got=000
+      [[ "$got" == "$want" ]] || bad="${bad:+$bad, }$host $got, expected $want"
+    done
+    [[ -z "$bad" ]] && return 0
+    if (( try >= EDGE_TRIES )); then
+      EDGE_BAD="$bad"
+      return 1
+    fi
+    try=$(( try + 1 ))
+    sleep "$EDGE_INTERVAL"
+  done
+}
+
+# After a good run: the copies kept while it ran become the ones kept until the next good install,
+# and the files of $1 are known to be on the server. Never fails the run: a deploy that is healthy
+# stays (a pending folder that could not be moved stops the next run, which says so).
+finish_files() {
+  INSTALLED=(); STAGING_FILES_INSTALLED=""
+  if [[ -d "$PENDING_DIR" ]]; then
+    { rm -rf -- "$KEPT_DIR" && mv -- "$PENDING_DIR" "$KEPT_DIR"; } \
+      || log "could not move the kept copies from $PENDING_DIR to $KEPT_DIR"
+  fi
+  write_state "$FILES_SHA_FILE" "$1" || log "could not write $FILES_SHA_FILE; the next run checks the files again"
+}
+
+# Put back the server files this run installed, and the previous tag. Safe to run whether or not
+# anything was installed or switched. Returns 1 and writes $ROLLBACK_FAILED_FILE if staging or the
+# edge could not be brought back.
 rollback() {
-  local old="$SWITCHED_FROM" why=""
-  SWITCHED_FROM=""
+  local old="${SWITCHED_FROM:-$ROLLBACK_TAG}" why="" name images=""
+  local -a files=("${INSTALLED[@]+"${INSTALLED[@]}"}")
+  # Images go back after a switch; staging's containers are also brought in line with the old
+  # compose files when one was installed (the database may already run under the new one).
+  [[ -n "$SWITCHED_FROM" || -n "$STAGING_FILES_INSTALLED" ]] && images=1
+  SWITCHED_FROM=""; INSTALLED=(); STAGING_FILES_INSTALLED=""
   if [[ -n "$DEPLOY_FAILED" ]]; then
     record_failed "$NEW_SHA"
   elif [[ -n "$INTERRUPTED" ]]; then
@@ -240,19 +371,43 @@ rollback() {
   else
     log "stopped by an error: rolling back; $NEW_SHA is not recorded as failed"
   fi
-  log "rollback: restoring $old (images only; the database keeps the new migrations)"
-  if ! write_tag "$old"; then
-    why="could not write .env"
-  elif ! compose up -d --remove-orphans; then
-    why="compose up failed"
-  elif ! wait_healthy "$old"; then
-    why="$old is not healthy"
+  if (( ${#files[@]} )); then
+    log "rollback: putting back the server files kept before the install (${files[*]})"
+    for name in "${files[@]}"; do
+      if ! write_in_place "$PENDING_DIR/$name" "${FILE_SERVER[$name]}"; then
+        why="could not put back $name"
+        images=""   # never start staging on a mix of old and new files
+        break
+      fi
+    done
+    if [[ -z "$why" && " ${files[*]} " == *" Caddyfile "* ]]; then
+      if ! edge_reload; then
+        why="the edge did not reload the old Caddyfile (exit $EDGE_RC)"
+      elif ! edge_answers; then
+        why="the edge does not answer on the old Caddyfile ($EDGE_BAD)"
+      else
+        log "rollback: the edge runs the old Caddyfile and answers"
+      fi
+    fi
+  fi
+  if [[ -n "$images" ]]; then
+    log "rollback: restoring $old (images only; the database keeps the new migrations)"
+    if ! write_tag "$old"; then
+      why="${why:+$why; }could not write .env"
+    elif ! compose up -d --remove-orphans; then
+      why="${why:+$why; }compose up failed"
+    elif ! wait_healthy "$old"; then
+      why="${why:+$why; }$old is not healthy"
+    else
+      log "rollback: $old is healthy"
+    fi
   fi
   if [[ -z "$why" ]]; then
-    log "rollback: $old is healthy"
+    rm -rf -- "$PENDING_DIR" || log "rollback: could not remove $PENDING_DIR"
     return 0
   fi
   log "rollback: $why; staging needs a look. No more updates until $ROLLBACK_FAILED_FILE is removed"
+  (( ${#files[@]} == 0 )) || log "rollback: the server's old files are in $PENDING_DIR"
   write_state "$ROLLBACK_FAILED_FILE" "$NEW_SHA $old" || log "rollback: could not write $ROLLBACK_FAILED_FILE"
   return 1
 }
@@ -263,6 +418,12 @@ command -v docker >/dev/null || die "docker not found"
 command -v curl >/dev/null || die "curl not found"
 command -v sha256sum >/dev/null || die "sha256sum not found"
 [[ "$RAW_BASE" =~ $RAW_BASE_RE ]] || die "LFH_RAW_BASE is not a plain https URL"
+for entry in $EDGE_CHECKS; do
+  [[ "$entry" =~ $EDGE_CHECK_RE ]] || die "LFH_EDGE_CHECKS must be host=status entries"
+done
+[[ -n "$EDGE_CHECKS" ]] || die "LFH_EDGE_CHECKS is empty"
+[[ "$EDGE_ADDR" =~ $IPV4_RE ]] || die "LFH_EDGE_ADDR is not an IPv4 address"
+[[ "$EDGE_TRIES" =~ ^[1-9][0-9]?$ ]] || die "LFH_EDGE_TRIES is not a small number"
 [[ -f "$ENV_FILE" ]] || die "staging .env not found"
 [[ -w "$ENV_FILE" && -w "$STAGING_DIR" ]] || die "staging folder or .env not writable by $(id -un)"
 mkdir -p -- "$STATE_DIR"
@@ -280,6 +441,10 @@ if [[ -e "$ROLLBACK_FAILED_FILE" ]]; then
   [[ "${bad_old:-}" =~ $SHA_RE ]] || bad_old="?"
   die "rollback from $bad_sha to $bad_old failed earlier; fix staging by hand, then remove $ROLLBACK_FAILED_FILE"
 fi
+# A run was killed (no exit trap) while server files were installed: they may be new and unchecked.
+if [[ -e "$PENDING_DIR" ]]; then
+  die "an earlier run stopped while server files were installed; check staging and the edge (the old files are in $PENDING_DIR), then remove $PENDING_DIR"
+fi
 
 # 1. Latest commit on main, from the public repository (no token, never prompts).
 ls_out="$(GIT_TERMINAL_PROMPT=0 timeout -k "$KILL_AFTER" "$NET_TIMEOUT" \
@@ -291,14 +456,17 @@ read -r sha ref <<<"${ls_lines[0]}"
 [[ "$ref" == "$BRANCH_REF" ]] || die "git ls-remote returned an unexpected ref"
 [[ "$sha" =~ $SHA_RE ]] || die "latest $BRANCH_REF is not a 40-character lower-case SHA"
 
-# 2. Nothing to do if staging runs it already, or if it failed before.
+# 2. Nothing to do if staging runs it already with its server files, or if it failed before.
 current="$(env_value IMAGE_TAG)"
 [[ "$current" =~ $SHA_RE ]] || die "current IMAGE_TAG is not a full SHA; fix .env by hand"
-[[ "$sha" == "$current" ]] && exit 0
+files_sha=""
+[[ ! -f "$FILES_SHA_FILE" ]] || read -r files_sha _ < "$FILES_SHA_FILE" || true
+[[ "$sha" == "$current" && "$files_sha" == "$sha" ]] && exit 0
 if [[ -f "$FAILED_FILE" ]] && grep -qxF "$sha" "$FAILED_FILE"; then
   log "latest main $sha failed before; staging stays on $current"
   exit 0
 fi
+NEW_SHA="$sha"
 
 # 3. All three images must exist (CI may still be running, or may have failed).
 web_image="$(env_value WEB_IMAGE)"
@@ -321,46 +489,127 @@ for image in "$web_image" "$api_image" "$migrate_image"; do
   fi
 done
 
-# 3b. The server's compose files must be the ones at the new SHA (SKILL.md §2.24, ADR 0039). The
-#     update never installs them: the owner does, by hand (infra/README.md 7.2). A difference
-#     changes nothing and ends as a failed run, but the SHA is not to blame and is not recorded:
-#     once the files are installed, the next run deploys it. A failed download is retried too.
-#     Neither curl's output nor the files' contents are ever logged.
-file_sum() { sha256sum < "$1" 2>/dev/null | cut -d' ' -f1; }
-declare -A remote_copy=()
-# shellcheck disable=SC2086  # COMPOSE_FILES is a fixed list of words
-for file in $COMPOSE_FILES; do
-  tmp="$(mktemp)"
-  TMP_FILES+=("$tmp")
+# 3b. The three server files (SKILL.md §2.24, ADR 0049; ADR 0039 Decision 2 is the fallback).
+#     Read at the new SHA, compared by sha256, and only a file that differs is checked and installed:
+#       - every check runs before anything is installed: staging's compose files with
+#         `docker compose config -q` and the staging .env, on the downloaded copies; the Caddyfile with
+#         `caddy validate` in the edge's own image, .env and mounts, on the downloaded copy; and the
+#         edge must answer as expected before a Caddyfile change, so a later failure is the file's;
+#       - a file that fails its check, cannot be written, or is missing on the server: nothing is
+#         installed, one line names it, the run fails and the SHA is not recorded (it is tried again);
+#       - a failed download or read: the same (retried next run);
+#       - then the server's copies go to $PENDING_DIR, each file is written in place and logged with
+#         both sums, and the edge reloads (no restart) and must answer as before.
+#     From the first write on, any failure or stop puts back the old files and the old images
+#     (rollback). Who is to blame: a reload Caddy refuses keeps its old configuration and is retried
+#     (not recorded); an edge that answered before and does not after the reload is the SHA's
+#     (recorded); later steps as before. Neither curl's output nor any file's contents are logged.
+CAND_DIR="$(mktemp -d "$STATE_DIR/.new.XXXXXX")"   # in the state folder, so the Docker daemon sees it
+TMP_DIRS+=("$CAND_DIR")
+for name in "${FILE_NAMES[@]}"; do
   # Only a 200 counts: without -L a redirect (3xx) exits 0 with a body that is not the file.
-  # The body goes to the temp file; stdout holds only the status code; stderr is dropped.
+  # The body goes to the candidate file; stdout holds only the status code; stderr is dropped.
   http_code="$(timeout -k "$KILL_AFTER" "$NET_TIMEOUT" curl -q -fsS --proto =https --max-filesize 1048576 \
-    -o "$tmp" -w '%{http_code}' "$RAW_BASE/$sha/infra/$file" 2>/dev/null)" || http_code=""
-  [[ "$http_code" == "200" ]] || die "compose file check for $sha failed: could not download $file"
-  remote_copy[$file]="$tmp"
+    -o "$CAND_DIR/$name" -w '%{http_code}' "$RAW_BASE/$sha/${FILE_REPO[$name]}" 2>/dev/null)" || http_code=""
+  [[ "$http_code" == "200" && -s "$CAND_DIR/$name" ]] || die "server file check for $sha failed: could not download $name"
 done
-differs=""
-for file in $COMPOSE_FILES; do
-  if [[ ! -f "$STAGING_DIR/$file" ]]; then
-    differs="${differs:+$differs, }$file missing"
-  else
-    # A failed sha256sum leaves a sum empty, and the check below stops the run, so two empty
-    # strings are never compared as equal.
-    server_sum="$(file_sum "$STAGING_DIR/$file")" || server_sum=""
-    sha_sum="$(file_sum "${remote_copy[$file]}")" || sha_sum=""
-    [[ "$server_sum" =~ ^[0-9a-f]{64}$ && "$sha_sum" =~ ^[0-9a-f]{64}$ ]] \
-      || die "compose file check for $sha failed: could not read $file"
-    [[ "$server_sum" == "$sha_sum" ]] || differs="${differs:+$differs, }$file differs"
-  fi
-done
-if [[ -n "$differs" ]]; then
-  log "$sha: the server's compose files do not match $sha ($differs); staging stays on $current." \
-    "Install the compose files from $sha (infra/README.md 7.2); the next run deploys it"
+
+refuse() {
+  log "$sha: $*; nothing installed, staging stays on $current. Not recorded as failed: the next run tries again"
   exit 1
+}
+declare -A old_sum=() new_sum=()
+changed=(); missing=""
+for name in "${FILE_NAMES[@]}"; do
+  live="${FILE_SERVER[$name]}"
+  if [[ ! -f "$live" ]]; then
+    missing="${missing:+$missing, }$name"
+    continue
+  fi
+  # A failed sha256sum leaves a sum empty, and the check below stops the run, so two empty
+  # strings are never compared as equal.
+  old_sum[$name]="$(file_sum "$live")" || old_sum[$name]=""
+  new_sum[$name]="$(file_sum "$CAND_DIR/$name")" || new_sum[$name]=""
+  [[ "${old_sum[$name]}" =~ ^[0-9a-f]{64}$ && "${new_sum[$name]}" =~ ^[0-9a-f]{64}$ ]] \
+    || die "server file check for $sha failed: could not read $name"
+  [[ "${old_sum[$name]}" == "${new_sum[$name]}" ]] || changed+=("$name")
+done
+# Installed in place only: a missing file is not created (the owner sets the three up once, README 6.5).
+[[ -z "$missing" ]] && (( ${#changed[@]} == 0 )) && [[ "$sha" == "$current" ]] && { finish_files "$sha"; exit 0; }
+[[ -z "$missing" ]] || refuse "$missing missing on the server (infra/README.md 6.5)"
+
+staging_changed=""; edge_changed=""
+for name in "${changed[@]+"${changed[@]}"}"; do
+  if [[ "$name" == Caddyfile ]]; then edge_changed=1; else staging_changed="${staging_changed:+$staging_changed and }$name"; fi
+  [[ -w "${FILE_SERVER[$name]}" ]] || refuse "$name cannot be written in place by $(id -un) (infra/README.md 6.5)"
+done
+if [[ -n "$staging_changed" ]]; then
+  # Both downloaded copies, with the staging .env and the staging folder as the project folder.
+  if ! (cd "$STAGING_DIR" && timeout -k "$KILL_AFTER" "$CHECK_TIMEOUT" docker compose --project-directory "$STAGING_DIR" \
+      -f "$CAND_DIR/compose.yaml" -f "$CAND_DIR/compose.staging.yaml" config -q >/dev/null 2>&1); then
+    refuse "$staging_changed did not pass the check (docker compose config)"
+  fi
+fi
+if [[ -n "$edge_changed" ]]; then
+  # The edge container runs as root with no capabilities, so it reads only a world-readable file
+  # (the Caddyfile is public, in the repository). Mounted next to the live one, never over it.
+  chmod 644 "$CAND_DIR/Caddyfile"
+  VALIDATE_CONTAINER="lfh-edge-validate-${sha:0:12}"
+  remove_container "$VALIDATE_CONTAINER"
+  if ! edge_compose "$CHECK_TIMEOUT" run --rm --no-deps -T --name "$VALIDATE_CONTAINER" \
+      -v "$CAND_DIR/Caddyfile:/etc/caddy/Caddyfile.candidate:ro" caddy \
+      caddy validate --config /etc/caddy/Caddyfile.candidate --adapter caddyfile; then
+    remove_container "$VALIDATE_CONTAINER"
+    VALIDATE_CONTAINER=""
+    refuse "Caddyfile did not pass the check (caddy validate, exit $EDGE_RC)"
+  fi
+  VALIDATE_CONTAINER=""
+  # Before the change the edge must answer as expected; otherwise a failure after the reload
+  # could not be told from a server problem.
+  edge_answers || refuse "Caddyfile: the edge does not answer as expected before the change ($EDGE_BAD)"
 fi
 
-# 4. Pull the new images first (no change to staging yet). The migrate job has a profile,
-#    so every service is named.
+if (( ${#changed[@]} )); then
+  ROLLBACK_TAG="$current"
+  mkdir -p -- "$FILES_DIR" && mkdir -- "$PENDING_DIR" || die "could not make $PENDING_DIR; nothing installed"
+  for name in "${changed[@]}"; do
+    if ! cat -- "${FILE_SERVER[$name]}" > "$PENDING_DIR/$name"; then
+      rm -rf -- "$PENDING_DIR"
+      die "could not keep a copy of $name; nothing installed"
+    fi
+  done
+  for name in "${changed[@]}"; do
+    # Listed before the write, so a file left half-written is put back too.
+    INSTALLED+=("$name")
+    [[ "$name" == Caddyfile ]] || STAGING_FILES_INSTALLED=1
+    if ! write_in_place "$CAND_DIR/$name" "${FILE_SERVER[$name]}"; then
+      log "$sha: could not write $name"
+      exit 1
+    fi
+    log "$sha: installed ${FILE_SERVER[$name]} (sha256 ${old_sum[$name]} -> ${new_sum[$name]})"
+  done
+fi
+if [[ -n "$edge_changed" ]]; then
+  if ! edge_reload; then
+    log "$sha: the edge did not reload the new Caddyfile (exit $EDGE_RC); it keeps running the old one"
+    exit 1   # the exit trap puts the old file back; not recorded
+  fi
+  if ! edge_answers; then
+    log "$sha: the edge does not answer as expected after the reload ($EDGE_BAD)"
+    DEPLOY_FAILED=1
+    exit 1   # the exit trap puts the old file back, reloads, and records the SHA
+  fi
+  log "$sha: the edge reloaded the new Caddyfile and answers"
+fi
+# Staging runs this SHA already and its compose files did not change: nothing more to do.
+if [[ "$sha" == "$current" && -z "$STAGING_FILES_INSTALLED" ]]; then
+  finish_files "$sha"
+  log "$sha: server files installed; staging already runs $sha"
+  exit 0
+fi
+
+# 4. Pull the new images first (no change to staging's images yet). The migrate job has a profile,
+#    so every service is named. A failed pull puts back any file installed in 3b (exit trap).
 log "$sha: images found, deploying (was $current)"
 if ! (export IMAGE_TAG="$sha"; compose pull --quiet postgres web api migrate); then
   die "$sha: pull failed; staging unchanged, will retry"
@@ -372,6 +621,7 @@ log "$sha: pulled"
 #    problem is the server's, not the SHA's: staging stays as it is and the SHA is tried
 #    again. A failed migrate is the SHA's: it is recorded and staging keeps its images. A migrate
 #    that timed out, was killed or hit a Docker error is the server's: tried again next run.
+#    In each case, server files installed in step 3b are put back by the exit trap (ADR 0049).
 #    Nothing here rolls a migration back (§12.13).
 if ! compose up -d --wait postgres; then
   die "$sha: database not healthy; staging unchanged, will retry"
@@ -399,7 +649,11 @@ if (( migrate_rc != 0 )); then
     exit 1
   fi
   log "$sha: migrate failed; staging keeps $current"
-  record_failed "$sha"
+  if (( ${#INSTALLED[@]} )); then
+    DEPLOY_FAILED=1   # the exit trap puts the files back and records the SHA
+  else
+    record_failed "$sha"
+  fi
   exit 1
 fi
 MIGRATE_CONTAINER=""
@@ -425,4 +679,5 @@ if ! wait_healthy "$sha"; then
   exit 1
 fi
 SWITCHED_FROM=""
+finish_files "$sha"
 log "$sha: healthy, staging updated"

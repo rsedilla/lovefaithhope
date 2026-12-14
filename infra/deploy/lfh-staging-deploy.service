@@ -13,12 +13,13 @@ Type=oneshot
 User=LFH_ADMIN_USER
 ExecStart=/usr/local/bin/lfh-staging-deploy
 # Backstop only: the script gives each of its own calls a hard limit (timeout -k). Worst
-# case 2860 s (about 48 minutes) with the compose file check (ADR 0039), the dump, the migrate
-# job and a rollback; a rollback after a stop signal takes at most 585 s and must finish before
-# systemd kills it (the sums are at the top of the script).
-TimeoutStartSec=50min
-TimeoutStopSec=12min
-# Failed SHAs, the previous tag, the lock and the pre-deploy dumps live in /var/lib/lfh-staging-deploy.
+# case 3888 s (about 65 minutes) with the server file checks and installs (ADR 0049), the dump,
+# the migrate job and a rollback; a rollback after a stop signal takes at most 901 s and must
+# finish before systemd kills it (the sums are at the top of the script).
+TimeoutStartSec=70min
+TimeoutStopSec=16min
+# Failed SHAs, the previous tag, the lock, the pre-deploy dumps and the kept copies of the server
+# files (files/) live in /var/lib/lfh-staging-deploy.
 StateDirectory=lfh-staging-deploy
 StateDirectoryMode=0700
 UMask=0077
@@ -30,8 +31,12 @@ ProtectSystem=strict
 # ProtectSystem=strict leaves /home, /root and /run/user to ProtectHome=, so they need their
 # own line. Read-only, not hidden: docker reads the registry login in ~/.docker/config.json.
 ProtectHome=read-only
-# Only the staging folder (for .env) is writable, besides the state directory above.
-ReadWritePaths=/opt/lfh/staging
+# Writable, besides the state directory above: the staging folder (.env, compose.yaml,
+# compose.staging.yaml) and, of the edge folder, only its Caddyfile (ADR 0049 Decision 6). The rest
+# of /opt/lfh/edge (compose.yaml, .env, holding/) stays read-only. The Caddyfile is written in place,
+# so this bind mount of the one file always holds the file the edge mounts. "-": a server without
+# it still starts the unit, and the script then says the file is missing.
+ReadWritePaths=/opt/lfh/staging -/opt/lfh/edge/Caddyfile
 PrivateTmp=yes
 PrivateDevices=yes
 ProtectKernelTunables=yes
