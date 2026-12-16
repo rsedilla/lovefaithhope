@@ -44,6 +44,11 @@ export function Notice({
   );
 }
 
+/** PB-09: added to the box after two failures on S2, S5 and S6. */
+export function StillNotWorking() {
+  return <p>Still not working? Check your appointments before you change anything, or message us or call the clinic.</p>;
+}
+
 /** Messenger and Call as buttons (spec §4 "No free times", S4 "Too close"). */
 export function ContactButtons({ messengerPrimary = false }: { messengerPrimary?: boolean }) {
   return (
@@ -70,7 +75,7 @@ export function HelpLine({ text = 'Need help booking?' }: { text?: string }) {
       <a className="pb-inline" href={CLINIC.phoneTel}>
         call the clinic
       </a>
-      . <Flag kind="clinic" note="phone and Messenger link" />
+      . <Flag kind="clinic" note="help line wording, phone and Messenger link" />
     </p>
   );
 }
@@ -84,13 +89,17 @@ export function BackLink({ href, children }: { href: string; children: ReactNode
   );
 }
 
-/** The progress track: an ordered list with hidden words for each step's state (spec §5). */
-export function Track({ steps }: { steps: readonly { label: string; state: 'done' | 'now' | 'later' }[] }) {
-  const hidden = { done: ' (done)', now: ' (to do now)', later: ' (not yet)' } as const;
+/**
+ * The progress track: an ordered list with hidden words for each step's state (spec §5). `waiting` is a current
+ * step where the parent has nothing to do: the clinic does it (PB-63).
+ */
+export function Track({ steps }: { steps: readonly { label: string; state: 'done' | 'now' | 'waiting' | 'later' }[] }) {
+  const hidden = { done: ' (done)', now: ' (to do now)', waiting: ' (waiting)', later: ' (not yet)' } as const;
+  const isNow = (s: { state: string }) => s.state === 'now' || s.state === 'waiting';
   return (
     <ol className="pb-track">
       {steps.map((s) => (
-        <li key={s.label} className={`pb-step ${s.state}`} aria-current={s.state === 'now' ? 'step' : undefined}>
+        <li key={s.label} className={`pb-step ${isNow(s) ? 'now' : s.state}`} aria-current={isNow(s) ? 'step' : undefined}>
           <span className="pb-dot" aria-hidden="true">
             {s.state === 'done' ? <Icon name="tick" /> : null}
           </span>
@@ -240,8 +249,8 @@ export function FreeTimes({
           <div>
             <b>No free times in {windowText}</b>
             <p>
-              Every time is booked right now. Message us and we’ll help you find one. <span lang="fil">Puwede rin pong tumawag.</span>{' '}
-              <Flag kind="clinic" note="window value and Taglish line" />
+              We don’t have a free time to show you right now. Message us and we’ll help you find one. <span lang="fil">Puwede rin pong tumawag.</span>{' '}
+              <Flag kind="clinic" note="wording, window value and Taglish line" />
             </p>
             <ContactButtons />
           </div>
@@ -294,7 +303,9 @@ export function FreeTimes({
           )}
           {current.failed ? (
             <Notice kind="alert" title="We couldn’t load more free times" focusKey={`${key}-more`}>
-              <p>Check your signal or Wi-Fi, then press Show later days again.</p>
+              <p>
+                Check your signal or Wi-Fi, then press Show later days again. <Flag kind="clinic" note="error wording" />
+              </p>
             </Notice>
           ) : null}
         </fieldset>

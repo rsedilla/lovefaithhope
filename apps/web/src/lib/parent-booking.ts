@@ -41,7 +41,7 @@ export function whenLong(start: string, end: string): string {
   return `${shortDayYear(dateOf(start))}, ${rangeTo(start, end)}`;
 }
 
-/** "Mon 18 Jan, 9:00 AM": a time button's accessible name, and "Someone booked …" (spec §5). */
+/** "Mon 18 Jan, 9:00 AM": a time button's accessible name, and "[Day, time] is no longer free" (spec §5, PB-03). */
 export function dayTime(at: string): string {
   return `${shortDay(dateOf(at))}, ${time12(clockOf(at))}`;
 }
@@ -76,6 +76,16 @@ export function modesOf(s: Pick<PortalService, 'online' | 'faceToFace'>): Sessio
   if (s.online) out.push('online');
   if (s.faceToFace) out.push('face_to_face');
   return out;
+}
+
+/**
+ * The mode of a service that has only one, when it can be booked now: it is shown as text, so nobody can choose
+ * it and S1 sets it itself (spec S1). Null when the service has two modes: never chosen for the parent, also when
+ * online is closed and only face-to-face is left.
+ */
+export function onlyMode(s: Pick<PortalService, 'online' | 'faceToFace'>, onlineOpen: boolean): SessionMode | null {
+  const all = modesOf(s);
+  return all.length === 1 && (all[0] !== 'online' || onlineOpen) ? all[0]! : null;
 }
 
 export const MODE_LABEL: Record<SessionMode, string> = { online: 'Online by Zoom', face_to_face: 'Face-to-face in Binondo' };
@@ -121,7 +131,11 @@ export type Refusal =
   | 'not_found'
   | 'failed';
 
-/** Which spec §4 state a refused booking, move or cancel is, from the HTTP status and the Problem code. */
+/**
+ * Which spec §4 state a refused booking, move or cancel is, from the HTTP status and the Problem code. Any 4xx
+ * that carries a code is the API saying no, so nothing was saved: a code without a state of its own is `not_open`,
+ * never `failed` (which says the answer was lost). scripts/problem-codes.test.mjs checks every code the API has.
+ */
 export function refusalOf(status: number, code: string | undefined): Refusal {
   switch (code) {
     case 'slot_taken':
@@ -145,12 +159,16 @@ export function refusalOf(status: number, code: string | undefined): Refusal {
     case 'rule_not_met':
     case 'service_not_offered':
     case 'contact_clinic':
+    case 'first_session_by_clinic':
+    case 'payment_needed':
+    case 'appointment_full':
     case 'appointment_closed':
       return 'not_open';
     case 'not_found':
       return 'not_found';
     default:
-      return status === 404 ? 'not_found' : 'failed';
+      if (status === 404) return 'not_found';
+      return code && status >= 400 && status < 500 ? 'not_open' : 'failed';
   }
 }
 
@@ -174,6 +192,60 @@ export function attemptKeys(newKey: () => string): { keyFor: (answers: string) =
 /** A definite answer about the attempt: after it, the next press is a new attempt (spec §4). */
 export function settles(r: Refusal | 'ok'): boolean {
   return r === 'ok' || r === 'taken' || r === 'child' || r === 'too_late' || r === 'not_open' || r === 'not_found' || r === 'consent' || r === 'online_closed';
+}
+
+/**
+ * Whether the next press on S5 or S6 is a new attempt. As `settles`, and also after `reused` (422): that key can
+ * never work again, so keeping it would repeat the 422 until a reload. A new key is safe there: moving to the time
+ * the session already has changes nothing, and cancelling a cancelled session is refused. On S2 the parent
+ * presses "Start again" instead, which drops the key (spec §4).
+ */
+export function settlesChange(r: Refusal | 'ok'): boolean {
+  return r === 'reused' || settles(r);
+}
+
+/** The box S5 shows for each refusal. Every refusal has one, so a press never ends in silence (spec §4, §9). */
+export const MOVE_BOX = {
+  taken: 'taken',
+  child: 'child',
+  failed: 'failed',
+  in_progress: 'in_progress',
+  reused: 'unsure',
+  not_found: 'unsure',
+  consent: 'refused',
+  online_closed: 'refused',
+  not_open: 'refused',
+  too_late: 'too_late',
+} as const satisfies Record<Refusal, string>;
+
+/** The box S6 shows for each refusal. A cancel names no time, so `taken` and `child` are only a definite no. */
+export const CANCEL_BOX = {
+  ...MOVE_BOX,
+  taken: 'refused',
+  child: 'refused',
+} as const satisfies Record<Refusal, string>;
+
+/** How long the button waits after "We're still saving this" (spec §4 "a few seconds"). */
+export const SAVING_PAUSE_MS = 5000;
+
+/** What a tick on the consent box was about: this child, this service and this version of the text (§5.20). */
+export interface ConsentTick {
+  clientId: string;
+  bookingTypeId: string;
+  version: string;
+}
+
+/**
+ * Whether a tick given earlier still stands when S2 opens again ("Just taken" keeps it, spec §4). Only for the
+ * same child, service and text version: a new version must be read and ticked again.
+ */
+export function tickStands(tick: ConsentTick | null, now: { clientId: string; bookingTypeId: string; version: string | null }): boolean {
+  return !!tick && now.version !== null && tick.clientId === now.clientId && tick.bookingTypeId === now.bookingTypeId && tick.version === now.version;
+}
+
+/** S5 and S6 for a session that is over or cancelled: PB-34, not "Too close to the session". */
+export function sessionOver(a: Pick<PortalAppointmentDetail, 'status' | 'end'>, seat: Pick<PortalSeatDetail, 'state'>, now: number): boolean {
+  return a.status === 'cancelled' || a.status === 'completed' || seat.state === 'cancelled' || new Date(a.end).getTime() < now;
 }
 
 // ---- S3 and S4: the seat's state and the payment states ----

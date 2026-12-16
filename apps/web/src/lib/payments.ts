@@ -82,6 +82,12 @@ export function sizeError(mb: string): string {
   return `This picture is ${mb} MB. The limit is 5 MB. Crop it, or ask the family for a screenshot instead of a camera photo.`;
 }
 
+/** SU-52b: the server found the picture too big although the browser's check passed. */
+export const SERVER_SIZE = {
+  summary: 'The picture is too big',
+  text: 'The system couldn’t take the picture at this size. Crop it, or ask the family for a screenshot instead of a camera photo.',
+};
+
 /** SU-55: letters, digits, spaces and dashes, up to 40, or empty. Same pattern as the API. */
 export function referenceOk(value: string): boolean {
   const v = value.trim();
@@ -165,10 +171,16 @@ export type UploadRefusal =
   | 'busy'
   /** Any other 400: something in the request couldn't be used; a retry of the same request won't help. */
   | 'bad_request'
+  /** 403: this account can't do this. Nothing was saved. */
+  | 'forbidden'
   /** No answer at all, or a 5xx: whether it arrived is unknown, the same request may be sent again. */
   | 'network';
 
-/** Which spec error a failed upload is, from the HTTP status and the Problem code. */
+/**
+ * Which spec error a failed upload is, from the HTTP status and the Problem code. Any 4xx that carries a code is
+ * the API saying no, so it is never `network` (which says the answer was lost); scripts/problem-codes.test.mjs
+ * checks every code the API has.
+ */
 export function refusalOf(status: number, code: string | undefined, fieldCode?: string): UploadRefusal {
   if (status === 409 && (code === 'already_paid' || code === 'session_cancelled' || code === 'proof_waiting' || code === 'proof_limit' || code === 'seat_not_open')) {
     return code;
@@ -182,6 +194,9 @@ export function refusalOf(status: number, code: string | undefined, fieldCode?: 
   if (status === 400 && fieldCode === 'too_large') return 'size';
   if (status === 400 && fieldCode === 'not_an_image') return 'type';
   if (status === 400) return 'bad_request';
+  if (status === 403) return 'forbidden';
+  if (status === 409 && code) return 'seat_not_open';
+  if (code && status > 400 && status < 500) return 'bad_request';
   return 'network';
 }
 
@@ -225,39 +240,57 @@ export type ReviewDecision = S['ReviewDecision'];
 export type RejectReason = S['RejectDto']['reason'];
 
 /**
- * The reject reasons: what staff pick and what the parent sees (design/payment-proof/notes.md). The list and
- * both texts are NEEDS CLINIC APPROVAL (O4). The parent text is kept for the parent's own view of a proof they
- * sent; no built screen shows it yet, so the staff screens do not promise that the parent sees it;
- * a staff-added proof's rejection is told to the family by staff directly (ADR 0047 Decision 5).
+ * The reject reasons: what staff pick and what the parent sees (design/payment-proof/notes.md, PP-26). The list
+ * and all texts are NEEDS CLINIC APPROVAL (O4). The parent's text has two parts, `why` and `todo`; parentReason()
+ * puts them together. A staff-added proof's rejection is told to the family by staff directly (ADR 0047 Decision 5).
  */
-export const REJECT_REASONS: readonly { id: RejectReason; label: string; parentText: string }[] = [
+export const REJECT_REASONS: readonly { id: RejectReason; label: string; why: string; todo: string }[] = [
   {
     id: 'unclear',
     label: 'Screenshot is unclear or cut off',
-    parentText: 'The screenshot is blurry or cut off, so we can’t read the amount or reference number. Send a clear screenshot that shows the whole success screen.',
+    why: 'The screenshot is blurry or cut off, so we can’t read the amount or reference number.',
+    todo: 'Send a clear screenshot that shows the whole success screen.',
   },
   {
     id: 'amount_mismatch',
     label: 'Amount doesn’t match the fee',
-    parentText: 'The amount on the screenshot doesn’t match the fee for this session. Please message us so we can sort it out.',
+    why: 'The amount on the screenshot doesn’t match the fee for this session.',
+    todo: 'Please message us so we can sort it out.',
   },
   {
     id: 'not_found',
     label: 'Payment not found in our account',
-    parentText:
-      'We couldn’t find this payment in the clinic’s GCash or bank account yet. Check it went to the account under How to pay, or message us with the date and time you paid.',
+    why: 'We couldn’t find this payment in the clinic’s GCash or bank account yet.',
+    todo: 'Check it went to the account under How to pay, or message us with the date and time you paid.',
   },
   {
     id: 'not_a_payment',
     label: 'Not a payment screenshot',
-    parentText: 'This picture doesn’t show a payment. Send a screenshot of the success screen after you pay.',
+    why: 'This picture doesn’t show a payment.',
+    todo: 'Send a screenshot of the success screen after you pay.',
   },
   {
     id: 'other_booking',
     label: 'Payment is for another booking',
-    parentText: 'This payment seems to be for a different booking. Upload the screenshot for this booking, or message us.',
+    why: 'This payment seems to be for a different booking.',
+    todo: 'Upload the screenshot for this booking, or message us.',
   },
 ];
+
+/**
+ * What the parent reads for a reject reason (PP-26): why and what to do while the seat still takes a screenshot;
+ * only why at the limit (PP-08b), where sending another one is impossible and the box already says to message us.
+ */
+export function parentReason(id: RejectReason | null | undefined, canStillSend: boolean): string | null {
+  const r = REJECT_REASONS.find((x) => x.id === id);
+  if (!r) return null;
+  return canStillSend ? `${r.why} ${r.todo}` : r.why;
+}
+
+/** PP-25: the heading when the parent's newest screenshot was not accepted. */
+export function rejectedHeading(id: RejectReason | null | undefined): string {
+  return id === 'amount_mismatch' ? 'Please message us about your payment' : 'New screenshot needed';
+}
 
 export function reasonLabel(id: RejectReason | null | undefined): string {
   return REJECT_REASONS.find((r) => r.id === id)?.label ?? '';

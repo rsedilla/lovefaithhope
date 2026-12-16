@@ -6,6 +6,7 @@ import { api } from '@/api/client';
 import { problemOf } from '@/lib/auth';
 import {
   MODE_LABEL,
+  SAVING_PAUSE_MS,
   type PortalChild,
   type PortalServices,
   type Refusal,
@@ -19,10 +20,12 @@ import {
   lengthOf,
   lengthText,
   modesOf,
+  onlyMode,
   periodText,
   possessive,
   refusalOf,
   settles,
+  tickStands,
   whenLong,
 } from '@/lib/parent-booking';
 import { CLINIC } from '@/content/clinic';
@@ -33,8 +36,8 @@ import { StatusChip } from '../StatusChip';
 import { AppShell, ShellLoading } from '../account/AppShell';
 import { usePrivatePage } from '../account/PrivateGuard';
 import { leaveIfSignedOut } from '../staff/ScheduleParts';
-import { ContactButtons, FreeTimes, HelpLine, Notice, Track } from './parts';
-import { store } from './store';
+import { ContactButtons, FreeTimes, HelpLine, Notice, StillNotWorking, Track } from './parts';
+import { type Draft, store } from './store';
 
 // S1 Book a session, S2 Check and book, S3 Booked (design/parent-booking/spec.md §3; PRD FR-23 to FR-26, FR-30a).
 // Every rule is the API's and the database's (SKILL.md §5.11-5.16, §5.20, §5.23): which children and services,
@@ -146,7 +149,7 @@ export function BookStart() {
         const s = data.services.find((x) => x.bookingTypeId === id);
         const allowed = s ? modesOf(s).filter((m) => m !== 'online' || data.consent) : [];
         if (keep && r && allowed.includes(r.mode) && back?.refusal !== 'online_closed') setMode(r.mode);
-        else setMode(allowed.length === 1 && s && modesOf(s).length === 1 ? allowed[0]! : null);
+        else setMode(s ? onlyMode(s, !!data.consent) : null);
         restored.current = null;
       })
       .catch(() => on && setSvcAnswer({ key, data: null }));
@@ -235,13 +238,13 @@ export function BookStart() {
           {back?.refusal === 'taken' ? (
             <Notice kind="alert" title="Just taken, please choose another time">
               <p>
-                {back.taken ? `Someone booked ${dayTime(back.taken.start)} a moment ago. ` : ''}Nothing was booked for you, and your other answers are kept.{' '}
-                <Flag kind="open" note="§16.19" />
+                {back.taken ? dayTime(back.taken.start) : 'That time'} is no longer free, so this booking wasn’t saved. Your other answers are kept.{' '}
+                <Flag kind="clinic" note="error wording" /> <Flag kind="open" note="§16.19" />
               </p>
             </Notice>
           ) : null}
-          {back?.refusal === 'child' && child ? (
-            <Notice kind="alert" title={`${child.firstName} already has a session at that time`}>
+          {back?.refusal === 'child' ? (
+            <Notice kind="alert" title={`${back.childName} already has a session at that time`}>
               <p>Choose another time, or open your appointments to move or cancel the other one. <Flag kind="open" note="§16.25" /></p>
               <p>
                 <a className="link-btn" href="/portal">
@@ -252,12 +255,17 @@ export function BookStart() {
           ) : null}
           {back?.refusal === 'online_closed' ? (
             <Notice kind="alert" icon="clock" title="Online booking isn’t open yet">
-              <p>Choose face-to-face, or message us and we’ll help.</p>
+              <p>
+                This booking wasn’t saved. {back.faceToFace ? 'Choose face-to-face, or message us and we’ll help.' : 'Message us and we’ll help.'}{' '}
+                <Flag kind="clinic" note="error wording" />
+              </p>
             </Notice>
           ) : null}
           {back?.refusal === 'not_open' ? (
             <Notice kind="alert" title="This can’t be booked here">
-              <p>Something about this booking changed. Choose again, or message us and we’ll help.</p>
+              <p>
+                This booking wasn’t saved. Choose again, or message us and we’ll help you book. <Flag kind="clinic" note="error wording" />
+              </p>
             </Notice>
           ) : null}
 
@@ -269,7 +277,9 @@ export function BookStart() {
           ) : null}
           {children.state === 'error' ? (
             <Notice kind="alert" title="We couldn’t load this page">
-              <p>Check your signal or Wi-Fi, then try again.</p>
+              <p>
+                Check your signal or Wi-Fi, then try again. <Flag kind="clinic" note="error wording" />
+              </p>
               <p>
                 <button
                   className="btn btn-primary"
@@ -346,7 +356,9 @@ export function BookStart() {
           ) : null}
           {child && services?.state === 'error' ? (
             <Notice kind="alert" title="We couldn’t load what you can book">
-              <p>Check your signal or Wi-Fi, then try again. Your answers so far are kept.</p>
+              <p>
+                Check your signal or Wi-Fi, then try again. Your answers so far are kept. <Flag kind="clinic" note="error wording" />
+              </p>
               <p>
                 <button className="btn btn-primary" type="button" onClick={() => setSvcTries((n) => n + 1)}>
                   Try again
@@ -390,6 +402,7 @@ export function BookStart() {
                           onChange={() => {
                             setServiceId(s.bookingTypeId);
                             change('service');
+                            setMode(onlyMode(s, !onlineClosed));
                           }}
                         />
                         <label htmlFor={`pb-s-${s.bookingTypeId}`}>
@@ -431,7 +444,7 @@ export function BookStart() {
                   <Flag kind="slp" note="both modes for the Initial Assessment (booking rules §1A)" />
                 </p>
               ) : null}
-              {modes.length > 1 ? (
+              {allModes.length > 1 ? (
                 <div className="pb-chips">
                   {modes.map((m) => (
                     <div className="pb-chip" key={m}>
@@ -463,7 +476,7 @@ export function BookStart() {
                   <Icon name="clock" />
                   <span>
                     {modes.length > 0 ? 'Online booking isn’t open yet. Choose face-to-face, or message us and we’ll help.' : 'Online booking isn’t open yet. Message us and we’ll help.'}{' '}
-                    <Flag kind="slp" note="consent wording (§5.20)" />
+                    <Flag kind="clinic" note="error wording" /> <Flag kind="slp" note="consent wording (§5.20)" />
                   </span>
                 </p>
               ) : null}
@@ -543,12 +556,16 @@ function MissingLine({ id, text }: { id: string; text: string }) {
 
 // ---- S2 ----
 
+/** What the consent tick on S2 is about (§5.20). */
+const tickFor = (d: Draft) => ({ clientId: d.child.clientId, bookingTypeId: d.service.bookingTypeId, version: d.consent?.version ?? null });
+
 export function BookCheck() {
   const session = usePrivatePage('portal');
   const router = useRouter();
   useTitle('Check and book');
   const [draft] = useState(() => store.draft());
-  const [agreed, setAgreed] = useState(false);
+  // A tick given before "Just taken" still stands, unless the child, the service or the text version changed.
+  const [agreed, setAgreed] = useState(() => !!draft && tickStands(store.tick(), tickFor(draft)));
   const [consentError, setConsentError] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<{ kind: Refusal; n: number } | null>(null);
@@ -567,8 +584,14 @@ export function BookCheck() {
   const canF2f = draft.modes.includes('face_to_face');
 
   function toS1(focus: 'child' | 'mode' | 'time', refusal: 'taken' | 'child' | 'online_closed' | 'not_open' | null = null) {
-    store.setBack({ focus, refusal, taken: refusal === 'taken' ? slot : null });
+    store.setBack({ focus, refusal, taken: refusal === 'taken' ? slot : null, childName: child.firstName, faceToFace: canF2f });
     router.push('/portal/book');
+  }
+
+  function tick(on: boolean) {
+    setAgreed(on);
+    store.setTick(on && consent ? { clientId: child.clientId, bookingTypeId: service.bookingTypeId, version: consent.version } : null);
+    if (on) setConsentError(false);
   }
 
   async function submit(e: FormEvent) {
@@ -598,6 +621,7 @@ export function BookCheck() {
       if (data) {
         store.keys.settle();
         store.setDraft(null);
+        store.setTick(null);
         store.setBooked({ appointment: data, childName: child.firstName });
         router.push('/portal/book/done');
         return;
@@ -607,14 +631,12 @@ export function BookCheck() {
       if (kind === 'taken' || kind === 'child') return toS1('time', kind);
       if (kind === 'online_closed') return toS1('mode', 'online_closed');
       if (kind === 'not_open') return toS1('child', 'not_open');
-      if (kind === 'consent') {
-        setConsentError(true);
-        window.setTimeout(() => document.getElementById('pb-consent')?.focus(), 0);
-        return;
-      }
+      // The text on this page is not the current one, or the consent on file no longer counts (PB-10): never keep
+      // the tick. Also when this page has no consent block at all.
+      if (kind === 'consent') tick(false);
       if (kind === 'in_progress') {
         setPaused(true);
-        window.setTimeout(() => setPaused(false), 5000);
+        window.setTimeout(() => setPaused(false), SAVING_PAUSE_MS);
       }
       if (kind === 'failed') setFailures((n) => n + 1);
       setProblem({ kind, n: Date.now() });
@@ -685,7 +707,9 @@ export function BookCheck() {
               {mode === 'online' && !needsConsent ? (
                 <div>
                   <dt>Consent</dt>
-                  <dd>You already agreed to online sessions for {child.firstName}.</dd>
+                  <dd>
+                    We already have the consent for {possessive(child.firstName)} online sessions. <Flag kind="clinic" note="wording" />
+                  </dd>
                 </div>
               ) : null}
             </dl>
@@ -706,10 +730,7 @@ export function BookCheck() {
                   checked={agreed}
                   aria-invalid={consentError || undefined}
                   aria-describedby={consentError ? 'pb-consent-err' : undefined}
-                  onChange={(e) => {
-                    setAgreed(e.target.checked);
-                    if (e.target.checked) setConsentError(false);
-                  }}
+                  onChange={(e) => tick(e.target.checked)}
                 />
                 <span>I have read this and I agree to online sessions for {child.firstName}.</span>
               </label>
@@ -737,9 +758,25 @@ export function BookCheck() {
           ) : null}
 
           {problem?.kind === 'failed' ? (
-            <Notice kind="alert" title="Your booking wasn’t saved" focusKey={problem.n}>
-              <p>The connection dropped or something went wrong on our side. Your answers are still here. Check your signal or Wi-Fi, then try again.</p>
-              {failures >= 2 ? <p>Still not working? Message us or call the clinic.</p> : null}
+            <Notice kind="alert" title="We couldn’t tell if your booking went through" focusKey={problem.n}>
+              <p>
+                The connection dropped or something went wrong on our side. Your answers are still here. Check your signal or Wi-Fi, then try again. We won’t book
+                it twice. <Flag kind="clinic" note="error wording" />
+              </p>
+              {failures >= 2 ? <StillNotWorking /> : null}
+            </Notice>
+          ) : null}
+          {problem?.kind === 'consent' ? (
+            <Notice kind="alert" title="Please read the consent again" focusKey={problem.n}>
+              <p>
+                We need your agreement to the current text, so this booking wasn’t saved. Go back to the free times and choose a time, then read it here.{' '}
+                <Flag kind="clinic" note="error wording" />
+              </p>
+              <p>
+                <a className="link-btn" href="/portal/book" onClick={(e) => (e.preventDefault(), toS1('time'))}>
+                  Back to the free times
+                </a>
+              </p>
             </Notice>
           ) : null}
           {problem?.kind === 'in_progress' ? (
@@ -754,7 +791,9 @@ export function BookCheck() {
           ) : null}
           {problem?.kind === 'reused' || problem?.kind === 'not_found' ? (
             <Notice kind="alert" title="We couldn’t tell if this was saved" focusKey={problem.n}>
-              <p>Please check My appointments first. If the booking isn’t there, start again.</p>
+              <p>
+                Please check My appointments first. If the booking isn’t there, start again. <Flag kind="clinic" note="error wording" />
+              </p>
               <p className="pb-actions">
                 <a className="btn btn-primary" href="/portal">
                   See my appointments
@@ -765,6 +804,7 @@ export function BookCheck() {
                   onClick={() => {
                     store.keys.settle();
                     store.setDraft(null);
+                    store.setTick(null);
                   }}
                 >
                   Start again
@@ -774,7 +814,9 @@ export function BookCheck() {
           ) : null}
           {problem?.kind === 'too_late' ? (
             <Notice kind="alert" title="This time can’t be booked any more" focusKey={problem.n}>
-              <p>Choose another time.</p>
+              <p>
+                Go back to the free times and choose another one. <Flag kind="clinic" note="error wording" />
+              </p>
             </Notice>
           ) : null}
 
@@ -812,7 +854,7 @@ export function BookCheck() {
               <p>
                 <b>After you book</b>{' '}
                 {service.starts === 'confirmed' ? 'Your booking is confirmed straight away. We’ll email you.' : 'The clinic checks your booking and confirms it. We’ll email you.'}{' '}
-                <Flag kind="open" note="§16.24" />
+                {service.starts === 'confirmed' ? <Flag kind="clinic" note="wording" /> : null} <Flag kind="open" note="§16.24" />
               </p>
             </div>
           )}
@@ -903,12 +945,13 @@ export function BookDone() {
               <Track
                 steps={[
                   { label: 'Booked', state: 'done' },
-                  { label: 'Clinic confirms', state: 'now' },
+                  { label: 'Clinic confirms', state: 'waiting' },
                   { label: 'Confirmed', state: 'later' },
                 ]}
               />
               <p>
-                The clinic checks your booking and confirms it. We’ll email you. <Flag kind="open" note="§16.24" />
+                The clinic checks your booking and confirms it. We’ll email you. <Flag kind="clinic" note="“(waiting)” on the step above, for screen readers" />{' '}
+                <Flag kind="open" note="§16.24" />
               </p>
               <p className="pb-actions">
                 <a className="btn btn-primary" href={href}>

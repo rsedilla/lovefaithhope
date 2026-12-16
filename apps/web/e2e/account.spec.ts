@@ -345,7 +345,7 @@ test('parent sign-up with an invite: details, code, linked portal', async ({ pag
   await page.getByRole('button', { name: 'Confirm my email' }).click();
   await page.waitForURL('**/portal');
   // Linked at sign-up: the home lists the family's appointments (none yet) and offers booking (build step (c)).
-  await expect(page.getByRole('heading', { name: 'No appointments yet' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'No upcoming appointments' })).toBeVisible();
   await expect(page.locator('main').getByRole('link', { name: 'Book a session' }).first()).toBeVisible();
   await expect(page.getByText('later update')).toHaveCount(0);
   await expect(page.locator('.portal-card')).toHaveCount(0);

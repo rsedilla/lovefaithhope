@@ -98,7 +98,7 @@ Why A is the fallback: it is the safest for reading load and accessibility, and 
 - P4. Still open: should the confirmation email carry "Move" and "Cancel" links into the portal? Default drawn: no such links; move and cancel live on the appointment page.
 - P5. **Decided (project owner, 2026-12-10): no reason is asked on cancel.**
 - P6. **Decided (project owner, 2026-12-10): top bar with a Menu button on phones** (the Option B spec), not bottom tabs. `design/payment-proof/notes.md` carries a dated note; its mockup still draws the tabs (follow-up).
-- P7. Still open: seeing free times before signing up (§16.48). Not designed here; default: sign in first.
+- P7. **Decided (project owner, 2026-12-12, ADR 0046 Decision 1):** free times are seen only after signing in (§16.48).
 
 **For the clinic owner / SLP** (all flagged on screen)
 - C1. Booking window (sample: from 24 hours to 4 weeks ahead; booking rules Q15) and the move / cancel notice period (sample: 24 hours; FR-27, Q16). `NEEDS CLINIC APPROVAL`.
