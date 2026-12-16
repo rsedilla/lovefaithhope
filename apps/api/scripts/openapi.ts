@@ -14,6 +14,7 @@ const target = fileURLToPath(new URL('../../openapi.json', import.meta.url));
 
 const config = loadConfig({
   APP_ENV: 'development',
+  LFH_ACCOUNTS: 'on', // the contract covers every route, not only the Launch 1 ones (SKILL.md §3.1)
   PUBLIC_ORIGIN: 'http://localhost:8080',
   MAIL_TRANSPORT: 'memory',
   MAIL_FROM: 'Love Faith Hope <no-reply@example.invalid>',

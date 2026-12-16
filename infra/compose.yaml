@@ -45,6 +45,11 @@ services:
     # the API at start-up.
     environment:
       APP_ENV: ${APP_ENV:?}
+      # Accounts (3.1; ADR 0042 Decision 2): "off" = the API serves only health and the request form. Written
+      # here, not read from .env, so no .env value can open accounts on production. compose.staging.yaml sets
+      # "on". Launch 2 changes this line in a reviewed pull request (infra/README.md section 5).
+      # Keep the quotes: without them YAML may read on/off as true/false.
+      LFH_ACCOUNTS: "off"
       PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:?}
       TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-}
       MAIL_TRANSPORT: ${MAIL_TRANSPORT:?}

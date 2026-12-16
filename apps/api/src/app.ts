@@ -59,6 +59,14 @@ export const CONTROLLERS: readonly Type<unknown>[] = [
   PortalPaymentsController,
 ];
 
+/**
+ * The only controllers served while accounts are off (SKILL.md §3.1; ADR 0042 Decision 2): an allow-list, so a new
+ * controller stays closed until it is named here. HealthController: the image's health check and the uptime monitor
+ * (§2.20). AssessmentRequestsController: the public request form, the one API call the Launch 1 site makes. The rest
+ * are not registered at all, so their paths get the same answer from the same code as a path that never existed.
+ */
+export const ACCOUNTS_OFF_CONTROLLERS: readonly Type<unknown>[] = [HealthController, AssessmentRequestsController];
+
 /** Largest JSON body accepted. The form's longest answer is 300 characters; a password is at most 1 KB. */
 const BODY_LIMIT = '8kb';
 
@@ -95,7 +103,7 @@ class AppModule {
       // AuthModule holds the global session guard (deny by default, SKILL.md §4.3). NotificationsModule holds
       // the outbox worker and the lfh_worker pool; it has no route (ADR 0038 Decision 1).
       imports: [CoreModule.register(config, mailer), AppDbModule, AuthModule, NotificationsModule],
-      controllers: [...CONTROLLERS],
+      controllers: [...(config.accountsOn ? CONTROLLERS : ACCOUNTS_OFF_CONTROLLERS)],
       providers: [
         { provide: RATE_LIMITER, useValue: new SlidingWindowLimiter() },
         { provide: IDEMPOTENCY_STORE, useValue: new IdempotencyStore() },
@@ -154,12 +162,13 @@ export async function createApp(config: AppConfig, mailer: Mailer): Promise<Nest
   // is there, not that the session is real: a request with no session cookie never gets the large parser, but
   // a made-up cookie does, and is then refused by the session guard (401) after parsing, with nothing stored
   // (§4.3); the upload limit (7 MB) bounds what such a request can cost. body-parser skips a body only once it
-  // was read to the end, so the parser is chosen here, one per request.
+  // was read to the end, so the parser is chosen here, one per request. While accounts are off there is no upload
+  // route, so its path gets the 8 kB limit of any unknown path (§3.1).
   const smallJson = express.json({ limit: BODY_LIMIT, strict: true, type: 'application/json' });
   const uploadJson = express.json({ limit: UPLOAD_BODY_LIMIT, strict: true, type: 'application/json' });
   app.use((req: express.Request, res: express.Response, next: express.NextFunction) => {
     const withSession = (req.headers.cookie ?? '').includes(`${SESSION_COOKIE}=`);
-    const parser = req.method === 'POST' && withSession && UPLOAD_PATH.test(req.path) ? uploadJson : smallJson;
+    const parser = config.accountsOn && req.method === 'POST' && withSession && UPLOAD_PATH.test(req.path) ? uploadJson : smallJson;
     parser(req, res, next);
   });
   app.use(bodyParserErrors);

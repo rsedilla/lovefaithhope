@@ -19,6 +19,11 @@ export interface SmtpSettings {
 
 export interface AppConfig {
   readonly appEnv: AppEnv;
+  /**
+   * LFH_ACCOUNTS (SKILL.md §3.1; ADR 0042 Decision 2): true only when the setting is exactly `on`. While false the
+   * API serves the Launch 1 routes only (app.ts ACCOUNTS_OFF_CONTROLLERS).
+   */
+  readonly accountsOn: boolean;
   readonly port: number;
   /** The one origin allowed to send state-changing requests (SKILL.md §3.12). */
   readonly publicOrigin: string;
@@ -280,6 +285,18 @@ function loadMailAllowlist(env: Env, appEnv: AppEnv, mailTransport: MailTranspor
   return list;
 }
 
+/**
+ * LFH_ACCOUNTS (SKILL.md §3.1): fails closed. Missing or empty is off, in every environment; anything but `on` or
+ * `off` stops start-up, so a typo is noticed instead of guessed at.
+ */
+function loadAccountsOn(env: Env): boolean {
+  const value = env.LFH_ACCOUNTS?.trim() || 'off';
+  if (value !== 'on' && value !== 'off') {
+    throw new ConfigError('LFH_ACCOUNTS must be one of: on, off');
+  }
+  return value === 'on';
+}
+
 function origin(env: Env, name: string): string {
   const value = required(env, name);
   let url: URL;
@@ -329,6 +346,7 @@ export function loadConfig(env: Env): AppConfig {
 
   return Object.freeze({
     appEnv,
+    accountsOn: loadAccountsOn(env),
     port: integer(env, 'PORT', 3000, 1, 65535),
     publicOrigin,
     trustProxyHops: integer(env, 'TRUST_PROXY_HOPS', 1, 0, 5),

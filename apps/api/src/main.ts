@@ -19,6 +19,7 @@ async function main(): Promise<void> {
   log('info', 'startup.listening', {
     port: config.port,
     appEnv: config.appEnv,
+    accounts: config.accountsOn ? 'on' : 'off',
     mailTransport: config.mailTransport,
     feeList: config.feeList.length > 0 ? 'set' : 'not_set',
   });
