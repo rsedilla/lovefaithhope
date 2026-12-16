@@ -26,8 +26,9 @@ Decided by the Chief AI, applying §3.1; the project owner may overrule it.
 
 1. **An allow-list, wider than Decision 2's `/api/v1/auth`.** While accounts are off, the API serves only `/api/v1/health` and `/api/v1/assessment-requests`. The staff and portal routes are closed too: they need a session nobody can have, and a "sign in first" answer would show that accounts exist. A new route stays closed until it is put on the list.
 2. **An API setting, `LFH_ACCOUNTS`.** Only `on` turns accounts on; missing or empty is off, and any other value stops the API from starting.
-3. **Fixed in the compose files, never read from `.env`:** `off` in `infra/compose.yaml`, `on` in `infra/compose.staging.yaml`. Launch 2 turns production on by a reviewed pull request, after the PRD "Done when: Launch 2" list is met (`infra/README.md` section 5).
+3. **Fixed in the compose files, never read from `.env`:** `off` in `infra/compose.yaml`, `on` in `infra/compose.staging.yaml`. Launch 2 turns production on by a reviewed pull request, after every item on the PRD's "Done when: Launch 2" list that can be met before opening, and always the wording approvals (`SKILL.md` §16.32), privacy readiness (§16.38), QA's GO and the written approvals (§2.16) (`infra/README.md` section 5).
 4. **No edge rule.** The API closes the routes itself.
+5. **The outbox worker is unchanged.** While accounts have never been on, nothing can queue a code email. If they are turned off after being on, a message already queued still ends by its own rules (`SKILL.md` §8.6, §8.24).
 
 ## Consequences
 - **Good:** the public site can go live without waiting for the code-email wording, and production cannot send any code email before Launch 2.

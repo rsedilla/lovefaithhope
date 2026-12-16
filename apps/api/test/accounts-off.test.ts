@@ -136,19 +136,22 @@ function requestShapes(): { name: string; headers: Record<string, string>; body:
   ];
 }
 
-/** Row counts of every table an account route can write to. */
+/**
+ * Row counts of every table in the lfh and audit schemas, read from the catalog, so a new table is counted too. One
+ * fixed statement: query_to_xml runs the count for each table name the database itself gives (SKILL.md §15.2).
+ */
 async function written(): Promise<Record<string, number>> {
-  const r = await owner.query<Record<string, number>>(
-    `SELECT (SELECT count(*)::int FROM lfh.notification)   AS notification,
-            (SELECT count(*)::int FROM audit.auth_event)   AS auth_event,
-            (SELECT count(*)::int FROM audit.change_log)   AS change_log,
-            (SELECT count(*)::int FROM audit.access_log)   AS access_log,
-            (SELECT count(*)::int FROM lfh.app_user)       AS app_user,
-            (SELECT count(*)::int FROM lfh.auth_code)      AS auth_code,
-            (SELECT count(*)::int FROM lfh.link_invite)    AS link_invite,
-            (SELECT count(*)::int FROM lfh.user_session)   AS user_session`,
+  const r = await owner.query<{ name: string; rows: number }>(
+    `SELECT format('%I.%I', schemaname, tablename) AS name,
+            (xpath('/row/n/text()',
+                   query_to_xml(format('SELECT count(*) AS n FROM %I.%I', schemaname, tablename), false, true, '')))[1]::text::int AS rows
+     FROM pg_tables WHERE schemaname IN ('lfh', 'audit') ORDER BY 1`,
   );
-  return r.rows[0]!;
+  const counts = Object.fromEntries(r.rows.map((t) => [t.name, t.rows]));
+  for (const name of ['lfh.app_user', 'lfh.user_session', 'lfh.staff_mfa', 'audit.auth_event', 'audit.change_log']) {
+    assert.ok(counts[name]! > 0, `${name} is counted`); // the admin signed in before any test
+  }
+  return counts;
 }
 
 describe('accounts off: the list of served routes (SKILL.md §3.1, ADR 0042)', () => {

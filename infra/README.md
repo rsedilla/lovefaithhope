@@ -181,10 +181,11 @@ With the database (section 7), staging's order is: pull, database up, pre-deploy
 
 **Roll back** on production: if a new `compose.yaml` was installed for this release, put the old one back first (step 5 above); then set `IMAGE_TAG` back to the previous SHA and run the same two commands. On staging, the script's rollback (section 6) puts back the previous images and any server file the same run installed (the two compose files and the edge `Caddyfile`, ADR 0049; 6.4 "Server files"). **Migrations are never rolled back**, by the script or by hand (`dbmate rollback` is not used; §12.13). The previous version keeps working on the newer schema, because every migration is expand-then-contract (§12.4). A wrong migration is fixed by a new migration. On staging, a broken database is recreated instead (section 7.6).
 
-**Launch 2: turning accounts on.** Nothing is typed on the server and no `.env` value does it. One reviewed pull request changes both halves, after the PRD's "Done when: Launch 2" list is met (`03 Release Plan (PRD).md`):
+**Launch 2: turning accounts on.** Nothing is typed on the server and no `.env` value does it. One reviewed pull request changes all of it, after every item on the PRD's "Done when: Launch 2" list that can be met before opening, and always the wording approvals (`SKILL.md` §16.32), privacy readiness (§16.38), QA's GO and the written approvals (§2.16):
 
 - the API: `LFH_ACCOUNTS: "on"` in `compose.yaml`, and the production value in `test/compose-check.sh` (`accounts_want`);
-- the website: the production build in `web.Dockerfile` with `LFH_PROD_ACCOUNTS=on` (`apps/web/scripts/build-production-check.mjs`), and the browser tests that expect no account pages there.
+- the website: the production build in `web.Dockerfile` with `LFH_PROD_ACCOUNTS=on` (`apps/web/scripts/build-production-check.mjs`), and the browser tests that expect no account pages there;
+- CI: the `web` job in `.github/workflows/ci.yml`, whose `npm run build:all` step needs `LFH_PROD_ACCOUNTS=on` too. Without it the browser tests keep testing a production build with accounts off.
 
 It reaches production as a release with a new `compose.yaml` (steps 1 to 6 above). The check in section 4 then prints `401`. To turn accounts off again, roll back both the same way. The API then queues nothing new, but the outbox worker still sends what was already queued while its time lasts (§8.6, §8.24).
 
