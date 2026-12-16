@@ -440,7 +440,7 @@ test.describe('Parent appointment S4-S6 and the payment states (PP-01 to PP-08b)
     await page.getByLabel('Reference number (optional)').fill('SYN 0000 1234');
     await checkScreen(page, info, 's4-02-upload-form-filled');
     await page.getByRole('button', { name: 'Send proof' }).click();
-    await expect(page.getByRole('status').filter({ hasText: 'We received your proof, we’ll confirm soon.' })).toBeFocused();
+    await expect(page.getByRole('status').filter({ hasText: 'Salamat po! We’ll email you when your booking is confirmed.' })).toBeFocused();
     await expect(page.locator('.chip-status').filter({ hasText: 'Checking your proof' })).toBeVisible();
     expect(payments(a.seatId)).toBe('portal/submitted');
     expect(seatStatus(a.seatId)).toBe('pending');
@@ -617,7 +617,7 @@ test.describe('Parent appointment S4-S6 and the payment states (PP-01 to PP-08b)
     await expect.poll(() => keys.length).toBe(2);
     await expect(page.getByRole('alert').filter({ hasText: 'We couldn’t tell if your screenshot arrived' })).toBeVisible();
     await page.getByRole('button', { name: 'Try again' }).click(); // unchanged answers
-    await expect(page.getByRole('status').filter({ hasText: 'We received your proof, we’ll confirm soon.' })).toBeFocused();
+    await expect(page.getByRole('status').filter({ hasText: 'Salamat po! We’ll email you when your booking is confirmed.' })).toBeFocused();
     expect(keys).toHaveLength(3);
     expect(keys[1], 'a changed reference number is a new attempt').not.toBe(keys[0]);
     expect(keys[2], 'a retry with unchanged answers keeps the key').toBe(keys[1]);
@@ -684,6 +684,13 @@ async function expectAlert(page: Page, title: string, text: string | RegExp): Pr
   await expect(box).toBeFocused();
   await expect(box).toContainText(text);
   await expect(box).toContainText('NEEDS CLINIC APPROVAL');
+}
+
+/** While a refusal box has its own main button, the form's Move or Cancel button is the outline one. */
+async function expectOneMainButton(page: Page, link: string): Promise<void> {
+  await expect(page.locator('main form .btn-primary')).toHaveCount(1);
+  await expect(page.locator('main form .btn-primary')).toHaveText(link);
+  await expect(page.locator('form button[type=submit]')).toHaveClass('btn btn-ghost');
 }
 
 async function continueWithFirstTime(page: Page): Promise<void> {
@@ -799,6 +806,7 @@ test.describe('Refusals and lost replies (follow-ups to PR #49)', () => {
     await checkScreen(page, info, 's2-04-consent-on-file', FOLLOW);
     await page.getByRole('button', { name: 'Book this time' }).click();
     await expectAlert(page, 'Please read the consent again', 'this booking wasn’t saved');
+    await expect(page.getByText(/We already have the consent/), 'the box says this consent doesn’t count').toHaveCount(0);
     await checkScreen(page, info, 's2-05-consent-again-no-box', FOLLOW);
     expect(problems.filter((x) => !expectedNoise(x)), 'console errors').toEqual([]);
   });
@@ -876,6 +884,7 @@ test.describe('Refusals and lost replies (follow-ups to PR #49)', () => {
     await expect(page.getByText(/Still not working\?/)).toHaveCount(0);
     await page.getByRole('button', { name: 'Try booking again' }).click();
     await expect(page.getByText('Still not working? Check your appointments before you change anything, or message us or call the clinic.')).toBeVisible();
+    await expect(page.locator('p').filter({ hasText: 'Still not working?' }), 'PB-09').toContainText('NEEDS CLINIC APPROVAL');
     await checkScreen(page, info, 's2-07-lost-reply-twice', FOLLOW);
     api.next = 'real';
     await page.getByRole('button', { name: 'Try booking again' }).click();
@@ -918,12 +927,14 @@ test.describe('Refusals and lost replies (follow-ups to PR #49)', () => {
       await expectAlert(page, 'This session can’t be moved here', 'Your change wasn’t saved. Check the appointment, then choose another time, or message us and we’ll help.');
       await expect(see, code).toHaveAttribute('href', `/portal/appointment?id=${s.appointmentId}`);
     }
+    await expectOneMainButton(page, 'See this appointment');
     await checkScreen(page, info, 's5-02-refused', FOLLOW);
 
     // Just taken stays on S5.
     api.next = { status: 409, code: 'slot_taken' };
     await press.click();
     await expectAlert(page, 'Just taken, please choose another time', /[AP]M is no longer free, so your session wasn’t moved there\./);
+    await expect(page.locator('form button[type=submit]')).toHaveClass('btn btn-primary');
     await checkScreen(page, info, 's5-03-just-taken', FOLLOW);
     expect(problems.filter((x) => !expectedNoise(x)), 'console errors').toEqual([]);
   });
@@ -946,6 +957,7 @@ test.describe('Refusals and lost replies (follow-ups to PR #49)', () => {
     const saving = page.getByRole('alert').filter({ hasText: 'We’re still saving this' });
     await expect(saving).toBeFocused();
     await expect(saving).toContainText('Please wait a moment. Then check My appointments before you try again, so it isn’t moved twice.');
+    await expect(saving, 'PB-38').toContainText('NEEDS CLINIC APPROVAL');
     await expect(press, 'the button waits').toHaveAttribute('aria-disabled', 'true');
     await press.click({ force: true });
     expect(api.keys.length, 'a press during the pause sends nothing').toBe(1);
@@ -980,6 +992,7 @@ test.describe('Refusals and lost replies (follow-ups to PR #49)', () => {
     await page.getByRole('button', { name: /^Move to / }).click();
     await expectAlert(page, 'We couldn’t tell if this was saved', 'Please check the appointment first.');
     await expect(page.getByRole('alert').getByRole('link', { name: 'See this appointment' })).toHaveAttribute('href', href);
+    await expectOneMainButton(page, 'See this appointment');
     await checkScreen(page, info, 's5-06-couldnt-tell-422', FOLLOW);
 
     api.next = 'lost';
@@ -1019,6 +1032,7 @@ test.describe('Refusals and lost replies (follow-ups to PR #49)', () => {
       await expectAlert(page, 'This session can’t be cancelled here', 'It may already be over or cancelled. Check the appointment, or message us and we’ll help.');
       await expect(page.getByRole('alert').getByRole('link', { name: 'See this appointment' }), code).toHaveAttribute('href', `/portal/appointment?id=${s.appointmentId}`);
     }
+    await expectOneMainButton(page, 'See this appointment');
     await checkScreen(page, info, 's6-03-refused', FOLLOW);
     expect(seatStatus(s.seatId)).toBe('pending');
     expect(problems.filter((x) => !expectedNoise(x)), 'console errors').toEqual([]);
@@ -1039,6 +1053,8 @@ test.describe('Refusals and lost replies (follow-ups to PR #49)', () => {
     await press.click();
     const saving = page.getByRole('alert').filter({ hasText: 'We’re still saving this' });
     await expect(saving).toBeFocused();
+    await expect(saving).toContainText('Please wait a moment. Then check My appointments before you try again.');
+    await expect(saving, 'PB-43').toContainText('NEEDS CLINIC APPROVAL');
     await expect(press, 'the button waits').toHaveAttribute('aria-disabled', 'true');
     await expect(saving.getByRole('link', { name: 'See my appointments' })).toHaveAttribute('href', '/portal');
     await checkScreen(page, info, 's6-04-still-saving', FOLLOW);
@@ -1063,6 +1079,7 @@ test.describe('Refusals and lost replies (follow-ups to PR #49)', () => {
     await press.click();
     await expectAlert(page, 'We couldn’t tell if this was saved', 'Please check the appointment first.');
     await expect.soft(page.getByRole('alert').getByRole('link', { name: 'See this appointment' })).toHaveAttribute('href', `/portal/appointment?id=${s.appointmentId}`);
+    await expectOneMainButton(page, 'See this appointment');
     await checkScreen(page, info, 's6-05-couldnt-tell-422', FOLLOW);
     api.next = 'lost';
     await press.click();
@@ -1092,6 +1109,8 @@ test.describe('Refusals and lost replies (follow-ups to PR #49)', () => {
     ] as const) {
       await page.goto(`/portal/appointment/${path}?id=${s.appointmentId}`, { waitUntil: 'networkidle' });
       await expect(page.getByText('This session can’t be changed')).toBeVisible();
+      await expect(page.getByText(/^Now: /), 'a cancelled session has no "now"').toHaveCount(0);
+      await expect(page.locator('.phead p')).toHaveText(/^\w{3} \d{1,2} \w{3} \d{4}, 10:00 to 11:00 AM\.$/);
       await expect(page.getByText(/It is over or was cancelled\. You can book a new time, or message us and we’ll help\./)).toBeVisible();
       await expect(page.getByText('Too close to the session to change it here')).toHaveCount(0);
       await expect(page.locator('.warn-box').getByRole('link', { name: 'Message us on Messenger' })).toBeVisible();
@@ -1127,49 +1146,32 @@ test.describe('Refusals and lost replies (follow-ups to PR #49)', () => {
     await expect(page.locator('#pp-file-err')).toContainText('Choose your payment screenshot. Pick it from your photos or files.');
     await checkScreen(page, info, 's4-13-upload-nothing-chosen', FOLLOW);
 
-    // The phone can't read the file at all: it used to say nothing (PP-46).
-    await page.evaluate(() => {
-      const real = Blob.prototype.arrayBuffer;
-      Blob.prototype.arrayBuffer = function () {
-        Blob.prototype.arrayBuffer = real;
-        return Promise.reject(new DOMException('synthetic', 'NotReadableError'));
-      };
-    });
-    await page.locator('#pp-file').setInputFiles(PICTURE);
-    await expect(page.locator('#pp-file-err')).toContainText('The picture couldn’t be read. Choose it again, or choose another screenshot.');
     await page.locator('#pp-m-gcash').check();
     await page.locator('#pp-file').setInputFiles(PICTURE);
 
     // The form stays open, with the same key while the answer is unknown.
-    const stay: [Reply, string, string, string][] = [
-      ['lost', 'We couldn’t tell if your screenshot arrived', 'The connection dropped or something went wrong on our side. Your picture and answers are still here. Check your signal or Wi-Fi, then tap Try again. We won’t save it twice.', 's4-14-upload-lost-reply'],
-      [{ status: 503, code: 'try_again' }, 'Please try again in a moment', 'Our system is busy right now. Your picture and answers are still here. Wait a moment, then tap Try again. We won’t save it twice.', 's4-15-upload-busy'],
-      [{ status: 429, code: 'too_many_uploads' }, 'Too many uploads for now', 'Your picture is still here. Please wait a while, then tap Try again. If you need help now, message us.', 's4-16-upload-too-many'],
-      [{ status: 409, code: 'request_in_progress' }, 'We’re still saving your screenshot', 'Please wait a moment, then tap Try again. If it arrived, we won’t save it twice.', 's4-17-upload-still-saving'],
-      [{ status: 400, code: 'validation_failed' }, 'Your screenshot wasn’t sent', 'Something in the form couldn’t be used. Check your answers, then send it again. Or message us and we’ll help.', 's4-18-upload-bad-request'],
+    // The "no Wi-Fi" icon only where the connection may be the reason.
+    const stay: [Reply, string, string, string, string][] = [
+      ['lost', 'We couldn’t tell if your screenshot arrived', 'The connection dropped or something went wrong on our side. Your picture and answers are still here. Check your signal or Wi-Fi, then tap Try again. We won’t save it twice.', 's4-14-upload-lost-reply', 'wifioff'],
+      [{ status: 503, code: 'try_again' }, 'Please try again in a moment', 'Our system is busy right now. Your picture and answers are still here. Wait a moment, then tap Try again. We won’t save it twice.', 's4-15-upload-busy', 'alert'],
+      [{ status: 429, code: 'too_many_uploads' }, 'Too many uploads for now', 'Your picture is still here. Please wait a while, then tap Try again. If you need help now, message us.', 's4-16-upload-too-many', 'alert'],
+      [{ status: 409, code: 'request_in_progress' }, 'We’re still saving your screenshot', 'Please wait a moment, then tap Try again. If it arrived, we won’t save it twice.', 's4-17-upload-still-saving', 'clock'],
+      [{ status: 400, code: 'validation_failed' }, 'Your screenshot wasn’t sent', 'Something in the form couldn’t be used. Check your answers, then send it again. Or message us and we’ll help.', 's4-18-upload-bad-request', 'alert'],
     ];
-    for (const [reply, title, text, name] of stay) {
+    for (const [reply, title, text, name, icon] of stay) {
       api.next = reply;
       await send.click();
       await expectAlert(page, title, text);
+      await expect(page.getByRole('alert').filter({ hasText: title }).locator('.ic').first(), name).toHaveClass(`ic ic-${icon}`);
       await checkScreen(page, info, name, FOLLOW);
     }
     expect(new Set(api.keys).size, 'one key through every unsure answer').toBe(1);
-
-    // The server finds the picture too big although the browser's check passed (PP-45): no size is claimed.
-    api.next = { status: 400, code: 'validation_failed', field: 'too_large' };
-    await send.click();
-    await expect(page.locator('.err-summary')).toBeFocused();
-    await expect(page.locator('#pp-file-err')).toContainText('This picture is too big. We couldn’t take it at this size. Use a screenshot instead of a camera photo, or crop the picture first.');
-    await expect(page.locator('#pp-file-err')).not.toContainText('limit is 5 MB');
-    await checkScreen(page, info, 's4-19-upload-server-too-big', FOLLOW);
 
     // The booking is read again; the box stays above it with focus.
     const closed: [Reply, string, string | null][] = [
       [{ status: 409, code: 'proof_waiting' }, 'The clinic is already checking a screenshot for this booking. You don’t need to send it again.', 's4-20-refused-already-waiting'],
       [{ status: 409, code: 'already_paid' }, 'This booking is already confirmed, so you don’t need to send a payment screenshot.', null],
       [{ status: 409, code: 'seat_not_open' }, 'This booking can’t take a screenshot now. Message us and we’ll help.', 's4-21-refused-not-open'],
-      [{ status: 403, code: 'forbidden' }, 'This booking can’t take a screenshot now. Message us and we’ll help.', null],
     ];
     for (const [reply, text, name] of closed) {
       await open();
@@ -1191,24 +1193,15 @@ test.describe('Refusals and lost replies (follow-ups to PR #49)', () => {
     await expect(page.getByRole('heading', { name: 'Waiting for payment' })).toBeVisible();
     await checkScreen(page, info, 's4-22-upload-couldnt-tell-422', FOLLOW);
 
-    // The booking is gone when it is read again: the reason stays above "We couldn't find this appointment".
-    await fill();
-    const own = `**/api/v1/portal/appointments/${s.appointmentId}`;
-    await page.route(own, (route) => route.fulfill({ status: 404, contentType: 'application/problem+json', body: '{"status":404,"code":"not_found"}' }));
-    api.next = { status: 404, code: 'not_found' };
-    await send.click();
-    await expect(page.getByRole('heading', { name: 'We couldn’t find this appointment' })).toBeVisible();
-    await expectAlert(page, 'This screenshot wasn’t added', 'This booking can’t take a screenshot now. Message us and we’ll help.');
-    await checkScreen(page, info, 's4-23-refused-not-found', FOLLOW);
-    await page.unroute(own);
-
     // For real: PP-20 promises only the email that is sent, PP-21 that it is being checked; "(waiting)" on the track.
     await open();
     await fill();
     api.next = 'real';
     await send.click();
-    const sent = page.getByRole('status').filter({ hasText: 'We received your proof, we’ll confirm soon.' });
+    const sent = page.getByRole('status').filter({ hasText: 'Salamat po! We’ll email you when your booking is confirmed.' });
     await expect(sent).toContainText('Salamat po! We’ll email you when your booking is confirmed. You can also check this page.');
+    await expect(sent.locator('b')).toHaveText('We received your proof'); // PP-20: no promise to confirm
+    await expect(page.getByText(/confirm soon/)).toHaveCount(0);
     await expect(page.getByText('We received your proof and the clinic is checking it. You don’t need to send it again.')).toBeVisible();
     await expect(page.getByText('Clinic confirms (waiting)')).toBeAttached();
     await expect(page.getByText('(to do now)')).toHaveCount(0);
@@ -1267,5 +1260,270 @@ test.describe('Refusals and lost replies (follow-ups to PR #49)', () => {
     await expect(page.getByText(/Every time is booked/)).toHaveCount(0);
     await checkScreen(page, info, 's1-09-no-free-times', FOLLOW);
     expect(problems.filter((x) => !expectedNoise(x)), 'console errors').toEqual([]);
+  });
+});
+
+test.describe('Second round: texts that are true in every state (spec §9, PB-07 to PB-45)', () => {
+  /** One family with one seat waiting for payment, nine days ahead or later, and the parent signed in. */
+  async function oneSeat(page: Page): Promise<{ typeId: string; seatId: string; appointmentId: string }> {
+    const paid = makePaidType();
+    const t = await therapistFor([paid.id]);
+    const fam = await family(['Tala']);
+    giveConsent(fam.kids.Tala!, fam.guardianId, paid.id);
+    const s = seatFor(t, paid.id, fam.kids.Tala!, fam.guardianId, weekdayAhead(9), '10:00');
+    await signInParent(page, fam.email);
+    return { typeId: paid.id, ...s };
+  }
+  async function openUpload(page: Page, appointmentId: string): Promise<void> {
+    await page.goto(`/portal/appointment?id=${appointmentId}`, { waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: 'Upload payment proof' }).click();
+    await page.locator('#pp-m-gcash').check();
+  }
+  const TOO_CLOSE = 'Too close to the session to change it here';
+  const NOT_HERE = 'This session can’t be changed on the website';
+
+  test('S4, S5, S6: a session the website can’t change, long before the cut-off, is not "too close" (PB-36)', async ({ page }, info) => {
+    test.setTimeout(120_000);
+    const problems = watchConsole(page);
+    const s = await oneSeat(page);
+    // The API's own answer for a service that can have more than one client (§5.15), not a scripted one.
+    sql(`UPDATE lfh.booking_type SET max_clients = 2 WHERE id = :'t';`, { t: s.typeId });
+    for (const [path, name] of [
+      ['', 's4-26-not-on-the-website'],
+      ['/move', 's5-09-not-on-the-website'],
+      ['/cancel', 's6-09-not-on-the-website'],
+    ] as const) {
+      await page.goto(`/portal/appointment${path}?id=${s.appointmentId}`, { waitUntil: 'networkidle' });
+      const box = page.locator('.warn-box').filter({ hasText: NOT_HERE });
+      await expect(box).toContainText('To move or cancel it, message or call the clinic and we’ll help. Paki-message o tawagan po kami.');
+      await expect(box).toContainText('NEEDS CLINIC APPROVAL');
+      await expect(box.locator('.ic').first()).toHaveClass('ic ic-info');
+      await expect(box.getByRole('link', { name: 'Message us on Messenger' })).toBeVisible();
+      await expect(box.getByRole('link', { name: 'Call the clinic' })).toBeVisible();
+      await expect(page.getByText(TOO_CLOSE)).toHaveCount(0);
+      await expect(page.locator('form button[type=submit]')).toHaveCount(0);
+      // Nothing on the screen hints at anyone else in the session (§4.4; CLAUDE.md case 2).
+      await expect(page.locator('main')).not.toContainText(/shared|group|dyad|famil|other child|client/i);
+      await checkScreen(page, info, name, FOLLOW);
+    }
+    expect(problems, 'console errors').toEqual([]);
+  });
+
+  test('S4: the time is read when the booking is loaded again, not when the page was opened (PB-35)', async ({ page }) => {
+    test.setTimeout(120_000);
+    const s = await oneSeat(page);
+    await openUpload(page, s.appointmentId);
+    await page.locator('#pp-file').setInputFiles(PICTURE);
+    await expect(page.getByRole('link', { name: 'Move this session' })).toBeVisible();
+    // The cut-off passes while the page stays open; a refused upload then reads the booking again.
+    let until = '';
+    await page.route(`**/api/v1/portal/appointments/${s.appointmentId}`, async (route) => {
+      const res = await route.fetch();
+      const body = (await res.json()) as { changeUntil: string };
+      until = body.changeUntil;
+      await route.fulfill({ response: res, json: { ...body, canChange: false } });
+    });
+    const cutOff = sql(`SELECT extract(epoch FROM lower(a.slot) - b.cancel_window)::bigint FROM lfh.appointment a JOIN lfh.booking_type b ON b.id = a.booking_type_id WHERE a.id = :'a';`, {
+      a: s.appointmentId,
+    });
+    await page.clock.setFixedTime(Number(cutOff) * 1000 + 60_000);
+    const api = await scripted(page, '**/api/v1/portal/seats/*/payment-proofs');
+    api.next = { status: 409, code: 'seat_not_open' };
+    await page.getByRole('button', { name: 'Send proof' }).click();
+    await expectAlert(page, 'This screenshot wasn’t added', 'This booking can’t take a screenshot now.');
+    await expect(page.getByText(TOO_CLOSE)).toBeVisible();
+    await expect(page.getByText(NOT_HERE)).toHaveCount(0);
+    expect(new Date(until).getTime()).toBe(Number(cutOff) * 1000);
+  });
+
+  test('S2, S5, S6: a 404 has its own box, with the way to the appointments (PB-15, PB-37, PB-45)', async ({ page }, info) => {
+    test.setTimeout(180_000);
+    const problems = watchConsole(page);
+    const s = await oneSeat(page);
+    const gone: Reply = { status: 404, code: 'not_found' };
+
+    await page.goto(`/portal/appointment/move?id=${s.appointmentId}`, { waitUntil: 'networkidle' });
+    const move = await scripted(page, '**/api/v1/portal/appointments/*/move');
+    move.next = gone;
+    await times(page).first().check();
+    await page.getByRole('button', { name: /^Move to / }).click();
+    await expectAlert(
+      page,
+      'We couldn’t find this appointment',
+      'It may have been changed, so we can’t move it here. Check My appointments to see what is booked, or message us and we’ll help.',
+    );
+    await expect(page.getByRole('alert').getByRole('link', { name: 'See my appointments' })).toHaveAttribute('href', '/portal');
+    await expect(page.getByRole('link', { name: 'See this appointment' })).toHaveCount(0);
+    await expectOneMainButton(page, 'See my appointments');
+    await checkScreen(page, info, 's5-10-not-found', FOLLOW);
+
+    await page.goto(`/portal/appointment/cancel?id=${s.appointmentId}`, { waitUntil: 'networkidle' });
+    const cancel = await scripted(page, '**/api/v1/portal/appointments/*/cancel');
+    cancel.next = gone;
+    await page.getByRole('button', { name: 'Cancel this session' }).click();
+    await expectAlert(
+      page,
+      'We couldn’t find this appointment',
+      'It may have been changed, so we can’t cancel it here. Check My appointments to see what is booked, or message us and we’ll help.',
+    );
+    await expect(page.getByRole('link', { name: 'See this appointment' })).toHaveCount(0);
+    await expectOneMainButton(page, 'See my appointments');
+    await checkScreen(page, info, 's6-10-not-found', FOLLOW);
+
+    const name = sql(`SELECT name FROM lfh.booking_type WHERE id = :'t';`, { t: s.typeId });
+    await toCheck(page, name, 'Face-to-face in Binondo');
+    const book = await scripted(page, '**/api/v1/portal/appointments');
+    const press = page.getByRole('button', { name: 'Book this time' });
+    book.next = gone;
+    await press.click();
+    await expectAlert(page, 'We can’t book this here', 'Check My appointments to see what is booked, or message us and we’ll help.');
+    const box = page.getByRole('alert').filter({ hasText: 'We can’t book this here' });
+    await expect(box).not.toContainText(/wasn’t saved|couldn’t tell/);
+    await expect(box.getByRole('link', { name: 'See my appointments' })).toHaveAttribute('href', '/portal');
+    await expect(box.getByRole('link', { name: 'Start again' })).toHaveAttribute('href', '/portal/book');
+    await checkScreen(page, info, 's2-08-not-found', FOLLOW);
+
+    // Only a 422 is "We couldn't tell if this was saved" (PB-12); "still saving" has its flag (PB-18).
+    book.next = { status: 409, code: 'request_in_progress' };
+    await press.click();
+    await expectAlert(page, 'We’re still saving this', 'Then check My appointments before you try again, so it isn’t booked twice.');
+    await checkScreen(page, info, 's2-09-still-saving', FOLLOW);
+    await expect(press).not.toHaveAttribute('aria-disabled', 'true', { timeout: 10_000 });
+    book.next = { status: 422, code: 'idempotency_key_reused' };
+    await press.click();
+    await expectAlert(page, 'We couldn’t tell if this was saved', 'Please check My appointments first. If the booking isn’t there, start again.');
+    expect(problems.filter((x) => !expectedNoise(x)), 'console errors').toEqual([]);
+  });
+
+  test('S1: several services and none chosen says "Choose a service." and focuses the list (PB-17)', async ({ page }, info) => {
+    const one = makePaidType();
+    const two = makePaidType();
+    await therapistFor([one.id, two.id]);
+    const fam = await family(['Tala']);
+    await signInParent(page, fam.email);
+    // Only this test's two services (the others in the list belong to other tests).
+    await page.route('**/api/v1/portal/clients/*/services', async (route) => {
+      const res = await route.fetch();
+      const body = (await res.json()) as { services: { bookingTypeId: string }[] };
+      await route.fulfill({ response: res, json: { ...body, services: body.services.filter((x) => x.bookingTypeId === one.id || x.bookingTypeId === two.id) } });
+    });
+    await page.goto('/portal/book', { waitUntil: 'networkidle' });
+    await expect(page.getByRole('radio', { name: new RegExp(`^${one.name.replace(/[()]/g, '\\$&')}`) })).toBeVisible();
+    await page.getByRole('button', { name: 'Continue with the time you chose' }).click();
+    const list = page.getByRole('group', { name: 'Service' });
+    await expect(list).toContainText('Choose a service.');
+    await expect(list.locator('.err')).toContainText('NEEDS CLINIC APPROVAL');
+    await expect(list).toHaveAccessibleDescription(/^Choose a service\./);
+    await expect(page.locator('#pb-service')).toBeFocused();
+    await checkScreen(page, info, 's1-11-choose-a-service', FOLLOW);
+    await chooseService(page, one.name);
+    await expect(page.getByText('Choose a service.')).toHaveCount(0);
+  });
+
+  test('S1: only face-to-face offered: "Choose face-to-face", never "online or face-to-face" (PB-07, PB-16)', async ({ page }, info) => {
+    const paid = makePaidType();
+    await therapistFor([paid.id]);
+    const fam = await family(['Tala']);
+    await signInParent(page, fam.email);
+    const press = page.getByRole('button', { name: 'Continue with the time you chose' });
+    // Both offered first.
+    await page.goto('/portal/book', { waitUntil: 'networkidle' });
+    await chooseService(page, paid.name);
+    await expect(page.getByText('Choose online or face-to-face to see the free times.')).toBeVisible();
+    await press.click();
+    await expect(page.locator('.err')).toHaveText(/^Choose online or face-to-face\./);
+
+    await page.route('**/api/v1/portal/clients/*/services', async (route) => {
+      const res = await route.fetch();
+      await route.fulfill({ response: res, json: { ...((await res.json()) as object), consent: null } });
+    });
+    await page.goto('/portal/book', { waitUntil: 'networkidle' });
+    await chooseService(page, paid.name);
+    await expect(page.getByText('Choose face-to-face to see the free times.')).toBeVisible();
+    await press.click();
+    await expect(page.locator('.err')).toHaveText(/^Choose face-to-face\. NEEDS CLINIC APPROVAL/);
+    await expect(page.locator('#pb-mode')).toBeFocused();
+    await expect(page.locator('main')).not.toContainText('Choose online or');
+    await checkScreen(page, info, 's1-12-choose-face-to-face', FOLLOW);
+  });
+
+  test('S1: "already has a session" keeps the name of the child it was about when the parent picks the other child', async ({ page }, info) => {
+    test.setTimeout(120_000);
+    const paid = makePaidType();
+    await therapistFor([paid.id]);
+    const fam = await family(['Tala', 'Migo']);
+    await signInParent(page, fam.email);
+    await page.goto('/portal/book', { waitUntil: 'networkidle' });
+    await page.getByRole('radio', { name: /^Tala / }).check();
+    await chooseService(page, paid.name);
+    await page.getByRole('radio', { name: 'Face-to-face in Binondo' }).check();
+    await continueWithFirstTime(page);
+    const api = await scripted(page, '**/api/v1/portal/appointments');
+    api.next = { status: 409, code: 'child_already_booked' };
+    await page.getByRole('button', { name: 'Book this time' }).click();
+    await page.waitForURL('**/portal/book');
+    await expect(page.getByRole('alert').filter({ hasText: 'Tala already has a session at that time' })).toBeFocused();
+    await expect(page.getByRole('radio', { name: /^Tala / })).toBeChecked();
+    await page.getByRole('radio', { name: /^Migo / }).check();
+    await expect(page.getByRole('alert').filter({ hasText: 'Tala already has a session at that time' })).toBeVisible();
+    await expect(page.getByText('Migo already has a session')).toHaveCount(0);
+    await checkScreen(page, info, 's1-13-other-child-picked', FOLLOW);
+  });
+
+  test('S4 upload: a file the phone can’t read says so (PP-46)', async ({ page }, info) => {
+    const problems = watchConsole(page);
+    const s = await oneSeat(page);
+    await openUpload(page, s.appointmentId);
+    await page.evaluate(() => {
+      const real = Blob.prototype.arrayBuffer;
+      Blob.prototype.arrayBuffer = function () {
+        Blob.prototype.arrayBuffer = real;
+        return Promise.reject(new DOMException('synthetic', 'NotReadableError'));
+      };
+    });
+    await page.locator('#pp-file').setInputFiles(PICTURE);
+    await expect(page.locator('#pp-file-err')).toContainText('The picture couldn’t be read. Choose it again, or choose another screenshot.');
+    await checkScreen(page, info, 's4-27-unreadable-file', FOLLOW);
+    expect(problems, 'console errors').toEqual([]);
+  });
+
+  test('S4 upload: the server finds the picture too big: the summary takes focus and names no size (PP-45)', async ({ page }, info) => {
+    const s = await oneSeat(page);
+    await openUpload(page, s.appointmentId);
+    await page.locator('#pp-file').setInputFiles(PICTURE);
+    const api = await scripted(page, '**/api/v1/portal/seats/*/payment-proofs');
+    api.next = { status: 400, code: 'validation_failed', field: 'too_large' };
+    await page.getByRole('button', { name: 'Send proof' }).click();
+    await expect(page.locator('.err-summary')).toBeFocused();
+    await expect(page.locator('#pp-file-err')).toContainText('This picture is too big. We couldn’t take it at this size. Use a screenshot instead of a camera photo, or crop the picture first.');
+    await expect(page.locator('#pp-file-err')).not.toContainText('limit is 5 MB');
+    await checkScreen(page, info, 's4-19-upload-server-too-big', FOLLOW);
+  });
+
+  test('S4 upload: a 403 is a refusal, never a lost connection (PP-34)', async ({ page }) => {
+    const s = await oneSeat(page);
+    await openUpload(page, s.appointmentId);
+    await page.locator('#pp-file').setInputFiles(PICTURE);
+    const api = await scripted(page, '**/api/v1/portal/seats/*/payment-proofs');
+    api.next = { status: 403, code: 'forbidden' };
+    await page.getByRole('button', { name: 'Send proof' }).click();
+    await expectAlert(page, 'This screenshot wasn’t added', 'This booking can’t take a screenshot now. Message us and we’ll help.');
+    await expect(page.getByText(/connection dropped/)).toHaveCount(0);
+    expect(payments(s.seatId)).toBe('none');
+  });
+
+  test('S4 upload: refused, and the booking is gone when it is read again: the reason stays (PP-34)', async ({ page }, info) => {
+    const s = await oneSeat(page);
+    await openUpload(page, s.appointmentId);
+    await page.locator('#pp-file').setInputFiles(PICTURE);
+    const api = await scripted(page, '**/api/v1/portal/seats/*/payment-proofs');
+    api.next = { status: 404, code: 'not_found' };
+    await page.route(`**/api/v1/portal/appointments/${s.appointmentId}`, (route) =>
+      route.fulfill({ status: 404, contentType: 'application/problem+json', body: '{"status":404,"code":"not_found"}' }),
+    );
+    await page.getByRole('button', { name: 'Send proof' }).click();
+    await expect(page.getByRole('heading', { name: 'We couldn’t find this appointment' })).toBeVisible();
+    await expectAlert(page, 'This screenshot wasn’t added', 'This booking can’t take a screenshot now. Message us and we’ll help.');
+    await checkScreen(page, info, 's4-23-refused-not-found', FOLLOW);
   });
 });

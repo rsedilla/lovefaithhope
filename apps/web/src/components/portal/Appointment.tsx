@@ -13,6 +13,7 @@ import {
   type Refusal,
   type Slot,
   attemptKeys,
+  changeState,
   chipOf,
   dayTime,
   dayTimeYear,
@@ -23,7 +24,6 @@ import {
   periodText,
   possessive,
   refusalOf,
-  sessionOver,
   settlesChange,
   whenLong,
 } from '@/lib/parent-booking';
@@ -44,7 +44,7 @@ import {
 } from '@/lib/payments';
 import { manilaToday } from '@/lib/schedule';
 import { Flag } from '../Flag';
-import { Icon } from '../Icon';
+import { Icon, type IconName } from '../Icon';
 import { MessengerLink } from '../Messenger';
 import { StatusChip } from '../StatusChip';
 import { AppShell, ShellLoading } from '../account/AppShell';
@@ -60,7 +60,8 @@ import { BackLink, ContactButtons, FreeTimes, HelpLine, Notice, StillNotWorking,
 // appointment ID travels in the query string only (§2.3, §2.4). The tab title never names the child
 // (design/staff-proof-upload/spec.md, accessibility). Nothing is stored on the device (§9.9).
 
-type Load = { state: 'loading' } | { state: 'error' } | { state: 'missing' } | { state: 'ready'; data: PortalAppointmentDetail };
+/** `at`: the phone's time when this answer came in, also after it is read again (PB-35 or PB-36, PB-34). */
+type Load = { state: 'loading' } | { state: 'error' } | { state: 'missing' } | { state: 'ready'; data: PortalAppointmentDetail; at: number };
 
 /** A message for S4 after a move (spec S4), kept in memory between S5 and S4 only. */
 let flash: { id: string; start: string; emailed: boolean } | null = null;
@@ -81,7 +82,7 @@ function useAppointment(id: string | null, ready: boolean): { load: Load; reload
       .GET('/api/v1/portal/appointments/{appointmentId}', { params: { path: { appointmentId: id } } })
       .then(({ data, response }) => {
         if (!on || leaveIfSignedOut(response.status)) return;
-        if (data) setLoad({ state: 'ready', data });
+        if (data) setLoad({ state: 'ready', data, at: Date.now() });
         else setLoad({ state: response.status === 404 || response.status === 400 ? 'missing' : 'error' });
       })
       .catch(() => on && setLoad({ state: 'error' }));
@@ -90,7 +91,7 @@ function useAppointment(id: string | null, ready: boolean): { load: Load; reload
     };
   }, [id, ready, tick]);
   const reload = useCallback(() => setTick((t) => t + 1), []);
-  const set = useCallback((d: PortalAppointmentDetail) => setLoad({ state: 'ready', data: d }), []);
+  const set = useCallback((d: PortalAppointmentDetail) => setLoad({ state: 'ready', data: d, at: Date.now() }), []);
   return { load: id === '' ? { state: 'missing' } : load, reload, set };
 }
 
@@ -102,7 +103,7 @@ function nameOf(a: PortalAppointmentDetail): string {
   return seatOf(a).firstName ?? 'Your child';
 }
 
-function Frame({ load, onRetry, children }: { load: Load; onRetry: () => void; children: (a: PortalAppointmentDetail) => React.ReactNode }) {
+function Frame({ load, onRetry, children }: { load: Load; onRetry: () => void; children: (a: PortalAppointmentDetail, at: number) => React.ReactNode }) {
   if (load.state === 'loading') {
     return (
       <div className="skel-wrap" role="status">
@@ -145,7 +146,7 @@ function Frame({ load, onRetry, children }: { load: Load; onRetry: () => void; c
       </Notice>
     );
   }
-  return <>{children(load.data)}</>;
+  return <>{children(load.data, load.at)}</>;
 }
 
 /** The "Too close to the session to change it here" box (spec S4), with Messenger and Call. */
@@ -173,6 +174,26 @@ function TooLate({ a, alert, messengerPrimary }: { a: PortalAppointmentDetail; a
   );
 }
 
+/**
+ * The website can't move or cancel this session at all (PB-36). It never says why, and gives no sign of anyone
+ * else in the session (SKILL.md §4.4; CLAUDE.md case 2).
+ */
+function NotHere({ messengerPrimary }: { messengerPrimary: boolean }) {
+  return (
+    <div className="warn-box pb-box">
+      <Icon name="info" />
+      <div>
+        <b>This session can’t be changed on the website</b>
+        <p>
+          To move or cancel it, message or call the clinic and we’ll help. <span lang="fil">Paki-message o tawagan po kami.</span>{' '}
+          <Flag kind="clinic" note="wording and Taglish line" />
+        </p>
+        <ContactButtons messengerPrimary={messengerPrimary} />
+      </div>
+    </div>
+  );
+}
+
 /** S5 and S6 opened for a session that is over or cancelled (PB-34), with Messenger and Call. */
 function Over() {
   return (
@@ -193,7 +214,9 @@ function Over() {
 function StillSaving({ n, text }: { n: number; text: string }) {
   return (
     <Notice kind="alert" icon="clock" title="We’re still saving this" focusKey={n}>
-      <p>{text}</p>
+      <p>
+        {text} <Flag kind="clinic" note="error wording" />
+      </p>
       <p>
         <a className="link-btn" href="/portal">
           See my appointments
@@ -214,6 +237,20 @@ function SeeAppointment({ id }: { id: string }) {
   );
 }
 
+/** The way on when the session itself can't be opened any more (PB-37, PB-45). */
+function SeeAppointments() {
+  return (
+    <p>
+      <a className="btn btn-primary" href="/portal">
+        See my appointments
+      </a>
+    </p>
+  );
+}
+
+/** A refusal box with its own main button: the Move or Cancel button below it is then the outline one. */
+const boxHasButton = (box: string | null) => box === 'refused' || box === 'unsure' || box === 'missing';
+
 // ---- S4 ----
 
 export function AppointmentPage() {
@@ -224,7 +261,6 @@ export function AppointmentPage() {
   const [moved] = useState(() => (flash && flash.id === id ? flash : null));
   // "Upload payment proof" on S3 opens the form straight away (#upload).
   const [uploadOpen, setUploadOpen] = useState(() => typeof window !== 'undefined' && window.location.hash === '#upload');
-  const [now] = useState(() => Date.now());
   const [sent, setSent] = useState(false);
   // A refused upload: the page reads the booking again and says why nothing was saved (M1; §5.24, §5.25).
   const [refused, setRefused] = useState<{ kind: ClosedUpload; n: number } | null>(null);
@@ -248,12 +284,14 @@ export function AppointmentPage() {
         </Notice>
       ) : null}
       <Frame load={load} onRetry={reload}>
-        {(a) => {
+        {(a, at) => {
           const seat = seatOf(a);
           const name = nameOf(a);
           const chip = chipOf(seat.state);
           const pay = payState(seat);
-          const over = sessionOver(a, seat, now);
+          const change = changeState(a, seat, at);
+          const over = change === 'over';
+          const messengerPrimary = pay === 'none' || pay.startsWith('approved');
           return (
             <>
               {moved ? (
@@ -262,7 +300,7 @@ export function AppointmentPage() {
                 </Notice>
               ) : null}
               {sent ? (
-                <Notice kind="ok" title="We received your proof, we’ll confirm soon.">
+                <Notice kind="ok" title="We received your proof">
                   <p>
                     <span lang="fil">Salamat po!</span> We’ll email you when your booking is confirmed. You can also check this page.{' '}
                     <Flag kind="clinic" note="wording and Taglish line" />
@@ -343,7 +381,7 @@ export function AppointmentPage() {
                     />
                   ) : null}
 
-                  {over ? null : a.canChange ? (
+                  {over ? null : change === 'open' ? (
                     <section className="card pb-card" aria-labelledby="pb-change-h">
                       <h2 id="pb-change-h">Need to change it?</h2>
                       <p>
@@ -359,8 +397,10 @@ export function AppointmentPage() {
                         </a>
                       </p>
                     </section>
+                  ) : change === 'too_late' ? (
+                    <TooLate a={a} alert={false} messengerPrimary={messengerPrimary} />
                   ) : (
-                    <TooLate a={a} alert={false} messengerPrimary={pay === 'none' || pay.startsWith('approved')} />
+                    <NotHere messengerPrimary={messengerPrimary} />
                   )}
                 </div>
               </div>
@@ -634,7 +674,7 @@ function UploadForm({
   const [pickError, setPickError] = useState<{ summary: string; text: string } | null>(null);
   const [reference, setReference] = useState('');
   const [errors, setErrors] = useState<Errors>({});
-  const [failed, setFailed] = useState<{ title: string; text: string; n: number } | null>(null);
+  const [failed, setFailed] = useState<{ icon: IconName; title: string; text: string; n: number } | null>(null);
   const [busy, setBusy] = useState(false);
   // One Idempotency-Key per attempt (§11.5): a new key whenever an answer changes (the picture, the method or
   // the reference number), the same key for a retry with unchanged answers, as on S2 (attemptKeys).
@@ -714,7 +754,7 @@ function UploadForm({
     setBusy(true);
     const ref = reference.trim();
     const key = keys.keyFor(JSON.stringify({ p: picture.pick, m: method, r: ref }));
-    const show = (f: { title: string; text: string }) => setFailed({ ...f, n: Date.now() });
+    const show = (f: { title: string; text: string }, icon: IconName = 'alert') => setFailed({ ...f, icon, n: Date.now() });
     try {
       const { data, error, response } = await api.POST('/api/v1/portal/seats/{participantId}/payment-proofs', {
         params: { path: { participantId: seat.participantId }, header: { 'Idempotency-Key': key } },
@@ -772,10 +812,7 @@ function UploadForm({
           });
           return;
         case 'in_progress':
-          show({
-            title: 'We’re still saving your screenshot',
-            text: 'Please wait a moment, then tap Try again. If it arrived, we won’t save it twice.',
-          });
+          show({ title: 'We’re still saving your screenshot', text: 'Please wait a moment, then tap Try again. If it arrived, we won’t save it twice.' }, 'clock');
           return;
         case 'bad_request':
           show({
@@ -784,11 +821,11 @@ function UploadForm({
           });
           return;
         case 'network':
-          show(LOST);
+          show(LOST, 'wifioff');
           return;
       }
     } catch {
-      show(LOST);
+      show(LOST, 'wifioff');
     } finally {
       setBusy(false);
     }
@@ -817,7 +854,7 @@ function UploadForm({
       ) : null}
       {failed ? (
         <div className="warn-box pb-box" role="alert" tabIndex={-1} ref={failRef}>
-          <Icon name="wifioff" />
+          <Icon name={failed.icon} />
           <div>
             <b>{failed.title}</b>
             <p>
@@ -990,7 +1027,6 @@ export function MovePage() {
   const [failures, setFailures] = useState(0);
   const [timesKey, setTimesKey] = useState(0);
   const [paused, setPaused] = useState(false);
-  const [openedAt] = useState(() => Date.now());
   useTitle('Move a session');
 
   if (!session) return <ShellLoading />;
@@ -999,7 +1035,7 @@ export function MovePage() {
     <AppShell kind="parent" active="appointments" session={session}>
       <BackLink href={id ? `/portal/appointment?id=${id}` : '/portal'}>Back to the appointment</BackLink>
       <Frame load={load} onRetry={reload}>
-        {(a) => {
+        {(a, at) => {
           const seat = seatOf(a);
           const name = nameOf(a);
           const now = whenLong(a.start, a.end);
@@ -1055,18 +1091,19 @@ export function MovePage() {
             }
           }
 
-          const over = sessionOver(a, seat, openedAt);
+          const change = changeState(a, seat, at);
           const box = problem ? MOVE_BOX[problem.kind] : null;
-          if (over || !a.canChange || box === 'too_late') {
+          if (change !== 'open' || box === 'too_late') {
             return (
               <>
                 <div className="phead">
                   <div>
                     <h1 tabIndex={-1}>Move {possessive(name)} session</h1>
-                    <p>Now: {now}.</p>
+                    {/* A session that is over or cancelled has no "now" (PB-34). */}
+                    <p>{change === 'over' ? `${now}.` : `Now: ${now}.`}</p>
                   </div>
                 </div>
-                {over ? <Over /> : <TooLate a={a} alert={box === 'too_late'} messengerPrimary />}
+                {change === 'over' ? <Over /> : change === 'not_here' ? <NotHere messengerPrimary /> : <TooLate a={a} alert={box === 'too_late'} messengerPrimary />}
               </>
             );
           }
@@ -1122,6 +1159,15 @@ export function MovePage() {
                     <SeeAppointment id={a.id} />
                   </Notice>
                 ) : null}
+                {problem && box === 'missing' ? (
+                  <Notice kind="alert" title="We couldn’t find this appointment" focusKey={problem.n}>
+                    <p>
+                      It may have been changed, so we can’t move it here. Check My appointments to see what is booked, or message us and we’ll help.{' '}
+                      <Flag kind="clinic" note="error wording" />
+                    </p>
+                    <SeeAppointments />
+                  </Notice>
+                ) : null}
                 {problem && box === 'unsure' ? (
                   <Notice kind="alert" title="We couldn’t tell if this was saved" focusKey={problem.n}>
                     <p>
@@ -1164,7 +1210,7 @@ export function MovePage() {
                 </div>
                 <p>To change between online and face-to-face, please message the clinic.</p>
                 <p className="pb-actions">
-                  <button className="btn btn-primary" type="submit" aria-disabled={busy || paused || undefined}>
+                  <button className={`btn ${boxHasButton(box) ? 'btn-ghost' : 'btn-primary'}`} type="submit" aria-disabled={busy || paused || undefined}>
                     {busy ? 'Moving…' : problem?.kind === 'failed' ? 'Try moving again' : slot ? `Move to ${dayTime(slot.start)}` : 'Move to the time you choose'}
                   </button>
                   <a className="link-btn" href={`/portal/appointment?id=${a.id}`}>
@@ -1195,7 +1241,6 @@ export function CancelPage() {
   const [problem, setProblem] = useState<{ kind: Refusal; n: number } | null>(null);
   const [failures, setFailures] = useState(0);
   const [paused, setPaused] = useState(false);
-  const [openedAt] = useState(() => Date.now());
   useTitle(done ? 'Session cancelled' : 'Cancel a session');
 
   if (!session) return <ShellLoading />;
@@ -1204,7 +1249,7 @@ export function CancelPage() {
     <AppShell kind="parent" active="appointments" session={session}>
       {done ? null : <BackLink href={id ? `/portal/appointment?id=${id}` : '/portal'}>Back to the appointment</BackLink>}
       <Frame load={load} onRetry={reload}>
-        {(a) => {
+        {(a, at) => {
           const seat = seatOf(a);
           const name = nameOf(a);
           const when = whenLong(a.start, a.end);
@@ -1272,9 +1317,9 @@ export function CancelPage() {
             }
           }
 
-          const over = sessionOver(a, seat, openedAt);
+          const change = changeState(a, seat, at);
           const box = problem ? CANCEL_BOX[problem.kind] : null;
-          if (over || !a.canChange || box === 'too_late') {
+          if (change !== 'open' || box === 'too_late') {
             return (
               <>
                 <div className="phead">
@@ -1283,7 +1328,7 @@ export function CancelPage() {
                     <p>{when}.</p>
                   </div>
                 </div>
-                {over ? <Over /> : <TooLate a={a} alert={box === 'too_late'} messengerPrimary />}
+                {change === 'over' ? <Over /> : change === 'not_here' ? <NotHere messengerPrimary /> : <TooLate a={a} alert={box === 'too_late'} messengerPrimary />}
               </>
             );
           }
@@ -1319,6 +1364,15 @@ export function CancelPage() {
                     <SeeAppointment id={a.id} />
                   </Notice>
                 ) : null}
+                {problem && box === 'missing' ? (
+                  <Notice kind="alert" title="We couldn’t find this appointment" focusKey={problem.n}>
+                    <p>
+                      It may have been changed, so we can’t cancel it here. Check My appointments to see what is booked, or message us and we’ll help.{' '}
+                      <Flag kind="clinic" note="error wording" />
+                    </p>
+                    <SeeAppointments />
+                  </Notice>
+                ) : null}
                 {problem && box === 'unsure' ? (
                   <Notice kind="alert" title="We couldn’t tell if this was saved" focusKey={problem.n}>
                     <p>
@@ -1344,7 +1398,7 @@ export function CancelPage() {
                   </div>
                 ) : null}
                 <p className="pb-actions">
-                  <button className="btn btn-primary" type="submit" aria-disabled={busy || paused || undefined}>
+                  <button className={`btn ${boxHasButton(box) ? 'btn-ghost' : 'btn-primary'}`} type="submit" aria-disabled={busy || paused || undefined}>
                     {busy ? 'Cancelling…' : problem?.kind === 'failed' ? 'Try cancelling again' : 'Cancel this session'}
                   </button>
                   <a className="btn btn-ghost" href={`/portal/appointment?id=${a.id}`}>

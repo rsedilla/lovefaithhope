@@ -46,7 +46,11 @@ export function Notice({
 
 /** PB-09: added to the box after two failures on S2, S5 and S6. */
 export function StillNotWorking() {
-  return <p>Still not working? Check your appointments before you change anything, or message us or call the clinic.</p>;
+  return (
+    <p>
+      Still not working? Check your appointments before you change anything, or message us or call the clinic. <Flag kind="clinic" note="wording" />
+    </p>
+  );
 }
 
 /** Messenger and Call as buttons (spec §4 "No free times", S4 "Too close"). */

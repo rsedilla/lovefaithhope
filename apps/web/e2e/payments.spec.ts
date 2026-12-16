@@ -406,7 +406,10 @@ test.describe('Payment proofs: add a family’s screenshot (ADR 0047)', () => {
     sql(`UPDATE lfh.appointment_participant SET status = 'cancelled', cancelled_at = now() WHERE id = :'s';`, { s: b.seatId });
     sql(`UPDATE lfh.appointment SET status = 'cancelled' WHERE id = :'a' AND status <> 'cancelled';`, { a: b.appointmentId });
     await page.getByRole('button', { name: 'Add to Lia’s seat' }).click();
-    await expect(page.getByText('This session was cancelled')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'This session was cancelled' })).toBeFocused();
+    await expect(page.locator('.pp-alert')).toContainText(/Lia’s .+ session was cancelled, so this seat can’t take a screenshot now\./); // SU-58
+    await expect(page.locator('.pp-alert')).toContainText('NEEDS CLINIC APPROVAL: wording (SU-58)');
+    await expect(page.getByText(/wasn’t added|Nothing was/)).toHaveCount(0);
     await expect(page.getByText(/no screenshot is waiting on it/)).toHaveCount(0);
     await page.unroute('**/api/v1/staff/seats/*/payment-proofs');
     expect(paymentOf(b.seatId)).toBe('none');
@@ -684,14 +687,13 @@ test('staff upload: every refusal has its own true sentence, its flag and the fo
   expect(new Set(script.keys.slice(0, 5)).size, 'one key while the answer is unknown').toBe(1);
   expect(script.keys[5], 'a new key after a definite no').not.toBe(script.keys[4]);
 
-  // The server finds the picture too big although the browser's check passed (SU-52b).
-  script.next = { status: 400, code: 'validation_failed', field: 'too_large' };
+  // A 422 and the seat, read again, is open with nothing waiting: never "nothing was added" (SU-68).
+  script.next = { status: 422, code: 'idempotency_key_reused' };
   await add.click();
-  await expect(page.locator('.err-summary')).toBeFocused();
-  await expect(page.locator('.err-summary')).toContainText('The picture is too big');
-  await expect(page.locator('#pp-file-err')).toContainText('The system couldn’t take the picture at this size. Crop it, or ask the family for a screenshot instead of a camera photo.');
-  await expect(page.locator('#pp-file-err')).toContainText('NEEDS CLINIC APPROVAL: wording (SU-52b)');
-  await check('staff-05-server-too-big');
+  await expect(page.getByRole('heading', { name: 'We couldn’t tell if the screenshot was added' })).toBeFocused();
+  await expect(box).toContainText('We checked this seat again and no screenshot is waiting on it. Choose the picture again, check the answers, then press Add.');
+  await expect(box).toContainText('NEEDS CLINIC APPROVAL: upload error wording (SU-68)');
+  await check('staff-10-checked-again-none-waiting');
 
   // A 422 whose seat can't be read again (SU-67).
   await fill();
@@ -703,7 +705,7 @@ test('staff upload: every refusal has its own true sentence, its flag and the fo
   await check('staff-06-couldnt-tell-422');
   await page.unroute('**/api/v1/staff/seats/*/payment');
 
-  // The seat can't take one (SU-61), then the account can't add one any more (SU-63): never "the connection dropped".
+  // The seat can't take one (SU-61): never "the connection dropped".
   await fill();
   script.next = { status: 409, code: 'seat_not_open' };
   await add.click();
@@ -711,26 +713,116 @@ test('staff upload: every refusal has its own true sentence, its flag and the fo
   await expect(box).toContainText('It isn’t waiting for a payment screenshot. Open the session to see why.');
   await expect(box).toContainText('NEEDS CLINIC APPROVAL: wording (SU-61)');
   await check('staff-07-seat-not-open');
-  await open();
-  await fill();
-  script.next = { status: 403, code: 'forbidden' };
-  await add.click();
-  await expect(page.getByRole('heading', { name: 'You can’t do this' })).toBeFocused();
-  await expect(page.locator('.pp-seat'), 'the seat is no longer shown').toHaveCount(0);
-  await check('staff-08-not-allowed');
   expect(paymentOf(a.seatId)).toBe('none');
 
   // One already waits (SU-59); and a seat that isn't there, on opening (SU-69).
-  proofFor(a.seatId, office.id, 'gcash', '');
+  const first = proofFor(a.seatId, office.id, 'gcash', '');
   await open();
   await expect(page.getByRole('heading', { name: 'A screenshot is already waiting for review' })).toBeFocused();
   await expect(box).toContainText('Review that one first. You can add another only if you reject it.');
   await expect(box).toContainText('NEEDS CLINIC APPROVAL: wording (SU-59)');
   await check('staff-09-already-waiting');
+
+  // After an unsure 422 the seat may hold the very screenshot just sent: three rejected (SU-60), then one
+  // approved (SU-57). Both describe the seat only. The first two are refused before the form is opened.
+  const decide = (paymentId: string, to: 'rejected' | 'approved') =>
+    sql(
+      `UPDATE lfh.payment SET status = :'to'::lfh.payment_status, reject_reason = CASE WHEN :'to' = 'rejected' THEN 'unclear'::lfh.payment_reject_reason END,
+              reviewed_by_user_id = :'u', reviewed_at = now() WHERE id = :'p';`,
+      { p: paymentId, to, u: office.id },
+    );
+  decide(first, 'rejected');
+  decide(proofFor(a.seatId, office.id, 'gcash', ''), 'rejected');
+  await open();
+  await fill();
+  decide(proofFor(a.seatId, office.id, 'gcash', ''), 'rejected');
+  script.next = { status: 422, code: 'idempotency_key_reused' };
+  await add.click();
+  await expect(page.getByRole('heading', { name: 'This seat already has 3 screenshots' })).toBeFocused();
+  await expect(box).toContainText('That is the most one seat can take, whoever sent them, so no more can be added here. Message or call Ana directly to sort out the payment.');
+  await expect(box).toContainText('NEEDS CLINIC APPROVAL: wording (SU-60)');
+  await expect(box).not.toContainText('Nothing was added');
+  await check('staff-11-limit-after-422');
+
+  const b = seatFor(office, typeId, 'Joy', 'Lia', dayFor(info), '13:00');
+  await page.goto(`/staff/payments/add?seat=${b.seatId}&from=list`, { waitUntil: 'networkidle' });
+  await fill();
+  decide(proofFor(b.seatId, office.id, 'gcash', ''), 'approved');
+  await page.getByRole('button', { name: 'Add to Lia’s seat' }).click();
+  await expect(page.getByRole('heading', { name: 'Lia’s seat is already paid' })).toBeFocused();
+  await expect(box).toContainText(/A screenshot for this seat was approved on .+\. It doesn’t need another one\./);
+  await expect(box).toContainText('NEEDS CLINIC APPROVAL: wording (SU-57)');
+  await expect(box).not.toContainText(/Nothing was added|is confirmed/);
+  await check('staff-12-already-paid-after-422');
   await page.goto(`/staff/payments/add?seat=${randomUUID()}&from=list`, { waitUntil: 'networkidle' });
   await expect(page.getByRole('heading', { name: 'We couldn’t find that booking' })).toBeVisible();
   await expect(page.getByText('NEEDS CLINIC APPROVAL: wording (SU-69)')).toBeVisible();
 
   const noise = /status of (400|403|404|409|422|429|503)|ERR_FAILED|Failed to fetch/;
   expect(problems.filter((p) => !noise.test(p)), 'console').toEqual([]);
+});
+
+test.describe('staff upload: what the server or the device refuses, one test each', () => {
+  async function formFor(page: Page, info: TestInfo): Promise<{ seatId: string; check: (name: string) => Promise<void> }> {
+    const typeId = makePaidType();
+    const office = await createTherapist('coordinator', 'Coordinator Test G. (synthetic)');
+    setUsualHours(office);
+    const a = seatFor(office, typeId, 'Ana', 'Mika', dayFor(info), '10:00');
+    await signInStaff(page, office);
+    await page.goto(`/staff/payments/add?seat=${a.seatId}&from=list`, { waitUntil: 'networkidle' });
+    return {
+      seatId: a.seatId,
+      check: async (name) => {
+        await noSidewaysScroll(page, name);
+        await expectTargets(page);
+        await expectNoAxeViolations(page);
+        await shot(page, info, name, true, FOLLOW);
+      },
+    };
+  }
+  async function refusedWith(page: Page, status: number, body: object): Promise<void> {
+    await page.locator('#pp-file').setInputFiles(PICTURE);
+    await page.getByRole('radio', { name: 'GCash' }).check();
+    await page.route('**/api/v1/staff/seats/*/payment-proofs', (route) =>
+      route.fulfill({ status, contentType: 'application/problem+json', body: JSON.stringify({ status, ...body }) }),
+    );
+    await page.getByRole('button', { name: 'Add to Mika’s seat' }).click();
+  }
+
+  test('the server finds the picture too big: the summary takes focus (SU-52b)', async ({ page }, info) => {
+    const { seatId, check } = await formFor(page, info);
+    await refusedWith(page, 400, { code: 'validation_failed', errors: [{ field: 'image', code: 'too_large' }] });
+    await expect(page.locator('.err-summary')).toBeFocused();
+    await expect(page.locator('.err-summary')).toContainText('The picture is too big');
+    await expect(page.locator('#pp-file-err')).toContainText('The system couldn’t take the picture at this size. Crop it, or ask the family for a screenshot instead of a camera photo.');
+    await expect(page.locator('#pp-file-err')).toContainText('NEEDS CLINIC APPROVAL: wording (SU-52b)');
+    await check('staff-05-server-too-big');
+    expect(paymentOf(seatId)).toBe('none');
+  });
+
+  test('403: "You can’t do this", and the seat is no longer shown (SU-63)', async ({ page }, info) => {
+    const { seatId, check } = await formFor(page, info);
+    await refusedWith(page, 403, { code: 'forbidden' });
+    await expect(page.getByRole('heading', { name: 'You can’t do this' })).toBeFocused();
+    await expect(page.locator('.pp-seat')).toHaveCount(0);
+    await check('staff-08-not-allowed');
+    expect(paymentOf(seatId)).toBe('none');
+  });
+
+  test('a file the device can’t read says so (SU-54b)', async ({ page }, info) => {
+    const problems = watchConsole(page);
+    const { check } = await formFor(page, info);
+    await page.evaluate(() => {
+      const real = Blob.prototype.arrayBuffer;
+      Blob.prototype.arrayBuffer = function () {
+        Blob.prototype.arrayBuffer = real;
+        return Promise.reject(new DOMException('synthetic', 'NotReadableError'));
+      };
+    });
+    await page.locator('#pp-file').setInputFiles(PICTURE);
+    await expect(page.locator('#pp-file-err')).toContainText('This picture couldn’t be read. Choose it again.');
+    await expect(page.locator('#pp-file-err')).toContainText('NEEDS CLINIC APPROVAL: wording (SU-54b)');
+    await check('staff-13-unreadable-file');
+    expect(problems, 'console').toEqual([]);
+  });
 });

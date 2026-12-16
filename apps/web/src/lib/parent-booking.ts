@@ -211,7 +211,7 @@ export const MOVE_BOX = {
   failed: 'failed',
   in_progress: 'in_progress',
   reused: 'unsure',
-  not_found: 'unsure',
+  not_found: 'missing',
   consent: 'refused',
   online_closed: 'refused',
   not_open: 'refused',
@@ -246,6 +246,22 @@ export function tickStands(tick: ConsentTick | null, now: { clientId: string; bo
 /** S5 and S6 for a session that is over or cancelled: PB-34, not "Too close to the session". */
 export function sessionOver(a: Pick<PortalAppointmentDetail, 'status' | 'end'>, seat: Pick<PortalSeatDetail, 'state'>, now: number): boolean {
   return a.status === 'cancelled' || a.status === 'completed' || seat.state === 'cancelled' || new Date(a.end).getTime() < now;
+}
+
+/**
+ * What S4, S5 and S6 say about moving and cancelling (PB-34 to PB-36), from the answer as it was loaded at `at`.
+ * `canChange` is the API's decision (§5.15); the time only picks the words when the answer is no: `too_late` past
+ * `changeUntil`, else `not_here` (the website can't change this kind of session at all). Neither says why.
+ */
+export type ChangeState = 'open' | 'over' | 'too_late' | 'not_here';
+export function changeState(
+  a: Pick<PortalAppointmentDetail, 'status' | 'end' | 'canChange' | 'changeUntil'>,
+  seat: Pick<PortalSeatDetail, 'state'>,
+  at: number,
+): ChangeState {
+  if (sessionOver(a, seat, at)) return 'over';
+  if (a.canChange) return 'open';
+  return at > new Date(a.changeUntil).getTime() ? 'too_late' : 'not_here';
 }
 
 // ---- S3 and S4: the seat's state and the payment states ----

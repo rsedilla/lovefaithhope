@@ -473,7 +473,7 @@ const STAFF_TRY_AGAIN: Partial<Record<UploadRefusal | 'network_unchecked', { id:
   reused: {
     id: 'SU-68',
     title: 'We couldn’t tell if the screenshot was added',
-    text: 'We checked this seat again and no screenshot is waiting on it, so nothing was added. Choose the picture again, check the answers, then press Add.',
+    text: 'We checked this seat again and no screenshot is waiting on it. Choose the picture again, check the answers, then press Add.',
   },
 };
 
@@ -526,14 +526,17 @@ function Closed({ seat, reason, back }: { seat: PaymentSeat; reason: ClosedReaso
   let title: string;
   let text: ReactNode;
   let extra: ReactNode = null;
-  // SU-59 and SU-61 are NEEDS CLINIC APPROVAL; the other three are the spec's DRAFT texts.
-  let flag: string | null = null;
+  // All five are NEEDS CLINIC APPROVAL. They describe the seat only, never whether this try was added: after an
+  // unsure 422 the earlier try may have arrived.
+  let flag: string;
   if (reason === 'already_paid') {
     title = `${seat.childFirstName}’s seat is already paid`;
-    text = `A screenshot for this seat was approved${seat.approvedAt ? ` on ${dayTime(seat.approvedAt)}` : ''}, so the seat is confirmed. Nothing was added.`;
+    text = `A screenshot for this seat was approved${seat.approvedAt ? ` on ${dayTime(seat.approvedAt)}` : ''}. It doesn’t need another one.`;
+    flag = 'SU-57';
   } else if (reason === 'session_cancelled') {
     title = 'This session was cancelled';
-    text = `${seat.childFirstName}’s ${shortDay(dateOf(seat.start))} session was cancelled, so the screenshot wasn’t added. Nothing was saved.`;
+    text = `${seat.childFirstName}’s ${shortDay(dateOf(seat.start))} session was cancelled, so this seat can’t take a screenshot now.`;
+    flag = 'SU-58';
   } else if (reason === 'proof_waiting') {
     title = 'A screenshot is already waiting for review';
     const who = seat.waiting ? ` (${seat.waiting.source === 'portal' ? 'sent by the family in the portal' : 'added by staff'}, ${dayTime(seat.waiting.addedAt)})` : '';
@@ -546,7 +549,8 @@ function Closed({ seat, reason, back }: { seat: PaymentSeat; reason: ClosedReaso
     );
   } else if (reason === 'proof_limit') {
     title = 'This seat already has 3 screenshots';
-    text = `That is the most one seat can take, whoever sent them, so no more can be added here. Nothing was added. Message or call ${parent} directly to sort out the payment.`;
+    text = `That is the most one seat can take, whoever sent them, so no more can be added here. Message or call ${parent} directly to sort out the payment.`;
+    flag = 'SU-60';
   } else {
     title = 'This seat can’t take a screenshot now';
     text = 'It isn’t waiting for a payment screenshot. Open the session to see why.';
@@ -558,7 +562,7 @@ function Closed({ seat, reason, back }: { seat: PaymentSeat; reason: ClosedReaso
       <div>
         <FocusHeading>{title}</FocusHeading>
         <p>
-          {text} {flag ? <Flag kind="clinic" note={`wording (${flag})`} /> : null}
+          {text} <Flag kind="clinic" note={`wording (${flag})`} />
         </p>
         <p className="row-actions">
           {extra}
@@ -844,7 +848,7 @@ function AddForm({ seat, back, onAdded }: { seat: PaymentSeat; back: { href: str
   // 403: this account can't add screenshots (SU-63); the seat is no longer shown.
   if (refusal?.kind === 'forbidden') return <NotForThisAccount focus />;
   // An unsure 422: the seat read again decides. Closed (a screenshot waiting, approved, cancelled, at the limit):
-  // its closed state. Not readable: say so. Open with nothing waiting: nothing was added (STAFF_TRY_AGAIN.reused).
+  // its closed state. Not readable: say so. Open with nothing waiting: SU-68 (STAFF_TRY_AGAIN.reused).
   const unsure = refusal?.kind === 'reused' ? afterUnsureUpload(refusal.seat) : null;
   if (refusal?.seat && unsure && unsure !== 'open' && unsure !== 'unchecked') {
     return <Closed seat={refusal.seat} reason={unsure} back={back} />;

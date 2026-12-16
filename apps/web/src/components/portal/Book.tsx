@@ -83,9 +83,10 @@ function OfflineLine({ online }: { online: boolean }) {
 
 // ---- S1 ----
 
-type Missing = 'child' | 'mode' | 'time';
+type Missing = 'child' | 'service' | 'mode' | 'time';
 const MISSING_TEXT: Record<Missing, string> = {
   child: 'Choose who the session is for.',
+  service: 'Choose a service.',
   mode: 'Choose online or face-to-face.',
   time: 'Choose a time.',
 };
@@ -184,6 +185,8 @@ export function BookStart() {
   const allModes = service ? modesOf(service) : [];
   const onlineClosed = !!svc && !svc.consent;
   const modes = allModes.filter((m) => m !== 'online' || !onlineClosed);
+  // Online is closed and only face-to-face is left to choose (PB-07, PB-16).
+  const onlyF2f = modes.length === 1 && modes[0] === 'face_to_face';
   const today = manilaToday();
 
   function change(what: 'child' | 'service' | 'mode') {
@@ -200,7 +203,8 @@ export function BookStart() {
 
   function next(e: FormEvent) {
     e.preventDefault();
-    const gap: Missing | null = !child ? 'child' : !service || !mode ? 'mode' : !slot ? 'time' : null;
+    const several = (svc?.services.length ?? 0) > 1;
+    const gap: Missing | null = !child ? 'child' : !service && several ? 'service' : !service || !mode ? 'mode' : !slot ? 'time' : null;
     setMissing(gap);
     if (gap) {
       window.setTimeout(() => document.getElementById(`pb-${gap}`)?.focus(), 0);
@@ -389,8 +393,11 @@ export function BookStart() {
                   </p>
                 </>
               ) : (
-                <fieldset className="field">
-                  <legend>Service</legend>
+                <fieldset className="field" aria-describedby={missing === 'service' ? missingId : undefined}>
+                  <legend id="pb-service" tabIndex={-1}>
+                    Service
+                  </legend>
+                  {missing === 'service' ? <MissingLine id={missingId!} text={MISSING_TEXT.service} flag /> : null}
                   <div className="radios">
                     {svc.services.map((s) => (
                       <div className="radio" key={s.bookingTypeId}>
@@ -438,7 +445,7 @@ export function BookStart() {
               <legend id="pb-mode" tabIndex={-1}>
                 Online or face-to-face?
               </legend>
-              {missing === 'mode' ? <MissingLine id={missingId!} text={MISSING_TEXT.mode} /> : null}
+              {missing === 'mode' ? <MissingLine id={missingId!} text={onlyF2f ? 'Choose face-to-face.' : MISSING_TEXT.mode} flag={onlyF2f} /> : null}
               {service.initialAssessment ? (
                 <p className="hint">
                   <Flag kind="slp" note="both modes for the Initial Assessment (booking rules §1A)" />
@@ -487,7 +494,9 @@ export function BookStart() {
           {child && service && !mode && modes.length > 0 ? (
             <div className="info-box pb-box">
               <Icon name="cal" />
-              <p>Choose online or face-to-face to see the free times.</p>
+              <p>
+                {onlyF2f ? 'Choose face-to-face to see the free times.' : 'Choose online or face-to-face to see the free times.'} <Flag kind="clinic" note="wording" />
+              </p>
             </div>
           ) : null}
 
@@ -545,11 +554,14 @@ export function BookStart() {
   );
 }
 
-function MissingLine({ id, text }: { id: string; text: string }) {
+/** `flag`: a text the spec marks NEEDS CLINIC APPROVAL (PB-16, PB-17). */
+function MissingLine({ id, text, flag = false }: { id: string; text: string; flag?: boolean }) {
   return (
     <p className="err" id={id}>
       <Icon name="alert" />
-      <span>{text}</span>
+      <span>
+        {text} {flag ? <Flag kind="clinic" note="wording" /> : null}
+      </span>
     </p>
   );
 }
@@ -586,6 +598,12 @@ export function BookCheck() {
   function toS1(focus: 'child' | 'mode' | 'time', refusal: 'taken' | 'child' | 'online_closed' | 'not_open' | null = null) {
     store.setBack({ focus, refusal, taken: refusal === 'taken' ? slot : null, childName: child.firstName, faceToFace: canF2f });
     router.push('/portal/book');
+  }
+
+  function startAgain() {
+    store.keys.settle();
+    store.setDraft(null);
+    store.setTick(null);
   }
 
   function tick(on: boolean) {
@@ -704,7 +722,8 @@ export function BookCheck() {
                   The clinic’s therapist <Flag kind="clinic" note="therapist name and title (§14.2-14.3)" />
                 </dd>
               </div>
-              {mode === 'online' && !needsConsent ? (
+              {/* Left out while PB-10 shows: the API has just said that this consent doesn't count (PB-13). */}
+              {mode === 'online' && !needsConsent && problem?.kind !== 'consent' ? (
                 <div>
                   <dt>Consent</dt>
                   <dd>
@@ -781,7 +800,9 @@ export function BookCheck() {
           ) : null}
           {problem?.kind === 'in_progress' ? (
             <Notice kind="alert" icon="clock" title="We’re still saving this" focusKey={problem.n}>
-              <p>Please wait a moment. Then check My appointments before you try again, so it isn’t booked twice.</p>
+              <p>
+                Please wait a moment. Then check My appointments before you try again, so it isn’t booked twice. <Flag kind="clinic" note="error wording" />
+              </p>
               <p>
                 <a className="link-btn" href="/portal">
                   See my appointments
@@ -789,27 +810,20 @@ export function BookCheck() {
               </p>
             </Notice>
           ) : null}
-          {problem?.kind === 'reused' || problem?.kind === 'not_found' ? (
+          {problem?.kind === 'not_found' ? (
+            <Notice kind="alert" title="We can’t book this here" focusKey={problem.n}>
+              <p>
+                Check My appointments to see what is booked, or message us and we’ll help. <Flag kind="clinic" note="error wording" />
+              </p>
+              <AppointmentsOrStartAgain onStartAgain={startAgain} />
+            </Notice>
+          ) : null}
+          {problem?.kind === 'reused' ? (
             <Notice kind="alert" title="We couldn’t tell if this was saved" focusKey={problem.n}>
               <p>
                 Please check My appointments first. If the booking isn’t there, start again. <Flag kind="clinic" note="error wording" />
               </p>
-              <p className="pb-actions">
-                <a className="btn btn-primary" href="/portal">
-                  See my appointments
-                </a>
-                <a
-                  className="link-btn"
-                  href="/portal/book"
-                  onClick={() => {
-                    store.keys.settle();
-                    store.setDraft(null);
-                    store.setTick(null);
-                  }}
-                >
-                  Start again
-                </a>
-              </p>
+              <AppointmentsOrStartAgain onStartAgain={startAgain} />
             </Notice>
           ) : null}
           {problem?.kind === 'too_late' ? (
@@ -868,6 +882,20 @@ export function BookCheck() {
       </div>
       <HelpLine />
     </AppShell>
+  );
+}
+
+/** The two ways on from PB-12 and PB-15. "Start again" opens S1 with nothing chosen and a new key (spec §4). */
+function AppointmentsOrStartAgain({ onStartAgain }: { onStartAgain: () => void }) {
+  return (
+    <p className="pb-actions">
+      <a className="btn btn-primary" href="/portal">
+        See my appointments
+      </a>
+      <a className="link-btn" href="/portal/book" onClick={onStartAgain}>
+        Start again
+      </a>
+    </p>
   );
 }
 

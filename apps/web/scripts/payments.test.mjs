@@ -184,7 +184,7 @@ describe('a refused upload, in the spec’s terms (SU-56 to SU-62)', () => {
   it('after an unsure 422 the seat read again decides what the staff form says (§13.10)', () => {
     const open = { canAdd: true, approvedAt: null, sessionCancelled: false, waiting: null, moreAllowed: 2 };
     assert.equal(afterUnsureUpload(null), 'unchecked', 'the seat could not be read again');
-    assert.equal(afterUnsureUpload(open), 'open', 'open with nothing waiting: nothing was added');
+    assert.equal(afterUnsureUpload(open), 'open', 'open with nothing waiting: SU-68');
     assert.equal(afterUnsureUpload({ ...open, canAdd: false, waiting: { paymentId: 'p', source: 'staff', addedAt: 'x' } }), 'proof_waiting');
     assert.equal(afterUnsureUpload({ ...open, canAdd: false, approvedAt: '2027-01-01T10:00:00+08:00' }), 'already_paid');
     assert.equal(afterUnsureUpload({ ...open, canAdd: false, sessionCancelled: true }), 'session_cancelled');

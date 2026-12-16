@@ -7,6 +7,7 @@ import {
   bookedCase,
   bookedLine,
   byDay,
+  changeState,
   childLabel,
   chipOf,
   dayTime,
@@ -147,7 +148,10 @@ describe('refusals and the Idempotency-Key (spec §4)', () => {
       assert.equal(MOVE_BOX[r], 'refused', `move ${r} (PB-32)`);
       assert.equal(CANCEL_BOX[r], 'refused', `cancel ${r} (PB-41)`);
     }
-    for (const r of ['reused', 'not_found']) assert.equal(MOVE_BOX[r], 'unsure', r);
+    for (const box of [MOVE_BOX, CANCEL_BOX]) {
+      assert.equal(box.reused, 'unsure', 'only a 422 is "couldn’t tell if this was saved" (PB-33, PB-42)');
+      assert.equal(box.not_found, 'missing', 'a 404 has its own box (PB-37, PB-45)');
+    }
   });
   it('a consent tick stands only for the same child, service and text version', () => {
     const tick = { clientId: 'c1', bookingTypeId: 't1', version: 'v1' };
@@ -166,6 +170,29 @@ describe('refusals and the Idempotency-Key (spec §4)', () => {
     assert.equal(sessionOver({ ...a, status: 'cancelled' }, { state: 'confirmed' }, now), true);
     assert.equal(sessionOver({ ...a, status: 'completed' }, { state: 'confirmed' }, now), true);
     assert.equal(sessionOver(a, { state: 'cancelled' }, now), true);
+  });
+});
+
+describe('what S4, S5 and S6 say about a change (PB-34 to PB-36)', () => {
+  const a = { status: 'scheduled', end: '2027-01-18T11:00:00+08:00', canChange: false, changeUntil: '2027-01-17T10:00:00+08:00' };
+  const at = (t) => Date.parse(t);
+  const s = { state: 'confirmed' };
+  it('canChange decides; the time only picks the words', () => {
+    assert.equal(changeState({ ...a, canChange: true }, s, at('2027-01-16T10:00:00+08:00')), 'open');
+    assert.equal(changeState({ ...a, canChange: true }, s, at('2027-01-17T10:05:00+08:00')), 'open', 'a phone clock that runs ahead never closes it');
+  });
+  it('no, before the cut-off: not here (PB-36), up to and including the cut-off itself, as in the API', () => {
+    assert.equal(changeState(a, s, at('2027-01-10T10:00:00+08:00')), 'not_here');
+    assert.equal(changeState(a, s, at('2027-01-17T10:00:00+08:00')), 'not_here');
+  });
+  it('no, past the cut-off, also while it runs: too late (PB-35)', () => {
+    assert.equal(changeState(a, s, at('2027-01-17T10:00:01+08:00')), 'too_late');
+    assert.equal(changeState(a, s, at('2027-01-18T10:30:00+08:00')), 'too_late');
+  });
+  it('over or cancelled comes first (PB-34)', () => {
+    assert.equal(changeState(a, s, at('2027-01-18T11:00:01+08:00')), 'over');
+    assert.equal(changeState({ ...a, status: 'cancelled' }, s, at('2027-01-10T10:00:00+08:00')), 'over');
+    assert.equal(changeState(a, { state: 'cancelled' }, at('2027-01-10T10:00:00+08:00')), 'over');
   });
 });
 
