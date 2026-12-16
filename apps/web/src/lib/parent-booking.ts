@@ -1,0 +1,249 @@
+import type { components } from '@/api/schema';
+import { addDays, clockOf, dateOf, shortDay, shortDayYear, time12 } from './schedule.ts';
+
+// Words and small decisions of the parent booking screens S1-S6 and the parent payment states
+// (design/parent-booking/spec.md; design/staff-proof-upload/spec.md PP-01 to PP-08b; design/payment-proof/notes.md).
+// Pure functions: no browser APIs, no fetch, so they are unit-tested (scripts/parent-booking.test.mjs). No rule
+// value lives here (SKILL.md §5.11): lengths, windows, the notice period, the cut-off instant and the number of
+// screenshots a seat still takes all come from the API; these only put them into words.
+
+type S = components['schemas'];
+export type PortalChild = S['PortalChild'];
+export type PortalService = S['PortalService'];
+export type PortalServices = S['PortalServices'];
+export type PortalAppointment = S['PortalAppointment'];
+export type PortalAppointmentDetail = S['PortalAppointmentDetail'];
+export type PortalSeatDetail = S['PortalSeatDetail'];
+export type PortalSeatPayment = S['PortalSeatPayment'];
+export type Slot = S['Slot'];
+export type ConsentText = S['ConsentText'];
+export type SessionMode = PortalAppointment['mode'];
+
+/** A period from the API in minutes, as the booking emails say it: "24 hours", "3 days", "90 minutes". */
+export function periodText(minutes: number): string {
+  const unit = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+  if (minutes % 60 !== 0) return unit(minutes, 'minute');
+  const hours = minutes / 60;
+  if (hours >= 72 && hours % 24 === 0) return unit(hours / 24, 'day');
+  return unit(hours, 'hour');
+}
+
+/** "10:00 to 11:00 AM", or "11:30 AM to 12:30 PM" across noon (spec §6). */
+export function rangeTo(start: string, end: string): string {
+  const a = clockOf(start);
+  const b = clockOf(end);
+  const same = Number(a.slice(0, 2)) < 12 === Number(b.slice(0, 2)) < 12;
+  return `${time12(a, !same)} to ${time12(b)}`;
+}
+
+/** "Mon 18 Jan 2027, 10:00 to 11:00 AM" (spec §6: always Philippine time). */
+export function whenLong(start: string, end: string): string {
+  return `${shortDayYear(dateOf(start))}, ${rangeTo(start, end)}`;
+}
+
+/** "Mon 18 Jan, 9:00 AM": a time button's accessible name, and "Someone booked …" (spec §5). */
+export function dayTime(at: string): string {
+  return `${shortDay(dateOf(at))}, ${time12(clockOf(at))}`;
+}
+
+/** "Mon 18 Jan 2027, 9:00 AM": the cut-off instant on S4. */
+export function dayTimeYear(at: string): string {
+  return `${shortDayYear(dateOf(at))}, ${time12(clockOf(at))}`;
+}
+
+/** "Mika R." (spec S1). */
+export function childLabel(c: Pick<PortalChild, 'firstName' | 'initial'>): string {
+  return c.initial ? `${c.firstName} ${c.initial}.` : c.firstName;
+}
+
+export function lengthOf(s: Pick<PortalService, 'lengthOnlineMinutes' | 'lengthFaceToFaceMinutes'>, mode: SessionMode | null): number | null {
+  if (mode === 'online') return s.lengthOnlineMinutes ?? null;
+  if (mode === 'face_to_face') return s.lengthFaceToFaceMinutes ?? null;
+  return s.lengthOnlineMinutes ?? s.lengthFaceToFaceMinutes ?? null;
+}
+
+/** "60 minutes", or "60 minutes online, 45 minutes face-to-face" when the two differ and no mode is chosen yet. */
+export function lengthText(s: Pick<PortalService, 'lengthOnlineMinutes' | 'lengthFaceToFaceMinutes'>, mode: SessionMode | null): string {
+  if (mode || s.lengthOnlineMinutes == null || s.lengthFaceToFaceMinutes == null || s.lengthOnlineMinutes === s.lengthFaceToFaceMinutes) {
+    const m = lengthOf(s, mode);
+    return m === null ? '' : periodText(m);
+  }
+  return `${periodText(s.lengthOnlineMinutes)} online, ${periodText(s.lengthFaceToFaceMinutes)} face-to-face`;
+}
+
+export function modesOf(s: Pick<PortalService, 'online' | 'faceToFace'>): SessionMode[] {
+  const out: SessionMode[] = [];
+  if (s.online) out.push('online');
+  if (s.faceToFace) out.push('face_to_face');
+  return out;
+}
+
+export const MODE_LABEL: Record<SessionMode, string> = { online: 'Online by Zoom', face_to_face: 'Face-to-face in Binondo' };
+
+/** Free times grouped by clinic day, soonest first, as the API sent them (spec S1 "Next free times"). */
+export function byDay(slots: readonly Slot[]): { day: string; slots: Slot[] }[] {
+  const out: { day: string; slots: Slot[] }[] = [];
+  for (const s of slots) {
+    const day = dateOf(s.start);
+    const last = out[out.length - 1];
+    if (last && last.day === day) last.slots.push(s);
+    else out.push({ day, slots: [s] });
+  }
+  return out;
+}
+
+/** The days a parent may book in: from today to today + the booking window (whole days, clinic time). */
+export function lastBookableDay(today: string, aheadMinutes: number): string {
+  return addDays(today, Math.floor(aheadMinutes / (24 * 60)));
+}
+
+/**
+ * The next window of days to ask for free times (D1): at most `span` days from `from`, never past `last`. Null
+ * when nothing is left. The API takes up to 31 days per call (SKILL.md §6.14); the screen asks a week at a time.
+ */
+export function nextWindow(from: string, last: string, span = 7): { from: string; to: string } | null {
+  if (from > last) return null;
+  const to = addDays(from, span - 1);
+  return { from, to: to > last ? last : to };
+}
+
+// ---- the booking attempt and its answers ----
+
+export type Refusal =
+  | 'taken'
+  | 'child'
+  | 'in_progress'
+  | 'reused'
+  | 'consent'
+  | 'online_closed'
+  | 'too_late'
+  | 'not_open'
+  | 'not_found'
+  | 'failed';
+
+/** Which spec §4 state a refused booking, move or cancel is, from the HTTP status and the Problem code. */
+export function refusalOf(status: number, code: string | undefined): Refusal {
+  switch (code) {
+    case 'slot_taken':
+      return 'taken';
+    case 'child_already_booked':
+      return 'child';
+    case 'request_in_progress':
+      return 'in_progress';
+    case 'idempotency_key_reused':
+      return 'reused';
+    case 'consent_required':
+      return 'consent';
+    case 'online_closed':
+      return 'online_closed';
+    case 'too_late_to_change':
+      return 'too_late';
+    case 'not_open_for_booking':
+    case 'mode_not_allowed':
+    case 'outside_booking_window':
+    case 'outside_working_hours':
+    case 'rule_not_met':
+    case 'service_not_offered':
+    case 'contact_clinic':
+    case 'appointment_closed':
+      return 'not_open';
+    case 'not_found':
+      return 'not_found';
+    default:
+      return status === 404 ? 'not_found' : 'failed';
+  }
+}
+
+/**
+ * The Idempotency-Key rules of spec §4: one key per attempt (one set of answers); the same key on a retry while
+ * the answers are unchanged; a new key only after an answer changes or a definite answer from the server.
+ */
+export function attemptKeys(newKey: () => string): { keyFor: (answers: string) => string; settle: () => void } {
+  let last: { answers: string; key: string } | null = null;
+  return {
+    keyFor(answers) {
+      if (!last || last.answers !== answers) last = { answers, key: newKey() };
+      return last.key;
+    },
+    settle() {
+      last = null;
+    },
+  };
+}
+
+/** A definite answer about the attempt: after it, the next press is a new attempt (spec §4). */
+export function settles(r: Refusal | 'ok'): boolean {
+  return r === 'ok' || r === 'taken' || r === 'child' || r === 'too_late' || r === 'not_open' || r === 'not_found' || r === 'consent' || r === 'online_closed';
+}
+
+// ---- S3 and S4: the seat's state and the payment states ----
+
+export type BookedCase = 'payment' | 'clinic' | 'confirmed';
+
+/** Which S3 case the booking answer is (D6). */
+export function bookedCase(seat: Pick<PortalSeatDetail, 'state'>): BookedCase {
+  if (seat.state === 'waiting_for_payment') return 'payment';
+  if (seat.state === 'confirmed') return 'confirmed';
+  return 'clinic';
+}
+
+export type PayState =
+  | 'none'
+  | 'upload'
+  | 'rejected_own'
+  | 'rejected_clinic'
+  | 'checking_own'
+  | 'checking_clinic'
+  | 'limit'
+  | 'approved_own'
+  | 'approved_clinic';
+
+/**
+ * Where the payment of the parent's own seat stands, from the newest screenshot on the seat (ADR 0047):
+ * a portal upload after a staff one, or the other way round, is told by whichever is newest. A rejected
+ * staff-added screenshot shows no reason (Decision 5, PP-07); a rejected portal upload shows its reason.
+ */
+export function payState(seat: Pick<PortalSeatDetail, 'state' | 'payment' | 'own'>): PayState {
+  const p = seat.payment;
+  if (!seat.own || !p || seat.state === 'cancelled') return 'none';
+  if (seat.state === 'confirmed') {
+    if (!p.latest || p.latest.status !== 'approved') return 'none';
+    return p.latest.from === 'staff' ? 'approved_clinic' : 'approved_own';
+  }
+  if (seat.state !== 'waiting_for_payment') return 'none';
+  if (!p.latest) return p.moreAllowed > 0 ? 'upload' : 'limit';
+  if (p.latest.status === 'submitted') return p.latest.from === 'staff' ? 'checking_clinic' : 'checking_own';
+  if (p.moreAllowed <= 0) return 'limit';
+  if (p.latest.from === 'portal' && p.latest.status === 'rejected' && p.rejectReason) return 'rejected_own';
+  return p.latest.from === 'staff' ? 'rejected_clinic' : 'upload';
+}
+
+/** PP-08: "You can send 2 more screenshots for this booking." */
+export function moreText(n: number): string {
+  return `You can send ${n} more screenshot${n === 1 ? '' : 's'} for this booking.`;
+}
+
+/** Whether an "Already paid?" box belongs on S6: a proof was sent or approved for this seat (spec S6). */
+export function paidSomething(seat: Pick<PortalSeatDetail, 'payment'>): boolean {
+  const p = seat.payment;
+  return !!p && p.proofs > 0 && !!p.latest && (p.latest.status === 'submitted' || p.latest.status === 'approved');
+}
+
+/** S3's sentence after the bold line: "Mika's Initial Assessment, Mon 18 Jan 2027, 10:00 to 11:00 AM, online." */
+export function bookedLine(name: string, a: Pick<PortalAppointment, 'service' | 'start' | 'end' | 'mode'>): string {
+  return `${name}’s ${a.service}, ${whenLong(a.start, a.end)}, ${a.mode === 'online' ? 'online' : 'at our Binondo clinic'}.`;
+}
+
+/** The status chip of a seat. */
+export function chipOf(state: PortalSeatDetail['state']): 'payment' | 'clinic' | 'confirmed' | 'cancelled' | null {
+  if (state === 'waiting_for_payment') return 'payment';
+  if (state === 'waiting_for_clinic') return 'clinic';
+  if (state === 'confirmed') return 'confirmed';
+  if (state === 'cancelled') return 'cancelled';
+  return null;
+}
+
+/** "Mika’s" */
+export function possessive(name: string): string {
+  return `${name}’s`;
+}

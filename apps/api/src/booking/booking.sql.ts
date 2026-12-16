@@ -276,6 +276,12 @@ export const PORTAL_SERVICES = `
   SELECT b.id, b.name, b.online_allowed AND b.duration_online_min IS NOT NULL AS online,
          b.face_to_face_allowed AND b.duration_face_to_face_min IS NOT NULL AS face_to_face,
          b.requires_payment,
+         b.duration_online_min AS length_online, b.duration_face_to_face_min AS length_face_to_face,
+         (extract(epoch FROM b.min_lead_time) / 60)::int AS lead_minutes,
+         (extract(epoch FROM b.max_advance) / 60)::int AS ahead_minutes,
+         (extract(epoch FROM b.cancel_window) / 60)::int AS notice_minutes,
+         b.code = 'initial_assessment' AS initial_assessment,
+         b.rules_approved_at IS NOT NULL AS rules_approved,
          -- The same accepted copy of the participant_rules trigger's test as in TYPE_FOR_BOOKING (SKILL.md §5.13,
          -- DM 4.9): the trigger is the source; the "predicted status = stored status" test fails if they drift.
          CASE WHEN b.booking_mode = 'parent_self_book' AND NOT b.requires_payment
@@ -331,23 +337,106 @@ export const PORTAL_SLOT_FREE = `
                  WHERE a.id = $1::uuid AND lfh.can_see_appointment(a.id) AND lower(r) = $2::timestamptz) AS ok`;
 
 /**
- * One appointment as its parent sees it: only a session the family has a seat in, and only the family's own
- * seat (§1.1, §4.4; case 2). Row-level security checks both again (§4.6).
+ * The columns of an appointment as its parent sees it: only the family's own seats (§1.1, §4.4; case 2).
+ * Row-level security checks both again (§4.6). `change_until` and `can_change` are an accepted copy of the
+ * parent branch of lfh.appointment_guard() (db/migrations/0005: a single-client session, not cancelled or
+ * completed, `now() <= coalesce(class_cutoff_at, lower(slot) - cancel_window)`), used only for the screen's
+ * words and buttons; the guard still refuses a late change with LF006 (§5.15). `own` marks the seat whose
+ * guardian is the signed-in parent (a second guardian of the same child sees the seat, not its payment).
  */
+const PORTAL_APPOINTMENT_COLUMNS = `
+  a.id, lower(a.slot) AS start_at, upper(a.slot) AS end_at, a.mode::text AS mode, a.status::text AS status,
+  b.name AS service, b.id AS booking_type_id,
+  coalesce(a.class_cutoff_at, lower(a.slot) - b.cancel_window) AS change_until,
+  (b.max_clients = 1 AND NOT b.is_class AND a.status NOT IN ('cancelled', 'completed')
+   AND now() <= coalesce(a.class_cutoff_at, lower(a.slot) - b.cancel_window)) AS can_change,
+  (extract(epoch FROM b.cancel_window) / 60)::int AS notice_minutes,
+  (extract(epoch FROM b.max_advance) / 60)::int AS ahead_minutes,
+  (extract(epoch FROM upper(a.slot) - lower(a.slot)) / 60)::int AS length_minutes,
+  coalesce((SELECT jsonb_agg(jsonb_build_object(
+                      'participantId', p.id,
+                      'clientId', p.client_id,
+                      'firstName', (SELECT coalesce(c.preferred_name, c.given_name) FROM lfh.client c WHERE c.id = p.client_id),
+                      'status', p.status::text,
+                      'paymentRequired', p.payment_required,
+                      'own', p.guardian_id = lfh.actor_guardian_id())
+                    ORDER BY p.created_at, p.id)
+            FROM lfh.appointment_participant p
+            WHERE p.appointment_id = a.id AND lfh.can_see_client(p.client_id)), '[]'::jsonb) AS seats`;
+
+/** One appointment as its parent sees it. $1 = appointment. */
 export const PORTAL_APPOINTMENT = `
-  SELECT a.id, lower(a.slot) AS start_at, upper(a.slot) AS end_at, a.mode::text AS mode, a.status::text AS status,
-         b.name AS service,
-         coalesce((SELECT jsonb_agg(jsonb_build_object(
-                             'clientId', p.client_id,
-                             'firstName', (SELECT coalesce(c.preferred_name, c.given_name) FROM lfh.client c WHERE c.id = p.client_id),
-                             'status', p.status::text,
-                             'paymentRequired', p.payment_required)
-                           ORDER BY p.created_at, p.id)
-                   FROM lfh.appointment_participant p
-                   WHERE p.appointment_id = a.id AND lfh.can_see_client(p.client_id)), '[]'::jsonb) AS seats
+  SELECT ${PORTAL_APPOINTMENT_COLUMNS}
   FROM lfh.appointment a
   JOIN lfh.booking_type b ON b.id = a.booking_type_id
   WHERE a.id = $1::uuid AND lfh.can_see_appointment(a.id)`;
+
+/**
+ * The parent's own upcoming sessions (PRD FR-31; design/emc-style/spec-option-b.md §4): not ended, not
+ * cancelled, with a seat of the family's that is still live; soonest first.
+ */
+export const PORTAL_UPCOMING = `
+  SELECT ${PORTAL_APPOINTMENT_COLUMNS}
+  FROM lfh.appointment a
+  JOIN lfh.booking_type b ON b.id = a.booking_type_id
+  WHERE lfh.actor_role() = 'parent' AND lfh.can_see_appointment(a.id)
+    AND upper(a.slot) > now() AND a.status NOT IN ('cancelled', 'completed')
+    AND EXISTS (SELECT 1 FROM lfh.appointment_participant p
+                WHERE p.appointment_id = a.id AND lfh.can_see_client(p.client_id)
+                  AND p.status IN ('pending', 'confirmed'))
+  ORDER BY lower(a.slot), a.id
+  LIMIT 50`;
+
+/**
+ * The children the signed-in parent may book for (a confirmed link) and those still waiting for the clinic
+ * (a pending link to a child the parent submitted). Never a child of another family (§1.1, §4.4).
+ */
+export const PORTAL_CHILDREN = `
+  SELECT c.id AS client_id, coalesce(c.preferred_name, c.given_name) AS first_name,
+         left(c.family_name, 1) AS initial, l.status::text AS link
+  FROM lfh.guardian_client_link l
+  JOIN lfh.client c ON c.id = l.client_id
+  WHERE lfh.actor_role() = 'parent' AND l.guardian_id = lfh.actor_guardian_id() AND l.status IN ('confirmed', 'pending')
+  ORDER BY l.status = 'confirmed' DESC, 2, c.id
+  LIMIT 20`;
+
+/**
+ * The payment screenshots on the parent's own seat (migration 0018, ADR 0047 Decision 6): how many, whoever
+ * added them, and the newest one's source and status. Empty for anyone else. $1 = seat.
+ */
+export const PARENT_SEAT_PROOFS = `
+  SELECT proofs, latest_source::text AS latest_source, latest_status::text AS latest_status
+  FROM lfh.parent_seat_proofs($1::uuid)`;
+
+/** The reason of the parent's own newest upload on the seat, read under row-level security (F1). $1 = seat. */
+export const OWN_LATEST_UPLOAD = `
+  SELECT p.status::text AS status, p.reject_reason::text AS reject_reason
+  FROM lfh.payment p
+  WHERE p.participant_id = $1::uuid AND p.uploaded_by_user_id = lfh.actor_id()
+  ORDER BY p.created_at DESC, p.id DESC
+  LIMIT 1`;
+
+/**
+ * The booking emails queued for the parent's own seat at the session's current time (migration 0018): the
+ * screen says "We emailed you" only when it is true (§8.2). $1 = seat.
+ */
+export const OWN_NOTICES = `
+  SELECT k::text AS kind
+  FROM unnest(ARRAY['booking_received', 'booking_confirmed', 'appointment_rescheduled', 'appointment_cancelled']::lfh.notification_kind[]) k
+  WHERE lfh.parent_notice_queued($1::uuid, k)`;
+
+/**
+ * Free times to move a session to (S5): lfh.free_slots() for the session's own therapist, service and mode, the
+ * same test PORTAL_SLOT_FREE makes on the move (§6.12); times only, the current one left out (§4.23).
+ * $1 = appointment, $2 = first day, $3 = last day.
+ */
+export const PORTAL_MOVE_SLOTS = `
+  SELECT lower(r) AS start_at, upper(r) AS end_at
+  FROM lfh.appointment a
+  CROSS JOIN LATERAL lfh.free_slots(a.therapist_id, a.booking_type_id, a.mode, $2::date, $3::date) AS r
+  WHERE a.id = $1::uuid AND lfh.can_see_appointment(a.id) AND lower(r) <> lower(a.slot)
+  ORDER BY 1
+  LIMIT 400`;
 
 /** A parent changes only the time (§5.15); the guard, the window and the working hours are the database's. */
 export const PORTAL_MOVE = `

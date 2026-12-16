@@ -3598,6 +3598,385 @@
         ]
       }
     },
+    "/api/v1/portal/children": {
+      "get": {
+        "operationId": "PortalBookingController_children",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalChildren"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "__Host-lfh_session": []
+          }
+        ],
+        "tags": [
+          "portal"
+        ]
+      }
+    },
+    "/api/v1/portal/appointments": {
+      "get": {
+        "operationId": "PortalBookingController_appointments",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalAppointments"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "__Host-lfh_session": []
+          }
+        ],
+        "tags": [
+          "portal"
+        ]
+      },
+      "post": {
+        "operationId": "PortalBookingController_book",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never books, moves or cancels twice.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalBookDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalAppointmentDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "__Host-lfh_session": []
+          }
+        ],
+        "tags": [
+          "portal"
+        ]
+      }
+    },
+    "/api/v1/portal/appointments/{appointmentId}": {
+      "get": {
+        "operationId": "PortalBookingController_appointment",
+        "parameters": [
+          {
+            "name": "appointmentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalAppointmentDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "__Host-lfh_session": []
+          }
+        ],
+        "tags": [
+          "portal"
+        ]
+      }
+    },
+    "/api/v1/portal/appointments/{appointmentId}/free-slots": {
+      "get": {
+        "operationId": "PortalBookingController_moveSlots",
+        "parameters": [
+          {
+            "name": "appointmentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "required": true,
+            "in": "query",
+            "description": "First day, clinic time.",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": true,
+            "in": "query",
+            "description": "Last day, clinic time; at most 31 days after `from` (SKILL.md §6.14).",
+            "schema": {
+              "format": "date",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Slots"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "__Host-lfh_session": []
+          }
+        ],
+        "tags": [
+          "portal"
+        ]
+      }
+    },
     "/api/v1/portal/clients/{clientId}/services": {
       "get": {
         "operationId": "PortalBookingController_services",
@@ -3791,123 +4170,6 @@
         ]
       }
     },
-    "/api/v1/portal/appointments": {
-      "post": {
-        "operationId": "PortalBookingController_book",
-        "parameters": [
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "description": "A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never books, moves or cancels twice.",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PortalBookDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PortalAppointment"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Problem Details (RFC 9457)",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDto"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Problem Details (RFC 9457)",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDto"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Problem Details (RFC 9457)",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDto"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Problem Details (RFC 9457)",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDto"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Problem Details (RFC 9457)",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDto"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Problem Details (RFC 9457)",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDto"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Problem Details (RFC 9457)",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "__Host-lfh_session": []
-          }
-        ],
-        "tags": [
-          "portal"
-        ]
-      }
-    },
     "/api/v1/portal/appointments/{appointmentId}/move": {
       "post": {
         "operationId": "PortalBookingController_move",
@@ -3948,7 +4210,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PortalAppointment"
+                  "$ref": "#/components/schemas/PortalAppointmentDetail"
                 }
               }
             }
@@ -4074,7 +4336,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PortalAppointment"
+                  "$ref": "#/components/schemas/PortalAppointmentDetail"
                 }
               }
             }
@@ -4965,6 +5227,153 @@
             }
           },
           "404": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "__Host-lfh_session": []
+          }
+        ],
+        "tags": [
+          "portal"
+        ]
+      }
+    },
+    "/api/v1/portal/seats/{participantId}/payment-proofs": {
+      "post": {
+        "operationId": "PortalPaymentsController_addOwn",
+        "parameters": [
+          {
+            "name": "participantId",
+            "required": true,
+            "in": "path",
+            "description": "The seat (appointment participant).",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "A UUID made by the client for this one upload (SKILL.md §11.5). Sending it again never adds twice.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffProofDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParentAddedProof"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "503": {
             "description": "Problem Details (RFC 9457)",
             "content": {
               "application/problem+json": {
@@ -6723,105 +7132,49 @@
           "expiresAt"
         ]
       },
-      "PortalService": {
-        "type": "object",
-        "properties": {
-          "bookingTypeId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string"
-          },
-          "online": {
-            "type": "boolean"
-          },
-          "faceToFace": {
-            "type": "boolean"
-          },
-          "needsPayment": {
-            "type": "boolean"
-          },
-          "starts": {
-            "type": "string",
-            "enum": [
-              "pending",
-              "confirmed"
-            ],
-            "description": "What a new booking starts as (§5.16, §5.23)."
-          },
-          "consentOnFile": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "bookingTypeId",
-          "name",
-          "online",
-          "faceToFace",
-          "needsPayment",
-          "starts",
-          "consentOnFile"
-        ]
-      },
-      "PortalServices": {
-        "type": "object",
-        "properties": {
-          "services": {
-            "description": "What this child may be booked into now (§5.12, §5.13).",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PortalService"
-            }
-          },
-          "consent": {
-            "nullable": true,
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ConsentText"
-              }
-            ]
-          }
-        },
-        "required": [
-          "services"
-        ]
-      },
-      "PortalBookDto": {
+      "PortalChild": {
         "type": "object",
         "properties": {
           "clientId": {
             "type": "string",
             "format": "uuid"
           },
-          "bookingTypeId": {
-            "type": "string",
-            "format": "uuid"
+          "firstName": {
+            "type": "string"
           },
-          "mode": {
+          "initial": {
+            "type": "string",
+            "description": "The first letter of the family name, for \"Mika R.\"."
+          },
+          "link": {
             "type": "string",
             "enum": [
-              "online",
-              "face_to_face"
-            ]
-          },
-          "start": {
-            "type": "string",
-            "format": "date-time",
-            "description": "A start that `GET /portal/booking/slots` offered, ISO 8601 with offset."
-          },
-          "consentVersion": {
-            "type": "string",
-            "maxLength": 40,
-            "description": "The consent wording version the parent agreed to on the screen (PRD FR-26). Needed for an online booking with no consent on file."
+              "confirmed",
+              "pending"
+            ],
+            "description": "pending = the clinic has not confirmed the link yet; such a child can’t be booked."
           }
         },
         "required": [
           "clientId",
-          "bookingTypeId",
-          "mode",
-          "start"
+          "firstName",
+          "initial",
+          "link"
+        ]
+      },
+      "PortalChildren": {
+        "type": "object",
+        "properties": {
+          "children": {
+            "description": "The signed-in parent’s own children only (§1.1).",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortalChild"
+            }
+          }
+        },
+        "required": [
+          "children"
         ]
       },
       "PortalSeat": {
@@ -6904,6 +7257,379 @@
           "mode",
           "status",
           "seats"
+        ]
+      },
+      "PortalAppointments": {
+        "type": "object",
+        "properties": {
+          "appointments": {
+            "description": "Upcoming sessions with a live seat of the family’s, soonest first; at most 50.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortalAppointment"
+            }
+          }
+        },
+        "required": [
+          "appointments"
+        ]
+      },
+      "PortalLatestProof": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "enum": [
+              "portal",
+              "staff"
+            ],
+            "description": "portal = the family sent it here; staff = the clinic added one the family sent by message or email."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "submitted",
+              "approved",
+              "rejected",
+              "withdrawn"
+            ]
+          }
+        },
+        "required": [
+          "from",
+          "status"
+        ]
+      },
+      "PortalSeatPayment": {
+        "type": "object",
+        "properties": {
+          "needed": {
+            "type": "boolean",
+            "description": "The seat waits for an approved payment proof before it is confirmed (§5.23)."
+          },
+          "proofs": {
+            "type": "number",
+            "description": "Screenshots on this seat, staff-added ones included (ADR 0047 Decision 6)."
+          },
+          "moreAllowed": {
+            "type": "number",
+            "description": "How many more the seat can take (SKILL.md §5.24)."
+          },
+          "latest": {
+            "nullable": true,
+            "description": "The newest screenshot on the seat: who added it and where it stands. Never its image, method, reference number or uploader.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PortalLatestProof"
+              }
+            ]
+          },
+          "rejectReason": {
+            "type": "string",
+            "enum": [
+              "unclear",
+              "amount_mismatch",
+              "not_found",
+              "not_a_payment",
+              "other_booking"
+            ],
+            "nullable": true,
+            "description": "Only when the newest screenshot is the family’s own portal upload and was not accepted (ADR 0047 Decision 5)."
+          }
+        },
+        "required": [
+          "needed",
+          "proofs",
+          "moreAllowed"
+        ]
+      },
+      "PortalSeatDetail": {
+        "type": "object",
+        "properties": {
+          "clientId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "firstName": {
+            "type": "string",
+            "nullable": true
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "confirmed",
+              "waiting_for_payment",
+              "waiting_for_clinic",
+              "waitlisted",
+              "cancelled",
+              "attended",
+              "no_show"
+            ]
+          },
+          "participantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "own": {
+            "type": "boolean",
+            "description": "True when the signed-in parent is this seat’s guardian (only then payment and emails are shown)."
+          },
+          "payment": {
+            "nullable": true,
+            "description": "Null when the seat needs no payment and has none, or is not the parent’s own.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PortalSeatPayment"
+              }
+            ]
+          },
+          "emailed": {
+            "type": "array",
+            "description": "The booking emails queued for this seat at the session’s current time (§8.2). Empty for a seat that is not the parent’s own.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "booked",
+                "confirmed",
+                "moved",
+                "cancelled"
+              ]
+            }
+          }
+        },
+        "required": [
+          "clientId",
+          "state",
+          "participantId",
+          "own",
+          "emailed"
+        ]
+      },
+      "PortalAppointmentDetail": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "service": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "online",
+              "face_to_face"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "tentative",
+              "confirmed",
+              "cancelled",
+              "completed"
+            ]
+          },
+          "seats": {
+            "description": "The family’s own seat only (§4.6).",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortalSeatDetail"
+            }
+          },
+          "bookingTypeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "changeUntil": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Until when a parent may move or cancel it here (§5.15)."
+          },
+          "canChange": {
+            "type": "boolean",
+            "description": "True while the parent may still move or cancel it here: a single-client session, before the cut-off, not cancelled or completed."
+          },
+          "noticeMinutes": {
+            "type": "number",
+            "description": "The notice period for a move or cancel, in minutes (§5.15)."
+          },
+          "lengthMinutes": {
+            "type": "number",
+            "description": "The session’s length in minutes."
+          },
+          "aheadMinutes": {
+            "type": "number",
+            "description": "How far ahead the service may be booked, in minutes from now (the window a move may use, §5.13)."
+          },
+          "joinWindowMinutes": {
+            "type": "number",
+            "nullable": true,
+            "description": "Online only: how many minutes before the start the Join button shows (§7.4), for the wording. Null face-to-face."
+          }
+        },
+        "required": [
+          "id",
+          "start",
+          "end",
+          "service",
+          "mode",
+          "status",
+          "seats",
+          "bookingTypeId",
+          "changeUntil",
+          "canChange",
+          "noticeMinutes",
+          "lengthMinutes",
+          "aheadMinutes"
+        ]
+      },
+      "PortalService": {
+        "type": "object",
+        "properties": {
+          "bookingTypeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "online": {
+            "type": "boolean"
+          },
+          "faceToFace": {
+            "type": "boolean"
+          },
+          "needsPayment": {
+            "type": "boolean"
+          },
+          "starts": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "confirmed"
+            ],
+            "description": "What a new booking starts as (§5.16, §5.23)."
+          },
+          "consentOnFile": {
+            "type": "boolean"
+          },
+          "lengthOnlineMinutes": {
+            "type": "number",
+            "nullable": true,
+            "description": "Minutes of an online session; null when not offered online. A rule value from the database (§5.11)."
+          },
+          "lengthFaceToFaceMinutes": {
+            "type": "number",
+            "nullable": true,
+            "description": "Minutes of a face-to-face session; null when not offered face-to-face."
+          },
+          "leadMinutes": {
+            "type": "number",
+            "description": "How soon a session may be booked, in minutes from now (the booking window, §5.13)."
+          },
+          "aheadMinutes": {
+            "type": "number",
+            "description": "How far ahead a session may be booked, in minutes from now."
+          },
+          "noticeMinutes": {
+            "type": "number",
+            "description": "Until how long before the session a parent may move or cancel it, in minutes (§5.15)."
+          },
+          "initialAssessment": {
+            "type": "boolean",
+            "description": "True for the Initial Assessment (the first visit), for its description on the screen."
+          },
+          "rulesApproved": {
+            "type": "boolean",
+            "description": "False while the clinic has not approved this service’s rule values: the screen flags them as samples."
+          }
+        },
+        "required": [
+          "bookingTypeId",
+          "name",
+          "online",
+          "faceToFace",
+          "needsPayment",
+          "starts",
+          "consentOnFile",
+          "leadMinutes",
+          "aheadMinutes",
+          "noticeMinutes",
+          "initialAssessment",
+          "rulesApproved"
+        ]
+      },
+      "PortalServices": {
+        "type": "object",
+        "properties": {
+          "services": {
+            "description": "What this child may be booked into now (§5.12, §5.13).",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortalService"
+            }
+          },
+          "consent": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ConsentText"
+              }
+            ]
+          }
+        },
+        "required": [
+          "services"
+        ]
+      },
+      "PortalBookDto": {
+        "type": "object",
+        "properties": {
+          "clientId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "bookingTypeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "online",
+              "face_to_face"
+            ]
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "description": "A start that `GET /portal/booking/slots` offered, ISO 8601 with offset."
+          },
+          "consentVersion": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "The consent wording version the parent agreed to on the screen (PRD FR-26). Needed for an online booking with no consent on file."
+          }
+        },
+        "required": [
+          "clientId",
+          "bookingTypeId",
+          "mode",
+          "start"
         ]
       },
       "PortalCancelDto": {
@@ -7586,6 +8312,24 @@
             "description": "Where the latest screenshot the clinic added for this seat stands; null when the clinic added none. Never its image, method or reference number (ADR 0047 Decision 2)."
           }
         }
+      },
+      "ParentAddedProof": {
+        "type": "object",
+        "properties": {
+          "paymentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "appointmentId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The session of the seat, to read it again (GET /portal/appointments/{id})."
+          }
+        },
+        "required": [
+          "paymentId",
+          "appointmentId"
+        ]
       }
     }
   }

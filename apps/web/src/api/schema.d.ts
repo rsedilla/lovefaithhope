@@ -628,6 +628,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/portal/children": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PortalBookingController_children"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/appointments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PortalBookingController_appointments"];
+        put?: never;
+        post: operations["PortalBookingController_book"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/appointments/{appointmentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PortalBookingController_appointment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/appointments/{appointmentId}/free-slots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PortalBookingController_moveSlots"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/portal/clients/{clientId}/services": {
         parameters: {
             query?: never;
@@ -654,22 +718,6 @@ export interface paths {
         get: operations["PortalBookingController_slots"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/portal/appointments": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["PortalBookingController_book"];
         delete?: never;
         options?: never;
         head?: never;
@@ -846,6 +894,22 @@ export interface paths {
         get: operations["PortalPaymentsController_clinicProof"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/seats/{participantId}/payment-proofs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PortalPaymentsController_addOwn"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1415,39 +1479,21 @@ export interface components {
             /** Format: date-time */
             expiresAt: string;
         };
-        PortalService: {
-            /** Format: uuid */
-            bookingTypeId: string;
-            name: string;
-            online: boolean;
-            faceToFace: boolean;
-            needsPayment: boolean;
-            /**
-             * @description What a new booking starts as (§5.16, §5.23).
-             * @enum {string}
-             */
-            starts: "pending" | "confirmed";
-            consentOnFile: boolean;
-        };
-        PortalServices: {
-            /** @description What this child may be booked into now (§5.12, §5.13). */
-            services: components["schemas"]["PortalService"][];
-            consent?: components["schemas"]["ConsentText"] | null;
-        };
-        PortalBookDto: {
+        PortalChild: {
             /** Format: uuid */
             clientId: string;
-            /** Format: uuid */
-            bookingTypeId: string;
-            /** @enum {string} */
-            mode: "online" | "face_to_face";
+            firstName: string;
+            /** @description The first letter of the family name, for "Mika R.". */
+            initial: string;
             /**
-             * Format: date-time
-             * @description A start that `GET /portal/booking/slots` offered, ISO 8601 with offset.
+             * @description pending = the clinic has not confirmed the link yet; such a child can’t be booked.
+             * @enum {string}
              */
-            start: string;
-            /** @description The consent wording version the parent agreed to on the screen (PRD FR-26). Needed for an online booking with no consent on file. */
-            consentVersion?: string;
+            link: "confirmed" | "pending";
+        };
+        PortalChildren: {
+            /** @description The signed-in parent’s own children only (§1.1). */
+            children: components["schemas"]["PortalChild"][];
         };
         PortalSeat: {
             /** Format: uuid */
@@ -1470,6 +1516,129 @@ export interface components {
             status: "pending" | "tentative" | "confirmed" | "cancelled" | "completed";
             /** @description The family’s own seat only (§4.6). */
             seats: components["schemas"]["PortalSeat"][];
+        };
+        PortalAppointments: {
+            /** @description Upcoming sessions with a live seat of the family’s, soonest first; at most 50. */
+            appointments: components["schemas"]["PortalAppointment"][];
+        };
+        PortalLatestProof: {
+            /**
+             * @description portal = the family sent it here; staff = the clinic added one the family sent by message or email.
+             * @enum {string}
+             */
+            from: "portal" | "staff";
+            /** @enum {string} */
+            status: "submitted" | "approved" | "rejected" | "withdrawn";
+        };
+        PortalSeatPayment: {
+            /** @description The seat waits for an approved payment proof before it is confirmed (§5.23). */
+            needed: boolean;
+            /** @description Screenshots on this seat, staff-added ones included (ADR 0047 Decision 6). */
+            proofs: number;
+            /** @description How many more the seat can take (SKILL.md §5.24). */
+            moreAllowed: number;
+            /** @description The newest screenshot on the seat: who added it and where it stands. Never its image, method, reference number or uploader. */
+            latest?: components["schemas"]["PortalLatestProof"] | null;
+            /**
+             * @description Only when the newest screenshot is the family’s own portal upload and was not accepted (ADR 0047 Decision 5).
+             * @enum {string|null}
+             */
+            rejectReason?: "unclear" | "amount_mismatch" | "not_found" | "not_a_payment" | "other_booking" | null;
+        };
+        PortalSeatDetail: {
+            /** Format: uuid */
+            clientId: string;
+            firstName?: string | null;
+            /** @enum {string} */
+            state: "confirmed" | "waiting_for_payment" | "waiting_for_clinic" | "waitlisted" | "cancelled" | "attended" | "no_show";
+            /** Format: uuid */
+            participantId: string;
+            /** @description True when the signed-in parent is this seat’s guardian (only then payment and emails are shown). */
+            own: boolean;
+            /** @description Null when the seat needs no payment and has none, or is not the parent’s own. */
+            payment?: components["schemas"]["PortalSeatPayment"] | null;
+            /** @description The booking emails queued for this seat at the session’s current time (§8.2). Empty for a seat that is not the parent’s own. */
+            emailed: ("booked" | "confirmed" | "moved" | "cancelled")[];
+        };
+        PortalAppointmentDetail: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+            service: string;
+            /** @enum {string} */
+            mode: "online" | "face_to_face";
+            /** @enum {string} */
+            status: "pending" | "tentative" | "confirmed" | "cancelled" | "completed";
+            /** @description The family’s own seat only (§4.6). */
+            seats: components["schemas"]["PortalSeatDetail"][];
+            /** Format: uuid */
+            bookingTypeId: string;
+            /**
+             * Format: date-time
+             * @description Until when a parent may move or cancel it here (§5.15).
+             */
+            changeUntil: string;
+            /** @description True while the parent may still move or cancel it here: a single-client session, before the cut-off, not cancelled or completed. */
+            canChange: boolean;
+            /** @description The notice period for a move or cancel, in minutes (§5.15). */
+            noticeMinutes: number;
+            /** @description The session’s length in minutes. */
+            lengthMinutes: number;
+            /** @description How far ahead the service may be booked, in minutes from now (the window a move may use, §5.13). */
+            aheadMinutes: number;
+            /** @description Online only: how many minutes before the start the Join button shows (§7.4), for the wording. Null face-to-face. */
+            joinWindowMinutes?: number | null;
+        };
+        PortalService: {
+            /** Format: uuid */
+            bookingTypeId: string;
+            name: string;
+            online: boolean;
+            faceToFace: boolean;
+            needsPayment: boolean;
+            /**
+             * @description What a new booking starts as (§5.16, §5.23).
+             * @enum {string}
+             */
+            starts: "pending" | "confirmed";
+            consentOnFile: boolean;
+            /** @description Minutes of an online session; null when not offered online. A rule value from the database (§5.11). */
+            lengthOnlineMinutes?: number | null;
+            /** @description Minutes of a face-to-face session; null when not offered face-to-face. */
+            lengthFaceToFaceMinutes?: number | null;
+            /** @description How soon a session may be booked, in minutes from now (the booking window, §5.13). */
+            leadMinutes: number;
+            /** @description How far ahead a session may be booked, in minutes from now. */
+            aheadMinutes: number;
+            /** @description Until how long before the session a parent may move or cancel it, in minutes (§5.15). */
+            noticeMinutes: number;
+            /** @description True for the Initial Assessment (the first visit), for its description on the screen. */
+            initialAssessment: boolean;
+            /** @description False while the clinic has not approved this service’s rule values: the screen flags them as samples. */
+            rulesApproved: boolean;
+        };
+        PortalServices: {
+            /** @description What this child may be booked into now (§5.12, §5.13). */
+            services: components["schemas"]["PortalService"][];
+            consent?: components["schemas"]["ConsentText"] | null;
+        };
+        PortalBookDto: {
+            /** Format: uuid */
+            clientId: string;
+            /** Format: uuid */
+            bookingTypeId: string;
+            /** @enum {string} */
+            mode: "online" | "face_to_face";
+            /**
+             * Format: date-time
+             * @description A start that `GET /portal/booking/slots` offered, ISO 8601 with offset.
+             */
+            start: string;
+            /** @description The consent wording version the parent agreed to on the screen (PRD FR-26). Needed for an online booking with no consent on file. */
+            consentVersion?: string;
         };
         PortalCancelDto: Record<string, never>;
         ProofSeat: {
@@ -1705,6 +1874,15 @@ export interface components {
              * @enum {string|null}
              */
             status?: "checking" | "approved" | "not_accepted" | null;
+        };
+        ParentAddedProof: {
+            /** Format: uuid */
+            paymentId: string;
+            /**
+             * Format: uuid
+             * @description The session of the seat, to read it again (GET /portal/appointments/{id}).
+             */
+            appointmentId: string;
         };
     };
     responses: never;
@@ -4456,6 +4634,288 @@ export interface operations {
             };
         };
     };
+    PortalBookingController_children: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalChildren"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    PortalBookingController_appointments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalAppointments"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    PortalBookingController_book: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never books, moves or cancels twice. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalBookDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalAppointmentDetail"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    PortalBookingController_appointment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appointmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalAppointmentDetail"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    PortalBookingController_moveSlots: {
+        parameters: {
+            query: {
+                /** @description First day, clinic time. */
+                from: string;
+                /** @description Last day, clinic time; at most 31 days after `from` (SKILL.md §6.14). */
+                to: string;
+            };
+            header?: never;
+            path: {
+                appointmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Slots"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
     PortalBookingController_services: {
         parameters: {
             query?: never;
@@ -4576,95 +5036,6 @@ export interface operations {
             };
         };
     };
-    PortalBookingController_book: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never books, moves or cancels twice. */
-                "Idempotency-Key": string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PortalBookDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PortalAppointment"];
-                };
-            };
-            /** @description Problem Details (RFC 9457) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description Problem Details (RFC 9457) */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description Problem Details (RFC 9457) */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description Problem Details (RFC 9457) */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description Problem Details (RFC 9457) */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description Problem Details (RFC 9457) */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description Problem Details (RFC 9457) */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
     PortalBookingController_move: {
         parameters: {
             query?: never;
@@ -4688,7 +5059,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PortalAppointment"];
+                    "application/json": components["schemas"]["PortalAppointmentDetail"];
                 };
             };
             /** @description Problem Details (RFC 9457) */
@@ -4779,7 +5150,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PortalAppointment"];
+                    "application/json": components["schemas"]["PortalAppointmentDetail"];
                 };
             };
             /** @description Problem Details (RFC 9457) */
@@ -5449,6 +5820,116 @@ export interface operations {
             };
             /** @description Problem Details (RFC 9457) */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    PortalPaymentsController_addOwn: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID made by the client for this one upload (SKILL.md §11.5). Sending it again never adds twice. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                /** @description The seat (appointment participant). */
+                participantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffProofDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParentAddedProof"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

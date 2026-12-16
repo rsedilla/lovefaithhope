@@ -1,5 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { attemptKeys } from '../src/lib/parent-booking.ts';
 import {
   REJECT_REASONS,
   addLabel,
@@ -17,6 +18,8 @@ import {
   pictureType,
   referenceOk,
   refusalOf,
+  uploadSettles,
+  afterUnsureUpload,
   rowNote,
   sizeError,
   sizeText,
@@ -144,8 +147,50 @@ describe('a refused upload, in the spec’s terms (SU-56 to SU-62)', () => {
     assert.equal(refusalOf(413, 'payload_too_large'), 'size');
     assert.equal(refusalOf(400, 'validation_failed', 'too_large'), 'size');
     assert.equal(refusalOf(400, 'validation_failed', 'not_an_image'), 'type');
-    assert.equal(refusalOf(503, 'try_again'), 'network');
     assert.equal(refusalOf(409, 'something_new'), 'network');
+    assert.equal(refusalOf(0, undefined), 'network', 'no answer at all');
+    assert.equal(refusalOf(500, undefined), 'network');
+  });
+  it('gives a busy server, a running request, a reused key and other 400s their own states (§11.5)', () => {
+    assert.equal(refusalOf(503, 'try_again'), 'busy');
+    assert.equal(refusalOf(409, 'request_in_progress'), 'in_progress');
+    assert.equal(refusalOf(422, 'idempotency_key_reused'), 'reused');
+    assert.equal(refusalOf(400, 'validation_failed', 'isEnum'), 'bad_request');
+    assert.equal(refusalOf(400, 'idempotency_key_required'), 'bad_request');
+  });
+  it('keeps the key only while the answer is unknown or the server asks to wait', () => {
+    for (const r of ['network', 'busy', 'in_progress', 'too_many_uploads']) assert.equal(uploadSettles(r), false, r);
+    for (const r of ['ok', 'already_paid', 'session_cancelled', 'proof_waiting', 'proof_limit', 'seat_not_open', 'not_found', 'type', 'size', 'reused', 'bad_request']) {
+      assert.equal(uploadSettles(r), true, r);
+    }
+  });
+  it('the upload forms (parent and staff) key one attempt by picture choice, method and reference (§11.5)', () => {
+    let n = 0;
+    const keys = attemptKeys(() => `k${++n}`);
+    const answers = (p, m, r) => JSON.stringify({ p, m, r });
+    const first = keys.keyFor(answers('pick1', 'gcash', ''));
+    assert.equal(keys.keyFor(answers('pick1', 'gcash', '')), first, 'a retry after a dropped send keeps the key');
+    const changedRef = keys.keyFor(answers('pick1', 'gcash', 'SYN 1'));
+    assert.notEqual(changedRef, first, 'a changed reference number is a new attempt');
+    assert.notEqual(keys.keyFor(answers('pick1', 'bank_transfer', 'SYN 1')), changedRef, 'a changed method is a new attempt');
+    assert.notEqual(keys.keyFor(answers('pick2', 'bank_transfer', 'SYN 1')), changedRef, 'another picture is a new attempt');
+    const last = keys.keyFor(answers('pick2', 'bank_transfer', 'SYN 1'));
+    if (uploadSettles('reused')) keys.settle();
+    assert.notEqual(keys.keyFor(answers('pick2', 'bank_transfer', 'SYN 1')), last, 'after a 422 the next Add is a new attempt');
+  });
+  it('after an unsure 422 the seat read again decides what the staff form says (§13.10)', () => {
+    const open = { canAdd: true, approvedAt: null, sessionCancelled: false, waiting: null, moreAllowed: 2 };
+    assert.equal(afterUnsureUpload(null), 'unchecked', 'the seat could not be read again');
+    assert.equal(afterUnsureUpload(open), 'open', 'open with nothing waiting: nothing was added');
+    assert.equal(afterUnsureUpload({ ...open, canAdd: false, waiting: { paymentId: 'p', source: 'staff', addedAt: 'x' } }), 'proof_waiting');
+    assert.equal(afterUnsureUpload({ ...open, canAdd: false, approvedAt: '2027-01-01T10:00:00+08:00' }), 'already_paid');
+    assert.equal(afterUnsureUpload({ ...open, canAdd: false, sessionCancelled: true }), 'session_cancelled');
+    assert.equal(afterUnsureUpload({ ...open, canAdd: false, moreAllowed: 0 }), 'proof_limit');
+    assert.equal(afterUnsureUpload({ ...open, canAdd: false }), 'seat_not_open');
+  });
+  it('the amount reason names no service (L1)', () => {
+    const r = REJECT_REASONS.find((x) => x.id === 'amount_mismatch');
+    assert.equal(r.parentText, 'The amount on the screenshot doesn’t match the fee for this session. Please message us so we can sort it out.');
   });
 });
 

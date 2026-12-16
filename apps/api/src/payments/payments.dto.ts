@@ -147,6 +147,14 @@ export class AddedProof {
   seat!: PaymentSeat;
 }
 
+export class ParentAddedProof {
+  @ApiProperty({ format: 'uuid' })
+  paymentId!: string;
+
+  @ApiProperty({ format: 'uuid', description: 'The session of the seat, to read it again (GET /portal/appointments/{id}).' })
+  appointmentId!: string;
+}
+
 export class AddedBy {
   @ApiProperty({ enum: PROOF_SOURCES, description: '`staff`: added by a coordinator or admin from a message or email.' })
   source!: ProofSource;

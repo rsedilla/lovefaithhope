@@ -547,6 +547,14 @@ describe('parent: booking the own child (PRD FR-23 to FR-27)', () => {
       needsPayment: false,
       starts: 'pending',
       consentOnFile: false,
+      // The rule values for the screen's words come from the database (design D4; the test type's values).
+      lengthOnlineMinutes: 60,
+      lengthFaceToFaceMinutes: 60,
+      leadMinutes: 24 * 60,
+      aheadMinutes: 28 * 24 * 60,
+      noticeMinutes: 24 * 60,
+      initialAssessment: false,
+      rulesApproved: true,
     });
     assert.equal((r.body as Json).consent.version, 'test-v1');
   });
@@ -570,10 +578,28 @@ describe('parent: booking the own child (PRD FR-23 to FR-27)', () => {
     const r = await send(parent, '/portal/appointments', body);
     assert.equal(r.status, 201, JSON.stringify(r.body));
     const b = r.body as Json;
-    assert.deepEqual(b.seats, [{ clientId: fam.clientId, firstName: fam.firstName, state: 'waiting_for_clinic' }]);
+    const seat0 = (await seatRows(owner, b.id))[0]!;
+    assert.deepEqual(b.seats, [
+      { participantId: seat0.id, clientId: fam.clientId, firstName: fam.firstName, state: 'waiting_for_clinic', own: true, payment: null, emailed: ['booked'] },
+    ]);
     assert.equal(b.status, 'pending');
     assert.equal(b.start, body.start);
-    assert.deepEqual(Object.keys(b).sort(), ['end', 'id', 'mode', 'seats', 'service', 'start', 'status']);
+    assert.deepEqual(Object.keys(b).sort(), [
+      'aheadMinutes',
+      'bookingTypeId',
+      'canChange',
+      'changeUntil',
+      'end',
+      'id',
+      'joinWindowMinutes',
+      'lengthMinutes',
+      'mode',
+      'noticeMinutes',
+      'seats',
+      'service',
+      'start',
+      'status',
+    ]);
     const row = (await appointmentRow(owner, b.id))!;
     assert.equal(row.created_by_user_id, fam.parent!.id);
     assert.ok([admin.therapistId, therapist.therapistId].includes(row.therapist_id));

@@ -4,6 +4,7 @@ import { type ChangeEvent, type FormEvent, type KeyboardEvent, type ReactNode, u
 import { api } from '@/api/client';
 import { type SessionInfo, problemOf } from '@/lib/auth';
 import { modeWord } from '@/lib/booking';
+import { attemptKeys } from '@/lib/parent-booking';
 import {
   METHODS,
   type NoProofList,
@@ -24,6 +25,10 @@ import {
   referenceOk,
   refusalOf,
   rowNote,
+  uploadSettles,
+  type SeatClosedReason,
+  afterUnsureUpload,
+  seatClosedReason,
   sizeError,
   sizeText,
   staffAddedLead,
@@ -426,7 +431,53 @@ interface Picture {
   readonly dataUrl: string;
   readonly type: PictureType;
   readonly size: number;
+  /** Which choice of picture this is: a new choice is a changed answer, so a new Idempotency-Key (§11.5). */
+  readonly pick: string;
 }
+
+/**
+ * The in-form "wasn't added" states (SU-56 to SU-62). The texts for in_progress, busy, bad_request and the
+ * unsure 422 are the developer's (Guardian run 2, P-1), flagged until the designer words them.
+ */
+const STAFF_TRY_AGAIN: Partial<Record<UploadRefusal | 'network_unchecked', { title: string; text: string; flag: boolean }>> = {
+  network: {
+    title: 'The screenshot wasn’t added',
+    text: 'The connection dropped while sending. The picture and your answers are still here. Check the signal or Wi-Fi, then press Add again.',
+    flag: false,
+  },
+  too_many_uploads: {
+    title: 'The screenshot wasn’t added',
+    text: 'Too many uploads in a short time. Wait a minute, then press Add again. Your picture is still here.',
+    flag: false,
+  },
+  not_found: { title: 'We couldn’t find that booking', text: 'Nothing was added. Open it from the No proof yet list and try again.', flag: false },
+  in_progress: {
+    title: 'The screenshot is still being saved',
+    text: 'Wait a moment, then press Add again. If it arrived, it won’t be added twice.',
+    flag: true,
+  },
+  busy: {
+    title: 'The screenshot wasn’t added',
+    text: 'The system is busy for a moment. Nothing was saved. The picture and your answers are still here. Wait a moment, then press Add again.',
+    flag: true,
+  },
+  bad_request: {
+    title: 'The screenshot wasn’t added',
+    text: 'Something in the form couldn’t be used. Check the answers, then press Add again.',
+    flag: true,
+  },
+  // An unsure 422 whose seat could not be read again.
+  network_unchecked: {
+    title: 'We couldn’t tell if the screenshot was added',
+    text: 'We couldn’t check this seat. Open it again from the No proof yet list before you add the screenshot again.',
+    flag: true,
+  },
+  reused: {
+    title: 'We couldn’t tell if the screenshot was added',
+    text: 'We checked this seat again and no screenshot is waiting on it, so nothing was added. Choose the picture again, check the answers, then press Add.',
+    flag: true,
+  },
+};
 
 type FieldKey = 'method' | 'picture' | 'reference';
 type Errors = Partial<Record<FieldKey, { summary: string; text: string }>>;
@@ -466,16 +517,10 @@ function backOf(from: string | null, seat: PaymentSeat | null): { href: string; 
   return { href: '/staff/payments', label: 'No proof yet' };
 }
 
-type ClosedReason = 'already_paid' | 'session_cancelled' | 'proof_waiting' | 'proof_limit' | 'seat_not_open';
+type ClosedReason = SeatClosedReason;
 
 /** Why the seat as read can't take a screenshot. */
-function closedReason(seat: PaymentSeat): ClosedReason {
-  if (seat.approvedAt) return 'already_paid';
-  if (seat.sessionCancelled) return 'session_cancelled';
-  if (seat.waiting) return 'proof_waiting';
-  if (seat.moreAllowed === 0) return 'proof_limit';
-  return 'seat_not_open';
-}
+const closedReason = seatClosedReason;
 
 /** Why a seat can't take a screenshot, in the spec's words (SU-57 to SU-61). */
 function Closed({ seat, reason, back }: { seat: PaymentSeat; reason: ClosedReason; back: { href: string; label: string } }) {
@@ -649,9 +694,11 @@ function AddForm({ seat, back, onAdded }: { seat: PaymentSeat; back: { href: str
   const [pickError, setPickError] = useState<{ summary: string; text: string } | null>(null);
   const [reference, setReference] = useState('');
   const [errors, setErrors] = useState<Errors>({});
-  const [refusal, setRefusal] = useState<{ kind: UploadRefusal; seat: PaymentSeat | null } | null>(null);
+  const [refusal, setRefusal] = useState<{ kind: UploadRefusal; seat: PaymentSeat | null; n: number } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [idemKey, setIdemKey] = useState<string | null>(null);
+  // One Idempotency-Key per attempt (§11.5): a new key whenever the picture, the method or the reference number
+  // changes; the same key for a retry with unchanged answers; dropped after a definite answer (uploadSettles).
+  const [keys] = useState(() => attemptKeys(() => crypto.randomUUID()));
   const summaryRef = useRef<HTMLDivElement>(null);
   const parent = seat.parentName.split(/\s+/)[0] ?? 'the family';
   const child = seat.childFirstName;
@@ -685,8 +732,7 @@ function AddForm({ seat, back, onAdded }: { seat: PaymentSeat; back: { href: str
       return;
     }
     setPickError(null);
-    setPicture({ dataUrl, type: check.type, size: file.size });
-    setIdemKey(crypto.randomUUID()); // one key per picture, kept for retries (spec §6.6)
+    setPicture({ dataUrl, type: check.type, size: file.size, pick: crypto.randomUUID() });
   }
 
   function validate(): Errors {
@@ -706,12 +752,13 @@ function AddForm({ seat, back, onAdded }: { seat: PaymentSeat; back: { href: str
     const found = validate();
     setErrors(found);
     setRefusal(null);
-    if (Object.keys(found).length > 0 || !picture || !method || !idemKey) {
+    if (Object.keys(found).length > 0 || !picture || !method) {
       window.setTimeout(() => summaryRef.current?.focus(), 0);
       return;
     }
     setBusy(true);
     const ref = reference.trim();
+    const idemKey = keys.keyFor(JSON.stringify({ p: picture.pick, m: method, r: ref }));
     try {
       const { data, error: err, response } = await api.POST('/api/v1/staff/seats/{participantId}/payment-proofs', {
         params: { path: { participantId: seat.participantId }, header: { 'Idempotency-Key': idemKey } },
@@ -719,12 +766,14 @@ function AddForm({ seat, back, onAdded }: { seat: PaymentSeat; back: { href: str
       });
       if (leaveIfSignedOut(response.status)) return;
       if (data) {
+        keys.settle();
         setPicture(null); // drop the in-memory copy (spec §6.9)
         onAdded(data.seat);
         return;
       }
       const p = problemOf(err);
       const kind = refusalOf(response.status, p?.code, p?.errors?.[0]?.code);
+      if (uploadSettles(kind)) keys.settle();
       if (kind === 'type' || kind === 'size') {
         // The server's own check disagreed with the browser's: the picture can't be used (SU-51, SU-52).
         const why = kind === 'type' ? { summary: typeSummary(null), text: typeError(null) } : { summary: 'The picture is larger than 5 MB', text: sizeError(megabytes(picture.size)) };
@@ -735,13 +784,15 @@ function AddForm({ seat, back, onAdded }: { seat: PaymentSeat; back: { href: str
         return;
       }
       let fresh: PaymentSeat | null = null;
-      if (kind === 'already_paid' || kind === 'session_cancelled' || kind === 'proof_waiting' || kind === 'proof_limit' || kind === 'seat_not_open') {
+      if (kind === 'already_paid' || kind === 'session_cancelled' || kind === 'proof_waiting' || kind === 'proof_limit' || kind === 'seat_not_open' || kind === 'reused') {
+        // Read the seat again: it shows where the seat stands (and, after an unsure 422, whether it was added).
         const again = await api.GET('/api/v1/staff/seats/{participantId}/payment', { params: { path: { participantId: seat.participantId } } }).catch(() => null);
         fresh = again?.data ?? null;
       }
-      setRefusal({ kind, seat: fresh });
+      if (kind === 'reused') setPicture(null); // a new attempt starts from a new choice of picture
+      setRefusal({ kind, seat: fresh, n: Date.now() });
     } catch {
-      setRefusal({ kind: 'network', seat: null });
+      setRefusal({ kind: 'network', seat: null, n: Date.now() });
     } finally {
       setBusy(false);
     }
@@ -756,9 +807,23 @@ function AddForm({ seat, back, onAdded }: { seat: PaymentSeat; back: { href: str
   const fieldIds: Record<FieldKey, string> = { method: 'pp-m-gcash', picture: 'pp-file', reference: 'pp-ref' };
   const pictureError = errors.picture ?? pickError;
 
-  if (refusal && refusal.kind !== 'network' && refusal.kind !== 'too_many_uploads' && refusal.kind !== 'not_found' && refusal.kind !== 'type' && refusal.kind !== 'size') {
+  if (
+    refusal &&
+    (refusal.kind === 'already_paid' ||
+      refusal.kind === 'session_cancelled' ||
+      refusal.kind === 'proof_waiting' ||
+      refusal.kind === 'proof_limit' ||
+      refusal.kind === 'seat_not_open')
+  ) {
     return <Closed seat={refusal.seat ?? seat} reason={refusal.kind} back={back} />;
   }
+  // An unsure 422: the seat read again decides. Closed (a screenshot waiting, approved, cancelled, at the limit):
+  // its closed state. Not readable: say so. Open with nothing waiting: nothing was added (STAFF_TRY_AGAIN.reused).
+  const unsure = refusal?.kind === 'reused' ? afterUnsureUpload(refusal.seat) : null;
+  if (refusal?.seat && unsure && unsure !== 'open' && unsure !== 'unchecked') {
+    return <Closed seat={refusal.seat} reason={unsure} back={back} />;
+  }
+  const tryAgain = refusal ? STAFF_TRY_AGAIN[unsure === 'unchecked' ? 'network_unchecked' : refusal.kind] : undefined;
 
   return (
     <div className="bk-grid pp-grid">
@@ -778,17 +843,19 @@ function AddForm({ seat, back, onAdded }: { seat: PaymentSeat; back: { href: str
             </ul>
           </div>
         ) : null}
-        {refusal?.kind === 'network' || refusal?.kind === 'too_many_uploads' || refusal?.kind === 'not_found' ? (
-          <div className="warn-box pp-alert" role="alert">
+        {refusal && tryAgain ? (
+          <div className="warn-box pp-alert" role="alert" key={refusal.n}>
             <Icon name={refusal.kind === 'network' ? 'wifioff' : 'alert'} />
             <div>
-              <FocusHeading>{refusal.kind === 'not_found' ? 'We couldn’t find that booking' : 'The screenshot wasn’t added'}</FocusHeading>
+              <FocusHeading>{tryAgain.title}</FocusHeading>
               <p>
-                {refusal.kind === 'network'
-                  ? 'The connection dropped while sending. The picture and your answers are still here. Check the signal or Wi-Fi, then press Add again.'
-                  : refusal.kind === 'too_many_uploads'
-                    ? 'Too many uploads in a short time. Wait a minute, then press Add again. Your picture is still here.'
-                    : 'Nothing was added. Open it from the No proof yet list and try again.'}
+                {tryAgain.text}
+                {tryAgain.flag ? (
+                  <>
+                    {' '}
+                    <Flag kind="clinic" note="upload error wording (SU-56)" />
+                  </>
+                ) : null}
               </p>
             </div>
           </div>

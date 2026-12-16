@@ -344,10 +344,11 @@ test('parent sign-up with an invite: details, code, linked portal', async ({ pag
   await page.getByLabel('Code from the email').fill(code);
   await page.getByRole('button', { name: 'Confirm my email' }).click();
   await page.waitForURL('**/portal');
-  await expect(page.getByText('Your account is linked to your family’s record.')).toBeVisible();
-  await expect(page.getByText('later update')).toBeVisible();
-  await expectClinicContact(page, '.portal-card');
-  await expect(page.locator('.portal-card').getByRole('button', { name: 'Sign out on all devices' })).toHaveCount(0);
+  // Linked at sign-up: the home lists the family's appointments (none yet) and offers booking (build step (c)).
+  await expect(page.getByRole('heading', { name: 'No appointments yet' })).toBeVisible();
+  await expect(page.locator('main').getByRole('link', { name: 'Book a session' }).first()).toBeVisible();
+  await expect(page.getByText('later update')).toHaveCount(0);
+  await expect(page.locator('.portal-card')).toHaveCount(0);
   await expect(page.locator('.portal-foot').getByRole('button', { name: 'Sign out on all devices' })).toBeVisible();
   await expectNoAxeViolations(page);
   await shot(page, info, '08-portal-linked', true, SHOTS);

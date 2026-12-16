@@ -45,7 +45,10 @@ export const STAFF_MENU: readonly MenuItem[] = [
   { id: 'avail', icon: 'sun', label: 'Availability', href: '/staff/availability' },
 ];
 
-const PARENT_MENU: readonly MenuItem[] = [{ id: 'appointments', icon: 'cal', label: 'Appointments', href: '/portal' }];
+const PARENT_MENU: readonly MenuItem[] = [
+  { id: 'appointments', icon: 'cal', label: 'Appointments', href: '/portal' },
+  { id: 'book', icon: 'plus', label: 'Book a session', href: '/portal/book' },
+];
 
 const ROLE_LABEL: Record<SessionInfo['role'], string> = {
   admin: 'Clinic admin',

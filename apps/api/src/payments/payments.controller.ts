@@ -11,6 +11,7 @@ import {
   ClinicProof,
   NoProofList,
   NoProofQuery,
+  ParentAddedProof,
   PaymentParams,
   PaymentReview,
   PaymentSeat,
@@ -32,8 +33,8 @@ import { PaymentsService } from './payments.service.js';
 // headers §5.26 lists. No route returns a file name or a meeting link, and the reference number goes only to
 // the office reviewer. Nothing is cached (§9.8).
 
-/** The route the upload body parser serves; every other route keeps the 8 kB limit (app.ts). */
-export const UPLOAD_PATH = /^\/api\/v1\/staff\/seats\/[0-9a-fA-F-]{36}\/payment-proofs$/;
+/** The two upload routes (staff and parent) the upload body parser serves; every other route keeps the 8 kB limit (app.ts). */
+export const UPLOAD_PATH = /^\/api\/v1\/(staff|portal)\/seats\/[0-9a-fA-F-]{36}\/payment-proofs$/;
 /** Base64 of a 5 MB file plus the other fields, with room to spare (ADR 0011). */
 export const UPLOAD_BODY_LIMIT = '7mb';
 
@@ -193,5 +194,33 @@ export class PortalPaymentsController {
   @ApiProblems(400, 401, 403, 404)
   async clinicProof(@Param() params: SeatParams, @CurrentPrincipal() principal: Principal, @Res({ passthrough: true }) res: Response): Promise<ClinicProof> {
     return this.payments.clinicProof(principal, reqIdOf(res), params.participantId);
+  }
+
+  /**
+   * Sends a payment screenshot for your own seat (§5.24; design/payment-proof option A). It waits for the clinic
+   * to check it and never confirms the seat by itself (§5.25). Another family's seat answers 404 (case 15).
+   */
+  @Post('seats/:participantId/payment-proofs')
+  @ApiHeader({
+    name: 'Idempotency-Key',
+    required: true,
+    description: 'A UUID made by the client for this one upload (SKILL.md §11.5). Sending it again never adds twice.',
+    schema: { type: 'string', format: 'uuid' },
+  })
+  @ApiCreatedResponse({ type: ParentAddedProof })
+  @ApiProblems(400, 401, 403, 404, 409, 413, 422, 429, 503)
+  async addOwn(
+    @Param() params: SeatParams,
+    @Body() body: StaffProofDto,
+    @Headers('idempotency-key') key: string | undefined,
+    @CurrentPrincipal() principal: Principal,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<ParentAddedProof> {
+    const idem = { key: idempotencyKey(key), route: `POST /portal/seats/${params.participantId}/payment-proofs`, body: null };
+    const written = await this.payments.addOwnProof(principal, reqIdOf(res), params.participantId, body, idem);
+    if (written.replayed) {
+      res.setHeader('Idempotent-Replayed', 'true');
+    }
+    return written.value;
   }
 }

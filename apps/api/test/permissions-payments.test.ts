@@ -106,7 +106,7 @@ describe('case 10 and 11: every payment screenshot route is guarded (SKILL.md §
     'POST /staff/payments/:paymentId/approve',
     'POST /staff/payments/:paymentId/reject',
   ];
-  const PORTAL = ['GET /portal/seats/:participantId/clinic-proof'];
+  const PORTAL = ['GET /portal/seats/:participantId/clinic-proof', 'POST /portal/seats/:participantId/payment-proofs'];
 
   it('case 10: the staff routes are coordinator and admin only (never a therapist), the portal route is parent only', () => {
     const rules = routeRules(CONTROLLERS).map((r) => ({ ...r, name: `${RequestMethod[r.method]} ${r.path}` }));
@@ -136,7 +136,10 @@ describe('case 10 and 11: every payment screenshot route is guarded (SKILL.md §
       ['GET', `/staff/seats/${seat}/payment`],
       ['POST', addPath(seat), { method: 'gcash', image: PICTURE }],
     ];
-    const portalCalls: [string, string, unknown?][] = [['GET', `/portal/seats/${seat}/clinic-proof`]];
+    const portalCalls: [string, string, unknown?][] = [
+      ['GET', `/portal/seats/${seat}/clinic-proof`],
+      ['POST', `/portal/seats/${seat}/payment-proofs`, { method: 'gcash', image: PICTURE }],
+    ];
     const stepOne = new Browser(server);
     await stepOne.signIn(admin.email);
     const signedOut = await signedIn(server, famB.parent!);
