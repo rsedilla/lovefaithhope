@@ -42,6 +42,15 @@ export function at(date: string, time: string): string {
   return `${date}T${time}:00+08:00`;
 }
 
+/**
+ * The start of a clinic hour, more than `hours - 1` and at most `hours` hours from now. For a time compared with a
+ * window in hours: "tomorrow at HH:MM" is a different number of hours away at each time of day, this is not.
+ */
+export function hoursAhead(hours: number): string {
+  const clinic = new Date(Date.now() + (8 + hours) * 3_600_000).toISOString();
+  return at(clinic.slice(0, 10), `${clinic.slice(11, 13)}:00`);
+}
+
 // Each appointment gets its own day, so the seeded children never overlap themselves (§6.3). Test files run as
 // separate processes on one database, so each file starts from its own first day.
 let nextDay = 20;
