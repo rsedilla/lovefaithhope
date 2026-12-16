@@ -80,7 +80,7 @@ Brief = `00 Project Brief.md` · PRD = `03 Release Plan (PRD).md` · ADR 000N = 
 
 ## §3 Accounts and sign-in
 
-- **3.1** Launch 1 has no logins. Accounts start in Launch 2. While accounts are off on production, the API answers none of its account routes (`/api/v1/auth`), so production sends no code email. [ADR 0002 Applies from; ADR 0042]
+- **3.1** Launch 1 has no logins. Accounts start in Launch 2. While accounts are off on production, the API serves only the health check and the request form (`/api/v1/health`, `/api/v1/assessment-requests`). Every other route, the account, staff and portal routes included, answers exactly as an unknown route, so production sends no code email and does not show that accounts exist. Accounts are on only where `LFH_ACCOUNTS` is `on`: staging now, production from Launch 2. [ADR 0002 Applies from; ADR 0042]
 - **3.2** Everyone signs in with email + password. An account sees nothing until its email is verified. [ADR 0002 Sign-in]
 - **3.3** Passwords: at least 15 characters, no forced symbols or expiry, paste and password managers allowed, checked against a bundled breached-password list. Owner question open, see §16.3. [ADR 0002 Sign-in, Follow-ups]
 - **3.4** Passwords are hashed with Argon2id (m = 19 MiB, t = 2, p = 1) via the `argon2` package. A password is never stored or logged in plain text. [ADR 0002 Sign-in]

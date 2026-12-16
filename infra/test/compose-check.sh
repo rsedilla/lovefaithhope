@@ -3,8 +3,9 @@
 # no published port in an environment, postgres only on the internal network with its volume at
 # /var/lib/postgresql, the API never holds the superuser, migration or backup password, the API's
 # environment is exactly its allow-list (ADR 0026 Decision 5), no service reads the whole .env, compose
-# works without POSTGRES_PASSWORD after bootstrap (ADR 0026 Decision 4), and the synthetic seeds are
-# switched on only by the staging file. Needs docker compose and jq.
+# works without POSTGRES_PASSWORD after bootstrap (ADR 0026 Decision 4), the synthetic seeds are
+# switched on only by the staging file, and accounts are off on production and on on staging whatever .env
+# says (SKILL.md §3.1, ADR 0042). Needs docker compose and jq.
 # Run from the repo root:  bash infra/test/compose-check.sh
 set -euo pipefail
 
@@ -21,7 +22,7 @@ check() { if eval "$2"; then printf '  ok   %s\n' "$1"; else printf '  FAIL %s\n
 # Exactly the names apps/api/src/config/config.ts reads (loadConfig), except PORT, fixed at its default
 # (3000, as api.Dockerfile exposes). A new API setting goes here and in
 # compose.yaml's api environment together; nothing else may reach the API (SKILL.md 4.7-4.9).
-API_ENV=(APP_ENV PUBLIC_ORIGIN TRUST_PROXY_HOPS MAIL_TRANSPORT MAIL_FROM CLINIC_INBOX
+API_ENV=(APP_ENV LFH_ACCOUNTS PUBLIC_ORIGIN TRUST_PROXY_HOPS MAIL_TRANSPORT MAIL_FROM CLINIC_INBOX
   SMTP_HOST SMTP_PORT SMTP_USER SMTP_PASS FEE_LIST_JSON
   DB_HOST DB_PORT DB_NAME DB_APP_PASSWORD DB_AUTH_PASSWORD DB_WORKER_PASSWORD
   CODE_HMAC_KEY RECOVERY_HMAC_KEY TOTP_ENC_KEY
@@ -83,6 +84,14 @@ for envname in prod staging; do
   else
     check "production api APP_ENV comes from .env (production)" '[[ "$(q ".services.api.environment.APP_ENV")" == production ]]'
   fi
+  # Accounts (SKILL.md 3.1; ADR 0042 Decision 2): fixed by the compose files. The opposite value in .env must
+  # change nothing: production stays off, staging stays on. Launch 2 changes accounts_want for prod.
+  accounts_want=off; accounts_env=on
+  [[ "$envname" == staging ]] && { accounts_want=on; accounts_env=off; }
+  check "api has accounts $accounts_want" '[[ "$(q ".services.api.environment.LFH_ACCOUNTS")" == "$accounts_want" ]]'
+  { cat "env/$envname.env.example"; printf '\nLFH_ACCOUNTS=%s\n' "$accounts_env"; } > .env
+  check "api keeps accounts $accounts_want when .env says $accounts_env" \
+    '[[ "$(docker compose "${files[@]}" config --format json | jq -r ".services.api.environment.LFH_ACCOUNTS")" == "$accounts_want" ]]'
   # After bootstrap the owner may remove the superuser password from .env (infra/README.md 7.3).
   grep -v '^POSTGRES_PASSWORD=' "env/$envname.env.example" > .env
   check "compose works without POSTGRES_PASSWORD in .env" 'docker compose "${files[@]}" --profile jobs config -q >/dev/null 2>&1'

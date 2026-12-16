@@ -14,8 +14,11 @@ services:
     # when APP_ENV is staging, so a mistyped .env value must not switch it off. Compose merges
     # environment by name, this file's value winning over compose.yaml's (infra/test/compose-check.sh
     # checks it with APP_ENV=production in .env).
+    # LFH_ACCOUNTS: staging has accounts, production does not yet (3.1; ADR 0042 Decision 2). Not a .env value:
+    # this file installs itself with the version that needs it (2.24). Keep the quotes (YAML on/off).
     environment:
       APP_ENV: staging
+      LFH_ACCOUNTS: "on"
       STAGING_MAIL_ALLOWLIST: ${STAGING_MAIL_ALLOWLIST:-}
     deploy:
       resources:

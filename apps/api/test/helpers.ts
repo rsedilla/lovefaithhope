@@ -117,6 +117,7 @@ export async function startServer(envOverrides: Record<string, string> = {}): Pr
   const config = loadConfig({
     ...apiDbEnv(),
     APP_ENV: 'test',
+    LFH_ACCOUNTS: 'on', // off is tested in accounts-off.test.ts
     MAIL_TRANSPORT: 'memory',
     PUBLIC_ORIGIN: ORIGIN,
     MAIL_FROM: 'Love Faith Hope <notify@example.invalid>',
