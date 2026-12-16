@@ -148,7 +148,7 @@ Tags: **DRAFT** = designer wording, needs the owner's OK. **NEEDS CLINIC APPROVA
 
 ### Errors
 
-Never red; dark peach `#9A5F22` border and icon with a heading (§13.5–13.7). Each says what happened, whether anything was saved, and what to do.
+Never red; dark peach `#9A5F22` border and icon with a heading (§13.5–13.7). Each says what happened, whether anything was saved when the screen knows it, and what to do.
 
 | ID | When | Text | Tag |
 |---|---|---|---|
@@ -158,14 +158,32 @@ Never red; dark peach `#9A5F22` border and icon with a heading (§13.5–13.7). 
 | SU-53 | No method chosen | "Choose how the family paid: GCash or bank transfer." | DRAFT (not drawn) |
 | SU-54 | No picture chosen | "Choose the screenshot the family sent." | DRAFT (not drawn) |
 | SU-55 | Reference has other characters or is over 40 | "Use only letters, numbers, spaces and dashes, up to 40. Or leave it empty." | DRAFT (not drawn) |
-| SU-56 | Connection dropped / timeout / 5xx | "The screenshot wasn't added" / "The connection dropped while sending. The picture and your answers are still here. Check the signal or Wi-Fi, then press Add again." | DRAFT |
-| SU-57 | LF032, seat already has an approved proof | "{child}'s seat is already paid" / "A screenshot for this seat was approved on {day}, {time}, so the seat is confirmed. Nothing was added." / "Back to No proof yet" | DRAFT |
-| SU-58 | LF032, appointment cancelled meanwhile | "This session was cancelled" / "{child}'s {day} session was cancelled while you were adding the screenshot, so it wasn't added. Nothing was saved." / "Back to No proof yet" | DRAFT |
-| SU-59 | 23505, one already waiting | "A screenshot is already waiting for review" / "This seat already has one screenshot waiting ({sent by the family in the portal\|added by staff}, {day}, {time}). Review that one first. You can add another after you approve or reject it. Nothing was added." / "Review the waiting one", "Back to No proof yet" | DRAFT |
-| SU-60 | LF030, 3 already (staff and family uploads count together, ADR 0047 Decision 3) | "This seat already has 3 screenshots" / "That is the most one seat can take, whoever sent them, so no more can be added here. Nothing was added. Message or call {parent} directly to sort out the payment." / "Back to No proof yet" | DRAFT. The staff-count part is decided (ADR 0047 Decision 3: after 3, staff sort it out with the family directly). §16.68 stays open only for whether a screenshot the family withdrew before review counts; until decided it counts (data model 1.6a). |
-| SU-61 | Seat no longer pending for another reason (LF032, e.g. seat cancelled, payment no longer required) | "This seat can't take a screenshot now" / "It changed while you were adding it. Nothing was added. Open the session to see why." | DRAFT (not drawn) |
-| SU-62 | 429 rate limit | "Too many uploads in a short time. Wait a minute, then press Add again. Your picture is still here." | DRAFT (not drawn) |
+| SU-56 | Connection dropped / timeout / 5xx | "We couldn't tell if the screenshot was added" / "The connection dropped or something went wrong on our side. The picture and your answers are still here. Check the signal or Wi-Fi, then press Add again. It won't be added twice." | NEEDS CLINIC APPROVAL (changed 2026-12-16: after a lost reply the screen doesn't know) |
+| SU-57 | Seat already has an approved proof: on opening the page, after LF032, or on the seat read again after a `422` | "{child}'s seat is already paid" / "A screenshot for this seat was approved on {day}, {time}. It doesn't need another one." / "Back to No proof yet" | NEEDS CLINIC APPROVAL (changed 2026-12-16: the approved one may be the one just sent, and the session may have been cancelled after the approval, so neither "Nothing was added" nor "the seat is confirmed" is always true) |
+| SU-58 | The appointment was cancelled: same three moments as SU-57 | "This session was cancelled" / "{child}'s {day} session was cancelled, so this seat can't take a screenshot now." / "Back to No proof yet" | NEEDS CLINIC APPROVAL (changed 2026-12-16: replaces both the first spec text and the built one. "While you were adding" is false on opening the page; "wasn't added" can be false after a `422`) |
+| SU-59 | 23505, one already waiting | "A screenshot is already waiting for review" / "This seat already has one screenshot waiting ({sent by the family in the portal\|added by staff}, {day}, {time}). Review that one first. You can add another only if you reject it." / "Review the waiting one", "Back to No proof yet" | NEEDS CLINIC APPROVAL (changed 2026-12-16: an approved seat takes no more screenshots, and the waiting one may be the one just added) |
+| SU-60 | LF030, 3 already (staff and family uploads count together, ADR 0047 Decision 3) | "This seat already has 3 screenshots" / "That is the most one seat can take, whoever sent them, so no more can be added here. Message or call {parent} directly to sort out the payment." / "Back to No proof yet" | NEEDS CLINIC APPROVAL (changed 2026-12-16: "Nothing was added" taken out, as in SU-57). The staff-count part is decided (ADR 0047 Decision 3: after 3, staff sort it out with the family directly). §16.68 stays open only for whether a screenshot the family withdrew before review counts; until decided it counts (data model 1.6a). |
+| SU-61 | Seat no longer pending for another reason (LF032, e.g. seat cancelled, payment no longer required) | "This seat can't take a screenshot now" / "It isn't waiting for a payment screenshot. Open the session to see why." | NEEDS CLINIC APPROVAL (not drawn; changed 2026-12-16: it also shows when the page opens, before anything was added) |
+| SU-62 | 429 rate limit (counted per hour) | "Too many uploads for now" / "The picture and your answers are still here. Wait a while, then press Add again." | NEEDS CLINIC APPROVAL (not drawn; changed 2026-12-16: "a minute" was too short) |
 | SU-63 | 403 (not coordinator/admin, or second step missing) | Standard staff "You can't do this" page; never shows the seat. | existing pattern |
+
+**Error and edge texts added 2026-12-16** (written by the developer, taken over here). All `NEEDS CLINIC APPROVAL`, none drawn. "Keep" = the built wording stays; "Change" = the code still has other words.
+
+| ID | When | Text | Status |
+|---|---|---|---|
+| SU-52b | The server says the picture is too big although the browser's check passed | Summary as SU-52's title without the number: "The picture is too big". Field: "The system couldn't take the picture at this size. Crop it, or ask the family for a screenshot instead of a camera photo." | Change |
+| SU-54b | This device couldn't read the chosen picture | Summary "The picture couldn't be read". Field: "This picture couldn't be read. Choose it again." | Keep |
+| SU-64 | `409 request_in_progress` | "The screenshot is still being saved" / "Wait a moment, then press Add again. If it arrived, it won't be added twice." | Keep |
+| SU-65 | `503`, busy | "Please try again in a moment" / "The system is busy right now. The picture and your answers are still here. Wait a moment, then press Add again. It won't be added twice." | Change |
+| SU-66 | Any other `400` | "The screenshot wasn't added" / "Something in the form couldn't be used. Check the answers, then press Add again." | Keep |
+| SU-67 | `422`, and the seat couldn't be read again | "We couldn't tell if the screenshot was added" / "Look in To review first. If the screenshot isn't there, open the seat from No proof yet and add it again." | Change (a seat with a waiting screenshot isn't in No proof yet) |
+| SU-68 | `422`, and the seat read again is open with nothing waiting | "We couldn't tell if the screenshot was added" / "We checked this seat again and no screenshot is waiting on it. Choose the picture again, check the answers, then press Add." | Change (the earlier try may have arrived and been rejected already; "so nothing was added" also argues with the title) |
+| SU-69 | `404`, on opening the page or on sending | "We couldn't find that booking" / on opening: "Open it from the No proof yet list and try again."; on sending: "Look in To review first. If the screenshot isn't there, open the booking from No proof yet and add it again." | Opening: keep. Sending: change (an earlier try may have been saved before its reply was lost, so "Nothing was added" can be false) |
+| SU-69b | The seat is loading, or didn't load | "Loading the booking…"; "The booking didn't load" / "Nothing was changed. Check the connection, then try again." | Keep |
+
+After a `422`, a seat that is read again and is closed shows its own state instead: SU-57 to SU-61. These five texts therefore describe only the seat, never whether this try was added. The mockup still has the first wording of SU-57, SU-58 and SU-60; this table wins.
+
+PP-04 and PP-06 below mention the Join button: it must be built before accounts open on production (Join gate, `design/parent-booking/spec.md` §9).
 
 The API maps LF032 into "already paid" vs "cancelled" vs other by reading the seat after the failed insert (the error code alone doesn't say which). The developer confirms this in `architecture/api-contracts.md` (Chief AI).
 
@@ -220,7 +238,12 @@ The parent never sees the image, method, reference or uploader of a staff-added 
 3. **No confirm dialog** (R7, X4). The preview, the two checks and the named button are the check. A wrong upload can still be rejected at review.
 4. **Upload never confirms** (R5, X1). No "Add and approve" anywhere. Success leads to the review screen, which is the only place with "Approve and confirm seat".
 5. **Client checks first, server decides.** Type by first bytes (`FileReader` on the first 12 bytes) and size before sending; the server repeats both (§5.24).
-6. **Send once.** One `Idempotency-Key` per form fill, generated when the picture is chosen and kept for retries; a retry after SU-56 reuses it so a dropped-then-arrived request never makes two rows. Choosing a different picture makes a new key.
+6. **Send once** (as built, the staff and parent upload forms alike; `SKILL.md` §11.5). The `Idempotency-Key` is made when the form is sent, not when the picture is chosen.
+   - **New key** when any answer differs from the last send: the picture, the method or the reference number (spaces at its ends are ignored). Choosing a picture again counts as a change, even the same file. There is no amount field (§5.24).
+   - **Same key** when the form is sent again with unchanged answers after no reply or a server error (SU-56), a busy server (SU-65), a request still being saved (SU-64) or too many uploads (SU-62). A request that arrived after all never makes a second row.
+   - **Dropped after a definite answer:** success, or any other refusal (SU-51, SU-52, SU-57 to SU-61, SU-66 to SU-69). The next send gets a new key, even with the same answers.
+   - The key lives in page memory only (§1.6, §9.9). A reload or closing the form starts again.
+   - Booking, moving and cancelling follow the same idea: `design/parent-booking/spec.md` §4 "The idempotency key".
 7. **Button disabled while sending** (shows SU-40); no double submit.
 8. **No file name** anywhere: not shown, not sent, not stored, not logged (R10, §5.27). Show type and size only.
 9. **No image after success.** The success screen does not fetch the image back. The browser drops its copy (`URL.revokeObjectURL`) on success or Cancel.
@@ -292,3 +315,6 @@ The project owner answered 3, 4, 5, 7, 10 and 11 on 2026-12-14 (ADR 0047). Quest
 | 2026-12-13 | Phone layout fixed at 375 px (no overflow), sidebar shows a coordinator, search placeholder shortened (SU-03) | UI/UX & Content Designer |
 | 2026-12-14 | Owner's decisions recorded (ADR 0047): B plus A's button chosen, C not chosen; parent-portal strings PP-01 to PP-08 and mockup screen `p-staff-added`; SU-60 updated for the shared limit of 3; questions 3, 4, 5, 7, 10 marked decided, 1, 2, 6, 8 sent to the clinic (item 62, §16.78, §16.79) | UI/UX & Content Designer |
 | 2026-12-14 | Guardian run 1: browser tab titles carry no names (M1, §7); the clinic owner's first name replaced by the role in prose and "Coordinator Test (synthetic)" in the mockup (L1, `SKILL.md` §14.18). PP-08 decided (ADR 0047 Decision 6): neutral count wording PP-08 / PP-08b, new mockup screen `p-limit`, question 11. Reject screen for a staff-added screenshot written down (SU-72 to SU-75), "no message goes to {parent}" said once. Desktop staff screenshots re-shot for the sidebar name | UI/UX & Content Designer |
+| 2026-12-16 | §6 item 6 corrected to the built retry-key rule. Developer-written error texts taken over (SU-52b, SU-54b, SU-64 to SU-69b); SU-56, SU-59, SU-61 and SU-62 reworded so each is true in every state. The parent's error texts (PP-20 to PP-50) are in `design/payment-proof/notes.md` | UI/UX & Content Designer |
+| 2026-12-16 | Second round, after the texts were built: SU-57, SU-58, SU-60 and SU-68 no longer say whether this try was added; Join gate noted | UI/UX & Content Designer |
+| 2026-12-17 | SU-69 on sending no longer says "Nothing was added" (Guardian run 1) | UI/UX & Content Designer |

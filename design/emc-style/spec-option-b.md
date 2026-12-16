@@ -203,7 +203,7 @@ As drawn.
 
 - No amount field, ever (§5.24). Payment questions → Messenger card.
 - **Account summary card:** signed in as, children (Linked / Waiting for clinic), "Emails from us: Always on", phone notifications plus a **Turn on phone notifications** button (the permission prompt appears only after the tap, §9).
-- **Empty:** no appointments → "No appointments yet", plus **Book a session** (primary).
+- **Empty:** no upcoming appointments → "No upcoming appointments" (`design/parent-booking/spec.md` PB-60), plus **Book a session** (primary).
 - **Loading:** grey skeletons of the card shapes, no spinner over the whole page.
 - **Error:** "We couldn't load your appointments. Check your connection and try again." + **Try again**.
 - **Offline:** the generic `/offline` page (clinic phone + Messenger), never the last loaded view or any personal data (§9.10).

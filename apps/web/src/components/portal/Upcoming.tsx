@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '@/api/client';
 import { type PortalAppointment, chipOf, possessive, whenLong } from '@/lib/parent-booking';
+import { Flag } from '../Flag';
 import { Icon } from '../Icon';
 import { StatusChip } from '../StatusChip';
 import { leaveIfSignedOut } from '../staff/ScheduleParts';
@@ -42,6 +43,7 @@ export function Upcoming() {
           <span className="sr">Loading your appointments.</span>
           <span className="skel" aria-hidden="true" />
           <span className="skel" aria-hidden="true" />
+          <Flag kind="clinic" note="loading wording for screen readers" />
         </div>
       ) : null}
       {load.state === 'error' ? (
@@ -60,7 +62,10 @@ export function Upcoming() {
       ) : null}
       {load.state === 'ready' && load.list.length === 0 ? (
         <div className="card pb-card">
-          <h3>No appointments yet</h3>
+          <h3>No upcoming appointments</h3>
+          <p className="hint">
+            <Flag kind="clinic" note="wording" />
+          </p>
           <p>
             <a className="btn btn-primary" href="/portal/book">
               Book a session
@@ -84,6 +89,11 @@ export function Upcoming() {
                   {chip ? <StatusChip kind={chip} /> : null}
                 </p>
                 <p className="pb-when">{whenLong(a.start, a.end)}</p>
+                {seat?.firstName ? null : (
+                  <p className="hint">
+                    <Flag kind="clinic" note="“Your child” when the name is missing" />
+                  </p>
+                )}
                 <p>
                   <a className="btn btn-ghost btn-sm" href={`/portal/appointment?id=${a.id}`} aria-describedby={`pb-up-${a.id}`}>
                     See this appointment

@@ -17,7 +17,9 @@ import {
   otherKind,
   pictureType,
   referenceOk,
+  parentReason,
   refusalOf,
+  rejectedHeading,
   uploadSettles,
   afterUnsureUpload,
   rowNote,
@@ -147,7 +149,8 @@ describe('a refused upload, in the spec’s terms (SU-56 to SU-62)', () => {
     assert.equal(refusalOf(413, 'payload_too_large'), 'size');
     assert.equal(refusalOf(400, 'validation_failed', 'too_large'), 'size');
     assert.equal(refusalOf(400, 'validation_failed', 'not_an_image'), 'type');
-    assert.equal(refusalOf(409, 'something_new'), 'network');
+    assert.equal(refusalOf(409, 'something_new'), 'seat_not_open', 'a definite no, never “we couldn’t tell”');
+    assert.equal(refusalOf(403, 'forbidden'), 'forbidden');
     assert.equal(refusalOf(0, undefined), 'network', 'no answer at all');
     assert.equal(refusalOf(500, undefined), 'network');
   });
@@ -181,7 +184,7 @@ describe('a refused upload, in the spec’s terms (SU-56 to SU-62)', () => {
   it('after an unsure 422 the seat read again decides what the staff form says (§13.10)', () => {
     const open = { canAdd: true, approvedAt: null, sessionCancelled: false, waiting: null, moreAllowed: 2 };
     assert.equal(afterUnsureUpload(null), 'unchecked', 'the seat could not be read again');
-    assert.equal(afterUnsureUpload(open), 'open', 'open with nothing waiting: nothing was added');
+    assert.equal(afterUnsureUpload(open), 'open', 'open with nothing waiting: SU-68');
     assert.equal(afterUnsureUpload({ ...open, canAdd: false, waiting: { paymentId: 'p', source: 'staff', addedAt: 'x' } }), 'proof_waiting');
     assert.equal(afterUnsureUpload({ ...open, canAdd: false, approvedAt: '2027-01-01T10:00:00+08:00' }), 'already_paid');
     assert.equal(afterUnsureUpload({ ...open, canAdd: false, sessionCancelled: true }), 'session_cancelled');
@@ -190,7 +193,8 @@ describe('a refused upload, in the spec’s terms (SU-56 to SU-62)', () => {
   });
   it('the amount reason names no service (L1)', () => {
     const r = REJECT_REASONS.find((x) => x.id === 'amount_mismatch');
-    assert.equal(r.parentText, 'The amount on the screenshot doesn’t match the fee for this session. Please message us so we can sort it out.');
+    assert.equal(r.why, 'The amount on the screenshot doesn’t match the fee for this session.');
+    assert.equal(r.todo, 'Please message us so we can sort it out.');
   });
 });
 
@@ -219,8 +223,21 @@ describe('the review step (design/payment-proof screens 15-21; SKILL.md §5.25; 
       ['unclear', 'amount_mismatch', 'not_found', 'not_a_payment', 'other_booking'],
     );
     for (const r of REJECT_REASONS) {
-      assert.ok(r.label && r.parentText, r.id);
+      assert.ok(r.label && r.why && r.todo, r.id);
     }
+  });
+  it('a parent who can still send reads why and what to do; at the limit only why (PP-26, PP-08b)', () => {
+    assert.equal(
+      parentReason('unclear', true),
+      'The screenshot is blurry or cut off, so we can’t read the amount or reference number. Send a clear screenshot that shows the whole success screen.',
+    );
+    assert.equal(parentReason('unclear', false), 'The screenshot is blurry or cut off, so we can’t read the amount or reference number.');
+    for (const r of REJECT_REASONS) assert.doesNotMatch(parentReason(r.id, false), /\b(Send|Upload|Check|Please)\b/, r.id);
+    assert.equal(parentReason(null, true), null);
+  });
+  it('the heading asks for a new screenshot, except when the amount doesn’t match (PP-25)', () => {
+    assert.equal(rejectedHeading('amount_mismatch'), 'Please message us about your payment');
+    for (const id of ['unclear', 'not_found', 'not_a_payment', 'other_booking']) assert.equal(rejectedHeading(id), 'New screenshot needed', id);
   });
 
   it('after approving: the seat is confirmed, the family emailed, the Join window from the setting (online, with an account)', () => {

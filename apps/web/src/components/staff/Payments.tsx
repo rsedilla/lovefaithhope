@@ -7,6 +7,7 @@ import { modeWord } from '@/lib/booking';
 import { attemptKeys } from '@/lib/parent-booking';
 import {
   METHODS,
+  SERVER_SIZE,
   type NoProofList,
   type PaymentMethod,
   type PaymentSeat,
@@ -21,7 +22,6 @@ import {
   checkPicture,
   childFull,
   dayTime,
-  megabytes,
   referenceOk,
   refusalOf,
   rowNote,
@@ -59,10 +59,11 @@ const isOffice = (s: SessionInfo) => OFFICE.includes(s.role);
 
 type Loaded<T> = T | 'loading' | 'error' | 'missing';
 
-function NotForThisAccount() {
+/** SU-63. `focus`: it replaced the form after a refused upload, so the heading takes focus. */
+function NotForThisAccount({ focus = false }: { focus?: boolean }) {
   return (
-    <section className="card panel empty-card" aria-labelledby="no-h">
-      <h2 id="no-h">You can’t do this</h2>
+    <section className="card panel empty-card" aria-label="You can’t do this">
+      {focus ? <FocusHeading>You can’t do this</FocusHeading> : <h2>You can’t do this</h2>}
       <p>Payment proofs are handled by the clinic office: the coordinator or the clinic admin.</p>
       <p>
         <a className="btn btn-tonal" href="/staff">
@@ -435,52 +436,54 @@ interface Picture {
   readonly pick: string;
 }
 
-/**
- * The in-form "wasn't added" states (SU-56 to SU-62). The texts for in_progress, busy, bad_request and the
- * unsure 422 are the developer's (Guardian run 2, P-1), flagged until the designer words them.
- */
-const STAFF_TRY_AGAIN: Partial<Record<UploadRefusal | 'network_unchecked', { title: string; text: string; flag: boolean }>> = {
+/** The states above the form that stays open (SU-56, SU-62, SU-64 to SU-69). All NEEDS CLINIC APPROVAL. */
+const STAFF_TRY_AGAIN: Partial<Record<UploadRefusal | 'network_unchecked', { id: string; title: string; text: string }>> = {
   network: {
-    title: 'The screenshot wasn’t added',
-    text: 'The connection dropped while sending. The picture and your answers are still here. Check the signal or Wi-Fi, then press Add again.',
-    flag: false,
+    id: 'SU-56',
+    title: 'We couldn’t tell if the screenshot was added',
+    text: 'The connection dropped or something went wrong on our side. The picture and your answers are still here. Check the signal or Wi-Fi, then press Add again. It won’t be added twice.',
   },
   too_many_uploads: {
-    title: 'The screenshot wasn’t added',
-    text: 'Too many uploads in a short time. Wait a minute, then press Add again. Your picture is still here.',
-    flag: false,
+    id: 'SU-62',
+    title: 'Too many uploads for now',
+    text: 'The picture and your answers are still here. Wait a while, then press Add again.',
   },
-  not_found: { title: 'We couldn’t find that booking', text: 'Nothing was added. Open it from the No proof yet list and try again.', flag: false },
+  // Never "nothing was added": an earlier try may have been saved and its reply lost.
+  not_found: {
+    id: 'SU-69',
+    title: 'We couldn’t find that booking',
+    text: 'Look in To review first. If the screenshot isn’t there, open the booking from No proof yet and add it again.',
+  },
   in_progress: {
+    id: 'SU-64',
     title: 'The screenshot is still being saved',
     text: 'Wait a moment, then press Add again. If it arrived, it won’t be added twice.',
-    flag: true,
   },
   busy: {
-    title: 'The screenshot wasn’t added',
-    text: 'The system is busy for a moment. Nothing was saved. The picture and your answers are still here. Wait a moment, then press Add again.',
-    flag: true,
+    id: 'SU-65',
+    title: 'Please try again in a moment',
+    text: 'The system is busy right now. The picture and your answers are still here. Wait a moment, then press Add again. It won’t be added twice.',
   },
   bad_request: {
+    id: 'SU-66',
     title: 'The screenshot wasn’t added',
     text: 'Something in the form couldn’t be used. Check the answers, then press Add again.',
-    flag: true,
   },
   // An unsure 422 whose seat could not be read again.
   network_unchecked: {
+    id: 'SU-67',
     title: 'We couldn’t tell if the screenshot was added',
-    text: 'We couldn’t check this seat. Open it again from the No proof yet list before you add the screenshot again.',
-    flag: true,
+    text: 'Look in To review first. If the screenshot isn’t there, open the seat from No proof yet and add it again.',
   },
   reused: {
+    id: 'SU-68',
     title: 'We couldn’t tell if the screenshot was added',
-    text: 'We checked this seat again and no screenshot is waiting on it, so nothing was added. Choose the picture again, check the answers, then press Add.',
-    flag: true,
+    text: 'We checked this seat again and no screenshot is waiting on it. Choose the picture again, check the answers, then press Add.',
   },
 };
 
 type FieldKey = 'method' | 'picture' | 'reference';
-type Errors = Partial<Record<FieldKey, { summary: string; text: string }>>;
+type Errors = Partial<Record<FieldKey, { summary: string; text: string; flag?: string }>>;
 
 function SeatCard({ seat, label, chip }: { seat: PaymentSeat; label: string; chip: 'waiting' | 'review' }) {
   return (
@@ -528,16 +531,22 @@ function Closed({ seat, reason, back }: { seat: PaymentSeat; reason: ClosedReaso
   let title: string;
   let text: ReactNode;
   let extra: ReactNode = null;
+  // All five are NEEDS CLINIC APPROVAL. They describe the seat only, never whether this try was added: after an
+  // unsure 422 the earlier try may have arrived.
+  let flag: string;
   if (reason === 'already_paid') {
     title = `${seat.childFirstName}’s seat is already paid`;
-    text = `A screenshot for this seat was approved${seat.approvedAt ? ` on ${dayTime(seat.approvedAt)}` : ''}, so the seat is confirmed. Nothing was added.`;
+    text = `A screenshot for this seat was approved${seat.approvedAt ? ` on ${dayTime(seat.approvedAt)}` : ''}. It doesn’t need another one.`;
+    flag = 'SU-57';
   } else if (reason === 'session_cancelled') {
     title = 'This session was cancelled';
-    text = `${seat.childFirstName}’s ${shortDay(dateOf(seat.start))} session was cancelled, so the screenshot wasn’t added. Nothing was saved.`;
+    text = `${seat.childFirstName}’s ${shortDay(dateOf(seat.start))} session was cancelled, so this seat can’t take a screenshot now.`;
+    flag = 'SU-58';
   } else if (reason === 'proof_waiting') {
     title = 'A screenshot is already waiting for review';
     const who = seat.waiting ? ` (${seat.waiting.source === 'portal' ? 'sent by the family in the portal' : 'added by staff'}, ${dayTime(seat.waiting.addedAt)})` : '';
-    text = `This seat already has one screenshot waiting${who}. Review that one first. You can add another after you approve or reject it. Nothing was added.`;
+    text = `This seat already has one screenshot waiting${who}. Review that one first. You can add another only if you reject it.`;
+    flag = 'SU-59';
     extra = (
       <a className="btn btn-tonal" href={seat.waiting ? reviewHref(seat.waiting.paymentId) : '/staff/payments?tab=review'}>
         Review the waiting one
@@ -545,17 +554,21 @@ function Closed({ seat, reason, back }: { seat: PaymentSeat; reason: ClosedReaso
     );
   } else if (reason === 'proof_limit') {
     title = 'This seat already has 3 screenshots';
-    text = `That is the most one seat can take, whoever sent them, so no more can be added here. Nothing was added. Message or call ${parent} directly to sort out the payment.`;
+    text = `That is the most one seat can take, whoever sent them, so no more can be added here. Message or call ${parent} directly to sort out the payment.`;
+    flag = 'SU-60';
   } else {
     title = 'This seat can’t take a screenshot now';
-    text = 'It changed while you were adding it. Nothing was added. Open the session to see why.';
+    text = 'It isn’t waiting for a payment screenshot. Open the session to see why.';
+    flag = 'SU-61';
   }
   return (
     <div className="warn-box pp-alert" role="alert">
       <Icon name="alert" />
       <div>
         <FocusHeading>{title}</FocusHeading>
-        <p>{text}</p>
+        <p>
+          {text} <Flag kind="clinic" note={`wording (${flag})`} />
+        </p>
         <p className="row-actions">
           {extra}
           <a className="link-btn" href={back.href}>
@@ -627,10 +640,17 @@ export function StaffAddProof() {
       {office && data === 'error' ? (
         <LoadError title="The booking didn’t load" text="Nothing was changed. Check the connection, then try again." onRetry={() => setTick((t) => t + 1)} />
       ) : null}
+      {office && (data === 'loading' || data === 'error') ? (
+        <p className="hint">
+          <Flag kind="clinic" note="loading and error wording (SU-69b)" />
+        </p>
+      ) : null}
       {office && data === 'missing' ? (
         <section className="card panel empty-card" aria-labelledby="gone-h">
           <h2 id="gone-h">We couldn’t find that booking</h2>
-          <p>Open it from the No proof yet list and try again.</p>
+          <p>
+            Open it from the No proof yet list and try again. <Flag kind="clinic" note="wording (SU-69)" />
+          </p>
           <p>
             <a className="btn btn-tonal" href="/staff/payments">
               Open No proof yet
@@ -691,7 +711,7 @@ function Added({ seat, from }: { seat: PaymentSeat; from: string | null }) {
 function AddForm({ seat, back, onAdded }: { seat: PaymentSeat; back: { href: string; label: string }; onAdded: (s: PaymentSeat) => void }) {
   const [method, setMethod] = useState<PaymentMethod | null>(null);
   const [picture, setPicture] = useState<Picture | null>(null);
-  const [pickError, setPickError] = useState<{ summary: string; text: string } | null>(null);
+  const [pickError, setPickError] = useState<{ summary: string; text: string; flag?: string } | null>(null);
   const [reference, setReference] = useState('');
   const [errors, setErrors] = useState<Errors>({});
   const [refusal, setRefusal] = useState<{ kind: UploadRefusal; seat: PaymentSeat | null; n: number } | null>(null);
@@ -700,6 +720,11 @@ function AddForm({ seat, back, onAdded }: { seat: PaymentSeat; back: { href: str
   // changes; the same key for a retry with unchanged answers; dropped after a definite answer (uploadSettles).
   const [keys] = useState(() => attemptKeys(() => crypto.randomUUID()));
   const summaryRef = useRef<HTMLDivElement>(null);
+  // The error summary takes focus once it is on the page, also when the server found the error.
+  const [summaryTurn, setSummaryTurn] = useState(0);
+  useEffect(() => {
+    if (summaryTurn > 0) summaryRef.current?.focus();
+  }, [summaryTurn]);
   const parent = seat.parentName.split(/\s+/)[0] ?? 'the family';
   const child = seat.childFirstName;
 
@@ -708,8 +733,16 @@ function AddForm({ seat, back, onAdded }: { seat: PaymentSeat; back: { href: str
     setRefusal(null);
     setErrors((old) => ({ ...old, picture: undefined }));
     if (!file) return;
-    const head = new Uint8Array(await file.slice(0, 12).arrayBuffer());
-    const check = checkPicture(head, file.size);
+    const unreadable = { summary: 'The picture couldn’t be read', text: 'This picture couldn’t be read. Choose it again.', flag: 'SU-54b' };
+    // A device may refuse to read the file here already (moved, or not downloaded from the cloud yet).
+    const head = await file.slice(0, 12).arrayBuffer().catch(() => null);
+    if (!head) {
+      e.target.value = '';
+      setPicture(null);
+      setPickError(unreadable);
+      return;
+    }
+    const check = checkPicture(new Uint8Array(head), file.size);
     if (!check.ok) {
       setPicture(null);
       setPickError(
@@ -728,7 +761,7 @@ function AddForm({ seat, back, onAdded }: { seat: PaymentSeat; back: { href: str
     }).catch(() => null);
     e.target.value = ''; // the input keeps no file (and no file name) once read
     if (!dataUrl) {
-      setPickError({ summary: 'The picture couldn’t be read', text: 'This picture couldn’t be read. Choose it again.' });
+      setPickError(unreadable);
       return;
     }
     setPickError(null);
@@ -753,7 +786,7 @@ function AddForm({ seat, back, onAdded }: { seat: PaymentSeat; back: { href: str
     setErrors(found);
     setRefusal(null);
     if (Object.keys(found).length > 0 || !picture || !method) {
-      window.setTimeout(() => summaryRef.current?.focus(), 0);
+      setSummaryTurn((n) => n + 1);
       return;
     }
     setBusy(true);
@@ -775,12 +808,12 @@ function AddForm({ seat, back, onAdded }: { seat: PaymentSeat; back: { href: str
       const kind = refusalOf(response.status, p?.code, p?.errors?.[0]?.code);
       if (uploadSettles(kind)) keys.settle();
       if (kind === 'type' || kind === 'size') {
-        // The server's own check disagreed with the browser's: the picture can't be used (SU-51, SU-52).
-        const why = kind === 'type' ? { summary: typeSummary(null), text: typeError(null) } : { summary: 'The picture is larger than 5 MB', text: sizeError(megabytes(picture.size)) };
+        // The server's own check disagreed with the browser's: the picture can't be used (SU-51, SU-52b).
+        const why = kind === 'type' ? { summary: typeSummary(null), text: typeError(null) } : { ...SERVER_SIZE, flag: 'SU-52b' };
         setPicture(null);
         setPickError(why);
         setErrors({ picture: why });
-        window.setTimeout(() => summaryRef.current?.focus(), 0);
+        setSummaryTurn((n) => n + 1);
         return;
       }
       let fresh: PaymentSeat | null = null;
@@ -817,8 +850,10 @@ function AddForm({ seat, back, onAdded }: { seat: PaymentSeat; back: { href: str
   ) {
     return <Closed seat={refusal.seat ?? seat} reason={refusal.kind} back={back} />;
   }
+  // 403: this account can't add screenshots (SU-63); the seat is no longer shown.
+  if (refusal?.kind === 'forbidden') return <NotForThisAccount focus />;
   // An unsure 422: the seat read again decides. Closed (a screenshot waiting, approved, cancelled, at the limit):
-  // its closed state. Not readable: say so. Open with nothing waiting: nothing was added (STAFF_TRY_AGAIN.reused).
+  // its closed state. Not readable: say so. Open with nothing waiting: SU-68 (STAFF_TRY_AGAIN.reused).
   const unsure = refusal?.kind === 'reused' ? afterUnsureUpload(refusal.seat) : null;
   if (refusal?.seat && unsure && unsure !== 'open' && unsure !== 'unchecked') {
     return <Closed seat={refusal.seat} reason={unsure} back={back} />;
@@ -849,13 +884,7 @@ function AddForm({ seat, back, onAdded }: { seat: PaymentSeat; back: { href: str
             <div>
               <FocusHeading>{tryAgain.title}</FocusHeading>
               <p>
-                {tryAgain.text}
-                {tryAgain.flag ? (
-                  <>
-                    {' '}
-                    <Flag kind="clinic" note="upload error wording (SU-56)" />
-                  </>
-                ) : null}
+                {tryAgain.text} <Flag kind="clinic" note={`upload error wording (${tryAgain.id})`} />
               </p>
             </div>
           </div>
@@ -901,7 +930,9 @@ function AddForm({ seat, back, onAdded }: { seat: PaymentSeat; back: { href: str
           {pictureError ? (
             <p className="err" id="pp-file-err">
               <Icon name="alert" />
-              <span>{pictureError.text}</span>
+              <span>
+                {pictureError.text} {pictureError.flag ? <Flag kind="clinic" note={`wording (${pictureError.flag})`} /> : null}
+              </span>
             </p>
           ) : null}
           <div className={`pp-pick${picture ? ' chosen' : ''}`}>

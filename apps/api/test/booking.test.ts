@@ -23,7 +23,7 @@ import {
 } from './booking-kit.js';
 import * as SQL from '../src/booking/booking.sql.js';
 import { type TestServer, loginPool, ownerPool, startServer } from './helpers.js';
-import { type CalendarStaff, at, manilaDate, signedIn } from './schedule-kit.js';
+import { type CalendarStaff, at, hoursAhead, manilaDate, signedIn } from './schedule-kit.js';
 
 // Booking, moving and cancelling through HTTP (build plan Increment 3; PRD FR-23 to FR-27, FR-30, FR-30a).
 // What the database decides is asserted on its rows, read on the owner login. Synthetic data only (SKILL.md §1.3).
@@ -764,8 +764,8 @@ describe('parent: booking the own child (PRD FR-23 to FR-27)', () => {
   });
 
   it('inside the cancel window the parent is asked to contact the clinic (LF006)', async () => {
-    // Staff book it for tomorrow morning, inside the test type's 24-hour window.
-    const soon = at(manilaDate(1), '00:30');
+    // Staff book it 11 to 12 hours ahead: in the future and inside the test type's 24-hour window at any time of day.
+    const soon = hoursAhead(12);
     const made = await book(office, { clientId: fam.clientId, guardianId: fam.guardianId, bookingTypeId: plain.id, mode: 'face_to_face', start: soon });
     assert.equal(made.status, 201, JSON.stringify(made.body));
     const id = (made.body as Json).id;

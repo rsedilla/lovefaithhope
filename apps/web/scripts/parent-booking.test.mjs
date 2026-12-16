@@ -1,10 +1,13 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  CANCEL_BOX,
+  MOVE_BOX,
   attemptKeys,
   bookedCase,
   bookedLine,
   byDay,
+  changeState,
   childLabel,
   chipOf,
   dayTime,
@@ -13,13 +16,17 @@ import {
   lengthText,
   modesOf,
   moreText,
+  onlyMode,
   nextWindow,
   paidSomething,
   payState,
   periodText,
   rangeTo,
   refusalOf,
+  sessionOver,
   settles,
+  settlesChange,
+  tickStands,
   whenLong,
 } from '../src/lib/parent-booking.ts';
 
@@ -60,6 +67,13 @@ describe('words for times and periods (spec §6)', () => {
   it('lists the modes the service offers, online first', () => {
     assert.deepEqual(modesOf({ online: true, faceToFace: true }), ['online', 'face_to_face']);
     assert.deepEqual(modesOf({ online: false, faceToFace: true }), ['face_to_face']);
+  });
+  it('sets the mode itself only for a service that has one; never when online is closed and one of two is left', () => {
+    assert.equal(onlyMode({ online: true, faceToFace: false }, true), 'online');
+    assert.equal(onlyMode({ online: true, faceToFace: false }, false), null);
+    assert.equal(onlyMode({ online: false, faceToFace: true }, false), 'face_to_face');
+    assert.equal(onlyMode({ online: true, faceToFace: true }, true), null);
+    assert.equal(onlyMode({ online: true, faceToFace: true }, false), null);
   });
   it('S3 line names the place without a fee', () => {
     const line = bookedLine('Tala', { service: 'Speech Therapy', start: '2027-01-18T10:00:00+08:00', end: '2027-01-18T11:00:00+08:00', mode: 'face_to_face' });
@@ -121,6 +135,64 @@ describe('refusals and the Idempotency-Key (spec §4)', () => {
   it('only definite answers settle the key; a dropped connection or a running request does not', () => {
     for (const r of ['ok', 'taken', 'child', 'too_late', 'not_open', 'not_found', 'consent', 'online_closed']) assert.equal(settles(r), true, r);
     for (const r of ['failed', 'in_progress', 'reused']) assert.equal(settles(r), false, r);
+  });
+  it('on Move and Cancel a 422 also drops the key, so the next press is not the same 422 again (§11.5)', () => {
+    for (const r of ['failed', 'in_progress']) assert.equal(settlesChange(r), false, `${r} keeps the key: a retry must not change twice`);
+    for (const r of ['ok', 'taken', 'child', 'too_late', 'not_open', 'not_found', 'consent', 'online_closed', 'reused']) assert.equal(settlesChange(r), true, r);
+  });
+  it('Move and Cancel have a box for every refusal; a definite no is never the “couldn’t tell” box', () => {
+    const all = ['taken', 'child', 'in_progress', 'reused', 'consent', 'online_closed', 'too_late', 'not_open', 'not_found', 'failed'];
+    assert.deepEqual(Object.keys(MOVE_BOX).sort(), [...all].sort());
+    assert.deepEqual(Object.keys(CANCEL_BOX).sort(), [...all].sort());
+    for (const r of ['consent', 'online_closed', 'not_open']) {
+      assert.equal(MOVE_BOX[r], 'refused', `move ${r} (PB-32)`);
+      assert.equal(CANCEL_BOX[r], 'refused', `cancel ${r} (PB-41)`);
+    }
+    for (const box of [MOVE_BOX, CANCEL_BOX]) {
+      assert.equal(box.reused, 'unsure', 'only a 422 is "couldn’t tell if this was saved" (PB-33, PB-42)');
+      assert.equal(box.not_found, 'missing', 'a 404 has its own box (PB-37, PB-45)');
+    }
+  });
+  it('a consent tick stands only for the same child, service and text version', () => {
+    const tick = { clientId: 'c1', bookingTypeId: 't1', version: 'v1' };
+    assert.equal(tickStands(tick, { ...tick }), true);
+    assert.equal(tickStands(tick, { ...tick, version: 'v2' }), false, 'a new text must be read and ticked again');
+    assert.equal(tickStands(tick, { ...tick, version: null }), false);
+    assert.equal(tickStands(tick, { ...tick, clientId: 'c2' }), false);
+    assert.equal(tickStands(tick, { ...tick, bookingTypeId: 't2' }), false);
+    assert.equal(tickStands(null, { ...tick }), false);
+  });
+  it('a session that is over or cancelled is told apart from one past the cut-off (PB-34, PB-35)', () => {
+    const now = Date.parse('2027-01-18T10:30:00+08:00');
+    const a = { status: 'confirmed', end: '2027-01-18T11:00:00+08:00' };
+    assert.equal(sessionOver(a, { state: 'confirmed' }, now), false, 'running: PB-35');
+    assert.equal(sessionOver({ ...a, end: '2027-01-18T10:00:00+08:00' }, { state: 'confirmed' }, now), true);
+    assert.equal(sessionOver({ ...a, status: 'cancelled' }, { state: 'confirmed' }, now), true);
+    assert.equal(sessionOver({ ...a, status: 'completed' }, { state: 'confirmed' }, now), true);
+    assert.equal(sessionOver(a, { state: 'cancelled' }, now), true);
+  });
+});
+
+describe('what S4, S5 and S6 say about a change (PB-34 to PB-36)', () => {
+  const a = { status: 'scheduled', end: '2027-01-18T11:00:00+08:00', canChange: false, changeUntil: '2027-01-17T10:00:00+08:00' };
+  const at = (t) => Date.parse(t);
+  const s = { state: 'confirmed' };
+  it('canChange decides; the time only picks the words', () => {
+    assert.equal(changeState({ ...a, canChange: true }, s, at('2027-01-16T10:00:00+08:00')), 'open');
+    assert.equal(changeState({ ...a, canChange: true }, s, at('2027-01-17T10:05:00+08:00')), 'open', 'a phone clock that runs ahead never closes it');
+  });
+  it('no, before the cut-off: not here (PB-36), up to and including the cut-off itself, as in the API', () => {
+    assert.equal(changeState(a, s, at('2027-01-10T10:00:00+08:00')), 'not_here');
+    assert.equal(changeState(a, s, at('2027-01-17T10:00:00+08:00')), 'not_here');
+  });
+  it('no, past the cut-off, also while it runs: too late (PB-35)', () => {
+    assert.equal(changeState(a, s, at('2027-01-17T10:00:01+08:00')), 'too_late');
+    assert.equal(changeState(a, s, at('2027-01-18T10:30:00+08:00')), 'too_late');
+  });
+  it('over or cancelled comes first (PB-34)', () => {
+    assert.equal(changeState(a, s, at('2027-01-18T11:00:01+08:00')), 'over');
+    assert.equal(changeState({ ...a, status: 'cancelled' }, s, at('2027-01-10T10:00:00+08:00')), 'over');
+    assert.equal(changeState(a, { state: 'cancelled' }, at('2027-01-10T10:00:00+08:00')), 'over');
   });
 });
 

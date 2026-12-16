@@ -77,10 +77,10 @@ English first, with light Taglish where it reads naturally (§13.11). All paymen
 | Submit | "Send proof" |
 | Wrong type | "This file can't be used". "Please choose a picture (PNG, JPG or WebP). A PDF or other file won't work. Tip: take a screenshot of the success screen and pick that." |
 | Too large | "This picture is too big". "It is 7.2 MB and the limit is 5 MB." "A screenshot is usually much smaller than a camera photo. You can also crop the picture first." |
-| Connection | "Your screenshot wasn't sent". "The connection dropped while sending. Your picture and answers are still here. Check your signal or Wi-Fi, then tap Try again." |
+| Connection | Replaced 2026-12-16 by PP-40 (the screen can't know that it wasn't sent) |
 | Sending | "Sending your screenshot". "On slow data this can take up to a minute. Please keep this page open (huwag po munang isara)." |
-| Received | "We received your proof, we'll confirm soon." "Salamat po, Ana! We'll email you once the clinic has checked it." Status "Checking your proof". |
-| What happens next | 1 The clinic checks your payment. 2 We email you when your booking is confirmed. 3 The Join button appears here 15 minutes before your session. |
+| Received | Title and second line: PP-20 (replaced 2026-12-16). Status "Checking your proof". |
+| What happens next | 1 The clinic checks your payment. 2 We email you when your booking is confirmed. 3 The Join button appears here 15 minutes before your session. (Line 3 needs the Join button built before accounts open on production: Join gate, `design/parent-booking/spec.md` §9) |
 | Rejected | Status "New screenshot needed". "Why the clinic couldn't accept it" + reason, "What to do" + next step. "You can send 2 more screenshots for this booking." |
 | Limit | "3 screenshots sent". "That's the most we can take for one booking, so the upload button is gone. Message us or call, and we'll help you finish this booking." |
 | Confirmed | Status "Confirmed". "Join session". "Opens Zoom. Works until 11:00 AM." "Payment approved Fri 4 Dec" |
@@ -94,10 +94,67 @@ English first, with light Taglish where it reads naturally (§13.11). All paymen
 | Staff picks | Parent sees |
 |---|---|
 | Screenshot is unclear or cut off | The screenshot is blurry or cut off, so we can't read the amount or reference number. Send a clear screenshot that shows the whole success screen. |
-| Amount doesn't match the fee | The amount on the screenshot doesn't match the Initial Assessment fee. Please message us so we can sort it out. |
+| Amount doesn't match the fee | The amount on the screenshot doesn't match the fee for this session. Please message us so we can sort it out. |
 | Payment not found in our account | We couldn't find this payment in the clinic's GCash or bank account yet. Check it went to the account under How to pay, or message us with the date and time you paid. |
 | Not a payment screenshot | This picture doesn't show a payment. Send a screenshot of the success screen after you pay. |
 | Payment is for another booking | This payment seems to be for a different booking. Upload the screenshot for this booking, or message us. |
+
+## Error and edge texts (parent payment screens, as built)
+Added 2026-12-16, for the texts the developer wrote in PR #49. These rows win over the tables above and over the mockup. **Every row is `NEEDS CLINIC APPROVAL`**; none is clinical. "Keep" = the built wording stays; "Change" = the code still has other words. No row tells the parent who added a screenshot, its method or its reference number (ADR 0047 Decision 2). PP-01 to PP-08b are in `design/staff-proof-upload/spec.md`.
+
+**The payment states**
+
+| ID | When it shows | Final wording | Status |
+|---|---|---|---|
+| PP-20 | Just after the upload was saved (`201`) | Title: "We received your proof". Text: "Salamat po! We'll email you when your booking is confirmed. You can also check this page." (The title no longer says "we'll confirm soon": the clinic may not accept the screenshot, and no time is promised. No email goes out when a screenshot isn't accepted, so "We'll email you once the clinic has checked it" isn't always true) | Change |
+| PP-21 | The parent's own screenshot waits for review | "We received your proof and the clinic is checking it. You don't need to send it again." (No promise that it will be confirmed) | Change |
+| PP-22 | Same state, under "What happens next" | "Sent the wrong picture? Message us and we'll sort it out." (The portal has no "Remove it" yet) | Keep |
+| PP-23 | The parent's own screenshot was approved | "Payment approved. Your booking is confirmed." | Keep |
+| PP-24 | "How to pay", until the clinic gives its account details (O2) | "**How to pay** GCash or bank transfer. The clinic's account details show here once the clinic gives them." Placeholder: the real details replace it before production | Keep |
+| PP-25 | Heading when the newest screenshot was rejected and the parent sent it | Reason `amount_mismatch`: "Please message us about your payment". Every other reason: "New screenshot needed" | Change (`amount_mismatch` only: that reason doesn't ask for a new screenshot) |
+| PP-26 | The reason box | See the reason table below | Keep while the parent can still upload; change at the limit |
+
+**The reject reasons, in two parts.** While the parent can still upload, both parts show, with the same words as today. At the limit (PP-08b) only "Why" shows, because "send a clear screenshot" is impossible there and the box already says to message or call.
+
+| Reason code | Why | What to do |
+|---|---|---|
+| `unclear` | The screenshot is blurry or cut off, so we can't read the amount or reference number. | Send a clear screenshot that shows the whole success screen. |
+| `amount_mismatch` | The amount on the screenshot doesn't match the fee for this session. | Please message us so we can sort it out. |
+| `not_found` | We couldn't find this payment in the clinic's GCash or bank account yet. | Check it went to the account under How to pay, or message us with the date and time you paid. |
+| `not_a_payment` | This picture doesn't show a payment. | Send a screenshot of the success screen after you pay. |
+| `other_booking` | This payment seems to be for a different booking. | Upload the screenshot for this booking, or message us. |
+
+`amount_mismatch` is the developer's wording and is kept: "this session" fits every service that needs payment, where the first draft named only the Initial Assessment.
+
+**The upload was refused and the page reads the booking again.** The title of PP-30 to PP-34 is "**This screenshot wasn't added**". It speaks only about this try: an earlier try whose reply was lost may have been saved.
+
+| ID | When it shows | Final wording | Status |
+|---|---|---|---|
+| PP-30 | `proof_limit` | "This booking already has 3 screenshots, the most one booking can take. Message us or call, and we'll help you finish this booking." | Change |
+| PP-31 | `proof_waiting` | "The clinic is already checking a screenshot for this booking. You don't need to send it again." | Change |
+| PP-32 | `already_paid` | "This booking is already confirmed, so you don't need to send a payment screenshot." | Change |
+| PP-33 | `session_cancelled` | "This session was cancelled. If you already paid or have a question, please message us." | Change |
+| PP-34 | `seat_not_open`, and `403` (`forbidden`) | "This booking can't take a screenshot now. Message us and we'll help." | Keep the words; `not_found` moves to PP-36 |
+| PP-35 | `idempotency_key_reused` (any `422`) | "**We couldn't tell if your screenshot was sent** Please check this booking below. If it says the clinic is checking your payment or proof, you don't need to send it again. If it still says Waiting for payment, send your screenshot again." | Change |
+| PP-36 | `404` (`not_found`). Its own title, with the alert icon: "wasn't added" can be false here, because a first try may have been saved before its reply was lost | "**We can't take a screenshot here** Check My appointments to see what is booked, or message us and we'll help." `NEEDS CLINIC APPROVAL` | Change (new) |
+
+**The form stays open**
+
+| ID | When it shows | Final wording | Status |
+|---|---|---|---|
+| PP-40 | No reply, or a server error (`network`) | "**We couldn't tell if your screenshot arrived** The connection dropped or something went wrong on our side. Your picture and answers are still here. Check your signal or Wi-Fi, then tap Try again. We won't save it twice." | Change |
+| PP-41 | `503` (`busy`) | "**Please try again in a moment** Our system is busy right now. Your picture and answers are still here. Wait a moment, then tap Try again. We won't save it twice." | Change |
+| PP-42 | `request_in_progress` | "**We're still saving your screenshot** Please wait a moment, then tap Try again. If it arrived, we won't save it twice." | Keep |
+| PP-43 | Any other `400` (`bad_request`) | "**Your screenshot wasn't sent** Something in the form couldn't be used. Check your answers, then send it again. Or message us and we'll help." | Keep |
+| PP-44 | `429` (`too_many_uploads`). The limit is per hour, so "wait a minute" is too short | "**Too many uploads for now** Your picture is still here. Please wait a while, then tap Try again. If you need help now, message us." | Change |
+| PP-45 | The server says the picture is too big although the browser's check passed | Title kept: "This picture is too big". Text: "We couldn't take it at this size. Use a screenshot instead of a camera photo, or crop the picture first." (No size: "It is 4.8 MB and the limit is 5 MB" would make no sense) | Change |
+| PP-46 | The phone couldn't read the chosen picture | Title kept: "The picture couldn't be read". Text: "Choose it again, or choose another screenshot." (Today title and text say the same thing twice) | Change |
+| PP-47 | Sent with no picture | Title kept: "Choose your payment screenshot". Text: "Pick it from your photos or files." (Same reason as PP-46) | Change |
+| PP-48 | Sent with no method | "Choose how you paid" / "Choose how you paid: GCash or bank transfer." | Keep |
+| PP-49 | Reference number has other characters | "Check the reference number" / "Use only letters, numbers, spaces and dashes, up to 40. Or leave it empty." | Keep |
+| PP-50 | Button that closes the form | "Not now" | Keep |
+
+"We won't save it twice" is true because an unchanged retry sends the same key (`design/staff-proof-upload/spec.md` §6 item 6), and a seat takes only one waiting screenshot at a time (`SKILL.md` §5.24).
 
 ## How each screen meets the rules
 - **No payment on the site (§5.22).** The site only shows how to pay and takes the screenshot. No card fields, no "Pay now".
@@ -105,7 +162,7 @@ English first, with light Taglish where it reads naturally (§13.11). All paymen
 - **Online only, no cash, no override (§5.18, §16.62).** Methods are GCash and bank transfer only (§5.23, §5.24, ADR 0011, ADR 0012). Adding another method (another e-wallet, online banking, cash) would need a clinic decision and an ADR first, then a change to SKILL.md. The picker does not offer one until then. No "paid at clinic" option, no "confirm without proof" or override control anywhere on the staff screens.
 - **No amount field (§5.24).** No amount input. The fee is "Initial Assessment fee" with no number, and the amount on the sample receipt is hidden.
 - **Upload limits (§5.24).** PNG / JPEG / WebP, 5 MB, 3 per seat: shown as a hint, checked in the browser (05, 06) and enforced by the counter (10: "2 more", 11: upload gone). The server still checks the first bytes; the browser check only saves data.
-- **After upload (§5.23, §7.4).** 09 shows "We received your proof, we'll confirm soon.", status "Checking your proof", and **no Join button**, only a line saying when it will appear.
+- **After upload (§5.23, §7.4).** 09 shows "We received your proof" (PP-20; the mockup still has the first title), status "Checking your proof", and **no Join button**, only a line saying when it will appear.
 - **Approve confirms in one step (§5.25, §16.63).** The button is labelled "Approve and confirm seat" and the line under it says it emails the family. 19 shows the result. 21 shows the rollback case: nothing changed, the proof still waiting, no email.
 - **Reject (§5.25).** The reason is picked from a list, the parent sees it (10) and can upload again. The seat stays pending.
 - **Join (§7.4, §7.7).** 12 is online, confirmed, today, inside the window: "Join session" plus "Works until 11:00 AM". The Join button appears only on 12.

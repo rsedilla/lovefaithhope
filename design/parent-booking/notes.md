@@ -98,14 +98,14 @@ Why A is the fallback: it is the safest for reading load and accessibility, and 
 - P4. Still open: should the confirmation email carry "Move" and "Cancel" links into the portal? Default drawn: no such links; move and cancel live on the appointment page.
 - P5. **Decided (project owner, 2026-12-10): no reason is asked on cancel.**
 - P6. **Decided (project owner, 2026-12-10): top bar with a Menu button on phones** (the Option B spec), not bottom tabs. `design/payment-proof/notes.md` carries a dated note; its mockup still draws the tabs (follow-up).
-- P7. Still open: seeing free times before signing up (§16.48). Not designed here; default: sign in first.
+- P7. **Decided (project owner, 2026-12-12, ADR 0046 Decision 1):** free times are seen only after signing in (§16.48).
 
 **For the clinic owner / SLP** (all flagged on screen)
 - C1. Booking window (sample: from 24 hours to 4 weeks ahead; booking rules Q15) and the move / cancel notice period (sample: 24 hours; FR-27, Q16). `NEEDS CLINIC APPROVAL`.
 - C2. The "Just taken" wording (§16.19) and the past-the-cut-off wording, including the Taglish line "Paki-message o tawagan po kami."
 - C3. Consent text for online sessions, and whether it is asked once per child or once per service (§16.26). `NEEDS SLP APPROVAL`.
 - C4. The Initial Assessment description, "Other services open after this first visit", and whether both online and face-to-face are offered for it (booking rules §1A, §2). `NEEDS SLP APPROVAL`.
-- C5. May a parent move a booking that is still waiting for payment, and does a proof already sent stay with the moved booking? Drawn as "yes, the status is kept": a move changes the time of the same appointment and seat (`db/data-model.md` line 812, lines 1733–1755), and payment belongs to the seat (`SKILL.md` §5.23). If a booking is cancelled after payment, what does the family read about refunds? `NEEDS CLINIC APPROVAL`.
+- C5. May a parent move a booking that is still waiting for payment, and does a proof already sent stay with the moved booking? Drawn as "yes, the status is kept": a move changes the time of the same appointment and seat (`db/data-model.md` line 812, lines 1733–1755), and payment belongs to the seat (`SKILL.md` §5.23). If a booking is cancelled after payment, what does the family read about refunds? `NEEDS CLINIC APPROVAL`. Moving and the proof: `SKILL.md` §16.81, `clinic-questions.md` item 63.
 - C6. Bookings that need no payment: confirmed at once, or "Waiting for clinic" (§16.24)? Drawn as the default, waiting.
 - C7. Unpaid bookings at the start time (§16.58): until decided, the screens show no deadline.
 - C8. The therapist's display name and title on the review and appointment (§14.2–14.3), the clinic phone and the Messenger link.

@@ -362,7 +362,7 @@ Order: E1, E72, E2 (+E5), E74 or E75, E11 (account), E73 (in place of E13 / E14)
 |---|---|---|
 | O1 | ~~Gap: a moved confirmed online session got no link if no reminder was left.~~ **Decided 2026-12-12 (project owner; ADR 0046 amendment, `SKILL.md` §7.9, CLAUDE.md case 3):** the Changed email of a confirmed online seat carries the Zoom link, body only, like the Confirmed email. A therapist change deletes the appointment's own Zoom link (§7.12, ADR 0046 amendment 2), so the changed-time email always carries the current therapist's link (E58). | E56a / E56b as written. |
 | O2 | **Gap:** a confirmed online seat for a family with no account, where no link was returned (setting off, or no therapist link set). Should staff see this on the dashboard, so the clinic sends the link? | E10b tells the family the clinic will send it. |
-| O3 | A **rejected** payment proof sends no email (DM 1.9, `WAITING §16.32`). A family with no account learns only if the clinic messages them. Add a kind later? | No email; the clinic messages the family. |
+| O3 | A **rejected** payment proof sends no email (DM 1.9, `WAITING §16.32`). For a screenshot the **parent sent in the portal**: should an email tell them? Open: `SKILL.md` §16.82, `clinic-questions.md` item 64. A screenshot **staff added** is settled: staff tell the family directly (`SKILL.md` §5.25). | Portal upload: no email; the family sees the reason when they open the booking. |
 | O4 | Child's first name in the body: kept out (DM 1.9, §16.15). Revisit only by ADR if the clinic finds it confusing for families with two children. | Out. |
 | O5 | P4 (Move / Cancel links in emails) stays at its default: none. | No links; "Open in portal" only. |
 | O6 | "Open in portal" goes to `/portal/appointment?id=…` (the appointment ID in the URL; not personal data, and tracking is off, §8.13). Or the portal home? | Appointment page. |
@@ -390,3 +390,4 @@ E1–E17 shared · E20–E28 waiting for payment · E30–E33 waiting for the cl
 | 2026-12-12 | First draft (ADR 0046 step (a)) | UI/UX & Content Designer |
 | 2026-12-12 | O1 decided (project owner, ADR 0046 amendment): the Changed email of a confirmed online seat carries the Zoom link; E56a–E56c and E58 rewritten, `{reminder_when}` and D2 dropped | UI/UX & Content Designer |
 | 2026-12-12 | Guardian review fixes: D4 not adopted (every cancellation emailed, §8.1), neutral lead E68 added; `NEEDS SLP APPROVAL` on the notice period (`{notice_period}`, E13, E14, E73, C2; §5.3); O1 and E58 note that a therapist change deletes the appointment's own link (§7.12) | UI/UX & Content Designer |
+| 2026-12-17 | O3 narrowed to screenshots sent in the portal, citing `SKILL.md` §16.82; staff-added ones settled by §5.25 | UI/UX & Content Designer |

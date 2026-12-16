@@ -9,6 +9,7 @@ import {
   type PaymentReview,
   type ProofSeat,
   REJECT_REASONS,
+  parentReason,
   type RejectReason,
   type ReviewDecision,
   addedByText,
@@ -434,7 +435,7 @@ export function ReviewScreen({
             {chosen && !staffAdded ? (
               <div className="pp-preview-msg" aria-live="polite">
                 <b>{parent} will see</b>
-                <span>{chosen.parentText}</span>
+                <span>{parentReason(chosen.id, proof.moreAllowed > 0)}</span>
               </div>
             ) : null}
             {staffAdded ? (

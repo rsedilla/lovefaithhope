@@ -154,7 +154,8 @@ describe('authenticator set-up: the 5-minute rule (ADR 0044 Decision 2; DM §10 
 
     const again = await b.post('/auth/authenticator/start');
     const secret2 = base32Decode(again.body!.setupKey as string);
-    const ok = await b.post('/auth/authenticator/finish', { code: codeFor(secret2), sealedKey: again.body!.sealedKey });
+    const setUpCode = codeFor(secret2);
+    const ok = await b.post('/auth/authenticator/finish', { code: setUpCode, sealedKey: again.body!.sealedKey });
     assert.equal(ok.status, 200, JSON.stringify(ok.body));
     const codes = ok.body!.codes as string[];
     assert.equal(codes.length, 10);
@@ -176,7 +177,7 @@ describe('authenticator set-up: the 5-minute rule (ADR 0044 Decision 2; DM §10 
     // The code that finished the set-up can't sign in again (time-step rule), but the next one can.
     const other = new Browser(server);
     await other.signIn(staff.email);
-    const replay = await other.post('/auth/second-factor', { code: codeFor(secret2) });
+    const replay = await other.post('/auth/second-factor', { code: setUpCode });
     assert.equal(replay.status, 400, 'the set-up code is spent');
     const rc = await other.post('/auth/second-factor', { recoveryCode: codes[0] });
     assert.equal(rc.status, 200, 'a first recovery code signs in');

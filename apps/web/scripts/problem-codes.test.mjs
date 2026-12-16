@@ -1,0 +1,118 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { refusalOf as bookingRefusal } from '../src/lib/parent-booking.ts';
+import { refusalOf as uploadRefusal } from '../src/lib/payments.ts';
+
+// Every Problem code the booking, move, cancel and proof-upload routes can answer with, against the web's mapping.
+// A definite refusal (a 4xx with a code) means nothing was saved, so it must never end in the "we couldn't tell,
+// the connection dropped" text (`failed` for booking, `network` for an upload; design/parent-booking/spec.md §9).
+// The codes are read from the API's own source, so a new one fails here until someone decides what the screen says.
+
+const api = (file) => readFileSync(new URL(`../../api/src/${file}`, import.meta.url), 'utf8');
+
+/** `status code` pairs written as `new ProblemException(409, 'slot_taken', …)` or `problemBody(403, '…')`. */
+function codesIn(file) {
+  const text = api(file);
+  const out = new Set();
+  for (const m of text.matchAll(/(?:new ProblemException|problemBody)\(\s*(\d{3}),\s*'([a-z_]+)'/g)) out.add(`${m[1]} ${m[2]}`);
+  // A call whose status or code is not a plain literal would be missed here: only problem.ts itself may do that.
+  const calls = [...text.matchAll(/new ProblemException\(/g)].length;
+  const read = [...text.matchAll(/new ProblemException\(\s*\d{3},\s*'[a-z_]+'/g)].length;
+  assert.equal(read, calls, `${file}: a ProblemException this test can't read`);
+  return out;
+}
+
+// What every route shares: the guard, the origin/JSON/body checks, the validation pipe and the framework's own.
+const SHARED = {
+  '400 validation_failed': 'not_open',
+  '400 invalid_json': 'not_open',
+  '400 bad_request': 'not_open',
+  '403 forbidden': 'not_open',
+  '403 origin_not_allowed': 'not_open',
+  '404 not_found': 'not_found',
+  '413 payload_too_large': 'not_open',
+  '415 unsupported_media_type': 'not_open',
+};
+// 401 never reaches the mapping: the page leaves for the sign-in screen first (leaveIfSignedOut).
+const SIGNED_OUT = ['401 unauthorized', '401 second_factor_required'];
+
+const BOOKING = {
+  ...SHARED,
+  '400 idempotency_key_required': 'not_open',
+  '403 exception_office_only': 'not_open',
+  '404 not_on_calendar': 'not_found',
+  '409 slot_taken': 'taken',
+  '409 child_already_booked': 'child',
+  '409 request_in_progress': 'in_progress',
+  '422 idempotency_key_reused': 'reused',
+  '409 consent_required': 'consent',
+  '409 online_closed': 'online_closed',
+  '409 too_late_to_change': 'too_late',
+  '409 not_open_for_booking': 'not_open',
+  '409 mode_not_allowed': 'not_open',
+  '409 outside_booking_window': 'not_open',
+  '409 outside_working_hours': 'not_open',
+  '409 rule_not_met': 'not_open',
+  '409 service_not_offered': 'not_open',
+  '409 contact_clinic': 'not_open',
+  '409 first_session_by_clinic': 'not_open',
+  '409 payment_needed': 'not_open',
+  '409 appointment_full': 'not_open',
+  '409 appointment_closed': 'not_open',
+  '409 invite_not_possible': 'not_open', // the invite route only
+  '503 try_again': 'failed',
+};
+const UPLOAD = {
+  '400 validation_failed': 'bad_request',
+  '400 invalid_json': 'bad_request',
+  '400 bad_request': 'bad_request',
+  '403 forbidden': 'forbidden',
+  '403 origin_not_allowed': 'forbidden',
+  '404 not_found': 'not_found',
+  '413 payload_too_large': 'size',
+  '415 unsupported_media_type': 'bad_request',
+  '409 already_paid': 'already_paid',
+  '409 session_cancelled': 'session_cancelled',
+  '409 proof_waiting': 'proof_waiting',
+  '409 proof_limit': 'proof_limit',
+  '409 seat_not_open': 'seat_not_open',
+  '409 request_in_progress': 'in_progress',
+  '422 idempotency_key_reused': 'reused',
+  '429 too_many_uploads': 'too_many_uploads',
+  '409 proof_not_waiting': 'seat_not_open', // the review routes only
+  '409 seat_not_confirmed': 'seat_not_open', // the review routes only
+  '503 try_again': 'busy',
+};
+
+const split = (pair) => [Number(pair.slice(0, 3)), pair.slice(4)];
+
+describe('every Problem code of the booking and proof routes has a screen state', () => {
+  const shared = [...codesIn('common/http.ts'), ...codesIn('auth/session.guard.ts')].filter((c) => !SIGNED_OUT.includes(c));
+
+  it('the tables name every code in the API source', () => {
+    for (const c of [...codesIn('booking/booking.service.ts'), ...shared]) assert.ok(c in BOOKING, `booking: no screen state decided for "${c}"`);
+    for (const c of [...codesIn('payments/payments.service.ts'), ...shared]) assert.ok(c in UPLOAD, `upload: no screen state decided for "${c}"`);
+  });
+  it('book, move and cancel: each code reaches its state', () => {
+    for (const [pair, state] of Object.entries(BOOKING)) assert.equal(bookingRefusal(...split(pair)), state, pair);
+  });
+  it('proof upload: each code reaches its state', () => {
+    for (const [pair, state] of Object.entries(UPLOAD)) assert.equal(uploadRefusal(...split(pair)), state, pair);
+  });
+  it('a definite refusal never falls through to the "couldn’t tell" text, not even a code the web doesn’t know', () => {
+    const all = new Set([...Object.keys(BOOKING), ...Object.keys(UPLOAD), '400 something_new', '403 something_new', '409 something_new']);
+    for (const pair of all) {
+      const [status, code] = split(pair);
+      if (status >= 500) continue;
+      assert.notEqual(bookingRefusal(status, code), 'failed', `booking ${pair}`);
+      assert.notEqual(uploadRefusal(status, code), 'network', `upload ${pair}`);
+    }
+  });
+  it('no answer, a server error, or a 4xx with no code (a proxy’s) stays unknown', () => {
+    for (const status of [0, 408, 500, 502, 504]) {
+      assert.equal(bookingRefusal(status, undefined), 'failed', String(status));
+      assert.equal(uploadRefusal(status, undefined), 'network', String(status));
+    }
+  });
+});
