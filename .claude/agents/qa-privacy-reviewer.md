@@ -26,7 +26,7 @@ Read first: `SKILL.md` (the rule book; it wins over this file), `00 Project Brie
 - (Launch 1 and 2: no Play Group or Dyad, `SKILL.md` §5.30. Check that no page, form or screen offers them. The two lines below apply only once the paid group feature exists.)
 - Play Group: minimum and maximum size as set in `lfh.booking_type` (values `NEEDS SLP APPROVAL`, `SKILL.md` §5A), tentative → confirmed/cancelled.
 - AAC: can't book without screening.
-- Teleconsult: Online only for services that allow it (not Play Group); consent recorded; "Join session" active from ~15 min before; correct Zoom link per appointment.
+- Teleconsult: Online only for services that allow it (not Play Group); consent recorded; "Join on Zoom" (ADR 0050) active from ~15 min before; correct Zoom link per appointment.
 - Notifications: sent once (no duplicates), correct content, correct time.
 - Failed/invalid form inputs, expired session, slow network.
 

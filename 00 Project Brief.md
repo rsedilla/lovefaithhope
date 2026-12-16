@@ -65,7 +65,7 @@ Current team and flow: `01 Agent Team.md`. Rules: `SKILL.md`.
 Online sessions use the **therapist's own Zoom**. **No Zoom integration/API**: the website only stores and sends the meeting link.
 - Each therapist has a default Zoom link (set in the staff dashboard); staff can override it per appointment.
 - When booking, the parent chooses **Online** or **Face-to-face** (only for services that allow online).
-- The link goes to the parent in the confirmation and reminder, and appears in the parent portal as a **"Join session"** button (active from ~15 min before start).
+- The link goes to the parent in the confirmation and reminder, and appears in the parent portal as a **"Join on Zoom"** button (active from ~15 min before start).
 - Only the parent linked to that appointment can see the link, never on public pages.
 - **No SMS** (owner, 2026-12-02). Notifications go by **email via Brevo** to every parent, plus push for parents who opt in. Push text and email subjects never carry the Zoom link (they show on lock screens). Whether the email body carries the link or only an "Open in portal" button: open owner question.
 - Therapist keeps Zoom's **waiting room + passcode ON**, since a reused personal link could let another family join the wrong session.
