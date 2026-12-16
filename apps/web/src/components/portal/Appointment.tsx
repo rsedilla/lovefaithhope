@@ -262,7 +262,7 @@ export function AppointmentPage() {
   // "Upload payment proof" on S3 opens the form straight away (#upload).
   const [uploadOpen, setUploadOpen] = useState(() => typeof window !== 'undefined' && window.location.hash === '#upload');
   const [sent, setSent] = useState(false);
-  // A refused upload: the page reads the booking again and says why nothing was saved (M1; §5.24, §5.25).
+  // A refused upload: the page reads the booking again and says why (M1; §5.24, §5.25).
   const [refused, setRefused] = useState<{ kind: ClosedUpload; n: number } | null>(null);
   useTitle('Appointment');
 
@@ -372,7 +372,7 @@ export function AppointmentPage() {
                         else reload();
                       }}
                       onRefused={(kind) => {
-                        // Nothing was saved: read the seat again and show where it really stands, with the reason.
+                        // This try was refused: read the seat again and show where it really stands, with the reason.
                         setUploadOpen(false);
                         setSent(false);
                         setRefused({ kind, n: Date.now() });
@@ -597,12 +597,13 @@ function WhatNext({ join, online }: { join: string; online: boolean }) {
 // ---- the upload form (design/payment-proof option A) ----
 
 /** Refusals after which the page reads the booking again: the seat's state may have moved on. */
-type ClosedUpload = Extract<UploadRefusal, 'already_paid' | 'session_cancelled' | 'proof_waiting' | 'proof_limit' | 'seat_not_open' | 'reused'>;
+type ClosedUpload = Extract<UploadRefusal, 'already_paid' | 'session_cancelled' | 'proof_waiting' | 'proof_limit' | 'seat_not_open' | 'not_found' | 'reused'>;
 
 /**
- * Why this try added nothing (design/payment-proof/notes.md PP-30 to PP-34), and the unsure 422 (PP-35). The
- * title speaks only about this try: an earlier one whose reply was lost may have been saved. The seat's own state
- * (limit PP-08b, checking, confirmed, cancelled) shows below it, read again.
+ * Why this try added nothing (design/payment-proof/notes.md PP-30 to PP-34): the title speaks only about this
+ * try, because an earlier one whose reply was lost may have been saved. The unsure 422 (PP-35) and the 404
+ * (PP-36) claim nothing about what was saved. The seat's own state (limit PP-08b, checking, confirmed,
+ * cancelled) shows below it, read again.
  */
 const REFUSED_TEXT: Record<ClosedUpload, { title: string; text: string }> = {
   proof_limit: {
@@ -624,6 +625,10 @@ const REFUSED_TEXT: Record<ClosedUpload, { title: string; text: string }> = {
   seat_not_open: {
     title: 'This screenshot wasn’t added',
     text: 'This booking can’t take a screenshot now. Message us and we’ll help.',
+  },
+  not_found: {
+    title: 'We can’t take a screenshot here',
+    text: 'Check My appointments to see what is booked, or message us and we’ll help.',
   },
   reused: {
     title: 'We couldn’t tell if your screenshot was sent',
@@ -789,13 +794,13 @@ function UploadForm({
         case 'proof_waiting':
         case 'proof_limit':
         case 'seat_not_open':
+        case 'not_found':
         case 'reused':
           setPicture(null);
           onRefused(kind);
           return;
-        case 'not_found':
         case 'forbidden':
-          // The booking is no longer the family's to see: read it again (the page says it couldn't find it).
+          // This account can't send one for the booking: read it again, with the PP-34 text.
           setPicture(null);
           onRefused('seat_not_open');
           return;

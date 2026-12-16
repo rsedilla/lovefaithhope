@@ -112,7 +112,9 @@ export function BookStart() {
 
   useEffect(() => {
     store.setBack(null);
-  }, []);
+    // Opened any other way than through "Just taken": the consent must be ticked again on S2.
+    if (back?.refusal !== 'taken') store.setTick(null);
+  }, [back]);
 
   useEffect(() => {
     if (!session) return;
@@ -578,6 +580,8 @@ export function BookCheck() {
   const [draft] = useState(() => store.draft());
   // A tick given before "Just taken" still stands, unless the child, the service or the text version changed.
   const [agreed, setAgreed] = useState(() => !!draft && tickStands(store.tick(), tickFor(draft)));
+  // Taken once: leaving this page and coming back by any way but "Just taken" shows the box unticked.
+  useEffect(() => store.setTick(null), []);
   const [consentError, setConsentError] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<{ kind: Refusal; n: number } | null>(null);
@@ -596,6 +600,7 @@ export function BookCheck() {
   const canF2f = draft.modes.includes('face_to_face');
 
   function toS1(focus: 'child' | 'mode' | 'time', refusal: 'taken' | 'child' | 'online_closed' | 'not_open' | null = null) {
+    if (refusal === 'taken' && agreed && consent) store.setTick({ clientId: child.clientId, bookingTypeId: service.bookingTypeId, version: consent.version });
     store.setBack({ focus, refusal, taken: refusal === 'taken' ? slot : null, childName: child.firstName, faceToFace: canF2f });
     router.push('/portal/book');
   }
@@ -603,12 +608,10 @@ export function BookCheck() {
   function startAgain() {
     store.keys.settle();
     store.setDraft(null);
-    store.setTick(null);
   }
 
   function tick(on: boolean) {
     setAgreed(on);
-    store.setTick(on && consent ? { clientId: child.clientId, bookingTypeId: service.bookingTypeId, version: consent.version } : null);
     if (on) setConsentError(false);
   }
 
@@ -639,7 +642,6 @@ export function BookCheck() {
       if (data) {
         store.keys.settle();
         store.setDraft(null);
-        store.setTick(null);
         store.setBooked({ appointment: data, childName: child.firstName });
         router.push('/portal/book/done');
         return;

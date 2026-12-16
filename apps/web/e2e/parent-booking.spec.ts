@@ -847,9 +847,9 @@ test.describe('Refusals and lost replies (follow-ups to PR #49)', () => {
     await expect(page.locator('#pb-consent'), 'a new text version is never ticked for the parent').not.toBeChecked();
     await page.unroute('**/api/v1/portal/clients/*/services');
 
-    // Another child: the agreement names the child, so the tick never carries over.
+    // Another child, also after "Just taken": the agreement names the child, so the tick never carries over.
     await page.locator('#pb-consent').check();
-    await page.getByRole('link', { name: 'Change child' }).click();
+    await page.getByRole('button', { name: 'Book this time' }).click();
     await page.waitForURL('**/portal/book');
     await page.getByRole('radio', { name: /^Migo / }).check();
     await chooseService(page, paid.name);
@@ -857,6 +857,110 @@ test.describe('Refusals and lost replies (follow-ups to PR #49)', () => {
     await continueWithFirstTime(page);
     await expect(page.getByText('I have read this and I agree to online sessions for Migo.')).toBeVisible();
     await expect(page.locator('#pb-consent')).not.toBeChecked();
+    expect(problems.filter((x) => !expectedNoise(x)), 'console errors').toEqual([]);
+  });
+
+  test('S2: the consent tick is kept only through "Just taken"; any other way back shows the box unticked', async ({ page }, info) => {
+    test.setTimeout(180_000);
+    const problems = watchConsole(page);
+    const paid = makePaidType();
+    await therapistFor([paid.id]);
+    const fam = await family(['Tala']);
+    await signInParent(page, fam.email);
+    const api = await scripted(page, BOOK);
+    const box = page.locator('#pb-consent');
+    const toS1 = () => page.waitForURL('**/portal/book');
+    /** The menu's own link (an in-app move, so the page's memory stays), never a link in the page itself. */
+    const menu = async (name: string) => {
+      if (info.project.name === 'phone') await page.getByRole('button', { name: 'Menu', exact: true }).click();
+      await page.getByRole('navigation', { name: 'Family menu' }).getByRole('link', { name, exact: true }).click();
+    };
+    /** S1 from the menu, with every answer given again, to S2. */
+    const bookAgain = async () => {
+      await menu('Book a session');
+      await toS1();
+      await chooseService(page, paid.name);
+      await page.getByRole('radio', { name: 'Online by Zoom' }).check();
+      await continueWithFirstTime(page);
+    };
+    const taken = async () => {
+      api.next = { status: 409, code: 'slot_taken' };
+      await page.getByRole('button', { name: 'Book this time' }).click();
+      await toS1();
+    };
+    // Proves that the moves below are in-app: a full page load would empty the memory by itself.
+    await toCheck(page, paid.name, 'Online by Zoom');
+    await page.evaluate(() => Object.assign(window, { samePage: true }));
+
+    await box.check();
+    await page.locator('.bk-back').click();
+    await toS1();
+    await continueWithFirstTime(page);
+    await expect.soft(box, '"Back to the free times"').not.toBeChecked();
+
+    await box.check();
+    await page.getByRole('link', { name: 'Change day and time' }).click();
+    await toS1();
+    await continueWithFirstTime(page);
+    await expect.soft(box, 'a "Change" link').not.toBeChecked();
+
+    await box.check();
+    await menu('Appointments');
+    await page.waitForURL('**/portal');
+    await bookAgain();
+    await expect.soft(box, 'Appointments by the menu, then booking again').not.toBeChecked();
+
+    await box.check();
+    await menu('Appointments');
+    await page.waitForURL('**/portal');
+    await page.goBack();
+    await page.waitForURL('**/portal/book/check');
+    await expect(page.getByRole('heading', { name: 'Check and book' })).toBeVisible();
+    await expect.soft(box, 'the browser’s Back button').not.toBeChecked();
+
+    await box.check();
+    api.next = { status: 409, code: 'child_already_booked' };
+    await page.getByRole('button', { name: 'Book this time' }).click();
+    await toS1();
+    await continueWithFirstTime(page);
+    await expect.soft(box, 'another refusal than "Just taken"').not.toBeChecked();
+
+    // "Just taken" keeps it, also twice in a row.
+    await box.check();
+    await taken();
+    await continueWithFirstTime(page);
+    await expect(box, '"Just taken"').toBeChecked();
+    await taken();
+    await continueWithFirstTime(page);
+    await expect(box, '"Just taken" again').toBeChecked();
+
+    // After "Just taken" and a new time, leaving and coming back doesn't bring it back: with the browser's Back
+    // button straight to S2, then by booking again.
+    await menu('Appointments');
+    await page.waitForURL('**/portal');
+    await page.goBack();
+    await page.waitForURL('**/portal/book/check');
+    await expect(page.getByRole('heading', { name: 'Check and book' })).toBeVisible();
+    await expect.soft(box, 'left S2 after "Just taken", then the Back button').not.toBeChecked();
+    await box.check();
+    await taken();
+    await continueWithFirstTime(page);
+    await expect(box).toBeChecked();
+    await menu('Appointments');
+    await page.waitForURL('**/portal');
+    await bookAgain();
+    await expect.soft(box, 'left S2 after "Just taken"').not.toBeChecked();
+    await checkScreen(page, info, 's2-10-unticked-after-leaving', FOLLOW);
+
+    // The same when the parent leaves from S1, before choosing the new time.
+    await box.check();
+    await taken();
+    await menu('Appointments');
+    await page.waitForURL('**/portal');
+    await bookAgain();
+    await expect.soft(box, 'left S1 after "Just taken"').not.toBeChecked();
+
+    expect(await page.evaluate(() => 'samePage' in window), 'every move was in-app').toBe(true);
     expect(problems.filter((x) => !expectedNoise(x)), 'console errors').toEqual([]);
   });
 
@@ -1512,7 +1616,7 @@ test.describe('Second round: texts that are true in every state (spec §9, PB-07
     expect(payments(s.seatId)).toBe('none');
   });
 
-  test('S4 upload: refused, and the booking is gone when it is read again: the reason stays (PP-34)', async ({ page }, info) => {
+  test('S4 upload: refused, and the booking is gone when it is read again: the reason stays, and nothing is said about what was saved (PP-36)', async ({ page }, info) => {
     const s = await oneSeat(page);
     await openUpload(page, s.appointmentId);
     await page.locator('#pp-file').setInputFiles(PICTURE);
@@ -1523,7 +1627,10 @@ test.describe('Second round: texts that are true in every state (spec §9, PB-07
     );
     await page.getByRole('button', { name: 'Send proof' }).click();
     await expect(page.getByRole('heading', { name: 'We couldn’t find this appointment' })).toBeVisible();
-    await expectAlert(page, 'This screenshot wasn’t added', 'This booking can’t take a screenshot now. Message us and we’ll help.');
+    await expectAlert(page, 'We can’t take a screenshot here', 'Check My appointments to see what is booked, or message us and we’ll help.');
+    const box = page.getByRole('alert').filter({ hasText: 'We can’t take a screenshot here' });
+    await expect(box.locator('.ic').first()).toHaveClass('ic ic-alert');
+    await expect(page.getByText(/wasn’t added|wasn’t sent|wasn’t saved/)).toHaveCount(0);
     await checkScreen(page, info, 's4-23-refused-not-found', FOLLOW);
   });
 });

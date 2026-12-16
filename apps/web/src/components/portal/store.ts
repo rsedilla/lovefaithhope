@@ -40,7 +40,10 @@ export const store = {
   setBack(b: Back | null) {
     back = b;
   },
-  /** The consent tick on S2, kept while the parent picks another time (spec §4 "Just taken"); memory only. */
+  /**
+   * The consent tick on its way from S2 through "Just taken" to the next S2, and nowhere else (spec §4): S2 puts
+   * it here only then, the next S2 takes it out, and S1 drops it when opened any other way. Memory only.
+   */
   tick: (): ConsentTick | null => tick,
   setTick(t: ConsentTick | null) {
     tick = t;

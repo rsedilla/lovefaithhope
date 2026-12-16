@@ -674,7 +674,7 @@ test('staff upload: every refusal has its own true sentence, its flag and the fo
     [{ status: 429, code: 'too_many_uploads' }, 'Too many uploads for now', 'The picture and your answers are still here. Wait a while, then press Add again.', 'SU-62', 'staff-03-too-many-uploads'],
     [{ status: 409, code: 'request_in_progress' }, 'The screenshot is still being saved', 'Wait a moment, then press Add again. If it arrived, it won’t be added twice.', 'SU-64', null],
     [{ status: 400, code: 'validation_failed' }, 'The screenshot wasn’t added', 'Something in the form couldn’t be used. Check the answers, then press Add again.', 'SU-66', null],
-    [{ status: 404, code: 'not_found' }, 'We couldn’t find that booking', 'Nothing was added. Open it from the No proof yet list and try again.', 'SU-69', 'staff-04-not-found'],
+    [{ status: 404, code: 'not_found' }, 'We couldn’t find that booking', 'Look in To review first. If the screenshot isn’t there, open the booking from No proof yet and add it again.', 'SU-69', 'staff-04-not-found'],
   ];
   for (const [reply, title, text, id, name] of stay) {
     script.next = reply;
@@ -684,6 +684,7 @@ test('staff upload: every refusal has its own true sentence, its flag and the fo
     await expect(box).toContainText(`NEEDS CLINIC APPROVAL: upload error wording (${id})`);
     if (name) await check(name);
   }
+  await expect(box, 'after a 404 an earlier try may have been saved (SU-69)').not.toContainText(/Nothing was|wasn’t added/);
   expect(new Set(script.keys.slice(0, 5)).size, 'one key while the answer is unknown').toBe(1);
   expect(script.keys[5], 'a new key after a definite no').not.toBe(script.keys[4]);
 

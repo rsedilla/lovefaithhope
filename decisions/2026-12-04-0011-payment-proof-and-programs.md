@@ -108,3 +108,4 @@ No money cost: no new service. Backups grow a little. Backblaze B2 charges per G
 | 2026-12-04 | Pointer: the clinic owner's answers in ADR 0012 remove the payment override (Decision 4) and decide §16.58, §16.62 and the Dyad part of §16.61 | Chief AI |
 | 2026-12-04 | Correction to the row above: ADR 0012 leaves §16.58 open (proposed reading); its Decision 4 (approve confirms) is proposed | Chief AI |
 | 2026-12-04 | Pointer: ADR 0012 Decision 4 accepted by the project owner (approving confirms the seat) | Chief AI |
+| 2026-12-17 | Amendment note: the success text quoted under Follow-ups ("We received your proof, we'll confirm soon") is now "We received your proof", because the clinic may still not accept the screenshot. The wording stays `NEEDS CLINIC APPROVAL` (`design/payment-proof/notes.md` PP-20) | Chief AI |

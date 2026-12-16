@@ -448,7 +448,12 @@ const STAFF_TRY_AGAIN: Partial<Record<UploadRefusal | 'network_unchecked', { id:
     title: 'Too many uploads for now',
     text: 'The picture and your answers are still here. Wait a while, then press Add again.',
   },
-  not_found: { id: 'SU-69', title: 'We couldn’t find that booking', text: 'Nothing was added. Open it from the No proof yet list and try again.' },
+  // Never "nothing was added": an earlier try may have been saved and its reply lost.
+  not_found: {
+    id: 'SU-69',
+    title: 'We couldn’t find that booking',
+    text: 'Look in To review first. If the screenshot isn’t there, open the booking from No proof yet and add it again.',
+  },
   in_progress: {
     id: 'SU-64',
     title: 'The screenshot is still being saved',

@@ -134,8 +134,9 @@ Added 2026-12-16, for the texts the developer wrote in PR #49. These rows win ov
 | PP-31 | `proof_waiting` | "The clinic is already checking a screenshot for this booking. You don't need to send it again." | Change |
 | PP-32 | `already_paid` | "This booking is already confirmed, so you don't need to send a payment screenshot." | Change |
 | PP-33 | `session_cancelled` | "This session was cancelled. If you already paid or have a question, please message us." | Change |
-| PP-34 | `seat_not_open`, `not_found` | "This booking can't take a screenshot now. Message us and we'll help." | Change |
+| PP-34 | `seat_not_open`, and `403` (`forbidden`) | "This booking can't take a screenshot now. Message us and we'll help." | Keep the words; `not_found` moves to PP-36 |
 | PP-35 | `idempotency_key_reused` (any `422`) | "**We couldn't tell if your screenshot was sent** Please check this booking below. If it says the clinic is checking your payment or proof, you don't need to send it again. If it still says Waiting for payment, send your screenshot again." | Change |
+| PP-36 | `404` (`not_found`). Its own title, with the alert icon: "wasn't added" can be false here, because a first try may have been saved before its reply was lost | "**We can't take a screenshot here** Check My appointments to see what is booked, or message us and we'll help." `NEEDS CLINIC APPROVAL` | Change (new) |
 
 **The form stays open**
 
