@@ -18,6 +18,7 @@ Owner: Chief AI. The Full-Stack Developer proposes changes; the Chief AI writes 
 These rules apply to every route:
 - Deny by default: a route with no access rule stops the API from starting (`SKILL.md` §4.3).
 - Every state-changing request must come from the site's own origin and be sent as JSON (`SKILL.md` §3.12).
+- While accounts are off (production until Launch 2), every route except `GET /health` and `POST /assessment-requests` answers 404 `not_found`, as an unknown route does (`SKILL.md` §3.1, ADR 0042).
 
 ## Routes (Launch 2, Increment 1: accounts and sign-in)
 

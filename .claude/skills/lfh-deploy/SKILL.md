@@ -31,7 +31,7 @@ Staging updates itself (§2.24, ADR 0020) and installs its own server files: the
 3. If a compose file changed since the version production runs, the owner installs it from the release commit, checking the `sha256` you give, and keeps the old copy for a rollback (`infra/README.md` §5, ADR 0039). Then pull the new images by SHA tag.
 4. One-shot `migrate` container as `lfh_owner` (dbmate).
 5. `up -d api web`.
-6. Playwright smoke checks: home, services, the request form, `/api/v1/health`, no console errors. While the production build has no account pages (§3.1, ADR 0029): `/sign-in` answers 404. Once accounts are on in production: also sign-in, booking and the staff dashboard.
+6. Playwright smoke checks: home, services, the request form, `/api/v1/health`, no console errors. While the production build has no account pages (§3.1, ADR 0029): `/sign-in` and `/api/v1/auth/session` answer 404. Once accounts are on in production: also sign-in, booking and the staff dashboard.
 7. **If a smoke check fails: roll back.** If step 3 installed a compose file, put the old one back first (`infra/README.md` §5). Then go back to the previous SHA tag and alert. Rolling back code does not undo a migration: follow that migration's recovery note (§12.2, §12.4).
 
 ## 4. Backups and restore

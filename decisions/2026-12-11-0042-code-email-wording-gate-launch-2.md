@@ -19,12 +19,21 @@
 
 ## Decision
 1. **The code and change-of-email email wording (§16.32) is approved before accounts open on production (Launch 2), not before the Launch 1 production start.** It moves from the `infra/README.md` §3 list to the PRD "Done when: Launch 2" list.
-2. **While accounts are off on production, the API answers none of its account routes** (sign-up, sign-in, codes, "forgot password", set password and the rest of `/api/v1/auth`), so production queues and sends no code email. This applies §3.1 ("Launch 1 has no logins") to the API as well as the web build. It is a Launch 1 production gate item until it is built and tested. How it is built (an API setting, an edge rule, or both) is the developer's proposal, checked by the Architecture Guardian.
+2. **While accounts are off on production, the API answers none of its account routes** (sign-up, sign-in, codes, "forgot password", set password and the rest of `/api/v1/auth`), so production queues and sends no code email. This applies §3.1 ("Launch 1 has no logins") to the API as well as the web build. It is a Launch 1 production gate item until it is built and tested. How it is built (an API setting, an edge rule, or both) is the developer's proposal, checked by the Architecture Guardian. Built as Amendment 1 says.
+
+## Amendment 1 (2026-12-16): how Decision 2 is built
+Decided by the Chief AI, applying §3.1; the project owner may overrule it.
+
+1. **An allow-list, wider than Decision 2's `/api/v1/auth`.** While accounts are off, the API serves only `/api/v1/health` and `/api/v1/assessment-requests`. The staff and portal routes are closed too: they need a session nobody can have, and a "sign in first" answer would show that accounts exist. A new route stays closed until it is put on the list.
+2. **An API setting, `LFH_ACCOUNTS`.** Only `on` turns accounts on; missing or empty is off, and any other value stops the API from starting.
+3. **Fixed in the compose files, never read from `.env`:** `off` in `infra/compose.yaml`, `on` in `infra/compose.staging.yaml`. Launch 2 turns production on by a reviewed pull request, after every item on the PRD's "Done when: Launch 2" list that can be met before opening, and always the wording approvals (`SKILL.md` §16.32), privacy readiness (§16.38), QA's GO and the written approvals (§2.16) (`infra/README.md` section 5).
+4. **No edge rule.** The API closes the routes itself.
+5. **The outbox worker is unchanged.** While accounts have never been on, nothing can queue a code email. If they are turned off after being on, a message already queued still ends by its own rules (`SKILL.md` §8.6, §8.24).
 
 ## Consequences
 - **Good:** the public site can go live without waiting for the code-email wording, and production cannot send any code email before Launch 2.
-- **Owed:** the developer builds and tests Decision 2 before the Launch 1 production start. Until then the Launch 1 gate is not met.
-- **Not testable yet:** the new §3.1 sentence has no test until Decision 2 is built. Its test then must show that each account route on production, with accounts off, is refused, answers the same way as an unknown route (so it does not reveal that accounts exist), and queues no outbox row; and that the routes Launch 1 needs (`/api/v1/assessment-requests`, `/api/v1/health`) still answer.
+- **Owed:** on the production server, the check in `infra/README.md` section 3 before the site opens.
+- **Tested by** `apps/api/test/accounts-off.test.ts`, the settings test in `apps/api/test/platform.test.ts` and `infra/test/compose-check.sh`. The test must show that each account route on production, with accounts off, is refused, answers the same way as an unknown route (so it does not reveal that accounts exist), and queues no outbox row; and that the routes Launch 1 needs (`/api/v1/assessment-requests`, `/api/v1/health`) still answer.
 
 ## Cost
 ₱0.
@@ -34,3 +43,4 @@
 |---|---|---|
 | 2026-12-11 | First version | Chief AI, on the project owner's decision |
 | 2026-12-11 | Guardian run 1: the open routes are a risk once production starts with the real site, not today; what the test must also show | Chief AI |
+| 2026-12-16 | Amendment 1: Decision 2 built and tested; allow-list of two routes, API setting `LFH_ACCOUNTS` fixed in the compose files | Chief AI |

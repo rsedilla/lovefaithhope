@@ -27,6 +27,7 @@ export default defineConfig({
       timeout: 180_000,
       env: {
         APP_ENV: 'development',
+        LFH_ACCOUNTS: 'on', // the API serves no account route without it (SKILL.md §3.1)
         PORT: String(API_PORT),
         PUBLIC_ORIGIN: WEB,
         TRUST_PROXY_HOPS: '1',

@@ -192,6 +192,32 @@ describe('configuration (§1.11, §14.5)', () => {
     assert.equal(config.trustProxyHops, 1);
   });
 
+  it('accounts are on only when LFH_ACCOUNTS is exactly "on"; missing or empty is off in every environment (§3.1)', () => {
+    const production = {
+      ...BASE_ENV,
+      APP_ENV: 'production',
+      MAIL_TRANSPORT: 'smtp',
+      SMTP_HOST: 'smtp.example.invalid',
+      SMTP_USER: 'synthetic-smtp-user',
+      SMTP_PASS: 'synthetic-smtp-key',
+      DB_WORKER_PASSWORD: 'synthetic-worker-pw',
+    };
+    for (const env of [production, { ...BASE_ENV, APP_ENV: 'staging' }, BASE_ENV, { ...BASE_ENV, APP_ENV: 'test' }]) {
+      assert.equal(loadConfig(env).accountsOn, false, `${env.APP_ENV}, missing`);
+      for (const value of ['', '  ', 'off']) {
+        assert.equal(loadConfig({ ...env, LFH_ACCOUNTS: value }).accountsOn, false, `${env.APP_ENV}, "${value}"`);
+      }
+      assert.equal(loadConfig({ ...env, LFH_ACCOUNTS: 'on' }).accountsOn, true, env.APP_ENV);
+      for (const value of ['true', 'false', '1', '0', 'yes', 'ON', 'Off', 'on,off', 'enabled']) {
+        assert.throws(
+          () => loadConfig({ ...env, LFH_ACCOUNTS: value }),
+          (e: unknown) => e instanceof ConfigError && e.message === 'LFH_ACCOUNTS must be one of: on, off',
+          `${env.APP_ENV}, "${value}" refuses to start`,
+        );
+      }
+    }
+  });
+
   it('refuses the memory transport in production', () => {
     assert.throws(
       () => loadConfig({ ...BASE_ENV, APP_ENV: 'production' }),

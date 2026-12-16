@@ -9,8 +9,8 @@ Launch 1 runs three containers behind one Caddy: `web` (the static site), `api` 
 | `caddy/compose.yaml`, `caddy/Caddyfile` | `/opt/lfh/edge/` | Edge Caddy: HTTPS, headers, `/api/*` to api, the rest to web. Only service with ports. The staging update installs the `Caddyfile` from `main` itself (section 6, ADR 0049); `compose.yaml` stays a hand install. |
 | `env/edge.env.example` | `/opt/lfh/edge/.env` | ACME email, staging basic-auth user and hash, `PROD_SITE`. |
 | none | `/opt/lfh/edge/holding/` | The "coming soon" page, copied from the old `lfh-placeholder` container. |
-| `compose.yaml` | `/opt/lfh/prod/` and `/opt/lfh/staging/` | One environment: `web`, `api`, `postgres`, and the one-shot jobs `migrate` and `db-bootstrap`. |
-| `compose.staging.yaml` | `/opt/lfh/staging/` | Staging CPU and memory limits; turns on the synthetic seeds for `migrate`; pins the API's `APP_ENV` to `staging` and is the only file that passes `STAGING_MAIL_ALLOWLIST` to the API (ADR 0043 Decision 2). |
+| `compose.yaml` | `/opt/lfh/prod/` and `/opt/lfh/staging/` | One environment: `web`, `api`, `postgres`, and the one-shot jobs `migrate` and `db-bootstrap`. Keeps accounts off (`LFH_ACCOUNTS`, `SKILL.md` §3.1, ADR 0042). |
+| `compose.staging.yaml` | `/opt/lfh/staging/` | Staging CPU and memory limits; turns on accounts (`LFH_ACCOUNTS`) and the synthetic seeds for `migrate`; pins the API's `APP_ENV` to `staging` and is the only file that passes `STAGING_MAIL_ALLOWLIST` to the API (ADR 0043 Decision 2). |
 | `env/prod.env.example`, `env/staging.env.example` | `/opt/lfh/prod/.env`, `/opt/lfh/staging/.env` | Image tag and API settings. |
 | `web.Dockerfile`, `api.Dockerfile`, `web/Caddyfile` | none | Image recipes. CI builds them, never the VPS or a workstation. |
 | `migrate.Dockerfile`, `db/lfh-db.sh` | none | The database job image: dbmate (pinned, checksum-checked), psql 18, `db/migrations`, `db/seeds`, `bootstrap.sql`, `staff-therapist.sql`, `first-staff-account.sql` and `first-staff-account-undo.sql`. |
@@ -84,7 +84,7 @@ Only one container can hold ports 80 and 443, so the edge Caddy takes over from 
 - [ ] The backup job is built and its first restore test is written in `RELEASE.md` (section 8; §2.18, §2.19). `compose.yaml` now includes `postgres`, so production cannot start without a database.
 - [ ] Written approval from the clinic owner and from the project owner to go live.
 - [ ] Brevo: processor agreement settled and the account owner decided (§16.2, §16.36). Until then production cannot send the request emails.
-- [ ] Production answers none of the account routes (`/api/v1/auth`) while accounts are off, built and tested (`SKILL.md` §3.1, ADR 0042). Not built yet. Production always sends by SMTP, so until this is met a direct request could send a code email. The approval of the code-email wording is no longer on this list: it is on the PRD "Done when: Launch 2" list, before accounts open on production (§16.32, ADR 0042).
+- [ ] Production answers none of the account routes while accounts are off (`SKILL.md` §3.1, ADR 0042). Built and tested: `compose.yaml` fixes `LFH_ACCOUNTS` to `off`, and the API then serves only `/api/v1/health` and `/api/v1/assessment-requests` (`apps/api/test/accounts-off.test.ts`, `infra/test/compose-check.sh`). Step 3 below confirms it on the server before the site opens. The approval of the code-email wording is no longer on this list: it is on the PRD "Done when: Launch 2" list, before accounts open on production (§16.32, ADR 0042).
 - [ ] Logo and PWA icons approved. The current icons are an interim crop of `logo.png`, fine for staging only (§16.33).
 - [ ] The Facebook Messenger (`m.me`) link confirmed by the clinic (it carries a `NEEDS CLINIC APPROVAL` flag on the contact page).
 - [ ] `SKILL.md` §16.80 decided by the project owner (does the edge `Caddyfile` keep installing itself from `main` once production serves the site?), and the staging update set up to match (ADR 0049 Decision 7).
@@ -100,7 +100,12 @@ Then, in quiet hours:
    ```
    cd /opt/lfh/prod && docker compose pull && docker compose up -d
    ```
-3. In `/opt/lfh/edge/.env` set `PROD_SITE=site`. Check the Caddyfile with the real values before the edge uses it. `docker compose run` uses the same pinned image, `.env` and mounts as the edge, and publishes no ports:
+3. Check that accounts are off, while the edge still shows the holding page. Wait until `docker compose ps` shows `api` as `healthy`, then:
+   ```
+   cd /opt/lfh/prod && docker compose exec -T api node -e "fetch('http://127.0.0.1:3000/api/v1/auth/session').then(r=>console.log(r.status))"
+   ```
+   It must print `404`. It sends no email and writes nothing. **If it prints `401`, accounts are on: stop here**, do not go on to step 4, and tell the Chief AI.
+4. In `/opt/lfh/edge/.env` set `PROD_SITE=site`. Check the Caddyfile with the real values before the edge uses it. `docker compose run` uses the same pinned image, `.env` and mounts as the edge, and publishes no ports:
    ```
    cd /opt/lfh/edge
    docker compose run --rm --no-deps caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
@@ -109,7 +114,7 @@ Then, in quiet hours:
    ```
    docker compose up -d --force-recreate
    ```
-4. Run the checks in section 4. To go back to the holding page, set `PROD_SITE=holding` and run the same command.
+5. Run the checks in section 4. To go back to the holding page, set `PROD_SITE=holding` and run the same command.
 
 ## 4. Check
 
@@ -125,7 +130,13 @@ Expected: `200`, a redirect to the main domain, and `401` for staging without th
 curl -s https://lfhspeechtherapy.com/api/v1/health
 ```
 
-Expected: `{"status":"ok"}`.
+Expected: `{"status":"ok"}`. And, until Launch 2, that accounts are off (`SKILL.md` §3.1):
+
+```
+curl -s -o /dev/null -w '%{http_code}\n' https://lfhspeechtherapy.com/api/v1/auth/session
+```
+
+Expected: `404`. `401` means accounts are on.
 
 ## 5. Release a new version
 
@@ -169,6 +180,14 @@ docker compose pull && docker compose up -d
 With the database (section 7), staging's order is: pull, database up, pre-deploy dump, `docker compose run --rm migrate`, then `up -d` (§2.15). The script in section 6 does exactly that. Production does not get the database until the backup job exists (section 8).
 
 **Roll back** on production: if a new `compose.yaml` was installed for this release, put the old one back first (step 5 above); then set `IMAGE_TAG` back to the previous SHA and run the same two commands. On staging, the script's rollback (section 6) puts back the previous images and any server file the same run installed (the two compose files and the edge `Caddyfile`, ADR 0049; 6.4 "Server files"). **Migrations are never rolled back**, by the script or by hand (`dbmate rollback` is not used; §12.13). The previous version keeps working on the newer schema, because every migration is expand-then-contract (§12.4). A wrong migration is fixed by a new migration. On staging, a broken database is recreated instead (section 7.6).
+
+**Launch 2: turning accounts on.** Nothing is typed on the server and no `.env` value does it. One reviewed pull request changes all of it, after every item on the PRD's "Done when: Launch 2" list that can be met before opening, and always the wording approvals (`SKILL.md` §16.32), privacy readiness (§16.38), QA's GO and the written approvals (§2.16):
+
+- the API: `LFH_ACCOUNTS: "on"` in `compose.yaml`, and the production value in `test/compose-check.sh` (`accounts_want`);
+- the website: the production build in `web.Dockerfile` with `LFH_PROD_ACCOUNTS=on` (`apps/web/scripts/build-production-check.mjs`), and the browser tests that expect no account pages there;
+- CI: the `web` job in `.github/workflows/ci.yml`, whose `npm run build:all` step needs `LFH_PROD_ACCOUNTS=on` too. Without it the browser tests keep testing a production build with accounts off.
+
+It reaches production as a release with a new `compose.yaml` (steps 1 to 6 above). The check in section 4 then prints `401`. To turn accounts off again, roll back both the same way. The API then queues nothing new, but the outbox worker still sends what was already queued while its time lasts (§8.6, §8.24).
 
 ## 6. Staging updates itself (once)
 
@@ -383,7 +402,7 @@ Run the script only through systemd (`systemctl start`), not by typing `lfh-stag
       rm -r /var/lib/lfh-staging-deploy/files/pending
       ```
   - **Production** still installs its own `compose.yaml` by hand with each release (section 5). The edge `compose.yaml` and every `.env` are never installed by the update.
-  - **A merge that needs a new `.env` value** (a compose file or the `Caddyfile` that reads a name the server's staging or edge `.env` does not have yet): the update would install the file the moment the merge reaches `main`. So, before that pull request is merged: pause the timer ("Pause" above), add the value to `/opt/lfh/staging/.env` or `/opt/lfh/edge/.env`, and let the merge happen. For an edge value, once the new `Caddyfile` is in place, recreate the edge by hand (`cd /opt/lfh/edge && docker compose up -d --force-recreate`, after the check in section 3 step 3), because `caddy reload` keeps the old container's environment and never sees a new `.env` value. Then resume the timer. The Chief AI says in the pull request when this applies.
+  - **A merge that needs a new `.env` value** (a compose file or the `Caddyfile` that reads a name the server's staging or edge `.env` does not have yet): the update would install the file the moment the merge reaches `main`. So, before that pull request is merged: pause the timer ("Pause" above), add the value to `/opt/lfh/staging/.env` or `/opt/lfh/edge/.env`, and let the merge happen. For an edge value, once the new `Caddyfile` is in place, recreate the edge by hand (`cd /opt/lfh/edge && docker compose up -d --force-recreate`, after the check in section 3 step 4), because `caddy reload` keeps the old container's environment and never sees a new `.env` value. Then resume the timer. The Chief AI says in the pull request when this applies.
 - **Not watched:** the uptime monitor (§2.20) watches only production. If the timer stops, staging quietly stays on an old version; the checks above show it.
 
 ### 6.5 Changing the script or the timer later
@@ -772,6 +791,7 @@ Launch 2 has one staff account: the clinic owner's, with role `admin` (`SKILL.md
 
 - **Staging: a test inbox, never hers.** On staging, type a dedicated test email address the project owner owns (not a personal address), never the clinic owner's or any other real person's, and a made-up display name. Her address is typed only on production (`SKILL.md` §2.13, ADR 0041).
 - **The first code cannot arrive yet.** The outbox worker that sends code emails is built (ADR 0038), but it runs only with `MAIL_TRANSPORT=smtp`, which needs the clinic's Brevo account and the sending-domain records (ADR 0037), and the screens for the first password and the authenticator app are not built. On staging it also waits for the three conditions of ADR 0043 (`SKILL.md` §2.13, listed under "Notes" below): until they are all true, staging keeps `MAIL_TRANSPORT=memory` and sends nothing. Until then the account can be created but not used.
+- **On production, accounts must be on first** (section 5, "Launch 2: turning accounts on"; the check in section 4 prints `401`). While they are off, "Forgot your password?" does not exist there and she cannot claim the account.
 - Production: you have her email address exactly, from her, in writing. Staging: you have the project owner's dedicated test address. The step never shows what you typed, so it asks for the email twice.
 - The environment runs an image that has the step. If the command below answers `usage: lfh-db [migrate|bootstrap|staff-therapist]`, it is on an older image.
 
