@@ -98,7 +98,7 @@ Our phone capture (`screens/04-home-a-today-phone.png`) has the opposite problem
 - "Book for a family" as the one main button.
 
 **Change (proposed, owner decides)**
-1. **Phone order (O3):** put a **"Next session" card** at the top: time, first name, service, online or face-to-face, and "Open Zoom" only inside the join window (§7). Then "Needs you". Then the rest of the day.
+1. **Phone order (O3):** put a **"Next session" card** at the top: time, first name, service, online or face-to-face, and "Open Zoom" (proposed only inside the join window; since 2026-12-17 at any time, ADR 0050). Then "Needs you". Then the rest of the day.
 2. **A shorter "Needs you"**, so the next session and every queue fit on the first phone screen (390×844):
    - one line per queue (name plus count), with the help sentence removed on phones;
    - **hide queues with nothing waiting** (as TherapyNotes does). When all are empty, show one line: "Nothing is waiting for you", with an icon and words (§13.10).
@@ -133,7 +133,7 @@ Our phone capture (`screens/04-home-a-today-phone.png`) has the opposite problem
 |---|---|---|
 | Hide queues with nothing waiting; one calm line when all are empty | TherapyNotes | Home A "Needs you" (change 2 above) |
 | Pending booking requests drawn on her calendar as placeholders | Fusion by Ensora (striped) | Her calendar already draws "Waiting for clinic" with a dashed border, so this is already covered. Keep it. |
-| Session details open beside the list, with only the actions that apply | Zanda Daily Focus | Already the details panel (capture 11). Keep "Open Zoom" only inside the join window. |
+| Session details open beside the list, with only the actions that apply | Zanda Daily Focus | Already the details panel (capture 11). "Open Zoom" shows there at any time (ADR 0050, 2026-12-17). |
 | An email for each new request, with a link straight to that request | TheraNest | Only if the owner wants a staff email. The email must hold no child name or health detail in the subject or preview (§8, §15.7). Needs a decision before it is drawn. |
 | Main menu at the bottom on phones | TherapyAppointment, Jane | Not now. Nine places is too many for a bottom bar (Material 3–5). Could become Today, Calendar, "Needs you", Menu later. Idea only. |
 

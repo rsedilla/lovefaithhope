@@ -1,12 +1,14 @@
 # Join button: options for the owner
 
-2026-12-17. Mockup: `mockup.html` (use the boxes at the top to change option, page and moment). Research: `research-comparison.md`. No spec yet: that follows the owner's pick.
+> **Decided (project owner, 2026-12-17, ADR 0050): option B.** A and C are not chosen; they stay here, in the mockup and in the screenshots as a record. **Build from `spec.md`.** Where this file or the mockup differs, the spec wins.
+
+2026-12-17. Mockup: `mockup.html` (use the boxes at the top to change option, page and moment). Research: `research-comparison.md`.
 
 All names and times are made up. There is no Zoom link in the mockup, only a pretend opening.
 
 ## The options
 
-| | A: on the appointment page | B: on the first page too | C: its own session page |
+| | A: on the appointment page (**not chosen**) | B: on the first page too (**chosen**) | C: its own session page (**not chosen**) |
 |---|---|---|---|
 | Where Join is | Appointment page only. The first page says "You can join now" and points to it. | On the session's card on the first page, **and** on the appointment page | A new page for each online session |
 | Taps after sign-in | 2 | **1** | 2 |
@@ -21,7 +23,7 @@ All names and times are made up. There is no Zoom link in the mockup, only a pre
 
 ## The name: "Join on Zoom"
 
-Use **"Join on Zoom"** everywhere. It says what will open, which helps a parent who must look for the Zoom app, and the emails already use it. "Join session" (PRD FR-32, `SKILL.md` §7.7) would then need a wording change by the Chief AI. Only the label changes, not the rule.
+Use **"Join on Zoom"** everywhere. It says what will open, which helps a parent who must look for the Zoom app, and the emails already use it. **Decided:** yes (ADR 0050). The old name "Join session" is gone from `SKILL.md` §7.7.
 
 On the first page a screen reader hears "Join on Zoom for Mika". When two Join buttons show, the child's name is also visible.
 
@@ -41,6 +43,8 @@ On the first page a screen reader hears "Join on Zoom for Mika". When two Join b
 5. The link is never shown, kept in the page or stored. It does reach the browser's own history once Zoom opens, as with any link. We can't prevent that.
 
 ## Every state (option B)
+
+This is the first draft the owner saw. The final texts and rules, with IDs, are in `spec.md` §3 to §8.
 
 Focus and speech are the same in A and C unless noted. `[ ]` marks a value from the API. Tags: **C** = NEEDS CLINIC APPROVAL, **S** = NEEDS SLP APPROVAL.
 
@@ -71,20 +75,24 @@ Focus and speech are the same in A and C unless noted. `[ ]` marks a value from 
 
 The calendar's "Open Zoom" needs nothing. It works at any time for a confirmed online session.
 
-One question: the sample Today screen says "Open Zoom shows here at 10:45 AM", but staff have no join window. **Default: remove that line and show the button at any time**, as the calendar does. "Open Zoom here" could also help staff when a tab is blocked.
+The sample Today screen said "Open Zoom shows here at 10:45 AM", but staff have no join window. **Decided (ADR 0050): the line goes.** The button comes when Today gets real sessions, and shows at any time, as in the calendar.
 
 ## Questions
 
 ### For the owner
 
-| # | Question | Recommended default |
+All four decided by the project owner on 2026-12-17 (ADR 0050).
+
+| # | Question | Answer |
 |---|---|---|
-| O1 | A, B or C? | B |
-| O2 | One name everywhere: "Join on Zoom"? | Yes |
-| O3 | Is "Open Zoom here", on the same page, fine when the new tab is blocked? | Yes. The parent comes back with the phone's Back button. |
-| O4 | Remove "Open Zoom shows here at…" from the staff Today screen? | Yes |
+| O1 | A, B or C? | **B** |
+| O2 | One name everywhere: "Join on Zoom"? | **Yes** |
+| O3 | Is "Open Zoom here", on the same page, fine when the new tab is blocked? | **Yes.** The parent comes back with the phone's Back button. |
+| O4 | Remove "Open Zoom shows here at…" from the staff Today screen? | **Yes** |
 
 ### For the clinic
+
+K2 and K3 are `SKILL.md` §16.83 and `clinic-questions.md` item 65. K4 is item 66. K5 falls away, because C was not chosen.
 
 | # | Question | Recommended default |
 |---|---|---|
@@ -112,24 +120,29 @@ One question: the sample Today screen says "Open Zoom shows here at 10:45 AM", b
 - **Focus:** the moves in states 4 to 7 and 9 were tested in the mockup on option B's first page. The focus ring is 3 px navy.
 - **slp-content-check: ASK SLP.** No clinical claims, promises, fees or reviews. The waiting-room and back-to-back lines (states 3, 5, 11, 16) and C's checklist describe how a session is run, so the licensed SLP must approve them.
 
-**How it was measured:** the browser tool can't open local files, so the page was loaded from a copy of the same code. The saved `mockup.html` itself has not been opened in a browser.
+**How it was measured:** the browser tool can't open local files, so the page was measured from a copy of the same code. The Chief AI then opened the saved `mockup.html` over a local server on 2026-12-17: it loads and works.
 
-**Screenshots:** the browser tool can't save into this worktree. The 21 images are in the main checkout, in `.playwright-mcp/join-session/` (git-ignored), to be copied to `screens/` here.
+**Screenshots:** in `screens/`, 21 images.
 
 **Not checked:** real phones, real Zoom, a real screen reader, a real blocked tab, the installed site, Messenger's browser, and the pages with parents. The automated pass was run by script, with no ui-design-review tool.
 
-## Edits other files need after the pick
-
-Not made here.
+## Edits made in other files after the pick (2026-12-17)
 
 | File | Change |
 |---|---|
-| `design/emc-style/spec-option-b.md` | Parent Join lines; the staff "Open Zoom shows here at…" line (O4) |
-| `design/parent-booking/spec.md` | S3, S4, §9 (Join gate) and PB-22: final line, name, and Messenger outlined while Join shows |
-| `design/payment-proof/notes.md` | "Join session" becomes "Join on Zoom"; no typed "15 minutes" |
-| `design/staff-proof-upload/spec.md` | PP-04, PP-06: no typed "15 minutes" |
-| `design/staff-dashboard/notes.md` | 2b: close with O4 |
-| `design/booking-emails/spec.md` | None for the name. Keep the waiting-room line the same as here. |
-| PRD FR-32, `SKILL.md` §7.7 (Chief AI) | The label "Join session" becomes "Join on Zoom" |
+| `design/emc-style/spec-option-b.md` | Parent Join lines point to `spec.md`; the staff "Open Zoom shows here at…" line is gone |
+| `design/parent-booking/spec.md` | S3, S4, PB-22 and the Join gate |
+| `design/payment-proof/notes.md` | The button is "Join on Zoom"; the join minutes are no longer typed in |
+| `design/staff-proof-upload/spec.md` | PP-04, PP-06 and the Join gate note |
+| `design/staff-dashboard/notes.md`, `research-comparison.md` | Item 2b closed: no join window for staff |
+| `design/booking-emails/spec.md` | No change: no line contradicts ADR 0050 |
 
-**Stop Conditions:** none. No rule has to change, only the label.
+The older mockups still show the first wording, as a record.
+
+**Stop Conditions:** none.
+
+## Change history
+| Date | Change | By |
+|---|---|---|
+| 2026-12-17 | First version: three options | UI/UX & Content Designer |
+| 2026-12-17 | Owner's picks recorded (ADR 0050); A and C marked not chosen; `spec.md` written; check notes corrected | UI/UX & Content Designer |
