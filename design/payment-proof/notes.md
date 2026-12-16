@@ -79,8 +79,8 @@ English first, with light Taglish where it reads naturally (§13.11). All paymen
 | Too large | "This picture is too big". "It is 7.2 MB and the limit is 5 MB." "A screenshot is usually much smaller than a camera photo. You can also crop the picture first." |
 | Connection | Replaced 2026-12-16 by PP-40 (the screen can't know that it wasn't sent) |
 | Sending | "Sending your screenshot". "On slow data this can take up to a minute. Please keep this page open (huwag po munang isara)." |
-| Received | "We received your proof, we'll confirm soon." Second line: PP-20 (replaced 2026-12-16). Status "Checking your proof". |
-| What happens next | 1 The clinic checks your payment. 2 We email you when your booking is confirmed. 3 The Join button appears here 15 minutes before your session. |
+| Received | Title and second line: PP-20 (replaced 2026-12-16). Status "Checking your proof". |
+| What happens next | 1 The clinic checks your payment. 2 We email you when your booking is confirmed. 3 The Join button appears here 15 minutes before your session. (Line 3 needs the Join button built before accounts open on production: Join gate, `design/parent-booking/spec.md` §9) |
 | Rejected | Status "New screenshot needed". "Why the clinic couldn't accept it" + reason, "What to do" + next step. "You can send 2 more screenshots for this booking." |
 | Limit | "3 screenshots sent". "That's the most we can take for one booking, so the upload button is gone. Message us or call, and we'll help you finish this booking." |
 | Confirmed | Status "Confirmed". "Join session". "Opens Zoom. Works until 11:00 AM." "Payment approved Fri 4 Dec" |
@@ -106,7 +106,7 @@ Added 2026-12-16, for the texts the developer wrote in PR #49. These rows win ov
 
 | ID | When it shows | Final wording | Status |
 |---|---|---|---|
-| PP-20 | Just after the upload was saved (`201`) | Title kept: "We received your proof, we'll confirm soon." Text: "Salamat po! We'll email you when your booking is confirmed. You can also check this page." (No email goes out when a screenshot isn't accepted, so "We'll email you once the clinic has checked it" isn't always true) | Change |
+| PP-20 | Just after the upload was saved (`201`) | Title: "We received your proof". Text: "Salamat po! We'll email you when your booking is confirmed. You can also check this page." (The title no longer says "we'll confirm soon": the clinic may not accept the screenshot, and no time is promised. No email goes out when a screenshot isn't accepted, so "We'll email you once the clinic has checked it" isn't always true) | Change |
 | PP-21 | The parent's own screenshot waits for review | "We received your proof and the clinic is checking it. You don't need to send it again." (No promise that it will be confirmed) | Change |
 | PP-22 | Same state, under "What happens next" | "Sent the wrong picture? Message us and we'll sort it out." (The portal has no "Remove it" yet) | Keep |
 | PP-23 | The parent's own screenshot was approved | "Payment approved. Your booking is confirmed." | Keep |
@@ -161,7 +161,7 @@ Added 2026-12-16, for the texts the developer wrote in PR #49. These rows win ov
 - **Online only, no cash, no override (§5.18, §16.62).** Methods are GCash and bank transfer only (§5.23, §5.24, ADR 0011, ADR 0012). Adding another method (another e-wallet, online banking, cash) would need a clinic decision and an ADR first, then a change to SKILL.md. The picker does not offer one until then. No "paid at clinic" option, no "confirm without proof" or override control anywhere on the staff screens.
 - **No amount field (§5.24).** No amount input. The fee is "Initial Assessment fee" with no number, and the amount on the sample receipt is hidden.
 - **Upload limits (§5.24).** PNG / JPEG / WebP, 5 MB, 3 per seat: shown as a hint, checked in the browser (05, 06) and enforced by the counter (10: "2 more", 11: upload gone). The server still checks the first bytes; the browser check only saves data.
-- **After upload (§5.23, §7.4).** 09 shows "We received your proof, we'll confirm soon.", status "Checking your proof", and **no Join button**, only a line saying when it will appear.
+- **After upload (§5.23, §7.4).** 09 shows "We received your proof" (PP-20; the mockup still has the first title), status "Checking your proof", and **no Join button**, only a line saying when it will appear.
 - **Approve confirms in one step (§5.25, §16.63).** The button is labelled "Approve and confirm seat" and the line under it says it emails the family. 19 shows the result. 21 shows the rollback case: nothing changed, the proof still waiting, no email.
 - **Reject (§5.25).** The reason is picked from a list, the parent sees it (10) and can upload again. The seat stays pending.
 - **Join (§7.4, §7.7).** 12 is online, confirmed, today, inside the window: "Join session" plus "Works until 11:00 AM". The Join button appears only on 12.
