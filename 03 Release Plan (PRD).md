@@ -133,7 +133,7 @@ The database and API keep all four roles and their checks unchanged. More therap
 **Accounts and roles**
 - FR-19 Parents, therapists and coordinators/admins shall sign in per `decisions/0002`. Staff accounts shall use a second factor.
 - FR-20 Every API request shall check the user's role and ownership on the server. A parent sees only children linked to them; a therapist sees only their own appointments' details; coordinators see all.
-- FR-21 A parent can add a child; the link becomes active only after a coordinator confirms it.
+- FR-21 A parent can add a child, and edit or withdraw the request while it waits; the link becomes active only after a coordinator confirms it. A child the clinic already holds can be linked to a parent's existing account by a coordinator after an identity check (ADR 0051).
 - FR-22 Parents can view and update their own contact details and delete their account (subject to retention rules, `NEEDS CLINIC APPROVAL`).
 
 **Booking**
@@ -156,7 +156,7 @@ The database and API keep all four roles and their checks unchanged. More therap
 **Staff dashboard**
 - FR-33 Therapists set weekly availability, time off and a default Zoom link; they can override the link per appointment.
 - FR-34 Therapists see a day, week and month view of their own appointments (their calendar), with their time off shown as blocked and unconfirmed seats shown apart from confirmed ones; tapping a day in the month view opens that day, and a session history of the appointments they delivered (dates, attended, sessions used); more only if `SKILL.md` §16.23 allows. Clinical notes stay out until `SKILL.md` §16.49 is decided.
-- FR-35 Coordinators see the whole clinic schedule, pending Launch 2 booking requests and AAC screening requests (Launch 1 form enquiries arrive by email only and are not stored, ADR 0005), Play Group rosters (out of scope, ADR 0019) and parent–child link requests (with a possible-match hint for a child the clinic already holds, and refused requests stored apart from ended links, ADR 0023). In Launch 2 this is the clinic owner's own calendar plus the queues (ADR 0018), plus a list of emails that didn't reach families, with the affected session's time, soonest first (ADR 0023, ADR 0025); staff fix the contact email of a family with no portal account (ADR 0025).
+- FR-35 Coordinators see the whole clinic schedule, pending Launch 2 booking requests and AAC screening requests (Launch 1 form enquiries arrive by email only and are not stored, ADR 0005), Play Group rosters (out of scope, ADR 0019) and parent–child link requests (with a possible-match hint for a child the clinic already holds, and refused requests stored apart from ended links, ADR 0023; direct link to a child the clinic already holds, ADR 0051). In Launch 2 this is the clinic owner's own calendar plus the queues (ADR 0018), plus a list of emails that didn't reach families, with the affected session's time, soonest first (ADR 0023, ADR 0025); staff fix the contact email of a family with no portal account (ADR 0025).
 
 **Notifications**
 - FR-36 The system shall send booking confirmation, reminder(s) (timing `NEEDS CLINIC APPROVAL`, default 24 h before) and change/cancel notices by **email (Brevo) to every parent**, plus Web Push if the parent opted in. **No SMS** (owner, 2026-12-02).
@@ -319,3 +319,4 @@ Measurement: form counts and bookings from the database; Google Search Console; 
 | 2026-12-11 | ADR 0042: the code-email wording approval moved to "Done when: Launch 2" | Chief AI |
 | 2026-12-12 | Done when: Launch 2: booking email wording approval and the §16.39 check before real Zoom links are emailed (ADR 0046 step (a)) | Chief AI |
 | 2026-12-12 | ADR 0046: J3a (the clinic books a new family's first sessions), J5 for families with an account, FR-30a staff upload, FR-37 and the risk table (Zoom link in the email body), open question decided | Chief AI |
+| 2026-12-17 | ADR 0051: FR-21 edit, withdraw and direct link; FR-35 direct link | Chief AI |
