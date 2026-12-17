@@ -158,7 +158,7 @@ export function useJoinTaps(opts: {
   function put(id: string, about: string, phase: TapPhase, here: boolean): void {
     turn.current += 1;
     const n = turn.current;
-    setTaps((all) => ({ ...all, [id]: { phase, here, about, n } }));
+    setTaps((all) => ({ ...all, [id]: { phase, here, about, at: Date.now(), n } }));
   }
 
   async function run(s: JoinSession): Promise<void> {

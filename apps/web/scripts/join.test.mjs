@@ -40,7 +40,7 @@ const page = { page: 'appointment' };
 const both = (session, now, expected, ctx = {}) => {
   for (const p of [first, page]) assert.equal(joinState(session, now, { ...p, ...ctx }), expected, `${p.page} page`);
 };
-const tap = (phase, session = base, o = {}) => ({ phase, here: false, about: fingerprint(session), n: 1, ...o });
+const tap = (phase, session = base, o = {}) => ({ phase, here: false, about: fingerprint(session), at: at('14:50:00'), n: 1, ...o });
 const lineId = (session, now, ctx = first) => {
   const state = joinState(session, now, ctx);
   return state === 'none' ? null : joinLine(state, session, now).id;
@@ -152,15 +152,19 @@ describe('what a tap’s answer means (spec §5)', () => {
       assert.equal(afterRefusal(about, { kind: 'unread' }, now, p), 'refused');
     }
   });
-  it('after a refusal: another time, mode, status, seat or window → JZ-12', () => {
+  it('after a refusal: another time, mode, status or seat → JZ-12', () => {
     for (const o of [
       { start: '2027-01-18T17:00:00+08:00', end: '2027-01-18T18:00:00+08:00' },
       { mode: 'face_to_face', joinWindowMinutes: null },
       { status: 'cancelled', seat: 'cancelled' },
       { seat: 'waiting_for_clinic' },
-      { joinWindowMinutes: 5 },
     ]) {
       assert.equal(afterRefusal(about, read(s(o)), now, 'appointment'), 'changed', JSON.stringify(o));
+    }
+  });
+  it('after a refusal: only the clinic’s window changed → never JZ-12, still open or not', () => {
+    for (const p of ['first', 'appointment']) {
+      for (const joinWindowMinutes of [5, 40]) assert.equal(afterRefusal(about, read(s({ joinWindowMinutes })), at('14:50:00'), p), 'refused', `${p}, ${joinWindowMinutes}`);
     }
   });
   it('after a refusal: ended → JZ-14; not in the list → JZ-13; not found on the appointment page → PB-20', () => {
@@ -206,6 +210,28 @@ describe('what the zone shows with a tap (spec §4 row 6, §5)', () => {
       const later = s({ end: '2027-01-18T16:30:00+08:00' });
       assert.deepEqual(brief(view(tap(phase), later)), [null, 'join', 'JZ-05'], `${phase} after a change`);
     }
+  });
+  it('refused, only the window changed, still open: JZ-10 stays, on both pages', () => {
+    for (const p of [first, page]) {
+      for (const joinWindowMinutes of [12, 40]) {
+        assert.deepEqual(brief(zoneView(s({ joinWindowMinutes }), at('14:50:00'), tap('refused'), p)), ['refused', null, null], `${p.page}, ${joinWindowMinutes}`);
+      }
+    }
+  });
+  it('refused, only the window changed, not open yet: the JZ-01 line alone, then a fresh button when it opens', () => {
+    const narrow = s({ joinWindowMinutes: 5 });
+    for (const p of [first, page]) {
+      for (const phase of ['refused', 'failed', 'blocked', 'opened']) {
+        const shows = (clock) => zoneView(narrow, at(clock), tap(phase), p);
+        assert.deepEqual(brief(shows('14:50:00')), [null, null, 'JZ-01'], `${p.page}, ${phase}`);
+        assert.equal(shows('14:50:00').line.strong, 'You can join from 2:55 PM.');
+        assert.deepEqual(brief(shows('14:55:00')), [null, 'join', 'JZ-04'], `${p.page}, ${phase}: the old result does not come back`);
+      }
+    }
+  });
+  it('JZ-12 stays when the changed session’s window opens', () => {
+    const moved = s({ start: '2027-01-18T17:00:00+08:00', end: '2027-01-18T18:00:00+08:00' });
+    assert.deepEqual(brief(view(tap('changed', moved), moved, at('16:45:00'))), ['changed', 'join', 'JZ-04']);
   });
   it('a refused tap on a session that ended shows JZ-14 alone', () => assert.deepEqual(brief(view(tap('ended'), base, at('16:00:00'))), [null, null, 'JZ-14']));
 });

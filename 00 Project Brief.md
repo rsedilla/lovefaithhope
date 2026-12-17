@@ -67,7 +67,7 @@ Online sessions use the **therapist's own Zoom**. **No Zoom integration/API**: t
 - When booking, the parent chooses **Online** or **Face-to-face** (only for services that allow online).
 - The link goes to the parent in the confirmation and reminder, and appears in the parent portal as a **"Join on Zoom"** button (active from ~15 min before start).
 - Only the parent linked to that appointment can see the link, never on public pages.
-- **No SMS** (owner, 2026-12-02). Notifications go by **email via Brevo** to every parent, plus push for parents who opt in. Push text and email subjects never carry the Zoom link (they show on lock screens). Whether the email body carries the link or only an "Open in portal" button: open owner question.
+- **No SMS** (owner, 2026-12-02). Notifications go by **email via Brevo** to every parent, plus push for parents who opt in. Push text and email subjects never carry the Zoom link (they show on lock screens). The email body carries the link (owner, 2026-12-12; ADR 0046; `SKILL.md` §7.9).
 - Therapist keeps Zoom's **waiting room + passcode ON**, since a reused personal link could let another family join the wrong session.
 - Parent agrees to a **telepractice consent** when booking online (wording `NEEDS SLP APPROVAL`).
 - "How to prepare for an online session" help page (device, quiet space, internet, parent present for young kids).

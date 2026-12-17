@@ -135,11 +135,11 @@ K2 and K3 are `SKILL.md` §16.83 and `clinic-questions.md` item 65. K4 is item 6
 | `design/payment-proof/notes.md` | The button is "Join on Zoom"; the join minutes are no longer typed in |
 | `design/staff-proof-upload/spec.md` | PP-04, PP-06 and the Join gate note |
 | `design/staff-dashboard/notes.md`, `research-comparison.md` | Item 2b closed: no join window for staff |
-| `design/booking-emails/spec.md` | No change: no line contradicts ADR 0050 |
+| `design/booking-emails/spec.md` | No wording changed. The waiting-room lines (E7, E56a, C7) are now also tagged `NEEDS SLP APPROVAL` (`SKILL.md` §16.83) |
 
 The older mockups still show the first wording, as a record.
 
-**Stop Conditions:** none.
+**Stop Conditions:** one, for the licensed SLP: `SKILL.md` §16.83 (the waiting-room wording, and a second family waiting in Zoom). It stays flagged and holds back production, not the build.
 
 ## Change history
 | Date | Change | By |

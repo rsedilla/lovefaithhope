@@ -162,9 +162,13 @@ export function answerOf(status: number | null, hasLink: boolean): 'link' | 'ref
   return status !== null && status >= 200 && status < 300 && hasLink ? 'link' : 'failed';
 }
 
-/** What a result was about. A result stands only while the session is still this (spec §5 "When a result goes away"). */
+/**
+ * What a result was about: the session's time, mode, status and seat. A result stands only while the session is still
+ * this (spec §5 "When a result goes away"). The clinic's join window is not in it: JZ-12 tells the parent to check the
+ * date, time and status, and another window changes none of them.
+ */
 export function fingerprint(s: JoinSession): string {
-  return [s.start, s.end, s.mode, s.status, s.seat, s.joinWindowMinutes].join('|');
+  return [s.start, s.end, s.mode, s.status, s.seat].join('|');
 }
 
 /** The session read again after a refusal: `session` null = not found, or not in the list; `unread` = it didn't load. */
@@ -187,11 +191,13 @@ export interface Tap {
   readonly here: boolean;
   /** The session the result is about (`fingerprint`). */
   readonly about: string;
+  /** When the result came, on the phone's clock. */
+  readonly at: number;
   /** Changes with every result, so its message takes focus again. */
   readonly n: number;
 }
 
-export const NO_TAP: Tap = { phase: 'idle', here: false, about: '', n: 0 };
+export const NO_TAP: Tap = { phase: 'idle', here: false, about: '', at: 0, n: 0 };
 
 export const isWaiting = (tap: Tap): boolean => tap.phase === 'opening' || tap.phase === 'leaving';
 
@@ -207,8 +213,10 @@ export function zoneView(s: JoinSession, now: number, tap: Tap, ctx: JoinContext
   const state = joinState(s, now, ctx);
   // Never replace the zone while a tap waits for its answer (spec §6).
   if (isWaiting(tap)) return { state, message: null, button: 'opening', line: { id: 'JZ-07', strong: '', text: 'Please wait a moment.' } };
-  const result = tap.about === fingerprint(s) ? tap.phase : 'idle';
-  const changed = result === 'changed';
+  const about = tap.about === fingerprint(s) ? tap.phase : 'idle';
+  const changed = about === 'changed';
+  // The clinic's window now opens later than this result: it must not come back, and take focus, at the new opening.
+  const result = changed || tap.at >= opensAt(s) ? about : 'idle';
   if (state === 'none') return changed ? { state, message: 'changed', button: null, line: null } : null;
   const line = joinLine(state, s, now);
   if (state === 'after_confirm' || state === 'before' || state === 'ended') {

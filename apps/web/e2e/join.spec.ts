@@ -381,6 +381,32 @@ for (const where of PAGES) {
       await expect(zone(page)).not.toContainText('You can join');
     });
 
+    test('refused, and only the clinic’s window changed: JZ-10 while it is open; not open yet: its line, no JZ-12, focus on the heading', async ({ page }) => {
+      const { id } = await oneAt(page, where, '14:50');
+      const api = await scriptJoin(page);
+      api.mode = 404;
+      await apiSays(page, id, (a) => ({ ...a, joinWindowMinutes: 12 }));
+      await pressJoin(page);
+      const box = alertBox(page, JZ10);
+      await expect(box).toBeFocused();
+      await expectSolid(page, ['Message us on Messenger']);
+
+      await apiSays(page, id, (a) => ({ ...a, joinWindowMinutes: 5 }));
+      await box.getByRole('button', { name: 'Try again' }).focus();
+      await page.keyboard.press('Enter');
+      await expect(zone(page)).toContainText('You can join from 2:55 PM. The button shows here by itself.');
+      await expect(zone(page).getByRole('button')).toHaveCount(0);
+      await expect(page.locator('main').getByRole('alert')).toHaveCount(0);
+      const heading = where === 'first page' ? card(page, id).locator('h3') : page.locator('main h1');
+      await expect(heading, 'the button had focus and is gone').toBeFocused();
+
+      // The new window opens: the button, not the old refusal, and focus stays.
+      await jump(page, at('14:55'));
+      await expect(join(page)).toBeVisible();
+      await expect(page.locator('main').getByRole('alert')).toHaveCount(0);
+      await expect(heading).toBeFocused();
+    });
+
     test('refused, and the session has ended: JZ-14 with focus, not said twice', async ({ page }) => {
       const { id } = await oneAt(page, where, '15:30');
       const api = await scriptJoin(page);

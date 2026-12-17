@@ -73,6 +73,8 @@ In JZ-08 and JZ-11, `[button]` is the label of the button that shows: "Join on Z
 
 "Message us on Messenger" and "Call the clinic" are the buttons already built (`ContactButtons`).
 
+In JZ-12 and JZ-14, "Message us" is a link to Messenger inside the sentence, and in JZ-12 "call the clinic" is a phone link. They have no buttons of their own.
+
 ### The new tab while it waits
 
 | ID | Text | Tag |
@@ -157,6 +159,8 @@ Keep the waiting state while the session is read again. Then:
 ### When a result goes away
 JZ-08 to JZ-12 stay until the next tap, the session ends, the session's details change, or the page is loaded again. The start time passing does not remove them.
 
+A change of the clinic's join window alone is not a change of the session: it never shows JZ-12. If the window now opens later than the result, JZ-01 or JZ-02 shows, and the old result does not come back when the window opens.
+
 **The link is never shown, kept in the page, or written to storage or a log** (§7.8).
 
 ## 6. Time passing
@@ -179,7 +183,7 @@ JZ-08 to JZ-12 stay until the next tap, the session ends, the session's details 
 |---|---|---|
 | Join or "Open Zoom here" shows (also JZ-08, JZ-09, JZ-11) | That button | **"Message us on Messenger"** and "Call the clinic" in the "Too close" and "can't be changed" boxes; Move and Cancel |
 | Waiting (JZ-23) | None: the button is off | The same |
-| JZ-10 | **Message us on Messenger**, inside the Join zone | "Call the clinic", "Try again". On the appointment page the "Too close" box keeps its text but drops its own two buttons. |
+| JZ-10 | **Message us on Messenger**, inside the Join zone | "Call the clinic", "Try again". On the appointment page the "Too close" box and the "can't be changed on the website" box keep their text but drop their own two buttons, because JZ-10 has the same two. |
 | JZ-13 | None of its own | Messenger and Call |
 | Before the window, or ended | As built | As built |
 
@@ -271,3 +275,4 @@ The 20 and 10 seconds are screen choices, not clinic rules. The developer may tu
 | Date | Change | By |
 |---|---|---|
 | 2026-12-17 | First version: option B (ADR 0050) | UI/UX & Content Designer |
+| 2026-12-17 | Brought in step with the build, as the Architecture Guardian accepted it: both boxes drop their buttons with JZ-10; the links inside JZ-12 and JZ-14; a change of the join window alone never shows JZ-12 | Chief AI |
