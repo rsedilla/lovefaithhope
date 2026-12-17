@@ -1,6 +1,6 @@
 # ADR 0051: "My children" page, and linking a child the clinic already holds to a parent who has an account
 
-- **Status:** Accepted (project owner, 2026-12-17: "Option A"; "Yes, allow it"; "Yes, send it"; "Yes, direct link"). Decisions 3 and 5 to 8 are the Chief AI's; the owner was told the values in 3 and 5 and may change them. How the clinic checks a parent is `NEEDS CLINIC APPROVAL` (§16.28, §16.84).
+- **Status:** Accepted (project owner, 2026-12-17: "Option A"; "Yes, allow it"; "Yes, send it"; "Yes, direct link"; staff screen 23 "approved as drawn"). Decisions 3 and 5 to 8 are the Chief AI's; the owner was told the values in 3 and 5 and may change them. How the clinic checks a parent is `NEEDS CLINIC APPROVAL` (§16.28, §16.84).
 - **Changes:** `SKILL.md` §3.22 (direct link), new §3.23, new §16.84; PRD FR-21, FR-35. Amends ADR 0023 Decision 3 ("who link the family by invite"). A Launch 2 migration and `db/data-model.md` (developer).
 - **Date:** 2026-12-17
 - **Deciders:** Project owner; Chief AI as marked.
@@ -36,7 +36,7 @@ For a child the clinic already holds:
 ₱0. No new service or library. One more kind of email.
 
 ## Follow-ups / open questions
-- `SKILL.md` §16.84 and `clinic-questions.md` items 67 to 69.
+- `SKILL.md` §16.84 and `clinic-questions.md` items 67 to 70.
 - Developer: a migration for the `refused` status (ADR 0023), the new email kind, the confirmed check on a direct link, the duplicate close, and the narrower access of Decision 8; words for the "linked" email, which has none yet.
 - Designer: spec for the parent page; staff screen 23 changed from an invite to a direct link when the parent has an account.
 
@@ -47,3 +47,4 @@ For a child the clinic already holds:
 | Date | Change | By |
 |---|---|---|
 | 2026-12-17 | First version | Chief AI / project owner |
+| 2026-12-17 | Staff screen 23 (possible match) approved as drawn; §16.84 and clinic question 70 ask whether every linked relative sees past sessions | Project owner / Chief AI |

@@ -1,6 +1,6 @@
 # Child links, screens 21 to 23: spec for the developer
 
-**Status:** screen 23 is new and waits for the project owner's approval. Do not build it before that. The wording is not approved yet.
+**Status:** the project owner approved screen 23 as drawn on 2026-12-17 (layout and steps, ADR 0051). The wording and the way the clinic checks a parent are not approved yet (tags `C` and `O`).
 **Look:** `mockup-child-links.html` in this folder (23 states, in the look the staff area has now). It replaces screens 21 to 23 in `mockup.html`.
 **Rules:** ADR 0051, ADR 0023; `SKILL.md` §3.20–3.23, §4.23, §8.9, §11.5, §12.13, §13, §16.28, §16.84. This file adds no rule.
 **Not for the live site** until the clinic answers §16.84. Staging only, with made-up data.
@@ -152,13 +152,14 @@ None of them describes checking who the parent is before linking. That step is o
 
 | Question | For | Default |
 |---|---|---|
-| Is the new screen 23 right? | Project owner | As drawn |
+| Is the new screen 23 right? | Project owner | **Approved as drawn, 2026-12-17** |
 | How do you check a parent, and what if two parents disagree? (§16.84, `clinic-questions.md` 67) | Clinic, counsel | Call the number on the record. In doubt, don't link |
 | Is the list of reasons right? | Clinic | Three reasons, no free text |
-| A linked parent sees past sessions from the record. Is that right for every relationship? | Clinic, counsel | Yes, as for any linked parent |
+| A linked parent sees past sessions from the record. Is that right for every relationship? (§16.84, `clinic-questions.md` 70) | Clinic, counsel | Yes, as for any linked parent |
 
 ## Change history
 
 | Date | Change | By |
 |---|---|---|
 | 2026-12-17 | First version (ADR 0051) | UI/UX & Content Designer |
+| 2026-12-17 | Screen 23 approved as drawn by the project owner; past-sessions question numbered | Chief AI |
