@@ -7,8 +7,8 @@ import { APP_CONFIG, type AppConfig } from '../config/config.js';
 import { INVITE_CODE_LENGTH, hmac, newAlphabetCode } from '../auth/crypto.js';
 import { AppDb } from '../db/app-db.js';
 import { type Queryable, sqlState } from '../db/pool.js';
-import type { SessionMode } from '../schedule/schedule.dto.js';
-import { JOIN_WINDOW, PROOFS_PER_SEAT } from '../payments/payments.sql.js';
+import type { LinkToOpen, SessionMode } from '../schedule/schedule.dto.js';
+import { PROOFS_PER_SEAT } from '../payments/payments.sql.js';
 import type { ProofSource, ProofStatus, RejectReason } from '../payments/payments.dto.js';
 import { seatState } from '../schedule/schedule.service.js';
 import { THERAPIST_IN_SCOPE } from '../schedule/schedule.sql.js';
@@ -242,6 +242,7 @@ interface PortalAppointmentRow {
   notice_minutes: number;
   ahead_minutes: number;
   length_minutes: number;
+  join_window_minutes: number | null;
   seats: { participantId: string; clientId: string; firstName: string | null; status: SeatStatus; paymentRequired: boolean; own: boolean }[];
 }
 
@@ -304,6 +305,7 @@ function portalAppointment(a: PortalAppointmentRow): PortalAppointment {
     service: a.service,
     mode: a.mode,
     status: a.status,
+    joinWindowMinutes: a.join_window_minutes,
     seats: a.seats.map((s) => ({ clientId: s.clientId, firstName: s.firstName, state: seatState(s.status, s.paymentRequired) })),
   };
 }
@@ -850,10 +852,20 @@ export class BookingService {
       noticeMinutes: a.notice_minutes,
       lengthMinutes: a.length_minutes,
       aheadMinutes: a.ahead_minutes,
-      joinWindowMinutes:
-        a.mode === 'online' ? ((await c.query<{ minutes: number }>(JOIN_WINDOW, [])).rows[0]?.minutes ?? null) : null,
       seats,
     };
+  }
+
+  /**
+   * "Join on Zoom": the link to open at once, for the parent's own confirmed seat inside the join window (§7.4).
+   * lfh.join_link() decides and logs every call; on a refusal it returns NULL, and the 404 is thrown after the
+   * commit so the log row stays (§7.5). The refusal never says why, and the link is in no log (§7.8).
+   */
+  openZoom(principal: Principal, reqId: string, appointmentId: string): Promise<LinkToOpen> {
+    return this.read(principal, reqId, async (c): Promise<LinkToOpen | After> => {
+      const url = (await c.query<{ url: string | null }>(SQL.PORTAL_JOIN_LINK, [appointmentId])).rows[0]?.url;
+      return url ? { url } : new After(notFound());
+    });
   }
 
   portalServices(principal: Principal, reqId: string, clientId: string): Promise<PortalServices> {

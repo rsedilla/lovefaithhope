@@ -197,8 +197,8 @@ As drawn.
 | Waiting for payment (§5.23) | Waiting for payment | step 2 current | Upload payment proof | "To confirm this booking, pay … then upload a screenshot of your payment." |
 | Proof sent, being checked | Waiting for clinic | step 2 current | none (secondary: "View what you sent") | "We'll check it soon. You'll get an email when it's confirmed." |
 | Proof not accepted | Needs a new proof (alert icon) | step 2 current | Upload a new proof | The reason the clinic picked from the list (§5.25) |
-| Confirmed, online, before the join window | Confirmed (check) | all done | none | "A Join button for Zoom shows here shortly before the session." (§7) |
-| Confirmed, online, join window open | Confirmed | all done | **Join on Zoom** | Join opens Zoom directly. Telepractice consent was already given at booking (§5.20, §7.13); this screen adds no consent step. |
+| Confirmed, online, before the join window | Confirmed (check) | all done | none | "You can join from [time]. The button shows here by itself." (`design/join-session/spec.md` JZ-01, JZ-02; ADR 0050) |
+| Confirmed, online, join window open | Confirmed | all done | **Join on Zoom** | Texts and states: `design/join-session/spec.md`. Join opens Zoom directly. Telepractice consent was already given at booking (§5.20, §7.13); this screen adds no consent step. |
 | Confirmed, face-to-face | Confirmed | all done | none (secondary: "Get directions") | Address |
 
 - No amount field, ever (§5.24). Payment questions → Messenger card.
@@ -219,7 +219,7 @@ Layout (desktop): 4 tiles across the top. Below, the month calendar on the left 
 
 No money tile (F3). Every queue from Home A stays one tap away.
 
-**Next session card:** "Next session, in 20 minutes", time, child, service and mode, a chevron to the appointment, and "Open Zoom shows here at 10:45 AM." (join window, §7).
+**Next session card:** "Next session, in 20 minutes", time, child, service and mode, and a chevron to the appointment. **Changed 2026-12-17 (ADR 0050):** staff have no join window, so the card says nothing about when Open Zoom shows. When this screen gets real sessions, a confirmed online session has an **Open Zoom** button at any time (`SKILL.md` §7.7).
 
 **Month calendar**
 - Month name, Previous/Next month buttons (44 px), and "Open my calendar".

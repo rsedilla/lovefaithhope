@@ -692,6 +692,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/portal/appointments/{appointmentId}/zoom-link/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PortalBookingController_openZoom"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/portal/clients/{clientId}/services": {
         parameters: {
             query?: never;
@@ -1514,6 +1530,8 @@ export interface components {
             mode: "online" | "face_to_face";
             /** @enum {string} */
             status: "pending" | "tentative" | "confirmed" | "cancelled" | "completed";
+            /** @description Online only: how many minutes before the start Join on Zoom opens (the setting of §7.4), so the screen can show the button. The API decides again on every tap. Null face-to-face. */
+            joinWindowMinutes?: number | null;
             /** @description The family’s own seat only (§4.6). */
             seats: components["schemas"]["PortalSeat"][];
         };
@@ -1572,6 +1590,8 @@ export interface components {
             mode: "online" | "face_to_face";
             /** @enum {string} */
             status: "pending" | "tentative" | "confirmed" | "cancelled" | "completed";
+            /** @description Online only: how many minutes before the start Join on Zoom opens (the setting of §7.4), so the screen can show the button. The API decides again on every tap. Null face-to-face. */
+            joinWindowMinutes?: number | null;
             /** @description The family’s own seat only (§4.6). */
             seats: components["schemas"]["PortalSeatDetail"][];
             /** Format: uuid */
@@ -1589,9 +1609,8 @@ export interface components {
             lengthMinutes: number;
             /** @description How far ahead the service may be booked, in minutes from now (the window a move may use, §5.13). */
             aheadMinutes: number;
-            /** @description Online only: how many minutes before the start the Join button shows (§7.4), for the wording. Null face-to-face. */
-            joinWindowMinutes?: number | null;
         };
+        PortalOpenZoomDto: Record<string, never>;
         PortalService: {
             /** Format: uuid */
             bookingTypeId: string;
@@ -4907,6 +4926,76 @@ export interface operations {
             };
             /** @description Problem Details (RFC 9457) */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    PortalBookingController_openZoom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appointmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortalOpenZoomDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkToOpen"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            415: {
                 headers: {
                     [name: string]: unknown;
                 };

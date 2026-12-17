@@ -6,6 +6,8 @@ Date: 2026-12-04. Status: options for the project owner and clinic owner to judg
 
 > **Note (2026-12-10): the parent phone bottom tabs are superseded.** Decided by the project owner on 2026-12-10: parents on a phone use the top bar with a Menu button (`design/emc-style/spec-option-b.md` §2 "App shell"), not the four bottom tabs (Appointments, Book, Children, Account) described below and drawn in this mockup and its phone captures. The approved captures are left as they are; the build follows the top bar. Where the "booking needs a payment proof" count then shows is not redrawn here; the Option B spec puts counts at the right of the menu item, as text. Redrawing this mockup's phone navigation is a follow-up, not done here. See `design/parent-booking/notes.md` (P6) and `design/parent-booking/spec.md`.
 
+> **Note (2026-12-17): the Join button is now designed in `design/join-session/spec.md`** (ADR 0050). It is called "Join on Zoom", and its minutes and times come from the API. The mockup and captures 12 and 26 keep their first wording, as a record.
+
 Rules this follows: `SKILL.md` §5.18, §5.22–5.29, §6.8, §7.4, §13, §14, §16.58, §16.63; ADR 0011, ADR 0012; PRD FR-30a, FR-30c.
 
 ## Files
@@ -80,12 +82,12 @@ English first, with light Taglish where it reads naturally (§13.11). All paymen
 | Connection | Replaced 2026-12-16 by PP-40 (the screen can't know that it wasn't sent) |
 | Sending | "Sending your screenshot". "On slow data this can take up to a minute. Please keep this page open (huwag po munang isara)." |
 | Received | Title and second line: PP-20 (replaced 2026-12-16). Status "Checking your proof". |
-| What happens next | 1 The clinic checks your payment. 2 We email you when your booking is confirmed. 3 The Join button appears here 15 minutes before your session. (Line 3 needs the Join button built before accounts open on production: Join gate, `design/parent-booking/spec.md` §9) |
+| What happens next | 1 The clinic checks your payment. 2 We email you when your booking is confirmed. 3 The Join button appears here [join window] before your session. (The value comes from the API. Line 3 needs the Join button built before accounts open on production: Join gate, `design/parent-booking/spec.md` §9) |
 | Rejected | Status "New screenshot needed". "Why the clinic couldn't accept it" + reason, "What to do" + next step. "You can send 2 more screenshots for this booking." |
 | Limit | "3 screenshots sent". "That's the most we can take for one booking, so the upload button is gone. Message us or call, and we'll help you finish this booking." |
-| Confirmed | Status "Confirmed". "Join session". "Opens Zoom. Works until 11:00 AM." "Payment approved Fri 4 Dec" |
+| Confirmed | Status "Confirmed". "Payment approved. Your booking is confirmed." (PP-23). The button "Join on Zoom" and its lines: `design/join-session/spec.md` |
 | Coordinator approve | "Approve and confirm seat" (desktop) / "Approve and confirm" (phone). "Approving confirms Mika's seat and emails Ana." |
-| After approve | "Approved. Mika's seat is confirmed." "We emailed Ana. The Join button shows in her portal 15 minutes before the session." "Next: Sofia, Mon 7 Dec, 2:00 PM" |
+| After approve | "Approved. Mika's seat is confirmed." "We emailed Ana. The Join button shows in her portal [join window] before the session." "Next: Sofia, Mon 7 Dec, 2:00 PM" |
 | Approve refused | "Not approved: the seat couldn't be confirmed". "Nothing was changed. The proof is still waiting and no email was sent." + why |
 | Access log | "Opening this proof is recorded in the access log." |
 
@@ -165,7 +167,7 @@ Added 2026-12-16, for the texts the developer wrote in PR #49. These rows win ov
 - **After upload (§5.23, §7.4).** 09 shows "We received your proof" (PP-20; the mockup still has the first title), status "Checking your proof", and **no Join button**, only a line saying when it will appear.
 - **Approve confirms in one step (§5.25, §16.63).** The button is labelled "Approve and confirm seat" and the line under it says it emails the family. 19 shows the result. 21 shows the rollback case: nothing changed, the proof still waiting, no email.
 - **Reject (§5.25).** The reason is picked from a list, the parent sees it (10) and can upload again. The seat stays pending.
-- **Join (§7.4, §7.7).** 12 is online, confirmed, today, inside the window: "Join session" plus "Works until 11:00 AM". The Join button appears only on 12.
+- **Join (§7.4, §7.7).** 12 is online, confirmed, today, inside the window, so it has the Join button. It appears only on 12 (and 26, the same screen on a laptop). Its name and texts are now in `design/join-session/spec.md` (ADR 0050).
 - **Who sees proofs (§5.26, §4).** The staff menu says "Coordinators and admins only". A therapist's menu has no "Payment proofs" item at all (developer note: hide it by role and refuse it in the API). The viewer shows the access-log line. The parent sees only their own thumbnail.
 - **No other family (§5.25, §8.12).** No parent screen mentions a second child, family or proof. Coordinator screens are staff-only.
 - **Auto-cancel not decided (§16.58).** No countdown, no "will be cancelled", no deadline. The only timing text is "Please upload your proof before your session." Staff screens show a neutral "Tomorrow" tag on the soonest row, nothing else.
@@ -189,7 +191,7 @@ Added 2026-12-16, for the texts the developer wrote in PR #49. These rows win ov
 2. The clinic shows its GCash number and bank account inside the portal (not on public pages), next to the Upload button.
 3. Parents can withdraw an unapproved proof ("Sent the wrong picture? Remove it", §5.29). I assumed a withdrawn proof still counts toward the 3 (see O3).
 4. The coordinator's "today" is Fri 4 Dec. Mika's session is Mon 7 Dec, 10:00–11:00 AM (sample length, the real one is a BR value).
-5. The join window is the default 15 minutes (§7.4).
+5. The mockup's sample uses the setting's default join window (§7.4). The build takes the value from the API.
 6. The staff dashboard has a left menu on desktop and a top bar on phones. The full staff dashboard is not designed yet. Since 2026-12-05 the parent portal uses the same left menu on laptop (`design/app-shell/notes.md`).
 7. The logo in the mockup is a simplified mark drawn from brand.md (house + two speech bubbles), because the screenshot tool could not load local files. The real logo file replaces it.
 

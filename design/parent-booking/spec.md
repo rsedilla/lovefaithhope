@@ -88,21 +88,21 @@ Heading (h1): **Booked**.
 
 | Case | Message (takes focus) | Card |
 |---|---|---|
-| Seat needs payment | "**Booked. Now waiting for payment.** [Name]'s [service], Mon 18 Jan 2027, 10:00 to 11:00 AM, online. We emailed you the details. Salamat po!" | Chip "Waiting for payment" (wallet). Track: Booked (done) → Send payment proof (to do now) → Confirmed (not yet). "To confirm this booking, pay the [service] fee by GCash or bank transfer, then upload a screenshot of your payment." Primary: **Upload payment proof** (to the payment-proof upload). Link: "See this appointment". "Please upload your proof before your session." (`OPEN §16.58`: the only timing line; no deadline, no countdown, no "will be cancelled"). Online only: "The Join button for Zoom shows here after the clinic confirms, shortly before the session." |
-| No payment needed, bookings start pending (§5.16) | "**Booked. Now waiting for the clinic.** [details]. We emailed you the details. Salamat po!" | Chip "Waiting for clinic" (clock). Track: Booked (done) → Clinic confirms (waiting) → Confirmed (not yet). "The clinic checks your booking and confirms it. We'll email you." No upload button. Primary: **See this appointment**. `OPEN §16.24`. |
-| No payment needed, bookings confirmed at once (if the clinic turns pending off, §16.24) | "**Booked and confirmed.** [details]. We emailed you the details. Salamat po!" | Chip "Confirmed" (check). Online: the Join line. Face-to-face: the address and "Get directions". Primary: **See this appointment**. |
+| Seat needs payment | "**Booked. Now waiting for payment.** [Name]'s [service], Mon 18 Jan 2027, 10:00 to 11:00 AM, online. We emailed you the details. Salamat po!" | Chip "Waiting for payment" (wallet). Track: Booked (done) → Send payment proof (to do now) → Confirmed (not yet). "To confirm this booking, pay the [service] fee by GCash or bank transfer, then upload a screenshot of your payment." Primary: **Upload payment proof** (to the payment-proof upload). Link: "See this appointment". "Please upload your proof before your session." (`OPEN §16.58`: the only timing line; no deadline, no countdown, no "will be cancelled"). Online only, the Join line: "After the clinic confirms, Join on Zoom shows in My appointments shortly before the session." (JZ-50, `design/join-session/spec.md`) |
+| No payment needed, bookings start pending (§5.16) | "**Booked. Now waiting for the clinic.** [details]. We emailed you the details. Salamat po!" | Chip "Waiting for clinic" (clock). Track: Booked (done) → Clinic confirms (waiting) → Confirmed (not yet). "The clinic checks your booking and confirms it. We'll email you." Online adds JZ-50 (`design/join-session/spec.md` §3). No upload button. Primary: **See this appointment**. `OPEN §16.24`. |
+| No payment needed, bookings confirmed at once (if the clinic turns pending off, §16.24) | "**Booked and confirmed.** [details]. We emailed you the details. Salamat po!" | Chip "Confirmed" (check). Online: "Join on Zoom shows in My appointments shortly before the session." (JZ-51). Face-to-face: the address and "Get directions". Primary: **See this appointment**. |
 
 The email line is shown only if the booking response says a confirmation was queued. Face-to-face replaces ", online" with ", at our Binondo clinic" and drops the Join line.
 
 ### S4. Appointment
 Rules: FR-27, FR-31, FR-32; §5.15, §7.4, §7.7.
 
-Back link: "Appointments". Heading (h1): "[Name]'s [service]". Card: mode chip, status chip, "Mon 18 Jan 2027, 10:00 to 11:00 AM", "With the clinic's therapist. Philippine time."
+Back link: "Appointments". Heading (h1): "[Name]'s [service]". Card: mode chip, status chip, "Mon 18 Jan 2027, 10:00 to 11:00 AM", "With the clinic's therapist. Philippine time." Online sessions end the card with the Join zone: `design/join-session/spec.md` (ADR 0050).
 
 | State | Actions | Line |
 |---|---|---|
 | Can still be changed | The status's own primary (Upload payment proof, or Join on Zoom in the join window, or none) + **Move this session** and **Cancel this session** (both secondary) | "You can move or cancel here until [day, time] ([notice period] before). After that, please contact the clinic." `NEEDS CLINIC APPROVAL` (FR-27). The instant comes from the API (D4). |
-| Past the cut-off | Move and Cancel are **not shown**. Box (clock icon, dark-peach border): "**Too close to the session to change it here** Changes on the website close [notice period] before the session. Message or call the clinic and we'll help. Paki-message o tawagan po kami." (PB-35; before the cut-off, when the API still says no: PB-36) Then **Message us on Messenger** (primary, unless Join is showing; then secondary) and **Call the clinic** (secondary). | Wording and value `NEEDS CLINIC APPROVAL` (FR-27, booking rules Q16). |
+| Past the cut-off | Move and Cancel are **not shown**. Box (clock icon, dark-peach border): "**Too close to the session to change it here** Changes on the website close [notice period] before the session. Message or call the clinic and we'll help. Paki-message o tawagan po kami." (PB-35; before the cut-off, when the API still says no: PB-36) Then **Message us on Messenger** (primary; secondary while "Join on Zoom" shows, see `design/join-session/spec.md` §7) and **Call the clinic** (secondary). | Wording and value `NEEDS CLINIC APPROVAL` (FR-27, booking rules Q16). |
 | The API refuses a move or cancel that the screen still offered (`LF006`, §5.15; the page was open across the cut-off) | The same box, announced as an alert; the buttons are removed. | |
 | Cancelled or past | No actions. Chip "Cancelled" or "Done" (icon + word). | |
 
@@ -249,7 +249,7 @@ Added 2026-12-16. These are the texts the developer wrote during the build (PR #
 - **Every row is `NEEDS CLINIC APPROVAL`**; a second tag is named where it applies. No row is clinical. No row names another family, a fee amount or a refund promise.
 - **Keep** = the built wording stays. **Change** = the code still has other words.
 - **Rule for these texts:** say "wasn't saved", "wasn't moved" or "wasn't cancelled" only after the API refused. After a lost reply or a server error, say that we couldn't tell. A retry with unchanged answers sends the same key (§4), so "We won't book it twice" is true there.
-- **Join gate: every line that mentions the Join button needs it built before accounts open on production.** The button is a later step (not built, 2026-12-16), so until then these lines are for staging only. They are: PB-22 (S4); the Join lines on S3 (§3, both cases); "What happens next" line 3 (PP-04, and `design/payment-proof/notes.md`); the Join button in PP-06; the booking emails E10a and E28b (`design/booking-emails/spec.md`); and the staff lines about a family's Join button (after approving a payment, the session panel, Availability).
+- **Join gate: every line that mentions the Join button needs it built before accounts open on production.** The button is designed in `design/join-session/spec.md` (ADR 0050). **The gate closes when that is built and merged**; until then these lines are for staging only, and from then on they are true. They are: PB-22 (S4); the Join lines on S3 (§3, both cases); "What happens next" line 3 (PP-04, and `design/payment-proof/notes.md`); the Join button in PP-06; the booking emails E10a and E28b (`design/booking-emails/spec.md`); and the staff lines about a family's Join button (after approving a payment, the session panel, Availability).
 
 ### Booking (S1, S2)
 
@@ -280,7 +280,7 @@ Added 2026-12-16. These are the texts the developer wrote during the build (PR #
 |---|---|---|---|
 | PB-20 | `404` or `400`. One answer for every reason (`SKILL.md` §4.4) | "**We couldn't find this appointment** It may have been changed, or the link is not complete." + See my appointments | Keep |
 | PB-21 | The appointment didn't load | "**We couldn't load this appointment** Check your signal or Wi-Fi, then try again." + Try again | Keep |
-| PB-22 | S4, online, confirmed, not over | "The Join button for Zoom shows here [join window] before the session." **True only once the Join button is built** (not yet built, 2026-12-16): see the Join gate above | Keep |
+| PB-22 | S4, online, confirmed, not over | Replaced 2026-12-17 by the Join zone, JZ-01 to JZ-14 in `design/join-session/spec.md` (ADR 0050). It was: "The Join button for Zoom shows here [join window] before the session." | Change |
 | PB-23 | S4, above Move and Cancel | Heading "Need to change it?" | Keep |
 | PB-24 | The child's first name is missing | "Your child" in place of the name | Keep |
 | PB-30 | S5 after `slot_taken` | "**Just taken, please choose another time** [Day, time] is no longer free, so your session wasn't moved there." Also `OPEN §16.19` | Change |
@@ -330,4 +330,6 @@ PB-36 says nothing about why. It never says "shared", "group", "Dyad" or "anothe
 | 2026-12-16 | §9 added: error and edge texts PB-01 to PB-63, with the matching rows in §3 to §5 brought in step. P7 marked decided (ADR 0046 Decision 1) | UI/UX & Content Designer |
 | 2026-12-16 | Second round, after the texts were built. New: PB-07, PB-15 to PB-18, PB-36 to PB-38, PB-43, PB-45 and the Join gate. Narrowed: PB-12, PB-13, PB-33, PB-34, PB-35, PB-42 | UI/UX & Content Designer |
 | 2026-12-17 | Guardian run 1: consent tick rule made exact (S2, §4 "Just taken"); C5 cites §16.81, E2 cites §16.82 | UI/UX & Content Designer |
+| 2026-12-17 | "Join on Zoom" designed (ADR 0050): S3 Join lines are JZ-50 and JZ-51; S4 has the Join zone, which replaces PB-22; the Join gate says when it closes | UI/UX & Content Designer |
+| 2026-12-17 | S3 "Now waiting for the clinic": online also shows JZ-50, as built | Chief AI |
 | 2026-12-17 | S1: what the My children links open, and opening with a child already chosen (ADR 0051) | UI/UX & Content Designer |

@@ -2,7 +2,7 @@
 
 ## Status
 [x] Draft  [ ] In Review  [ ] Approved
-Last updated: 2026-12-11 | Author: Chief AI (AI-assisted) | Related: `00 Project Brief.md`, `02 Roadmap.md`, `decisions/`
+Last updated: 2026-12-17 | Author: Chief AI (AI-assisted) | Related: `00 Project Brief.md`, `02 Roadmap.md`, `decisions/`
 
 Approvers: project owner (scope, tech, launch) · clinic owner / licensed SLP (fees, credentials, clinical wording, booking policy). Anything marked `NEEDS CLINIC APPROVAL` is a placeholder until they say yes.
 
@@ -70,7 +70,7 @@ Parents in Manila, many in the Binondo / Chinese-Filipino community, who worry a
 
 **J6. Parent joins an online session**
 1. Gets a reminder ("You have an appointment tomorrow at 3:00 PM", no child name or details).
-2. Opens the portal → **Join session** button turns on ~15 min before start → opens the therapist's Zoom.
+2. Opens the portal → **Join on Zoom** button turns on ~15 min before start → opens the therapist's Zoom.
 
 **J7. Parent reschedules or cancels**
 1. Opens the appointment → Reschedule (picks a new slot) or Cancel → system applies the cancellation policy (`NEEDS CLINIC APPROVAL`) → therapist and parent are notified.
@@ -151,7 +151,7 @@ The database and API keep all four roles and their checks unchanged. More therap
 
 **Parent portal**
 - FR-31 Parents see upcoming and past appointments per child, with mode, time, therapist and location or Join button.
-- FR-32 **Join session** appears only for online appointments, only to the linked parent (and staff), and turns on ~15 minutes before start until the end. The Zoom link is never on public pages, never in push text or email subject lines, and never cached on the device.
+- FR-32 **Join on Zoom** (ADR 0050) appears on the portal's first page and the appointment page, only for online appointments, only to the linked parent, and turns on ~15 minutes before start until the end. The Zoom link is never on public pages, never in push text or email subject lines, and never cached on the device.
 
 **Staff dashboard**
 - FR-33 Therapists set weekly availability, time off and a default Zoom link; they can override the link per appointment.
@@ -277,7 +277,7 @@ Measurement: form counts and bookings from the database; Google Search Console; 
 - [ ] Double booking is impossible at the database level (tested with two simultaneous bookings).
 - [ ] Reschedule and cancel follow the approved policy; staff can act on a parent's behalf; all changes logged.
 - [ ] AAC screening request flow works. (Play Group classes are out of scope, ADR 0019.)
-- [ ] Join session shows only to the linked parent, only from ~15 min before start; Zoom link never in push, email subjects, public pages or device cache.
+- [ ] Join on Zoom shows only to the linked parent, only from ~15 min before start; Zoom link never in push, email subjects, public pages or device cache.
 - [ ] Telepractice consent (SLP-approved) is required for online bookings and recorded with version and time.
 - [ ] Therapists manage availability, time off and Zoom links; the clinic owner (the only staff user, ADR 0018) sees her full schedule and pending requests.
 - [ ] Confirmation, reminder and change notices arrive by email (always) + push (opt-in), with generic text, and no duplicates on retry.
@@ -319,4 +319,5 @@ Measurement: form counts and bookings from the database; Google Search Console; 
 | 2026-12-11 | ADR 0042: the code-email wording approval moved to "Done when: Launch 2" | Chief AI |
 | 2026-12-12 | Done when: Launch 2: booking email wording approval and the §16.39 check before real Zoom links are emailed (ADR 0046 step (a)) | Chief AI |
 | 2026-12-12 | ADR 0046: J3a (the clinic books a new family's first sessions), J5 for families with an account, FR-30a staff upload, FR-37 and the risk table (Zoom link in the email body), open question decided | Chief AI |
+| 2026-12-17 | ADR 0050: "Join session" renamed "Join on Zoom" (J6, FR-32, Done when: Launch 2); FR-32 says where it shows; staff open Zoom at any time | Chief AI |
 | 2026-12-17 | ADR 0051: FR-21 edit, withdraw and direct link; FR-35 direct link | Chief AI |

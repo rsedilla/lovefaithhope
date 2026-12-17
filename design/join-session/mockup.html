@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Join button options (mockup, made-up data)</title>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&family=Nunito:wght@800;900&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#315166;--sage:#4a6463;--teal:#647e7d;--pink:#9a5f22;--peach:#e9ba84;--mist:#c7d8da;--cream:#fbf7f2;--white:#fff;--shadow:0 1px 2px rgba(49,81,102,.06),0 12px 32px rgba(49,81,102,.08)}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;font:400 16px/1.55 Lexend,system-ui,sans-serif;color:var(--navy);background:var(--cream);overflow-wrap:break-word}
+h1,h2,h3,p,ul,ol{margin:0}h1,h2,h3{font-family:Nunito,system-ui,sans-serif;font-weight:900;letter-spacing:-.02em;line-height:1.1}h3{font-weight:800;letter-spacing:0;line-height:1.2}
+a{color:var(--sage);text-underline-offset:3px}button,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--navy);outline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ic{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* mockup controls (not product) */
+.ctl{background:var(--navy);color:#fff;padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:end;--navy2:#fff}
+.ctl label{display:grid;gap:2px;font-size:14px}.ctl select{min-height:44px;border-radius:10px;border:1px solid #fff;background:#fff;color:var(--navy);padding:0 10px;max-width:290px}
+.ctl :focus-visible{outline-color:var(--peach)}
+.ctl b{font:900 18px Nunito,sans-serif;align-self:center}
+.say{padding:12px 16px;background:#fff;border-bottom:1px solid var(--mist);font-size:16px}.say p+p{margin-top:2px}
+.stage{padding:20px 16px 40px}.cmp{display:flex;gap:18px;justify-content:center;flex-wrap:wrap}
+.col{width:390px}.col>h2{font-size:20px}.col>p{min-height:76px;margin:4px 0 10px}
+.frame{border:1px solid var(--teal);border-radius:22px;overflow:hidden;background:var(--cream)}
+.one .frame{margin:0 auto}.one .ph{width:390px}.one .lp{max-width:1366px}
+.cmp .app{min-height:844px}
+/* product: the built Option B look (apps/web/src/app/globals.css) */
+.app{background:var(--cream);text-align:left}
+.app.ph{min-height:844px}.app.lp{min-height:900px;display:grid;grid-template-columns:264px minmax(0,1fr)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 16px;background:var(--sage);color:#fff}
+.side{background:var(--sage);color:#fff;padding:22px 14px;display:flex;flex-direction:column;gap:4px}
+.top :focus-visible,.side :focus-visible{outline-color:var(--peach)}
+.brand{display:flex;gap:10px;align-items:center;min-height:44px;font:900 19px/1.1 Nunito,sans-serif}.brand small{display:block;font:400 14px/1.4 Lexend,sans-serif}.brand i{width:44px;height:44px;border-radius:12px;background:var(--cream);color:var(--sage);display:grid;place-items:center}
+.side .brand{padding:0 10px 18px}
+.menu{display:inline-flex;gap:8px;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;border:2px solid #fff;background:none;color:#fff;font-weight:600}
+.nav{display:flex;gap:12px;align-items:center;min-height:46px;padding:0 14px;border-radius:999px;color:#fff;text-decoration:none;font-weight:500;background:none;border:0;text-align:left}.nav.on{background:var(--cream);color:var(--navy);font-weight:600}
+.me{margin-top:auto;border-top:1px solid rgba(255,255,255,.25);padding-top:16px}.me p{padding:0 14px 8px}
+.main{padding:24px 16px 40px;min-width:0}.lp .main{padding:40px 44px 56px;max-width:1100px}
+.phead{display:flex;justify-content:space-between;align-items:flex-start;gap:16px 20px;flex-wrap:wrap;margin-bottom:24px}.phead h1{font-size:32px}.lp .phead h1{font-size:46px}.phead p{margin-top:6px;font-size:17px}.phead .btn{width:100%}.lp .phead .btn{width:auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 28px;border-radius:999px;font-weight:600;font-size:17px;line-height:1.2;text-decoration:none;border:2px solid transparent;cursor:pointer;text-align:center}
+.pri{background:var(--sage);color:#fff;box-shadow:0 8px 20px rgba(74,100,99,.22)}.pri:hover{background:var(--navy)}.gho{background:#fff;color:var(--sage);border-color:var(--sage)}.gho:hover{background:var(--cream)}.sm{min-height:44px;padding:0 18px;font-size:16px}
+.btn[aria-disabled=true]{background:var(--cream);color:var(--navy);border-color:var(--teal);box-shadow:none;cursor:not-allowed}
+.join{width:100%}.lp .join{width:auto;min-width:300px}
+.lnk{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 2px;font-weight:600;color:var(--sage);background:none;border:0;text-decoration:underline;cursor:pointer}
+.card{background:#fff;border:1px solid var(--mist);border-radius:22px;padding:22px 18px;box-shadow:var(--shadow);display:grid;gap:14px;min-width:0}.lp .card{border-radius:28px;padding:28px 32px}
+.col1{display:grid;gap:16px;max-width:760px}.col1>h2{font-size:24px}.card h2{font-size:22px}.card h3{font-size:20px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;border-radius:999px;padding:3px 12px 3px 9px;background:var(--mist)}.chip .ic{width:16px;height:16px}.chip.a{background:var(--peach)}
+.when{font-size:19px;font-weight:700}
+.flag{display:inline-block;font-size:14px;font-weight:700;color:var(--pink);border:1px dashed currentColor;border-radius:6px;padding:0 6px;line-height:1.6}
+.line{display:flex;gap:10px;align-items:flex-start}.line .ic{margin-top:2px}
+.jz{display:grid;gap:12px;border-top:1px solid var(--mist);padding-top:14px;align-content:start}.card.warn{background:color-mix(in srgb,var(--peach) 28%,#fff);border:1.5px solid var(--pink)}
+.box{display:flex;gap:12px;align-items:flex-start;border-radius:16px;padding:14px 16px;background:var(--cream);border:1px solid var(--mist)}.box b{display:block;font-size:17px}.box.al{background:#fff;border:2px solid var(--pink)}.box.al>.ic{color:var(--pink)}.box .ic{margin-top:2px}
+.acts{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}.ph .acts .btn{width:100%}
+.spin{width:20px;height:20px;border-radius:50%;border:3px solid var(--mist);border-top-color:var(--navy);animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.big{font:900 30px/1.1 Nunito,sans-serif}.chk{list-style:none;padding:0;display:grid;gap:10px}.chk li:not(.card){display:flex;gap:10px}html:has(body.bare),html:has(body.shot){scrollbar-width:none}.help{margin-top:24px;max-width:760px}
+.blank{background:#fff;padding:24px;min-height:844px;font-size:18px}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+body.bare .ctl,body.bare .say{display:none}body.bare .stage{padding:0}body.bare .frame{border:0;border-radius:0;max-width:none!important}body.bare .one .ph{width:100%}
+body.shot .stage{padding:16px}body.shot .cmp{flex-wrap:nowrap;zoom:.78}body.shot .ctl,body.shot .say{display:none}
+</style></head><body>
+<form class="ctl" aria-label="Mockup controls">
+<b>Join button, options</b>
+<label>View<select id="cView"><option value="cmp">Side by side, phone</option><option value="ph">One option, phone</option><option value="lp">One option, laptop</option></select></label>
+<label>Option<select id="cOpt"><option value="t">Today (built)</option><option value="a">A: on the appointment page</option><option value="b">B: on the first page too (recommended)</option><option value="c">C: its own session page</option></select></label>
+<label>Page<select id="cPage"><option value="home">First page (My appointments)</option><option value="appt">Appointment</option><option value="sess">Session page (C only)</option></select></label>
+<label>Moment<select id="cSt"></select></label>
+<label>When Join is tapped<select id="cTap"><option value="opened">Zoom opens</option><option value="blocked">Browser blocks the new tab</option><option value="refused">The API says no (404)</option><option value="offline">No connection</option></select></label>
+</form>
+<div class="say"><p><b>Focus:</b> <span id="sFocus"></span></p><p><b>Screen reader hears:</b> <span id="sSay"></span></p><p>Made-up people and times. No Zoom link anywhere. 2:45 PM is a sample: the real time comes from the clinic setting.</p></div>
+<p class="sr" role="status" id="live"></p>
+<div class="stage" id="stage"></div>
+<script>
+(function(){
+var P={video:'<rect x="2.5" y="6" width="13" height="12" rx="3"/><path d="M15.5 10.5l6-3.5v10l-6-3.5"/>',check:'<circle cx="12" cy="12" r="9.5"/><path d="M7.5 12.5l3 3 6-6.5"/>',clock:'<circle cx="12" cy="12" r="9.5"/><path d="M12 7v5l3.5 2"/>',alert:'<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.1"/>',wifi:'<path d="M2 8.5a15 15 0 0 1 20 0M5.5 12a10 10 0 0 1 13 0M9 15.5a5 5 0 0 1 6 0M3 3l18 18"/>',pin:'<path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.4"/>',wallet:'<rect x="4" y="8" width="16.5" height="11" rx="2.5"/><path d="M4 8.500a2.500 2.500 0 0 1 2.500-3H18v3M16 13.500h.1"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',cal:'<rect x="3.500" y="5" width="17" height="15" rx="2.500"/><path d="M3.500 10h17M8 3v4M16 3v4"/>',plus:'<path d="M12 5v14M5 12h14"/>',menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',back:'<path d="M15 6l-6 6 6 6"/>',chat:'<path d="M12 3C6.800 3 3 6.600 3 11.200c0 2.500 1.100 4.600 3 6.100V21l3.300-1.800c5.800 1.300 11.700-2 11.700-8C21 6.600 17.200 3 12 3z"/>',phone:'<path d="M6.600 3h3l1.500 4.500-2.200 1.400a11 11 0 0 0 6.200 6.200l1.400-2.200L21 14.400v3a2 2 0 0 1-2.200 2A16.500 16.500 0 0 1 4.600 5.200 2 2 0 0 1 6.600 3z"/>',home:'<path d="M3.500 10.500L12 4l8.500 6.500V20h-17zM9.500 20v-5h5v5"/>',image:'<rect x="3.500" y="4.500" width="17" height="15" rx="2.500"/><path d="M4.500 18l5-5 3.500 3.500 2.500-2.500 4 4"/>',out:'<path d="M10 4.500H5v15h5M14.500 8l4 4-4 4M18.500 12H9.500"/>'};
+function ic(n){return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">'+P[n]+'</svg>';}
+function fl(k,n){return ' <span class="flag">'+(k==='s'?'NEEDS SLP APPROVAL':k==='b'?'NEEDS CLINIC + SLP APPROVAL':'NEEDS CLINIC APPROVAL')+(n?': '+n:'')+'</span>';}
+var ST=[['before','Before the window'],['open','Window open'],['opening','Tapped, opening'],['newtab','The new tab while it waits'],['opened','Back here after Zoom opened'],['blocked','New tab blocked'],['refused','Refused (404), or no link set'],['offline','No connection'],['late','Session already started'],['ended','Session ended'],['pay','Waiting for payment'],['f2f','Face-to-face'],['cancelled','Cancelled'],['two','Two children, back to back (first page)']];
+var INFO={
+before:['Stays on the page heading.','Read in order: the line that says when Join opens. Nothing is announced by itself.'],
+open:['Does not move when the button appears.','"You can join Mika’s session now." Once, politely.'],
+opening:['Stays on the button. A second tap does nothing.','"Opening Zoom. Please wait a moment."'],
+newtab:['The new tab.','"Opening Zoom. Please wait a moment."'],
+opened:['Stays on the button when the parent comes back.','"Zoom should be open now." Once, politely.'],
+blocked:['Moves to the message. The next Tab stop is "Open Zoom here".','The whole message, as an alert.'],
+refused:['Moves to the message. The next Tab stop is "Message us on Messenger".','The whole message, as an alert.'],
+offline:['Moves to the message. The next Tab stop is "Join on Zoom".','The whole message, as an alert.'],
+late:['Does not move.','Nothing at 3:00 PM. The line changes without an announcement.'],
+ended:['If it was on the button, it moves to the session heading. Otherwise it does not move.','"This session has ended." Once, politely.'],
+pay:['Page heading.','Read in order.'],f2f:['Page heading.','Read in order.'],cancelled:['Page heading.','Read in order.'],
+two:['Does not move.','"You can join Lia’s session now." Once, politely.']};
+var S={view:'cmp',opt:'b',page:'home',st:'open'};
+var D='Mon 18 Jan 2027, ';
+function btn(cls,txt,icon,attr){return '<button type="button" class="btn '+cls+'" '+(attr||'')+'>'+(icon?ic(icon):'')+'<span>'+txt+'</span></button>';}
+function joinBtn(name,ghost){return btn((ghost?'gho':'pri')+' join','Join on Zoom'+(name?' for '+name:''),'video','data-join');}
+function contact(){return '<div class="acts">'+btn('pri','Message us on Messenger','chat')+btn('gho','Call the clinic','phone')+btn('gho','Try again','', 'data-join')+'</div>';}
+function alertBox(icon,t,txt){return '<div class="box al" role="alert" tabindex="-1" data-alert>'+ic(icon)+'<div><b>'+t+'</b><p>'+txt+'</p></div></div>';}
+function line(icon,t){return '<p class="line">'+ic(icon)+'<span>'+t+'</span></p>';}
+/* the part of a card where Join lives */
+function zone(o,page,st){
+ if(st==='f2f')return '<p>At our Binondo clinic: [clinic address]. <a class="lnk" href="#" data-x>Get directions</a></p>';
+ if(st==='cancelled')return '';
+ if(st==='pay')return line('clock','Join on Zoom shows here after the clinic confirms this booking.'+fl('c'));
+ if(st==='ended')return line('clock',(page==='sess'?'':'<b>This session has ended.</b> ')+'Couldn’t get in? Message us and we’ll help.'+fl('c'));
+ if(st==='before'){
+  if(o==='a')return '<p>The Join button for Zoom shows here 15 minutes before the session.'+fl('c')+'</p>';
+  if(o==='c')return btn('join','Join on Zoom','video','aria-disabled="true" data-early')+'<p><b>Opens at 2:45 PM.</b> Keep this page open and the button turns on by itself.'+fl('c')+'</p>';
+  return line('clock','<b>You can join from 2:45 PM.</b> The button shows here by itself.'+fl('c'));
+ }
+ if(st==='opening')return '<button type="button" class="btn join" aria-disabled="true" data-join><span class="spin" aria-hidden="true"></span><span>Opening Zoom…</span></button><p>Please wait a moment.'+fl('c')+'</p>';
+ if(st==='blocked')return alertBox('alert','Zoom didn’t open','Your browser stopped it from opening. Tap the button to open Zoom on this page.'+fl('c'))+btn('pri join','Open Zoom here','video','data-here');
+ if(st==='refused')return alertBox('alert','We couldn’t open Zoom for this session','Please check the date and time above. If it’s time for your session, message or call the clinic and we’ll help. <span lang="fil">Paki-message o tawagan po kami.</span>'+fl('c'))+contact();
+ if(st==='offline')return alertBox('wifi','We couldn’t open Zoom','The connection dropped or something went wrong on our side. Check your signal or Wi-Fi, then tap Join on Zoom again. Our latest email about this session may also have the Zoom link.'+fl('c'))+joinBtn();
+ var wait='The therapist lets you in from Zoom’s waiting room.';
+ if(st==='opened')return '<div class="box">'+ic('video')+'<div><b>Zoom should be open now.</b><p>Please wait there. '+wait+' Not open? Tap Join on Zoom again.'+fl('b')+'</p></div></div>'+joinBtn();
+ if(st==='late')return joinBtn()+'<p>'+(page==='sess'?'':'<b>Started at 3:00 PM.</b> ')+'You can still join until 4:00 PM. '+wait+fl('b')+'</p>';
+ return joinBtn()+'<p>You can join until 4:00 PM. '+wait+fl('b')+'</p>';
+}
+function chips(st){
+ var m=st==='f2f'?'<span class="chip">'+ic('pin')+'Face-to-face</span>':'<span class="chip">'+ic('video')+'Online</span>';
+ var s=st==='pay'?'<span class="chip a">'+ic('wallet')+'Waiting for payment</span>':st==='cancelled'?'<span class="chip">'+ic('x')+'Cancelled</span>':'<span class="chip">'+ic('check')+'Confirmed</span>';
+ return '<p class="chips">'+m+s+'</p>';
+}
+function inWin(st){return ['open','opening','opened','blocked','refused','offline','late','two'].indexOf(st)>=0;}
+function hcard(name,svc,time,st,body){return '<li class="card"><h3 tabindex="-1">'+name+'’s '+svc+'</h3>'+chips(st)+'<p class="when">'+D+time+'</p>'+body+'</li>';}
+function see(p){return '<p>'+btn((p?'pri':'gho')+' sm','See this appointment','','data-go="appt"')+'</p>';}
+function seeLink(){return '<p><button type="button" class="lnk" data-go="appt">See this appointment</button></p>';}
+function home(o,st){
+ var list='';
+ if(st==='cancelled'||(st==='ended')){list='';}
+ else if(st==='two'){
+  if(o==='b')list=hcard('Mika','Speech Therapy','3:00 to 4:00 PM','open','<div class="jz">'+joinBtn('Mika')+'<p><b>Started at 3:00 PM.</b> You can still join until 4:00 PM.'+fl('b')+'</p></div>'+seeLink())+hcard('Lia','Speech Therapy','4:00 to 5:00 PM','open','<div class="jz">'+joinBtn('Lia',true)+'<p><b>Starts at 4:00 PM.</b> You can join now and wait in Zoom.'+fl('b')+'</p></div>'+seeLink());
+  else{var act=o==='c'?function(p){return '<p>'+btn(p?'pri':'gho','Go to your session','','data-go="sess"')+'</p>';}:o==='a'?function(p){return line('video','<b>You can join now.</b> Your Join button is on the next page.'+fl('c'))+see(p);}:function(){return see(false);};list=hcard('Mika','Speech Therapy','3:00 to 4:00 PM','open',act(true))+hcard('Lia','Speech Therapy','4:00 to 5:00 PM','open',act(false));}
+ }else{
+  var body;
+  if(o==='b')body='<div class="jz">'+zone('b','home',st).replace('Join on Zoom</span></button>','Join on Zoom<span class="sr"> for Mika</span></span></button>')+'</div>'+seeLink();
+  else if(o==='a')body=inWin(st)?line('video','<b>You can join now.</b> Your Join button is on the next page.'+fl('c'))+see(true):see(false);
+  else if(o==='c')body=(st==='pay'||st==='f2f')?see(false):'<p>'+btn(inWin(st)?'pri':'gho',inWin(st)?'Go to your session':'Get ready for this session','','data-go="sess"')+'</p>'+seeLink();
+  else body=see(false);
+  list=hcard('Mika','Speech Therapy','3:00 to 4:00 PM',st,body);
+ }
+ if(st!=='two')list+='<li class="card"><h3>Lia’s Speech Therapy</h3>'+chips('open')+'<p class="when">Thu 21 Jan 2027, 10:00 to 11:00 AM</p>'+(o==='b'?'<div class="jz">'+line('clock','<b>You can join from 9:45 AM on Thu 21 Jan.</b> The button shows here by itself.')+'</div>'+seeLink():o==='c'?'<p>'+btn('gho sm','Get ready for this session')+'</p>':'<p>'+btn('gho sm','See this appointment')+'</p>')+'</li>';
+ return '<div class="phead"><div><h1 tabindex="-1">Hello, Ana R.</h1><p>Signed in as ana@example.invalid.</p></div>'+btn('gho','Book a session','plus')+'</div><section class="col1" aria-label="Your appointments"><h2>Your appointments</h2><ul class="chk" style="gap:14px">'+list+'</ul></section>';
+}
+function backl(t){return '<button type="button" class="lnk" data-go="home">'+ic('back')+(t||'Appointments')+'</button>';}
+function help(){return '<p class="help">Questions about this appointment? <a class="lnk" href="#" data-x>Message us on Messenger</a> or <a class="lnk" href="#" data-x>call the clinic</a>.'+fl('c')+'</p>';}
+function appt(o,st){
+ var z;
+ if(o==='t')z=(st==='f2f'||st==='cancelled'||st==='pay'||st==='ended')?(st==='f2f'?zone('b','appt',st):''):'<p>The Join button for Zoom shows here 15 minutes before the session.'+fl('c','wording')+'</p>';
+ else if(o==='c')z=(st==='pay'||st==='f2f'||st==='cancelled'||st==='ended')?zone('b','appt',st):'<p>'+btn(inWin(st)?'pri':'gho',inWin(st)?'Go to your session':'Get ready for this session','','data-go="sess"')+'</p>';
+ else z=zone(o,'appt',st==='two'?'open':st);
+ if(z&&o!=='t'&&st!=='f2f')z='<div class="jz">'+z+'</div>';
+ var pay=st==='pay'?'<section class="card"><h2>Waiting for payment</h2><p>To confirm this booking, pay the Speech Therapy fee by GCash or bank transfer, then upload a screenshot of your payment.</p><p>'+btn('pri','Upload payment proof','image')+'</p></section>':'';
+ var ch=(st==='cancelled'||st==='ended')?'':'<section class="card warn"><h3>Too close to the session to change it here</h3><p>Changes on the website close 24 hours before the session. Message or call the clinic and we’ll help. <span lang="fil">Paki-message o tawagan po kami.</span></p>'+(st==='refused'&&o!=='t'&&o!=='c'?'':'<div class="acts">'+btn(o==='t'&&st!=='pay'||st==='before'||st==='f2f'?'pri':'gho','Message us on Messenger','chat')+btn('gho','Call the clinic','phone')+'</div>')+'</section>';
+ return backl()+'<div class="phead"><h1 tabindex="-1">Mika’s Speech Therapy</h1></div><div class="col1"><section class="card" aria-label="When and how">'+chips(st)+'<p class="when">'+D+'3:00 to 4:00 PM</p><p>With the clinic’s therapist. Philippine time.</p>'+z+'</section>'+pay+ch+'</div>'+help();
+}
+function sess(st){
+ var big={before:'Starts at 3:00 PM',late:'Started at 3:00 PM',ended:'This session has ended'}[st]||(inWin(st)?'You can join now':'');
+ if(st==='two')st='open';
+ return backl()+'<div class="phead"><div><h1 tabindex="-1">Mika’s session</h1><p>'+D+'3:00 to 4:00 PM, online. Philippine time.</p></div></div><div class="col1"><section class="card" aria-label="Join">'+(big?'<p class="big">'+big+'</p>':'')+zone('c','sess',st)+'</section>'+(st==='ended'?'':'<section class="card"><h2>Before you join</h2><ul class="chk"><li>'+ic('video')+'Zoom is installed. Camera and microphone work.</li><li>'+ic('home')+'A quiet room, with the TV off.</li><li>'+ic('clock')+'Your phone or laptop is charged, or plugged in.</li></ul><p><a class="lnk" href="#" data-x>How to prepare for an online session</a>'+fl('s')+'</p></section>')+'</div>'+help();
+}
+function brand(){return '<div class="brand"><i>'+ic('home')+'</i><span>Love Faith Hope<small>Family portal</small></span></div>';}
+function app(o,page,st,v){
+ if(st==='newtab'&&o!=='t')return '<div class="app ph blank"><p>Opening Zoom…</p><p>Please wait a moment. If nothing happens, close this tab and go back to the clinic’s page.</p></div>';
+ if(st==='newtab')st='open';
+ if(page==='sess'&&o!=='c')page='appt';
+ if(page==='sess'&&(st==='pay'||st==='f2f'||st==='cancelled'))page='appt';
+ var m='<div class="main">'+(page==='home'?home(o,st):page==='sess'?sess(st):appt(o,st))+'</div>';
+ if(v==='lp')return '<div class="app lp"><div class="side">'+brand()+'<a class="nav on" href="#" data-x>'+ic('cal')+'Appointments</a><a class="nav" href="#" data-x>'+ic('plus')+'Book a session</a><div class="me"><p>Signed in as <b>Ana R.</b><br>Parent</p><a class="nav" href="#" data-x>'+ic('out')+'Sign out</a></div></div>'+m+'</div>';
+ return '<div class="app ph"><div class="top">'+brand()+'<button type="button" class="menu">'+ic('menu')+'Menu</button></div>'+m+'</div>';
+}
+var CAP={t:['Today (built)','The page only says the button will come. There is no Join button yet.'],a:['A: on the appointment page','2 taps from the first page. Smallest change.'],b:['B: on the first page too','1 tap. Same button on the appointment page. Recommended.'],c:['C: its own session page','2 taps. A page to wait on, with a short checklist.']};
+var stage=document.getElementById('stage'),last=null;
+function el(i){return document.getElementById(i);}
+function render(focusJoin){
+ if(S.view==='cmp'){stage.className='stage';stage.innerHTML='<div class="cmp">'+['t','a','b','c'].map(function(o){var pg=S.page==='sess'&&o!=='c'?'appt':S.page;return '<div class="col" data-o="'+o+'"><h2>'+CAP[o][0]+'</h2><p>'+CAP[o][1]+'</p><div class="frame">'+app(o,pg,S.st,'ph')+'</div></div>';}).join('')+'</div>';}
+ else{stage.className='stage one';stage.innerHTML='<div class="frame '+S.view+'" data-o="'+S.opt+'">'+app(S.opt,S.page,S.st,S.view)+'</div>';}
+ el('cView').value=S.view;el('cOpt').value=S.opt;el('cPage').value=S.page;el('cSt').value=S.st;
+ el('sFocus').textContent=INFO[S.st][0];el('sSay').textContent=INFO[S.st][1];
+ if(focusJoin){var r=last?stage.querySelector('[data-o="'+last+'"]'):stage;r=r||stage;var t=r.querySelector('[data-alert]')||r.querySelector('[data-join]')||r.querySelector('h1');if(t)t.focus();}
+}
+el('cSt').innerHTML=ST.map(function(s){return '<option value="'+s[0]+'">'+s[1]+'</option>';}).join('');
+[['cView','view'],['cOpt','opt'],['cPage','page'],['cSt','st']].forEach(function(p){el(p[0]).addEventListener('change',function(e){S[p[1]]=e.target.value;if(p[1]==='opt'&&S.view==='cmp')S.view='ph';render();});});
+document.querySelector('.ctl').addEventListener('submit',function(e){e.preventDefault();});
+function say(t){el('live').textContent=t;}
+stage.addEventListener('click',function(e){
+ var t=e.target.closest('button,a');if(!t)return;if(t.hasAttribute('data-x')){e.preventDefault();return;}
+ var w=t.closest('[data-o]');last=w?w.getAttribute('data-o'):null;
+ if(t.hasAttribute('data-go')){if(last&&S.view==='cmp'){S.opt=last;S.view='ph';}S.page=t.getAttribute('data-go');render(false);var h=stage.querySelector('h1');if(h)h.focus();return;}
+ if(t.hasAttribute('data-early')){say('Join opens at 2:45 PM.');return;}
+ if(t.hasAttribute('data-here')){S.st='opening';render(true);say('Opening Zoom. Please wait a moment.');setTimeout(function(){S.st='opened';render(true);say('Mockup: Zoom would now open on this page.');},1600);return;}
+ if(t.hasAttribute('data-join')){if(t.getAttribute('aria-disabled')==='true')return;S.st='opening';render(true);say('Opening Zoom. Please wait a moment.');setTimeout(function(){S.st=el('cTap').value;render(true);if(S.st==='opened')say('Zoom should be open now.');},1600);}
+});
+window.LFH={show:function(v,o,p,s,bare){S={view:v,opt:o,page:p,st:s};document.body.className=bare||'';render();window.scrollTo(0,0);}};
+var h=(location.hash||'').slice(1).split('-');if(h.length===4)S={view:h[0],opt:h[1],page:h[2],st:h[3]};
+render();
+})();
+</script></body></html>

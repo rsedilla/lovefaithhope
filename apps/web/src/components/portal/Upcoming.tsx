@@ -1,43 +1,70 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { api } from '@/api/client';
+import { type ReadAgain, joinSeat, joinSession, keepWaiting, openNow, zoneView } from '@/lib/join';
 import { type PortalAppointment, chipOf, possessive, whenLong } from '@/lib/parent-booking';
 import { Flag } from '../Flag';
 import { Icon } from '../Icon';
 import { StatusChip } from '../StatusChip';
-import { leaveIfSignedOut } from '../staff/ScheduleParts';
+import { JoinLive, JoinZone, SessionGone, useFocusRescue, useJoinClock, useJoinSpeech, useJoinTaps } from './JoinZone';
+import { useLive } from './live';
 
-// The parent's upcoming appointments on the portal home (PRD FR-31; design/emc-style/spec-option-b.md §4, kept
-// minimal for build step (c)): each opens its appointment page (S4), where the payment, Move and Cancel are. The
-// Join button is a later step. Loading shows skeletons, an error offers Try again; nothing is kept on the device.
+// The parent's upcoming appointments on the portal home (PRD FR-31, FR-32; design/emc-style/spec-option-b.md §4):
+// each opens its appointment page (S4), where the payment, Move and Cancel are, and an online session has its Join
+// zone here too (design/join-session/spec.md; ADR 0050). Loading shows skeletons, an error offers Try again;
+// nothing is kept on the device.
 
-type Answer = { tick: number; list: PortalAppointment[] | null };
+async function getList(): Promise<{ data?: PortalAppointment[]; status: number }> {
+  const { data, response } = await api.GET('/api/v1/portal/appointments');
+  return { data: data?.appointments, status: response.status };
+}
+
+const sessionOf = (a: PortalAppointment) => joinSession(a, joinSeat(a.seats));
+const inHere = (el: Element) => !!el.closest('.pb-upcoming');
+const headingFor = (id: string | null) => document.getElementById(`pb-up-${id}`) ?? document.getElementById('pb-up-h');
 
 export function Upcoming() {
-  const [answer, setAnswer] = useState<Answer | null>(null);
-  const [tick, setTick] = useState(0);
+  const waiting = useRef(new Set<string>());
+  const live = useRef<HTMLParagraphElement>(null);
+  const { load, reload, again, refresh, settle } = useLive(getList, waiting);
+  // JZ-13: a refused tap on a session that is no longer in the list.
+  const [gone, setGone] = useState<{ id: string; n: number } | null>(null);
 
-  useEffect(() => {
-    let on = true;
-    void api
-      .GET('/api/v1/portal/appointments')
-      .then(({ data, response }) => {
-        if (!on || leaveIfSignedOut(response.status)) return;
-        setAnswer({ tick, list: data ? data.appointments : null });
-      })
-      .catch(() => on && setAnswer({ tick, list: null }));
-    return () => {
-      on = false;
-    };
-  }, [tick]);
+  const readAgain = useCallback(
+    async (id: string): Promise<ReadAgain> => {
+      const others = new Set([...waiting.current].filter((w) => w !== id));
+      const r = await again((shown, fresh) => keepWaiting(shown, fresh, others));
+      if (r.kind !== 'ready') return { kind: 'unread' };
+      const found = r.data.find((a) => a.id === id);
+      return { kind: 'read', session: found ? sessionOf(found) : null };
+    },
+    [again],
+  );
+  const taps = useJoinTaps({
+    page: 'first',
+    waiting,
+    live,
+    readAgain,
+    onTap: () => setGone(null),
+    onGone: (id) => setGone((g) => ({ id, n: (g?.n ?? 0) + 1 })),
+    onIdle: settle,
+  });
 
-  const current = answer?.tick === tick ? answer : null;
-  const load = !current ? { state: 'loading' as const } : current.list ? { state: 'ready' as const, list: current.list } : { state: 'error' as const };
+  const list = load.state === 'ready' ? load.data : [];
+  const sessions = list.map((a) => ({ ...sessionOf(a), firstName: joinSeat(a.seats)?.firstName ?? null }));
+  const now = useJoinClock(sessions, refresh);
+  const open = openNow(sessions, now);
+  useJoinSpeech(load.state === 'ready' ? sessions : null, now, 'first', taps);
+  useFocusRescue(headingFor, inHere);
 
   return (
     <section className="pb-upcoming" aria-labelledby="pb-up-h">
-      <h2 id="pb-up-h">Your appointments</h2>
+      <h2 id="pb-up-h" tabIndex={-1}>
+        Your appointments
+      </h2>
+      <JoinLive line={live} />
+      {gone && !list.some((a) => a.id === gone.id) ? <SessionGone n={gone.n} /> : null}
       {load.state === 'loading' ? (
         <div className="skel-wrap" role="status">
           <span className="sr">Loading your appointments.</span>
@@ -46,21 +73,21 @@ export function Upcoming() {
           <Flag kind="clinic" note="loading wording for screen readers" />
         </div>
       ) : null}
-      {load.state === 'error' ? (
+      {load.state === 'error' || load.state === 'missing' ? (
         <div className="alert-box" role="alert">
           <Icon name="alert" />
           <div>
             <b>We couldn’t load your appointments.</b>
             Check your connection and try again.
             <p>
-              <button className="btn btn-primary btn-sm" type="button" onClick={() => setTick((t) => t + 1)}>
+              <button className="btn btn-primary btn-sm" type="button" onClick={() => reload(true)}>
                 Try again
               </button>
             </p>
           </div>
         </div>
       ) : null}
-      {load.state === 'ready' && load.list.length === 0 ? (
+      {load.state === 'ready' && list.length === 0 ? (
         <div className="card pb-card">
           <h3>No upcoming appointments</h3>
           <p className="hint">
@@ -73,29 +100,46 @@ export function Upcoming() {
           </p>
         </div>
       ) : null}
-      {load.state === 'ready' && load.list.length > 0 ? (
+      {list.length > 0 ? (
         <ul className="pb-list">
-          {load.list.map((a) => {
+          {list.map((a, i) => {
             const seat = a.seats[0];
             const chip = seat ? chipOf(seat.state) : null;
             const name = seat?.firstName ?? 'Your child';
+            const s = sessions[i]!;
+            const tap = taps.tapOf(a.id);
+            const view = zoneView(s, now, tap, { page: 'first', earlierOpen: open.indexOf(a.id) > 0 });
             return (
-              <li className="card pb-card" key={a.id}>
-                <h3 id={`pb-up-${a.id}`}>
+              <li className="card pb-card" key={a.id} data-session={a.id}>
+                <h3 id={`pb-up-${a.id}`} tabIndex={-1}>
                   {possessive(name)} {a.service}
                 </h3>
                 <p className="pb-chips-row">
                   <StatusChip kind={a.mode === 'online' ? 'online' : 'f2f'} />
                   {chip ? <StatusChip kind={chip} /> : null}
                 </p>
-                <p className="pb-when">{whenLong(a.start, a.end)}</p>
+                <p className="pb-when" id={`pb-when-${a.id}`}>
+                  {whenLong(a.start, a.end)}
+                </p>
                 {seat?.firstName ? null : (
                   <p className="hint">
                     <Flag kind="clinic" note="“Your child” when the name is missing" />
                   </p>
                 )}
+                {view ? (
+                  <JoinZone
+                    session={s}
+                    firstName={s.firstName}
+                    view={view}
+                    tap={tap}
+                    onTap={() => taps.tap(s)}
+                    describedBy={`pb-up-${a.id} pb-when-${a.id}`}
+                    primary={open[0] === a.id}
+                    nameShown={open.length > 1}
+                  />
+                ) : null}
                 <p>
-                  <a className="btn btn-ghost btn-sm" href={`/portal/appointment?id=${a.id}`} aria-describedby={`pb-up-${a.id}`}>
+                  <a className="link-btn" href={`/portal/appointment?id=${a.id}`} aria-describedby={`pb-up-${a.id}`}>
                     See this appointment
                   </a>
                 </p>
