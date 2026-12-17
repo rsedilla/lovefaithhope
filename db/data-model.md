@@ -3392,7 +3392,7 @@ Expected size: ~300 families, ~400 appointments/month (ADR 0005). Every table st
 | FR-30c approval list, soonest first | `payment` (`submitted`) joined to `appointment_participant` on the `(lower(slot)) WHERE status = 'pending' AND payment_required` index |
 | FR-05 / FR-10 fee list (Launch 2 onward) | `fee` (1.3a), read by the worker at send time; never in `payload` |
 | FR-31 portal appointments per child | `appointment_participant` (own seat only), `appointment`, `therapist`, `room` via RLS |
-| FR-32 Join session | `meeting_link` (default + override), `lfh.join_link()`, `clinic_setting.join_window_before`, `audit.access_log` |
+| FR-32 Join on Zoom | `meeting_link` (default + override), `lfh.join_link()`, `clinic_setting.join_window_before`, `audit.access_log` |
 | FR-33 availability, time off, Zoom link | `therapist_weekly_hours`, `therapist_time_off`, `meeting_link` (therapist RLS on own rows) |
 | FR-34 therapist day/week view | `appointment (therapist_id, lower(slot))` index |
 | FR-35 coordinator views | `appointment` (`pending`, `tentative`), `play_group_class`, `client_ready_for_dyad`, `guardian_client_link` (`pending`), `aac_screening_request`, `notification` (`failed`). Launch 1 forms are emailed, not stored (FR-35 aligned, N10) |

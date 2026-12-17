@@ -149,13 +149,19 @@ export type OpenResult = 'opened' | 'blocked' | 'refused' | 'error';
 /**
  * Opens a Zoom link in a new tab. The tab is opened at once, inside the click, so the browser allows it; the
  * link is asked from the API only then and goes straight into that tab. It is never kept in page state, the
- * URL, storage or a log (SKILL.md §7.8), and the new tab gets no handle on this page.
+ * URL, storage or a log (SKILL.md §7.8), and the new tab gets no handle on this page. `onTab` gets the empty tab
+ * before the API is asked (the parent's "Join on Zoom" writes a waiting line into it).
  */
-export async function openLink(ask: () => Promise<{ url: string | null; status: number }>): Promise<OpenResult> {
+export async function openLink(
+  ask: () => Promise<{ url: string | null; status: number }>,
+  onTab?: (tab: Window) => void,
+): Promise<OpenResult> {
   const tab = window.open('', '_blank');
-  if (!tab) return 'blocked';
+  // Some browsers give back a closed window, or this page itself, instead of null.
+  if (!tab || tab.closed || tab === window) return 'blocked';
   try {
     tab.opener = null;
+    onTab?.(tab);
     const { url, status } = await ask();
     if (leaveIfSignedOut(status)) {
       tab.close();

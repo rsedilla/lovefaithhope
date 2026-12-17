@@ -353,6 +353,8 @@ const PORTAL_APPOINTMENT_COLUMNS = `
   (extract(epoch FROM b.cancel_window) / 60)::int AS notice_minutes,
   (extract(epoch FROM b.max_advance) / 60)::int AS ahead_minutes,
   (extract(epoch FROM upper(a.slot) - lower(a.slot)) / 60)::int AS length_minutes,
+  CASE WHEN a.mode = 'online'
+       THEN (SELECT (extract(epoch FROM s.join_window_before) / 60)::int FROM lfh.clinic_setting s) END AS join_window_minutes,
   coalesce((SELECT jsonb_agg(jsonb_build_object(
                       'participantId', p.id,
                       'clientId', p.client_id,
@@ -386,6 +388,14 @@ export const PORTAL_UPCOMING = `
                   AND p.status IN ('pending', 'confirmed'))
   ORDER BY lower(a.slot), a.id
   LIMIT 50`;
+
+/**
+ * "Join on Zoom" (SKILL.md §7.4, §7.5; ADR 0050 Decision 5). lfh.join_link() decides (own confirmed seat, online and
+ * confirmed, inside the join window) and writes the access-log row of every call. It also answers staff, who have no
+ * window, so this query asks it for a parent only, whatever the route's guard let through. $1 = appointment.
+ */
+export const PORTAL_JOIN_LINK = `
+  SELECT CASE WHEN lfh.actor_role() = 'parent' THEN lfh.join_link($1::uuid) END AS url`;
 
 /**
  * The children the signed-in parent may book for (a confirmed link) and those still waiting for the clinic

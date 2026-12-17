@@ -563,6 +563,7 @@ describe('case 10 and 11: every booking route is guarded (SKILL.md §3.13, §4.3
     'POST /portal/appointments',
     'POST /portal/appointments/:appointmentId/move',
     'POST /portal/appointments/:appointmentId/cancel',
+    'POST /portal/appointments/:appointmentId/zoom-link/open',
   ];
 
   it('case 10: the staff booking routes are staff routes, the invite is office only, the portal routes are parent only', () => {
@@ -610,6 +611,7 @@ describe('case 10 and 11: every booking route is guarded (SKILL.md §3.13, §4.3
       ['POST', '/portal/appointments', portalBody(famB, plain)],
       ['POST', `/portal/appointments/${id}/move`, { start: nextStart() }],
       ['POST', `/portal/appointments/${id}/cancel`, {}],
+      ['POST', `/portal/appointments/${id}/zoom-link/open`, {}],
     ];
     const stepOne = new Browser(server);
     await stepOne.signIn(admin.email);

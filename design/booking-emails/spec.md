@@ -120,7 +120,7 @@ Used by several emails. Each email in §6 lists which ones it uses and in what o
 | **E4** | `{mode_text}` face-to-face: `Face-to-face, at the clinic` | face-to-face | — |
 | **E5** | Face-to-face place: `Where: {clinic_address}` then, if set, `{directions_note}` | face-to-face, in E2 after "How" | address and note `NEEDS CLINIC APPROVAL` |
 | **E6** | `Your Zoom link:` then `{zoom_link}` on its own line. HTML: a button **Join on Zoom** and the full link as text under it (§7) | only where §1 says "Yes" and the function returned a link | — |
-| **E7** | `Open the link a few minutes before {start_time}. The therapist will let you in from the Zoom waiting room.` | with E6 | `NEEDS CLINIC APPROVAL` (describes the therapist's practice, §7.15) |
+| **E7** | `Open the link a few minutes before {start_time}. The therapist will let you in from the Zoom waiting room.` | with E6 | `NEEDS CLINIC APPROVAL` `NEEDS SLP APPROVAL` (describes the therapist's practice, §7.15; `SKILL.md` §16.83) |
 | **E8** | `Please keep this link within your family. Don't post or forward it.` | with E6 | `NEEDS CLINIC APPROVAL` (policy) |
 | **E9** | `First time online with us? See how to get ready: {prepare_url}` HTML link text: **How to prepare for an online session** | online emails (E2x, E3x, E4x, E5x, E7x) | — |
 | **E10a** | `Your Join button shows in the portal shortly before the session.` | online, **with** account, when no link was returned (setting off, or no link set) | — |
@@ -267,7 +267,7 @@ Queued on any change of time, mode, therapist or room (DM 1.6 `revision`). The w
 | **E53** | Status, seat `confirmed` | `Your session is still confirmed.` | — |
 | **E54** | Status, `pending` + `payment_required` | `It is still waiting for your payment. Please send your payment screenshot before the session, as in our earlier email.` | `NEEDS CLINIC APPROVAL` (parent-booking C5: a move keeps the seat's status) |
 | **E55** | Status, `pending`, no payment | `It is still waiting for the clinic to confirm it. We'll email you when it is confirmed.` | `NEEDS CLINIC APPROVAL` (§16.24) |
-| **E56a** | Online, seat `confirmed`, appointment confirmed, link returned | The link block as in Confirmed: E6, E7, E8, then E9. Body only; never in E50 or E51 (§7.8, §7.9; ADR 0046 amendment, O1 decided 2026-12-12) | as E7, E8 |
+| **E56a** | Online, seat `confirmed`, appointment confirmed, link returned | The link block as in Confirmed: E6, E7, E8, then E9. Body only; never in E50 or E51 (§7.8, §7.9; ADR 0046 amendment, O1 decided 2026-12-12) | as E7 (`NEEDS SLP APPROVAL` included, `SKILL.md` §16.83), E8 |
 | **E56b** | Online, seat `confirmed`, no link returned (setting off, or no link set) | E10a (account) or E10b (no account), then E9 | as E10b |
 | **E56c** | Online, seat `pending` | E28a / E28b. **No link** for a pending seat (§7.9) | — |
 | **E57** | Face-to-face | E5, E44 | as E5, E44 |
@@ -337,7 +337,7 @@ Order: E1, E72, E2 (+E5), E74 or E75, E11 (account), E73 (in place of E13 / E14)
 | 6 | Bilingual | N/A. |
 | 7 | Services and booking | PASS. Payment online only (GCash or bank transfer, §5.23); no Dyad or Play Group (§5.30); service names come from data. |
 | 8 | Privacy | PASS. No child name or health detail (§2 above); the payment line asks only for a screenshot and warns against PINs and OTPs. |
-| 9 | Approval status | E45 is the only clinical text slot: `NEEDS SLP APPROVAL`, left out until written by the SLP. The notice period (`{notice_period}`, E13, E14, E73) also carries `NEEDS SLP APPROVAL`, because the window binds only once the SLP approves it (§5.3). Policy strings tagged `NEEDS CLINIC APPROVAL`. |
+| 9 | Approval status | E45 is the only clinical text slot: `NEEDS SLP APPROVAL`, left out until written by the SLP. The notice period (`{notice_period}`, E13, E14, E73) also carries `NEEDS SLP APPROVAL`, because the window binds only once the SLP approves it (§5.3). So does the waiting-room line E7 (and E56a, which uses it), because it describes how the therapist runs a session (`SKILL.md` §16.83). Policy strings tagged `NEEDS CLINIC APPROVAL`. |
 
 ---
 
@@ -352,7 +352,7 @@ Order: E1, E72, E2 (+E5), E74 or E75, E11 (account), E73 (in place of E13 / E14)
 | C4 | Refund wording when a paid session is cancelled, by you or by the family. | "If you already paid… Refunds are handled by the clinic." (E66) |
 | C5 | Face-to-face: arrival note and directions (landmark, entrance, parking). SLP: what to bring to an Initial Assessment (E45). | Left out until written. |
 | C6 | Name the therapist in emails? | No name (§14.3). |
-| C7 | Do your Zoom links include the passcode, so a family can join with one tap? Is the waiting-room line (E7) right? | E7 as written; links assumed to include the passcode. |
+| C7 | Do your Zoom links include the passcode, so a family can join with one tap? Is the waiting-room line (E7) right? (The SLP approves E7 too: `NEEDS SLP APPROVAL`, `SKILL.md` §16.83.) | E7 as written; links assumed to include the passcode. |
 | C8 | "Salamat po!" in every email; "Philippine time". | As written. |
 | C9 | Families with no account send payment screenshots by replying to the email or on Messenger: OK? | Yes (ADR 0046 Decision 3). |
 | C10 | Unpaid bookings at the start time (§16.58). | No deadline and no "will be cancelled" (E26). |
@@ -391,3 +391,4 @@ E1–E17 shared · E20–E28 waiting for payment · E30–E33 waiting for the cl
 | 2026-12-12 | O1 decided (project owner, ADR 0046 amendment): the Changed email of a confirmed online seat carries the Zoom link; E56a–E56c and E58 rewritten, `{reminder_when}` and D2 dropped | UI/UX & Content Designer |
 | 2026-12-12 | Guardian review fixes: D4 not adopted (every cancellation emailed, §8.1), neutral lead E68 added; `NEEDS SLP APPROVAL` on the notice period (`{notice_period}`, E13, E14, E73, C2; §5.3); O1 and E58 note that a therapist change deletes the appointment's own link (§7.12) | UI/UX & Content Designer |
 | 2026-12-17 | O3 narrowed to screenshots sent in the portal, citing `SKILL.md` §16.82; staff-added ones settled by §5.25 | UI/UX & Content Designer |
+| 2026-12-17 | E7 (and with it E56a and C7) also waits for the SLP: `NEEDS SLP APPROVAL`, `SKILL.md` §16.83. Wording unchanged | UI/UX & Content Designer |

@@ -1413,6 +1413,14 @@
   .pb-chips-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
   .pb-when { font-size: 19px; font-weight: 700; color: var(--head); margin: 0; }
   .pb-h3 { font-size: 18px; }
+  /* "Join on Zoom" (design/join-session/spec.md §8): message, then button, then line. */
+  .jz { display: grid; gap: 12px; min-width: 0; padding-top: 14px; border-top: 1px solid var(--line); }
+  .jz p { margin: 0; }
+  .jz .btn > span { min-width: 0; overflow-wrap: anywhere; }
+  .jz .spinner { flex: none; border-color: color-mix(in srgb, var(--color-navy) 25%, transparent); border-top-color: var(--color-navy); }
+  .jz .alert-box { margin-top: 0; }
+  .jz .pb-actions, .pb-upcoming > .alert-box .pb-actions { margin-top: 10px; }
+  .jz [data-line]:focus-visible, #pb-s4-h:focus-visible, #pb-missing-h:focus-visible, .pb-upcoming h2:focus-visible, .pb-list h3:focus-visible { outline: 3px solid var(--focus-c); outline-offset: 3px; border-radius: 6px; }
   .pb-next { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
   .pb-track { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 18px; }
   .pb-step { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 16px; }

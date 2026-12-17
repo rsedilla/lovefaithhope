@@ -29,8 +29,6 @@ export interface NextSession {
   readonly child: string;
   readonly service: string;
   readonly mode: 'online' | 'f2f';
-  /** Online only: when the Open Zoom button appears (the join window, SKILL.md §7). */
-  readonly joinAt?: string;
 }
 
 export interface TodayData {
@@ -203,12 +201,6 @@ export function TodayView({ data, sampleNote }: { data: TodayData; sampleNote?: 
                 </span>
                 <Icon name="chevr" />
               </a>
-              {data.next.mode === 'online' && data.next.joinAt ? (
-                <p className="small-line">
-                  <Icon name="video" />
-                  Open Zoom shows here at {data.next.joinAt}.
-                </p>
-              ) : null}
             </>
           ) : (
             <>
