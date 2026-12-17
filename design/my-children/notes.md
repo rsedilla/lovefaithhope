@@ -1,13 +1,13 @@
 # My children: options and notes
 
-**Status:** three options for the owner to pick from. No spec yet. Made-up names only.
+**Status: A chosen by the project owner on 2026-12-17 (ADR 0051). B and C not chosen**, kept as a record. The build follows `spec.md`; where this file differs, `spec.md` wins. Made-up names only.
 **Open:** `mockup.html`. The bar on top changes the view, the option and the state. Links and forms work.
 
 **Goal:** a parent on a phone sees which children are linked and which wait for the clinic, adds a brother or sister in under two minutes, and knows what happens next.
 
 ## 1. The options
 
-| | A. Cards | B. Plain list | C. One page |
+| | A. Cards (chosen) | B. Plain list (not chosen) | C. One page (not chosen) |
 |---|---|---|---|
 | List | One card per child: status, next session, "Book for Mika" | One row per child: name and status | Grouped: Linked, Waiting for the clinic, Not approved |
 | Details, edit | Details open in the card. Edit has its own page | All on the child's own page | No details for a linked child. Edit has its own page |
@@ -18,7 +18,7 @@
 
 **Recommended: A.** Most families have one or two children, so cards stay short and answer the two likely questions: "when is the next session?" and "can I book yet?". The form is four fields and one optional one, so three steps add taps without making it easier.
 
-One part of B can be added to A if the owner likes it: the "Check and send" step, which catches a wrong birth date before the clinic sees it. It costs one more tap.
+B's "Check and send" step was offered as an addition to A. The owner chose A without it.
 
 "Add a child" is the filled button because it is this page's own action. "Book for Mika" is the outlined one; booking also has its own menu item.
 
@@ -93,17 +93,17 @@ The "link ended" message gives no name on purpose: after a link ends, the accoun
 
 Errors, offline, sending and "not sure" work as in Adding.
 
-**Do the rules allow withdrawing?** The database does (a parent may end their own waiting request, reason `guardian_request`). `SKILL.md` does not say. See question 2.
+**Do the rules allow withdrawing?** Yes, while the request waits (`SKILL.md` §3.23).
 
 ## 4. Questions
 
-### For the owner
+### For the owner: answered 2026-12-17 (ADR 0051)
 
-1. **Which option: A, B or C?** Default: A.
-2. **May a parent withdraw a waiting request?** Default: yes, with one confirm page.
-3. **How long does "Not approved" stay on the list?** Default: 30 days, then it goes. It also goes once the same child is linked.
-4. **Should an email tell the parent it was not approved?** Default: yes, a short one that says there is an update and asks them to sign in, with no child's name and no answer in the email. Until that is decided, the page promises no such email.
-5. **How many requests may one account send in a day?** Default: 10. A large family fits, and it slows misuse.
+1. **Which option?** A.
+2. **May a parent withdraw a waiting request?** Yes, with one confirm page.
+3. **How long does "Not approved" stay on the list?** 30 days, or until that child is linked. A setting.
+4. **Should an email tell the parent it was not approved?** Yes: there is an update, please sign in. No child's name, no answer.
+5. **How many requests may one account send?** 10 in 24 hours. A setting.
 
 ### For the clinic
 
@@ -120,9 +120,9 @@ Errors, offline, sending and "not sure" work as in Adding.
 
 ## 5. Must be settled before the build
 
-These came from reading the database. They are for the Chief AI and the developer.
+These came from reading the database. They are for the Chief AI and the developer. Item 1 is settled by ADR 0051. ADR 0051 Decision 8 decides item 2, and the words for item 3 are written (`../booking-emails/spec.md` §6.7); both still need building.
 
-1. **Possible Stop Condition: linking a child the clinic already holds.** §3.22 says this happens only by invite. But `create_invite()` needs a parent with no account, and `consume_invite()` sends anyone who already has one to staff. So a parent who already has an account cannot use an invite for a second child. Staff screen 23 ("Create an invite code for Nena") has the same problem. The parent's screens do not change either way.
+1. **Settled: linking a child the clinic already holds.** The clinic links the child directly after checking the parent. Before that, §3.22 said only by invite. But `create_invite()` needs a parent with no account, and `consume_invite()` sends anyone who already has one to staff. So a parent who already has an account cannot use an invite for a second child. Staff screen 23 ("Create an invite code for Nena") has the same problem. The parent's screens do not change either way.
 2. **A parent could still open and edit a child after the request ends.** `is_own_pending_submission()` does not check for a live request. The `refused` migration should narrow it, so not approved, withdrawn and ended links give no access.
 3. **"We'll email you then" is not true yet.** The `link_confirmed` email has no words and nothing in the API sends it. It must ship with this page, or the sentence comes out.
 4. The routes for add, edit and withdraw do not exist. "We won't add Lia twice" needs the same `Idempotency-Key` as booking, and the key must be required.
@@ -132,14 +132,14 @@ These came from reading the database. They are for the Chief AI and the develope
 8. "Book for Mika" needs the booking page to accept a child's ID in the address. The ID only (§2.4).
 9. The API checks the date too. The database accepts a future birth date today.
 
-## 6. Other design files to change after the pick
+## 6. Other design files changed after the pick
 
-List only; nothing was changed.
+Done on 2026-12-17.
 
 - `design/app-shell/`: "My children" in the menu, phone and laptop.
 - `design/parent-booking/spec.md`: opening with a child already chosen, and what "See my children" and "Add another child" open.
 - `design/staff-dashboard/`: screen 21 says parents see nothing until the link is confirmed, but they see what they sent. Screen 23's invite button (section 5, item 1). How refused and withdrawn requests look to staff.
-- `design/booking-emails/spec.md`: words for "link confirmed", and for "not approved" if the owner says yes.
+- `design/booking-emails/spec.md`: words for "link confirmed", and for "not approved".
 - `design/parent-account/`: what a parent sees after the invite code, and the "not linked yet" case.
 
 ## 7. What was checked
@@ -154,8 +154,8 @@ List only; nothing was changed.
 | Wrong date parts | Only the wrong box is marked |
 | `slp-content-check` | No clinical claim, promise, review or invented fact. Nothing for the SLP to approve. Clinic and counsel tags are on the screens |
 
-**Not checked:** a real phone, a slow connection, a screen reader, zoom to 200%, or tabbing through by hand. Contrast of borders was not measured again; it relies on the brand's earlier figures. The saved `mockup.html` was never opened as a file: the browser tool blocks local files and there was no local server. The same code was loaded into a blank page instead, with each later edit made in both places.
+**Not checked:** a real phone, a slow connection, a screen reader, zoom to 200%, or tabbing through by hand. Contrast of borders was not measured again; it relies on the brand's earlier figures. The designer's checks ran on the same code in a blank page. The Chief AI then opened the saved `mockup.html` over a local web server, and it worked.
 
 ## 8. Screenshots
 
-The browser tool could not save into this folder. The 21 pictures are in `C:\Users\SOIT\Desktop\Love Faith Hope Speech Therapy\.playwright-mcp\`, named `my-children-*.png`, and belong in `screens/` here. Names with "full" show the whole scrolling page; the others are exactly 390×844 or 1366×900.
+The 21 pictures are in `screens/`, named by option, width and state, such as `A-390-01-one-child.png`. Names with "full" show the whole scrolling page; the others are exactly 390×844 or 1366×900.

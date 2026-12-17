@@ -44,7 +44,7 @@ Each item is tied to a PRD requirement. The owner settled the menus on 2026-12-0
 |---|---|---|---|
 | Appointments | calendar | FR-31, FR-32, FR-30a | Upcoming and past appointments per child, with the Join button. It is the parent's home page, and every booking screen (pending, upload, sent, confirmed) sits under it. Payment stays inside each booking. Badge = bookings that still need a payment proof (1 in the sample; none once the proof is sent or approved). |
 | Book a session | calendar with plus | FR-23 | The booking flow: child → service → mode → therapist → slot. |
-| My children | two people | FR-21 | The children linked to this parent, and "Add a child" (the link waits for a coordinator, FR-21). |
+| My children | two people | FR-21 | The children linked to this parent, the ones waiting for the clinic, and "Add a child". After "Book a session" in both the laptop menu and the phone Menu drawer. No count. Spec: `design/my-children/spec.md` (ADR 0051). |
 | Account | person | FR-22, FR-38 | Contact details, delete account, notifications on or off (push opt-in after a tap), and the clinic's phone and Messenger link (moved here from the old Help tab). The Account page itself is not drawn yet. |
 | Sign out (bottom) | door with arrow | FR-41, `SKILL.md` §9.11 | |
 

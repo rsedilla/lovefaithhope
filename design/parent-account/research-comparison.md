@@ -150,6 +150,7 @@ Each list of changes is in priority order. All stay within `SKILL.md` §3 and §
 2. **Give a direct route for parents without a code:** Call and Messenger links, the same as on screen 06. **NEEDS CLINIC APPROVAL** for the wording and for any time promise ("the clinic will link you within …" must not be invented).
 3. **Make sign-out quieter.** Two equal links under the main button compete with it. Keep "Sign out" and move "Sign out on all devices" to an account or settings area once one exists (§3.10 needs it somewhere). One primary action per screen.
 4. **Depends on §16.48** (see §4): with open sign-up, this screen becomes "Add your child" with a "Waiting for the clinic to confirm" status (§3.20, §3.22), not only an invite box.
+5. **My children (2026-12-17, ADR 0051):** a parent who isn't linked yet and opens "My children" sees "Your account isn't linked yet", with a button to this screen and no "Add a child" (`design/my-children/spec.md`, MC-05). After the code works, the child shows there as linked.
 
 ### Screen 08: Portal, linked
 
