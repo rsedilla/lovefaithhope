@@ -5,7 +5,7 @@ import { OFFICE_ROLES, type Principal, Roles, STAFF_ROLES } from '../common/acce
 import { ApiProblems } from '../common/openapi.js';
 import { SESSION_COOKIE } from '../auth/cookie.js';
 import { CurrentPrincipal } from '../auth/session.guard.js';
-import { AppointmentParams, TherapistParams } from '../schedule/schedule.dto.js';
+import { AppointmentParams, LinkToOpen, TherapistParams } from '../schedule/schedule.dto.js';
 import {
   ClientParams,
   DaysQuery,
@@ -19,6 +19,7 @@ import {
   PortalBookDto,
   PortalCancelDto,
   PortalChildren,
+  PortalOpenZoomDto,
   PortalServices,
   PortalSlotsQuery,
   ServicesQuery,
@@ -37,8 +38,9 @@ import { BookingService, type Written, idempotencyKey } from './booking.service.
 //   or an ID; a therapist reaches only the own calendar and caseload, the office any (§4.2); someone else's row
 //   answers the same 404 as a row that doesn't exist (§4.4).
 // - /portal/...: parents only, own confirmed-linked children (§4.1, §4.6).
-// A booking, move or cancel needs an `Idempotency-Key` header (§11.5). No route here returns a meeting link
-// (§7.4). Nothing is cached (§9.8).
+// A booking, move or cancel needs an `Idempotency-Key` header (§11.5). Only `POST
+// /portal/appointments/:appointmentId/zoom-link/open` returns a meeting link, from lfh.join_link() (§7.4; ADR 0050).
+// Nothing is cached (§9.8).
 
 const reqIdOf = (res: Response): string => res.locals.reqId as string;
 
@@ -231,6 +233,24 @@ export class PortalBookingController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<Slots> {
     return this.booking.portalMoveSlots(principal, reqIdOf(res), params.appointmentId, query);
+  }
+
+  /**
+   * "Join on Zoom": the link to open at once, for the parent's own confirmed seat in an online, confirmed session,
+   * from the join window's opening until the end (§7.4). Every refusal is the same 404 with no reason, and every
+   * call is in the access log (§7.5). It changes nothing, so it takes no Idempotency-Key.
+   */
+  @Post('appointments/:appointmentId/zoom-link/open')
+  @HttpCode(200)
+  @ApiOkResponse({ type: LinkToOpen })
+  @ApiProblems(400, 401, 403, 404, 415)
+  openZoom(
+    @Param() params: AppointmentParams,
+    @Body() _body: PortalOpenZoomDto, // no field is taken; the pipe refuses anything sent (§11.6)
+    @CurrentPrincipal() principal: Principal,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<LinkToOpen> {
+    return this.booking.openZoom(principal, reqIdOf(res), params.appointmentId);
   }
 
   /** What this child may be booked into now (lfh.bookable_types(), §5.13). */

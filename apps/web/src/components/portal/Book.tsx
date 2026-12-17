@@ -968,7 +968,7 @@ export function BookDone() {
               <p>
                 Please upload your proof before your session. <Flag kind="open" note="§16.58" />
               </p>
-              {a.mode === 'online' ? <p>The Join button for Zoom shows here after the clinic confirms, shortly before the session.</p> : null}
+              {a.mode === 'online' ? <JoinLater /> : null}
             </>
           ) : which === 'clinic' ? (
             <>
@@ -988,10 +988,17 @@ export function BookDone() {
                   See this appointment
                 </a>
               </p>
+              {a.mode === 'online' ? <JoinLater /> : null}
             </>
           ) : (
             <>
-              {a.mode === 'online' ? <p>The Join button for Zoom shows here shortly before the session.</p> : <FaceToFaceWhere />}
+              {a.mode === 'online' ? (
+                <p>
+                  Join on Zoom shows in My appointments shortly before the session. <Flag kind="clinic" note="JZ-51" />
+                </p>
+              ) : (
+                <FaceToFaceWhere />
+              )}
               <p className="pb-actions">
                 <a className="btn btn-primary" href={href}>
                   See this appointment
@@ -1003,6 +1010,15 @@ export function BookDone() {
       </div>
       <HelpLine text="Questions about your booking?" />
     </AppShell>
+  );
+}
+
+/** S3, online and not confirmed yet (design/join-session/spec.md §3 "Booked page"). */
+function JoinLater() {
+  return (
+    <p>
+      After the clinic confirms, Join on Zoom shows in My appointments shortly before the session. <Flag kind="clinic" note="JZ-50" />
+    </p>
   );
 }
 

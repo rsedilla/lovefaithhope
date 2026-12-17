@@ -95,6 +95,7 @@ describe('OpenAPI contract (§11.7)', () => {
       '/api/v1/portal/appointments/{appointmentId}/cancel',
       '/api/v1/portal/appointments/{appointmentId}/free-slots',
       '/api/v1/portal/appointments/{appointmentId}/move',
+      '/api/v1/portal/appointments/{appointmentId}/zoom-link/open',
       '/api/v1/portal/booking/slots',
       '/api/v1/portal/children',
       '/api/v1/portal/clients/{clientId}/services',

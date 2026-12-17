@@ -1,6 +1,7 @@
 # Clinic dashboard for the clinic owner (one therapist): design notes
 
 Status: **Home A and Menu A chosen by the project owner on 2026-12-08 (O1, O2, O3, O5, O6 and O7 decided; O4 settled by ADR 0022, clinic owner to confirm).** Chosen is not approved: the flags below still need the clinic and the SLP, and the developer spec is the next step. Launch 2.
+- **Changed on 2026-12-17 (project owner, ADR 0050): staff have no join window.** "Open Zoom" works at any time for a confirmed online session, in the session details and on the next-session card. The card's line "Open Zoom shows here at…" is removed. This wins over every "inside the join window" for staff below, and over the mockup (`home-a`, `home-a~join`), which stays as drawn.
 - **Added on 2026-12-08 (O7 brief): the next four screens, 41–52.** They are Clients, Session history, Availability and time off (with her Zoom link) and Emails that didn't send. See §1 (screens), §2c (options), §3 (O10–O19) and `research-next.md` (research done first, ADR 0021). The menu now links them, and "Emails not sent" joined the menu with its count. The Today row now opens the list. Nothing else in Home A changed.
 - **Owner decisions the same day (O10–O19, §3):** Session history A; emails B (ADR 0025); a family leaves the list by itself; Move and Cancel on screen 49; "Edit email" (new screen 53); a per-session Zoom link (new screen 54); holidays as time off. Also the layout fixes from the Chief AI's renders: short menu labels, address and time wrapping, and the sidebar filling the page height (§9 items 14–17).
 - Updated on 2026-12-08 for the owner's "After, minimalist": the minimalist pass (§2b) is now `home-a` and `home-a-empty`; the old version is kept as `home-a-before` / `home-a-before-empty`, marked not chosen. The quiet navy counts and the "Staff" phone top bar now apply to every staff screen.
@@ -56,7 +57,7 @@ On phones, the same list opens in a drawer from the "Menu" button in the top bar
 | 11 | Session details panel or sheet (`home-a~open=3`) | FR-30, FR-32, FR-40 | §5.30 one "Client" block; §7: host only, opening logs access; guardian phone through `guardian_contact()` with an access-log row; §5.26 proofs are reviewed in Payment proofs only |
 | 12 | Booking requests (`req-booking`) | FR-35 | §5.16; §16.24 flagged |
 | 13 | Decline a request, dialog (`req-decline`) | FR-30 | Reason `clinic_declined`; the email gives no reason; §8.12 |
-| 14 | Request confirmed (`req-booking-done`, success) | FR-30, FR-32 | §7.4 Join opens at `join_window_before` (default 15 min) |
+| 14 | Request confirmed (`req-booking-done`, success) | FR-30, FR-32 | §7.4 the family's Join button opens at `join_window_before` (a clinic setting) |
 | 14b | Request declined (`req-booking-declined`, success) | FR-30 | History is kept (§12.13) |
 | 15 | AAC screening requests (`req-aac`) | FR-29, FR-35 | DM `aac_request.status` |
 | 16 | AAC request details (`req-aac-view`) | FR-29 | Opening logs access; adult paths are open (§16.35, §16.45); staff safety prompt `NEEDS SLP APPROVAL`; "Close request" needs a reason from a short list, `NEEDS SLP APPROVAL` (ADR 0023, O6c) |
@@ -102,7 +103,7 @@ On phones, the same list opens in a drawer from the "Menu" button in the top bar
   - **Laptop (unchanged except the payment note):** today's sessions in Morning and Afternoon groups with a "Now, 10:40 AM" line on the left; "Needs you", one row per queue with a count and a help sentence, on the right.
   - **Phone, in this order (O3):**
     1. **Next session**, one short card: "Next session, in 20 minutes", the time and first name large, the service, online or face-to-face, the status as icon plus word, and "Open details".
-       - Online: outside the join window the card says "Open Zoom shows here at 10:45 AM." Inside the window (`join_window_before`, default 15 min, §7.4) an "Open Zoom" button takes that place. The link itself is never shown (§7.8).
+       - Online: an "Open Zoom" button, at any time once the session is confirmed (changed 2026-12-17, ADR 0050; as drawn, it waited for a join window). The link itself is never shown (§7.8).
        - Face-to-face: the room instead, and no Zoom line.
        - No session left today: the card reads "No more sessions today" with a link to My calendar, and "Needs you" is next.
     2. **Needs you, short:** one line per queue (icon, name, count, arrow), no help sentence. A queue with nothing waiting is hidden. When every queue is empty, one calm line: "Nothing is waiting for you. New requests and payment proofs will show up here." (capture 36b).
@@ -143,7 +144,7 @@ Asked by the owner on 2026-12-08 ("Yes, minimalist pass"), drawn as a before/aft
 | 1 | **Title said once.** The phone top bar reads "Love Faith Hope, Staff" (no page name on Home). The heading is "Today" with "Wed 13 January" under it. | Kept. The menu also marks Today as the current page, so nothing is lost. Other screens keep "Staff, page name" for now. |
 | 2 | **"Book for a family" lighter:** a light filled button (pale sage, dark sage text) in the same place, not the dark primary button. | Kept as "smaller", dropped "into the menu". She books while a parent is on the phone, so it must stay one tap from Home; a drawer item is found about half as often (research §4.3). Filled, not outlined, so it still looks like a button (NN/g). |
 | 3 | **Counts are plain navy numbers**, no peach pill, in "Needs you" and the menu. The "3 waiting" hidden word stays. | Kept. Rule for later: colour on a count only when something is due today and not shown anywhere else on Home. Not drawn, because Yna's request for 3:00 PM today already shows in her day as "Waiting for clinic". |
-| 4 | **Next-session card:** 3 lines in one link (time and name large, service and mode), chevron as the affordance, Open Zoom below it. "Confirmed" is not shown; any other status shows as icon plus word (§13.6). "Open details" button removed: the card body is the link (≥44 px). The card now shows on the laptop too, at the top of the left column. | Kept. Inside the join window the hint line becomes a full "Open Zoom" button (`~join`). It is a separate button, not inside the link, so there are no nested controls. The link is never shown (§7.8). |
+| 4 | **Next-session card:** 3 lines in one link (time and name large, service and mode), chevron as the affordance, Open Zoom below it. "Confirmed" is not shown; any other status shows as icon plus word (§13.6). "Open details" button removed: the card body is the link (≥44 px). The card now shows on the laptop too, at the top of the left column. | Kept. For a confirmed online session the card has a full "Open Zoom" button at any time (changed 2026-12-17, ADR 0050; drawn as `~join`). It is a separate button, not inside the link, so there are no nested controls. The link is never shown (§7.8). |
 | 5 | **Payment note shortened** into one quiet summary under "Your sessions": "7 sessions, 2 waiting for payment", with the `OPEN §16.58` flag. Its "Payment proofs" link is gone. | Kept, shorter than the owner's "2 waiting for payment ›": the "Payment proofs" row in "Needs you" is right above it (phone) or beside it (laptop), so a second link said the same thing twice. "Nothing is cancelled automatically" is still in the session details (screen 11) and the Payment proofs pages. |
 | 6 | **Menu counts:** kept on both sizes, made quiet (change 3). | Dropped the removal. On a phone the drawer is closed on Home, so nothing shows twice there. On other pages the menu counts are the only cue. Hiding them only on Today would make the menu change from page to page. On the laptop Home the two do show at once; the quiet style keeps that calm. |
 | 7 | *Own find.* **Laptop summary line removed** ("7 sessions. 2 waiting for payment, 3 booking requests waiting for you."). | It repeated "Needs you" and the day. |
@@ -153,9 +154,9 @@ Asked by the owner on 2026-12-08 ("Yes, minimalist pass"), drawn as a before/aft
 
 Changes 1 and 3 were proposed for Home only; with the owner's choice they now apply to every staff screen (see above). Change 6 stays as drawn: counts remain in the menu, now quiet.
 
-**Rules kept:** targets ≥44 px (card link, Needs-you rows 52 px, buttons 44 px); body text 16 px, secondary lines included (raised from 15 px after Guardian run 1, §13.4); short labels and control text may be smaller (ADR 0024); visible focus (card link has an inset ring); every control has a name (the card link reads "Next session, in 20 minutes, 11:00 AM, Nico, AAC Screening, online. Open details"); no red or green, status as icon plus word; Zoom link never shown, Open Zoom only inside the window; brand tokens only (`#E6EEED` tonal background with `#3B5150` text, about 7.2:1); synthetic data; no fee amounts.
+**Rules kept:** targets ≥44 px (card link, Needs-you rows 52 px, buttons 44 px); body text 16 px, secondary lines included (raised from 15 px after Guardian run 1, §13.4); short labels and control text may be smaller (ADR 0024); visible focus (card link has an inset ring); every control has a name (the card link reads "Next session, in 20 minutes, 11:00 AM, Nico, AAC Screening, online. Open details"); no red or green, status as icon plus word; Zoom link never shown; brand tokens only (`#E6EEED` tonal background with `#3B5150` text, about 7.2:1); synthetic data; no fee amounts.
 
-**Focus order = visual order:** phone: Menu, Book for a family, the card link, Open Zoom (inside the window), the Needs-you rows, Open my calendar, the session rows. Laptop: menu, Book for a family, the card link, Open my calendar, the session rows, then "Needs you" on the right. The phone and laptop "Needs you" blocks are separate, and the hidden one is `display:none`, as on `home-a`.
+**Focus order = visual order:** phone: Menu, Book for a family, the card link, Open Zoom (confirmed online session), the Needs-you rows, Open my calendar, the session rows. Laptop: menu, Book for a family, the card link, Open my calendar, the session rows, then "Needs you" on the right. The phone and laptop "Needs you" blocks are separate, and the hidden one is `display:none`, as on `home-a`.
 
 **slp-content-check on new wording:** "Today", "Wed 13 January", "Next session, in 20 minutes", "Your sessions", "7 sessions, 2 waiting for payment": PASS (no claims, outcomes, credentials or fees). All other text is reused from `home-a`.
 
@@ -210,7 +211,7 @@ Research first: `research-next.md`. Options are drawn only where there is a real
 - **O15. Goes to the SLP. Kept as drawn:** screen 44 suggests the next number, which she can change. Flagged `NEEDS SLP APPROVAL` (§5.28, §16.46). **Licensed SLP.**
 - **O16. Goes to the clinic. Not drawn.** Who moves a client to Inactive, and when, waits for the clinic. **Clinic.**
 - **O17. Decided (project owner, 2026-12-08): yes.** Screen 42 has an "Edit email" link on the parent row **only for a parent with no portal account** (Rey F. in the sample). It opens `client-email` (screen 53): an empty field with its label, a line that the change is saved in the change log, and an error state for an invalid address. A parent with an account sees no link and changes their own email (§3.17).
-- **O18. Decided (project owner, 2026-12-08): yes.** The session details (screen 11, `home-a~open=3`) now have "Use a different link for this session". It opens `session-zoom` (screen 54), which works like screen 50: host only, an empty form, and "Use your usual link again" to go back to the default. §9 item 2b (when "Open Zoom" shows for staff) is still for the spec.
+- **O18. Decided (project owner, 2026-12-08): yes.** The session details (screen 11, `home-a~open=3`) now have "Use a different link for this session". It opens `session-zoom` (screen 54), which works like screen 50: host only, an empty form, and "Use your usual link again" to go back to the default. §9 item 2b (when "Open Zoom" shows for staff) is decided: at any time (ADR 0050).
 - **O19. Decided (project owner, 2026-12-08): use time off for now.** Public holidays are time off of the kind "Holiday" (screen 47 says so). There is no clinic-closed list in Launch 2. `clinic_closure` comes back with a second therapist, when a closure affects more than one calendar (paid multi-therapist feature, ADR 0018).
 - O7 is done: the four screens are drawn (§1 screens 41–54).
 
@@ -434,7 +435,7 @@ Some file names are older than the reworks but still accurate enough: `05-home-b
 ## 9. Things in `SKILL.md` or earlier designs that look inconsistent or missing
 1. **§3.16 vs one admin.** A lost staff phone is reset "by another admin", and there is none. §16.69 is now decided by ADR 0022 (a server reset by the project owner after an identity check); the clinic owner still confirms it (O4).
 2. **A phone-only family can't complete payment** without first creating an account. The owner kept this as intended on 2026-12-08 (O5); screen 26 tells her what to say to the family.
-2b. **"Open Zoom" in the details panel (capture 11)** still shows at any time, while the new next-session card shows it only inside the join window. Not changed in this pass (out of this brief). The spec should pick one rule for staff; my suggestion is the same window in both places.
+2b. **"Open Zoom" in the details panel (capture 11) and on the next-session card: decided (project owner, 2026-12-17, ADR 0050, `SKILL.md` §7.7).** Both show it at any time for a confirmed online session. Staff have no join window. The card's button comes when Today gets real sessions (Increment 6).
 3. **No "refused" link status**: decided, `refused` is added (ADR 0023, O6a). `db/data-model.md` follows in the developer's change.
 4. **The duplicate-child check** that §3.22 implies: decided, name plus birth date, staff-only (ADR 0023, O6b).
 5. **`aac_request` "declined" has no reason column**: decided, a short reason list (ADR 0023, O6c; the labels need the SLP).
@@ -489,7 +490,7 @@ Some file names are older than the reworks but still accurate enough: `05-home-b
   - Tab rows scroll sideways without a visible scrollbar. Each tab is still a full 44 px target.
 - **Reading and focus order (changed 2026-12-08 for O3):**
   - The code order now matches what each size shows, with no CSS re-ordering, so Tab and a screen reader follow the eye (WCAG 2.4.3, 1.3.2).
-  - **Phone (Home A after the minimalist pass, §2b):** Menu, Book for a family, the next-session card link, "Open Zoom" when inside the window, the short "Needs you" lines, "Open my calendar", then the session rows. The day summary has no link.
+  - **Phone (Home A after the minimalist pass, §2b):** Menu, Book for a family, the next-session card link, "Open Zoom" for a confirmed online session, the short "Needs you" lines, "Open my calendar", then the session rows. The day summary has no link.
   - **Laptop:** Book for a family, the next-session card, "Open my calendar", the session rows, then "Needs you" on the right. Left before right, as it reads.
   - (`home-a-before` keeps the older order with "Open details" and the payment note's link.)
   - To do this, "Needs you" is written twice in the code: a short phone block before the sessions and the laptop block after them. The one not in use is `display:none`, so it is out of the tab order and the accessibility tree; nothing is read twice. The developer can do the same, or render one block in the right place per breakpoint.
@@ -531,7 +532,7 @@ Some file names are older than the reworks but still accurate enough: `05-home-b
   - "Clinical exception" is explained as "Your decision as the therapist", which fits one therapist and makes no clinical claim.
 - **Plain English:** short sentences in the second person ("your calendar", "your free times"), because she is the only reader. No Taglish was needed on staff screens.
 - **New wording on 2026-12-08, checked with slp-content-check:**
-  - "Next session, in 20 minutes", "Open Zoom shows here at 10:45 AM.", "No more sessions today": PASS (no claims; Zoom link not shown, §7.8).
+  - "Next session, in 20 minutes", "No more sessions today": PASS (no claims; Zoom link not shown, §7.8). The line about when Open Zoom shows was removed on 2026-12-17 (ADR 0050).
   - "Nothing is waiting for you. New requests and payment proofs will show up here.": PASS.
   - "2 of today's sessions are waiting for payment. Nothing is cancelled automatically.": PASS, with the `OPEN §16.58` flag kept.
   - Screen 02, "Lost your phone? Use a recovery code. No codes? Contact the project owner for a reset.": PASS, flagged `NEEDS CLINIC APPROVAL` until the clinic owner confirms ADR 0022.

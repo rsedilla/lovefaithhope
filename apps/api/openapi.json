@@ -3977,6 +3977,102 @@
         ]
       }
     },
+    "/api/v1/portal/appointments/{appointmentId}/zoom-link/open": {
+      "post": {
+        "operationId": "PortalBookingController_openZoom",
+        "parameters": [
+          {
+            "name": "appointmentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortalOpenZoomDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkToOpen"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "__Host-lfh_session": []
+          }
+        ],
+        "tags": [
+          "portal"
+        ]
+      }
+    },
     "/api/v1/portal/clients/{clientId}/services": {
       "get": {
         "operationId": "PortalBookingController_services",
@@ -7241,6 +7337,11 @@
               "completed"
             ]
           },
+          "joinWindowMinutes": {
+            "type": "number",
+            "nullable": true,
+            "description": "Online only: how many minutes before the start Join on Zoom opens (the setting of §7.4), so the screen can show the button. The API decides again on every tap. Null face-to-face."
+          },
           "seats": {
             "description": "The family’s own seat only (§4.6).",
             "type": "array",
@@ -7442,6 +7543,11 @@
               "completed"
             ]
           },
+          "joinWindowMinutes": {
+            "type": "number",
+            "nullable": true,
+            "description": "Online only: how many minutes before the start Join on Zoom opens (the setting of §7.4), so the screen can show the button. The API decides again on every tap. Null face-to-face."
+          },
           "seats": {
             "description": "The family’s own seat only (§4.6).",
             "type": "array",
@@ -7473,11 +7579,6 @@
           "aheadMinutes": {
             "type": "number",
             "description": "How far ahead the service may be booked, in minutes from now (the window a move may use, §5.13)."
-          },
-          "joinWindowMinutes": {
-            "type": "number",
-            "nullable": true,
-            "description": "Online only: how many minutes before the start the Join button shows (§7.4), for the wording. Null face-to-face."
           }
         },
         "required": [
@@ -7495,6 +7596,10 @@
           "lengthMinutes",
           "aheadMinutes"
         ]
+      },
+      "PortalOpenZoomDto": {
+        "type": "object",
+        "properties": {}
       },
       "PortalService": {
         "type": "object",

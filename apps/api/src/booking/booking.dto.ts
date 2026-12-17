@@ -189,6 +189,12 @@ export class PortalCancelDto {
   readonly reason?: undefined;
 }
 
+/** The body of "Join on Zoom": no field, as for a cancel above (SKILL.md §11.6). */
+export class PortalOpenZoomDto {
+  @Equals(undefined)
+  readonly appointmentId?: undefined;
+}
+
 export class PortalBookDto {
   @ApiProperty({ format: 'uuid' })
   @IsId()
@@ -479,6 +485,14 @@ export class PortalAppointment {
   @ApiProperty({ enum: APPOINTMENT_STATUSES })
   status!: AppointmentStatus;
 
+  @ApiPropertyOptional({
+    type: Number,
+    nullable: true,
+    description:
+      'Online only: how many minutes before the start Join on Zoom opens (the setting of §7.4), so the screen can show the button. The API decides again on every tap. Null face-to-face.',
+  })
+  joinWindowMinutes!: number | null;
+
   @ApiProperty({ type: [PortalSeat], description: 'The family’s own seat only (§4.6).' })
   seats!: PortalSeat[];
 }
@@ -570,13 +584,6 @@ export class PortalAppointmentDetail extends PortalAppointment {
 
   @ApiProperty({ description: 'How far ahead the service may be booked, in minutes from now (the window a move may use, §5.13).' })
   aheadMinutes!: number;
-
-  @ApiPropertyOptional({
-    type: Number,
-    nullable: true,
-    description: 'Online only: how many minutes before the start the Join button shows (§7.4), for the wording. Null face-to-face.',
-  })
-  joinWindowMinutes!: number | null;
 
   @ApiProperty({ type: [PortalSeatDetail], description: 'The family’s own seat only (§4.6).' })
   declare seats: PortalSeatDetail[];

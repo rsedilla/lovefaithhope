@@ -245,7 +245,7 @@ export function tickStands(tick: ConsentTick | null, now: { clientId: string; bo
 
 /** S5 and S6 for a session that is over or cancelled: PB-34, not "Too close to the session". */
 export function sessionOver(a: Pick<PortalAppointmentDetail, 'status' | 'end'>, seat: Pick<PortalSeatDetail, 'state'>, now: number): boolean {
-  return a.status === 'cancelled' || a.status === 'completed' || seat.state === 'cancelled' || new Date(a.end).getTime() < now;
+  return a.status === 'cancelled' || a.status === 'completed' || seat.state === 'cancelled' || new Date(a.end).getTime() <= now;
 }
 
 /**

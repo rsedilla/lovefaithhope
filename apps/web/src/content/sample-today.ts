@@ -77,7 +77,6 @@ export const SAMPLE_TODAY: TodayData | null =
           child: 'Child C1',
           service: 'Speech Therapy',
           mode: 'online',
-          joinAt: '10:45 AM',
         },
         counts: {
           bookingRequests: 3,

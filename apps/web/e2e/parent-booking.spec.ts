@@ -376,6 +376,7 @@ test.describe('Parent booking S1-S3 (design/parent-booking)', () => {
     await expect(done).toBeFocused();
     await expect(done).toContainText('We emailed you the details.');
     await expect(page.getByText('Send payment proof (to do now)')).toBeAttached();
+    await expect(page.getByText('After the clinic confirms, Join on Zoom shows in My appointments shortly before the session.')).toBeVisible(); // JZ-50
     await expect(page.locator('main')).not.toContainText(/zoom\.us|https:\/\/[^ ]*meet/i);
     await checkScreen(page, info, 's3-01-waiting-for-payment');
     const bookedId = sql(
@@ -395,6 +396,32 @@ test.describe('Parent booking S1-S3 (design/parent-booking)', () => {
     await expect(page.getByRole('heading', { name: 'Consent for online sessions' })).toHaveCount(0);
     await expect(page.locator('.pb-sum')).toContainText('Face-to-face in Binondo');
     await checkScreen(page, info, 's2-02-face-to-face');
+
+    // S3 for an online session that waits for the clinic (JZ-50), and one confirmed at once (JZ-51). This service
+    // needs payment, so the booking's answer is changed on its way to the page.
+    for (const [state, text] of [
+      ['waiting_for_clinic', /After the clinic confirms, Join on Zoom shows in My appointments shortly before the session\./],
+      ['confirmed', /^Join on Zoom shows in My appointments shortly before the session\./],
+    ] as const) {
+      await page.goto('/portal/book', { waitUntil: 'networkidle' });
+      await page.getByRole('radio', { name: /^Migo / }).check();
+      await chooseService(page, paid.name);
+      await page.getByRole('radio', { name: 'Online by Zoom' }).check();
+      await times(page).first().check();
+      await page.getByRole('button', { name: 'Continue with the time you chose' }).click();
+      await page.waitForURL('**/portal/book/check');
+      await page.route('**/api/v1/portal/appointments', async (route) => {
+        if (route.request().method() !== 'POST') return route.continue();
+        const response = await route.fetch();
+        const body = (await response.json()) as { seats: object[] };
+        await route.fulfill({ response, json: { ...body, seats: body.seats.map((x) => ({ ...x, state })) } });
+      });
+      await page.getByRole('button', { name: 'Book this time' }).click();
+      await page.waitForURL('**/portal/book/done');
+      await expect(page.getByText(text)).toBeVisible();
+      await checkScreen(page, info, `s3-02-${state}`);
+      await page.unroute('**/api/v1/portal/appointments');
+    }
 
     expect(problems.filter((p) => !p.includes('status of 409') && !p.includes('status of 503')), 'console errors').toEqual([]);
   });

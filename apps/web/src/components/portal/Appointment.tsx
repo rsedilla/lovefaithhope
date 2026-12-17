@@ -1,9 +1,10 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { type ChangeEvent, type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
+import { type ChangeEvent, type FormEvent, type RefObject, useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '@/api/client';
 import { problemOf } from '@/lib/auth';
+import { type ReadAgain, isWaiting, joinSeat, joinSession, zoneView } from '@/lib/join';
 import {
   CANCEL_BOX,
   MOVE_BOX,
@@ -24,6 +25,7 @@ import {
   periodText,
   possessive,
   refusalOf,
+  sessionOver,
   settlesChange,
   whenLong,
 } from '@/lib/parent-booking';
@@ -51,6 +53,8 @@ import { AppShell, ShellLoading } from '../account/AppShell';
 import { usePrivatePage } from '../account/PrivateGuard';
 import { leaveIfSignedOut, useQuery } from '../staff/ScheduleParts';
 import { FaceToFaceWhere } from './Book';
+import { JoinLive, JoinZone, useFocusRescue, useJoinClock, useJoinSpeech, useJoinTaps } from './JoinZone';
+import { type Live, type Load, useLive } from './live';
 import { BackLink, ContactButtons, FreeTimes, HelpLine, Notice, StillNotWorking, Track } from './parts';
 
 // S4 Appointment, S5 Move, S6 Cancel (design/parent-booking/spec.md §3; PRD FR-27, FR-31) and the parent's
@@ -59,9 +63,6 @@ import { BackLink, ContactButtons, FreeTimes, HelpLine, Notice, StillNotWorking,
 // until when, the notice period, where the payment stands and how many screenshots the seat still takes. The
 // appointment ID travels in the query string only (§2.3, §2.4). The tab title never names the child
 // (design/staff-proof-upload/spec.md, accessibility). Nothing is stored on the device (§9.9).
-
-/** `at`: the phone's time when this answer came in, also after it is read again (PB-35 or PB-36, PB-34). */
-type Load = { state: 'loading' } | { state: 'error' } | { state: 'missing' } | { state: 'ready'; data: PortalAppointmentDetail; at: number };
 
 /** A message for S4 after a move (spec S4), kept in memory between S5 and S4 only. */
 let flash: { id: string; start: string; emailed: boolean } | null = null;
@@ -72,27 +73,16 @@ function useTitle(text: string) {
   }, [text]);
 }
 
-function useAppointment(id: string | null, ready: boolean): { load: Load; reload: () => void; set: (d: PortalAppointmentDetail) => void } {
-  const [load, setLoad] = useState<Load>({ state: 'loading' });
-  const [tick, setTick] = useState(0);
-  useEffect(() => {
-    if (!ready || !id) return;
-    let on = true;
-    void api
-      .GET('/api/v1/portal/appointments/{appointmentId}', { params: { path: { appointmentId: id } } })
-      .then(({ data, response }) => {
-        if (!on || leaveIfSignedOut(response.status)) return;
-        if (data) setLoad({ state: 'ready', data, at: Date.now() });
-        else setLoad({ state: response.status === 404 || response.status === 400 ? 'missing' : 'error' });
-      })
-      .catch(() => on && setLoad({ state: 'error' }));
-    return () => {
-      on = false;
-    };
-  }, [id, ready, tick]);
-  const reload = useCallback(() => setTick((t) => t + 1), []);
-  const set = useCallback((d: PortalAppointmentDetail) => setLoad({ state: 'ready', data: d, at: Date.now() }), []);
-  return { load: id === '' ? { state: 'missing' } : load, reload, set };
+const NO_JOIN: RefObject<ReadonlySet<string>> = { current: new Set<string>() };
+
+/** `waiting`: the Join taps on this page without an answer (S4 only). */
+function useAppointment(id: string | null, ready: boolean, waiting = NO_JOIN): Live<PortalAppointmentDetail> {
+  const get = useCallback(async () => {
+    const { data, response } = await api.GET('/api/v1/portal/appointments/{appointmentId}', { params: { path: { appointmentId: id ?? '' } } });
+    return { data, status: response.status };
+  }, [id]);
+  const live = useLive(ready && id ? get : null, waiting);
+  return id === '' ? { ...live, load: { state: 'missing' } } : live;
 }
 
 function seatOf(a: PortalAppointmentDetail): PortalSeatDetail {
@@ -103,7 +93,7 @@ function nameOf(a: PortalAppointmentDetail): string {
   return seatOf(a).firstName ?? 'Your child';
 }
 
-function Frame({ load, onRetry, children }: { load: Load; onRetry: () => void; children: (a: PortalAppointmentDetail, at: number) => React.ReactNode }) {
+function Frame({ load, onRetry, children }: { load: Load<PortalAppointmentDetail>; onRetry: () => void; children: (a: PortalAppointmentDetail, at: number) => React.ReactNode }) {
   if (load.state === 'loading') {
     return (
       <div className="skel-wrap" role="status">
@@ -118,7 +108,7 @@ function Frame({ load, onRetry, children }: { load: Load; onRetry: () => void; c
       <>
         <div className="phead">
           <div>
-            <h1 tabIndex={-1}>We couldn’t find this appointment</h1>
+            <h1 tabIndex={-1} id="pb-missing-h">We couldn’t find this appointment</h1>
             <p>
               It may have been changed, or the link is not complete. <Flag kind="clinic" note="error wording" />
             </p>
@@ -150,13 +140,13 @@ function Frame({ load, onRetry, children }: { load: Load; onRetry: () => void; c
 }
 
 /** The "Too close to the session to change it here" box (spec S4), with Messenger and Call. */
-function TooLate({ a, alert, messengerPrimary }: { a: PortalAppointmentDetail; alert: boolean; messengerPrimary: boolean }) {
+function TooLate({ a, alert, messengerPrimary, buttons = true }: { a: PortalAppointmentDetail; alert: boolean; messengerPrimary: boolean; buttons?: boolean }) {
   const body = (
     <>
       <p>
         Changes on the website close {periodText(a.noticeMinutes)} before the session. Message or call the clinic and we’ll help. <span lang="fil">Paki-message o tawagan po kami.</span> <Flag kind="clinic" note="FR-27, booking rules Q16; Taglish line" />
       </p>
-      <ContactButtons messengerPrimary={messengerPrimary} />
+      {buttons ? <ContactButtons messengerPrimary={messengerPrimary} /> : null}
     </>
   );
   return alert ? (
@@ -178,7 +168,7 @@ function TooLate({ a, alert, messengerPrimary }: { a: PortalAppointmentDetail; a
  * The website can't move or cancel this session at all (PB-36). It never says why, and gives no sign of anyone
  * else in the session (SKILL.md §4.4; CLAUDE.md case 2).
  */
-function NotHere({ messengerPrimary }: { messengerPrimary: boolean }) {
+function NotHere({ messengerPrimary, buttons = true }: { messengerPrimary: boolean; buttons?: boolean }) {
   return (
     <div className="warn-box pb-box">
       <Icon name="info" />
@@ -188,7 +178,7 @@ function NotHere({ messengerPrimary }: { messengerPrimary: boolean }) {
           To move or cancel it, message or call the clinic and we’ll help. <span lang="fil">Paki-message o tawagan po kami.</span>{' '}
           <Flag kind="clinic" note="wording and Taglish line" />
         </p>
-        <ContactButtons messengerPrimary={messengerPrimary} />
+        {buttons ? <ContactButtons messengerPrimary={messengerPrimary} /> : null}
       </div>
     </div>
   );
@@ -253,11 +243,16 @@ const boxHasButton = (box: string | null) => box === 'refused' || box === 'unsur
 
 // ---- S4 ----
 
+const onS4 = (el: Element) => !!el.closest('.pb-grid');
+const s4Heading = () => document.querySelector<HTMLElement>('main h1, h1');
+
 export function AppointmentPage() {
   const session = usePrivatePage('portal');
   const query = useQuery();
   const id = query === null ? null : (query.get('id') ?? '');
-  const { load, reload, set } = useAppointment(id, !!session);
+  const waiting = useRef(new Set<string>());
+  const live = useRef<HTMLParagraphElement>(null);
+  const { load, reload, set, again, refresh, settle } = useAppointment(id, !!session, waiting);
   const [moved] = useState(() => (flash && flash.id === id ? flash : null));
   // "Upload payment proof" on S3 opens the form straight away (#upload).
   const [uploadOpen, setUploadOpen] = useState(() => typeof window !== 'undefined' && window.location.hash === '#upload');
@@ -269,6 +264,19 @@ export function AppointmentPage() {
   useEffect(() => {
     flash = null;
   }, []);
+
+  // "Join on Zoom" (design/join-session/spec.md): the page follows the clock, and is read again on coming back.
+  const readAgain = useCallback(async (): Promise<ReadAgain> => {
+    const r = await again();
+    if (r.kind === 'unread') return r;
+    return { kind: 'read', session: r.kind === 'ready' ? joinSession(r.data, joinSeat(r.data.seats)) : null };
+  }, [again]);
+  const taps = useJoinTaps({ page: 'appointment', waiting, live, readAgain, onIdle: settle });
+  const shown = load.state === 'ready' ? load.data : null;
+  const joinable = shown ? { ...joinSession(shown, joinSeat(shown.seats)), firstName: joinSeat(shown.seats)?.firstName ?? null } : null;
+  const now = useJoinClock(joinable ? [joinable] : [], refresh);
+  useJoinSpeech(joinable ? [joinable] : null, now, 'appointment', taps);
+  useFocusRescue(s4Heading, onS4);
 
   if (!session) return <ShellLoading />;
 
@@ -283,15 +291,23 @@ export function AppointmentPage() {
           </p>
         </Notice>
       ) : null}
+      <JoinLive line={live} />
       <Frame load={load} onRetry={reload}>
         {(a, at) => {
           const seat = seatOf(a);
           const name = nameOf(a);
           const chip = chipOf(seat.state);
           const pay = payState(seat);
-          const change = changeState(a, seat, at);
-          const over = change === 'over';
-          const messengerPrimary = pay === 'none' || pay.startsWith('approved');
+          // The end is checked with the clock; a tap still waiting for its answer is finished first (spec §6).
+          const tap = taps.tapOf(a.id);
+          const over = sessionOver(a, seat, isWaiting(tap) ? at : now);
+          const change = over ? 'over' : changeState(a, seat, at);
+          const s = joinSession(a, joinSeat(a.seats));
+          const view = zoneView(s, now, tap, { page: 'appointment', nextStepsShown: pay === 'checking_own' || pay === 'checking_clinic' });
+          // One solid button (spec §7): while Join shows, or its message has Messenger, the boxes below have none.
+          const joinShows = !!view && (view.button !== null || view.message === 'refused');
+          const messengerPrimary = !joinShows && (pay === 'none' || pay.startsWith('approved'));
+          const boxButtons = view?.message !== 'refused';
           return (
             <>
               {moved ? (
@@ -309,7 +325,7 @@ export function AppointmentPage() {
               ) : null}
               <div className="phead">
                 <div>
-                  <h1 tabIndex={-1}>
+                  <h1 tabIndex={-1} id="pb-s4-h">
                     {possessive(name)} {a.service}
                   </h1>
                   {seat.firstName ? null : (
@@ -343,17 +359,25 @@ export function AppointmentPage() {
                         <StatusChip kind={chip} />
                       ) : null}
                     </p>
-                    <p className="pb-when">{whenLong(a.start, a.end)}</p>
+                    <p className="pb-when" id="pb-s4-when">
+                      {whenLong(a.start, a.end)}
+                    </p>
                     <p>
                       With the clinic’s therapist. Philippine time. <Flag kind="clinic" note="therapist name and title (§14.2-14.3)" />
                     </p>
-                    {a.mode === 'face_to_face' && !over ? <FaceToFaceWhere /> : null}
-                    {a.mode === 'online' && seat.state === 'confirmed' && !over ? (
-                      <p>
-                        The Join button for Zoom shows here{a.joinWindowMinutes ? ` ${periodText(a.joinWindowMinutes)}` : ''} before the session.{' '}
-                        <Flag kind="clinic" note="wording" />
-                      </p>
+                    {view ? (
+                      <JoinZone
+                        session={s}
+                        firstName={joinSeat(a.seats)?.firstName ?? null}
+                        view={view}
+                        tap={tap}
+                        onTap={() => taps.tap(s)}
+                        describedBy="pb-s4-h pb-s4-when"
+                        primary
+                        nameShown={false}
+                      />
                     ) : null}
+                    {a.mode === 'face_to_face' && !over ? <FaceToFaceWhere /> : null}
                   </section>
 
                   {!over && pay !== 'none' ? (
@@ -398,9 +422,9 @@ export function AppointmentPage() {
                       </p>
                     </section>
                   ) : change === 'too_late' ? (
-                    <TooLate a={a} alert={false} messengerPrimary={messengerPrimary} />
+                    <TooLate a={a} alert={false} messengerPrimary={messengerPrimary} buttons={boxButtons} />
                   ) : (
-                    <NotHere messengerPrimary={messengerPrimary} />
+                    <NotHere messengerPrimary={messengerPrimary} buttons={boxButtons} />
                   )}
                 </div>
               </div>
