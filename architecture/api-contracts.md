@@ -69,7 +69,7 @@ All are **Staff** routes under `/staff`. `:therapistId` is `me` or a therapist's
 | `GET /staff/therapists/:therapistId/zoom-link` | Staff | The default link's host and save time, and whether the host is a Zoom one | 200 |
 | `PUT /staff/therapists/:therapistId/zoom-link` | Staff | Saves the default link: `https` only, 500 characters at most (§7.2). A host that is not Zoom's is saved with a warning (§16.16) | 200 |
 | `POST /staff/therapists/:therapistId/zoom-link/open` | Staff | "Test link": returns the link to open; written to the access log | 200 |
-| `GET /staff/therapists/:therapistId/calendar?view&date` | Staff | Day, week or month: the therapist's appointments, time off and clinic closures. Seats not confirmed yet are marked apart (FR-34). Written to the access log | 200 |
+| `GET /staff/therapists/:therapistId/calendar?view&date` | Staff | Day, week or month: the therapist's appointments, time off and clinic closures. Seats not confirmed yet are marked apart (FR-34). Each appointment carries its service's fixed code as well as its name. Written to the access log | 200 |
 | `GET /staff/appointments/:appointmentId/zoom-link` | Staff | Whether the session has its own link, and its host | 200 |
 | `PUT /staff/appointments/:appointmentId/zoom-link` | Staff | Sets a link for this one online session (§7.6, §7.12) | 200; 409 `appointment_not_online`, `appointment_closed` |
 | `DELETE /staff/appointments/:appointmentId/zoom-link` | Staff | Back to the therapist's default link | 200 |
@@ -138,7 +138,7 @@ ADR 0051, ADR 0023; `SKILL.md` §3.20 to §3.23. Every answer is `Cache-Control:
 
 | Route | Access | What it does | Answers |
 |---|---|---|---|
-| `GET /portal/children` | Parent | Own linked children with the next session, waiting ones with the date sent, requests not approved lately (first name only), whether the account is linked at all, and whether the clinic ended a link lately (yes or no, never which child). A waiting child is shown, never bookable (§1.1). Writes an access-log row | 200 |
+| `GET /portal/children` | Parent | Own linked children with the next session, waiting ones with the date sent, requests not approved lately (first name only), whether the account is linked at all, and whether the clinic ended a link lately (yes or no, never which child). Each child carries its AAC screening state and whether a request may be made (ADR 0052); for the parent's own family's booked screening also the payment state, never the image, file name, method or reference number (§5.26, §5.27). A waiting child is shown, never bookable (§1.1). Writes an access-log row | 200 |
 | `GET /portal/children/:clientId` | Parent | Details of one own linked or waiting child. Every look writes an access-log row | 200; 404 |
 | `POST /portal/children` (key) | Parent | Asks the clinic to add a child. The answer and the work done are the same whether or not the clinic holds a matching record (§3.22) | 201; 400; 409 `account_not_linked`, `already_on_list`; 429 `too_many_requests` |
 | `PUT /portal/children/:clientId` (key) | Parent | Replaces the names and birth date of a waiting request. The relationship can't be changed | 200; 400; 404; 409 `already_answered`, `already_on_list` |
@@ -159,13 +159,13 @@ ADR 0052; `SKILL.md` §5.32. Every answer is `Cache-Control: no-store`. "Key" me
 
 | Route | Access | What it does | Answers |
 |---|---|---|---|
-| `GET /portal/aac-requests/form` | Parent | What the form needs: the parent's own linked and waiting children, each with whether a request may be made now, and the account's name, email and phone | 200 |
+| `GET /portal/aac-requests/form` | Parent | What the form needs: the parent's own linked and waiting children, each with whether a request may be made now and whether the person is 18 or over, and the account's name, email and phone | 200 |
 | `POST /portal/aac-requests` (key) | Parent | Sends a request for an own child, linked or still waiting (§16.86). The database works out child or teen from the birth date (clinic setting `aac_teen_from_age`, §16.87). Queues the clinic's notice, held unsent until §16.85 is answered | 201; 400; 404; 409 `already_requested`, `request_not_possible` |
 | `GET /portal/aac-requests/:requestId` | Parent, sender only | "See what you sent": the answers and the date sent. A closed or withdrawn request answers 404; "Closed", with no reason or date, shows only in `GET /portal/children` (§5.31, §5.32) | 200; 400; 404 |
 | `POST /portal/aac-requests/:requestId/withdraw` (key) | Parent, sender only | Withdraws a waiting request; once booked, the parent cancels the appointment instead | 200; 404; 409 `already_answered` |
 | `GET /staff/aac-requests?list=waiting\|booked\|past` | Office | The requests in one tab | 200; 400 |
 | `GET /staff/aac-requests/count` | Office | How many requests wait. Names nobody | 200 |
-| `GET /staff/aac-requests/:requestId` | Office | One request with the answers, its `version` and what booking needs | 200; 400; 404; 409 `request_withdrawn` |
+| `GET /staff/aac-requests/:requestId` | Office | One request with the answers, its `version` and what booking needs (empty when the AAC Screening service is switched off) | 200; 400; 404; 409 `request_withdrawn` |
 | `POST /staff/aac-requests/:requestId/contacted` (key) | Office | Marks the family as contacted. Takes `version` but doesn't change it. No email | 200; 400; 404; 409 `request_withdrawn`, `request_answered` |
 | `POST /staff/aac-requests/:requestId/close` (key) | Office | Closes with a reason from the fixed list (`family_asked`, `not_reached`, `duplicate`, `other`) and queues the nameless update email (§8.9, §8.10). Takes `version` | 200; 400; 404; 409 `request_withdrawn`, `request_answered` |
 | `POST /staff/aac-requests/:requestId/book` (key) | Office | Books the screening appointment and moves the request to booked in one transaction. Takes `version`, mode, start and consent. Only for a child whose link is confirmed | 201; 400; 404; 409 `request_withdrawn`, `request_answered`, `child_not_linked`, and the booking codes |
@@ -280,7 +280,7 @@ Field codes inside `validation_failed`: `not_https`, `too_long`, `not_a_link` (l
 | 400 | `validation_failed` | Field codes as for the other forms, plus `onlyWithTool` (a tool name without a board, app or device) |
 | 404 | `not_found` | Not there, or not the caller's. One answer for both (§4.4, case 1) |
 | 409 | `already_requested` | Parent: this child already has an open request (one per child, enforced in the database) |
-| 409 | `request_not_possible` | Parent: the child can't get a new request here now (a done screening, a request closed lately, or not a child) |
+| 409 | `request_not_possible` | Parent: the child can't get a new request here now (a done screening, a request closed lately, 18 or over, or a link to oneself) |
 | 409 | `already_answered` | Parent: the request is booked or closed, so it can't be withdrawn |
 | 409 | `request_withdrawn`, `request_answered` | Office: the request no longer waits, or changed since it was opened. Nothing was changed |
 | 409 | `child_not_linked` | Office: confirm the child link first, then book |
@@ -324,3 +324,11 @@ Raised by payment screenshots (migrations 0007 and 0016):
 | `LF032` on approve or reject | 409 `proof_not_waiting` |
 | Any other `LFxxx` or `23xxx` on approve | the booking answer above where one is listed, else 409 `seat_not_confirmed` |
 | `40P01` | 503 `try_again` |
+
+Raised by AAC screening requests (migrations 0025 and 0026):
+
+| Database code | Answers |
+|---|---|
+| `23505` on `screening_one_open` | 409 `already_requested` |
+| `LF043` | 409 `request_not_possible` |
+| `LF044` | 409 `child_not_linked` |

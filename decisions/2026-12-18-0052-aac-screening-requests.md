@@ -29,6 +29,7 @@
 12. A screening marked "did not attend" is treated like a cancel (O9): the request goes back to waiting, with a neutral line on the card. (Chief AI, from the spec; clinic question 79)
 13. When a parent withdraws a child request that is still waiting, that child's open screening request is withdrawn too, and the confirm page says so. (Chief AI, from the spec)
 14. The office books a screening only for a child whose link is confirmed; a request for a child still waiting stays waiting until the child request is answered. (Chief AI, from the spec)
+15. Erasing a guardian's data withdraws that guardian's own waiting screening requests, with no email, so they leave the clinic's list and the child's other parent can ask. A booked one stays with its appointment; if that is later cancelled or missed, the request is withdrawn instead of waiting again (an exception to O9). (Chief AI, after Guardian run 1)
 
 ## Consequences
 - **Good:** no new table and no booking rule change; the clinic speaks to each family before a screening; the family is never told a reason or a result (§5.21, §5.31).
@@ -38,7 +39,9 @@
 ₱0. No new service or library.
 
 ## Follow-ups / open questions
-- `SKILL.md` §16.87 and `clinic-questions.md` items 74 to 80.
+- `SKILL.md` §16.87 and `clinic-questions.md` items 74 to 80 and 82; how long requests are kept: §16.27, item 81.
+- When the attendance screen is built (spec AR-171): correcting "missed" to "attended", or the reverse, must also correct the request and the child's card.
+- Before the clinic's new-request email is turned on (§16.85): decide whether requests need a daily limit, because sending and withdrawing can repeat.
 - Designer: the full spec for Option A, fixing the mockup flaws named in `options.md` (a booked card shows the date twice; "Book for" must stay on a waiting card).
 - Developer: a migration for the close reason (ADR 0023), one open request per child (a partial unique index), parent withdraw only from the waiting statuses, a cancelled appointment sending the request back to waiting while keeping its history, and the new email kind.
 
@@ -50,3 +53,4 @@
 |---|---|---|
 | 2026-12-18 | First version | Chief AI / project owner |
 | 2026-12-18 | Decisions 12 to 14 from the spec (`design/aac-requests/spec.md` §11) | Chief AI |
+| 2026-12-19 | Decision 15 and three follow-ups, after Guardian run 1. Decision 3 (children only) is unchanged; the build and the spec were corrected to follow it | Chief AI |

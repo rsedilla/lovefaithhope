@@ -342,7 +342,7 @@ Order: E1, E92, E93, E12, E15, E16, E84.
 
 - Not sent when a request is withdrawn, or closed as a duplicate (that parent gets 6.7).
 - The outbox row holds no reason and no answer in words (§8.8).
-- **Also used, word for word, for `screening_update`** when the clinic closes an AAC screening request (ADR 0052 O11; `SKILL.md` §5.31, §5.32; `design/aac-requests/spec.md` AR-E1). Same order. Not sent when the parent withdrew the screening request, nor when the parent can no longer see the child (a child link not approved, withdrawn or ended; `design/aac-requests/spec.md` AR-107). No reason and no child's name. `NEEDS CLINIC APPROVAL`.
+- **Also used, word for word, for `screening_update`** when the clinic closes an AAC screening request (ADR 0052 O11; `SKILL.md` §5.31, §5.32; `design/aac-requests/spec.md` AR-E1). Same order. Not sent when the parent withdrew the screening request, nor when the parent can no longer see the child (a child link not approved, withdrawn, closed as a duplicate, or ended; `design/aac-requests/spec.md` AR-107). No reason and no child's name. `NEEDS CLINIC APPROVAL`.
 
 ### 6.9 New AAC screening request, to the clinic (new kind, the developer names it)
 
@@ -443,3 +443,4 @@ E1–E17 shared · E20–E28 waiting for payment · E30–E33 waiting for the cl
 | 2026-12-17 | E7 (and with it E56a and C7) also waits for the SLP: `NEEDS SLP APPROVAL`, `SKILL.md` §16.83. Wording unchanged | UI/UX & Content Designer |
 | 2026-12-17 | §6.7 "child linked" and §6.8 "request not approved" added (ADR 0051): account emails, not booking emails, kept here with the shared strings | UI/UX & Content Designer |
 | 2026-12-18 | ADR 0052 (`design/aac-requests/spec.md` AR-E1, AR-E3, AR-E4): §6.8 also serves `screening_update` (removed from §1's "Not written here"); E67a for a cancelled AAC screening; §6.9 the clinic's new-request email, queued until §16.85 | UI/UX & Content Designer |
+| 2026-12-19 | §6.8: "closed as a duplicate" added to when `screening_update` is not sent, as in `design/aac-requests/spec.md` AR-107. No email text changed | UI/UX & Content Designer |

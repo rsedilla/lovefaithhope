@@ -15,7 +15,7 @@ An ID goes in the query string only, never in the path (§2.4). Pages are static
 | Page | Route (suggestion) | Tab title | Primary action |
 |---|---|---|---|
 | Request form, from a child's card | `/portal/aac/request?child=` | AAC screening request \| Love Faith Hope | Send to the clinic |
-| Request form, from the Book page or the public AAC page | `/portal/aac/request` | same | Send to the clinic |
+| Request form, from the Book page or the public AAC page | `/portal/aac/request?from=book` or `/portal/aac/request?from=aac-page` | same | Send to the clinic |
 | Withdraw | `/portal/aac/withdraw?id=` | Withdraw request \| Love Faith Hope | Withdraw request |
 | Clinic: list | `/staff/aac` | AAC screening requests \| Staff | Open (a row) |
 | Clinic: one request | `/staff/aac/request?id=` | AAC screening request \| Staff | Book the screening |
@@ -29,12 +29,14 @@ An ID goes in the query string only, never in the path (§2.4). Pages are static
 
 | ID | Where | Final wording | Tag |
 |---|---|---|---|
-| AR-01 | My children, end of a linked or waiting child's card, when the child may get a new request (rule below) | Link: **Ask for an AAC screening for {child}**. Under it, a smaller link: What is AAC? (to the glossary entry) | C |
-| AR-02 | Book a session, the line that is already there (`../parent-booking/spec.md` §2, AAC line) | "Asking about AAC? Send an AAC screening request instead." The second link now opens `/portal/aac/request` | C |
+| AR-01 | My children, end of a linked or waiting child's card, when the child may get a new request (rule below) | Link: **Ask for an AAC screening for {child}**. Under it, a smaller link: What is AAC? (to `/learn/what-is-aac`) | C |
+| AR-02 | Book a session, the line that is already there (`../parent-booking/spec.md` §3 S1, AAC line) | "Asking about AAC? Send an AAC screening request instead." The first link, "AAC", opens `/learn/what-is-aac`; its accessible name is "AAC, what it means". The second link opens `/portal/aac/request?from=book`, so Back returns to Book a session | C |
 | AR-03 | The public AAC page ("What is AAC"), one button near the end | **Ask for an AAC screening**, to `/portal/aac/request?from=aac-page` | C |
 | AR-04 | That address with no session | While it checks: "Opening the request form…". With no session (`401`), or accounts switched off (ADR 0042), the page goes on to the public request form with AAC chosen (`/request?service=aac`, Launch 1) using `location.replace`, so Back returns to the AAC page. It does **not** show the sign-in page | C |
 
-**When AR-01 shows.** A child may get a new request when they have no open request (waiting or booked), no "Done" and no "Closed" showing on the card (section 4). The same rule decides the "Who is it for?" choices (AR-12). One rule, both places.
+**When AR-01 shows.** A child may get a new request when they are under 18, and have no open request (waiting or booked), no "Done" and no "Closed" showing on the card (section 4). The same rule decides the "Who is it for?" choices (AR-12). One rule, both places.
+
+**18 or over** (`SKILL.md` §5.32). A person who is 18 or over on today's date in Manila can't be asked for in the portal, whatever their relationship to the parent. Their card has no "Ask" link. In the chooser they show the adult line (AR-14), never AR-13, even when they also have a request. No birth date on file counts as a child. The API checks this too and refuses the request. A request sent before the 18th birthday goes on as normal; only a new one can't be made.
 
 ## 3. The request form
 
@@ -47,8 +49,8 @@ One page. From a card, the child is fixed (AR-11). From the Book page or the pub
 | AR-10 | Back link; title; line | Back: My children (from a card) or Book a session (from the Book page; from the public page: My children). Title: **AAC screening for {child}** (fixed child) or **AAC screening** (chooser). Line: "AAC means ways to communicate besides speaking, like pictures, signs, or an app or device. The screening helps the clinic plan the right support. It is not a test to pass or fail." | S (clinic Q75) |
 | AR-11 | Fixed child | Avatar initial, "Screening for", **{child} {family initial}.** | C |
 | AR-12 | Chooser: legend and choices | **Who is the screening for?** One choice per child the parent sees on My children (linked or waiting; a waiting child adds the small line "Waiting for clinic"), then **Me, or another adult**. Nothing chosen at first | C |
-| AR-13 | Chooser: a child who can't get a new request (rule in section 2) | Under the choice, once chosen, instead of the rest of the form: "{child} already has an AAC screening request, or one was answered recently. See it on {child}'s card." [See my children] | C |
-| AR-14 | Chooser: "Me, or another adult" (O3) | **For an adult, please message or call us.** The clinic will set up the screening with you. [Message us on Messenger] [Call the clinic]. Then a link: Or use our request form (to `/request?service=aac`). The rest of the form is hidden | C, OPEN §16.35, §16.45 |
+| AR-13 | Chooser: a child under 18 who can't get a new request (rule in section 2) | Under the choice, once chosen, instead of the rest of the form: "{child} already has an AAC screening request, or one was answered recently. See it on {child}'s card." [See my children] | C |
+| AR-14 | Chooser: "Me, or another adult" (O3), or a person on the list who is 18 or over (section 2) | **For an adult, please message or call us.** The clinic will set up the screening with you. [Message us on Messenger] [Call the clinic]. Then a link: Or use our request form (to `/request?service=aac`). The rest of the form is hidden | C, OPEN §16.35, §16.45 |
 | AR-15 | Chooser: the parent sees no child | Only "Me, or another adult", and above it: "To ask for a child, add the child on My children first." [Add a child] | C |
 | AR-16 | Safety box, above the questions, always open (never behind a tap), with the phone icon on line 1 and the info icon on line 2 | **If an adult suddenly cannot speak, has slurred speech, a drooping face, or weakness in an arm or leg, call 911 or go to the nearest emergency room now. Do not wait for an appointment.** / If a child is losing words or skills they already had, please contact us or your pediatrician promptly. (Word for word from BR §5. Line 1 is bold. Navy box, no red, §13.7.) | S |
 | AR-17 | Question 1 | Legend: **How does {child} mostly communicate now?** Hint: Tick all that apply. Choices: Speaking · Sounds · Gestures or signs · Pointing · Pictures · A device or app · Writing · Another way | S (clinic Q74) |
@@ -68,7 +70,7 @@ Check on Send, never while typing. Trim spaces at both ends. The API checks ever
 
 | Field | Needed | Rule | Saved as (DM 1.7) |
 |---|---|---|---|
-| Who (chooser only) | Yes | One of the listed children. "Me, or another adult" sends nothing | `client_id` |
+| Who (chooser only) | Yes | One of the listed children, under 18. "Me, or another adult" and a person of 18 or over send nothing | `client_id` |
 | Communicates | Yes | At least 1 of the 8 | `communication_methods` |
 | Board, app or device | Yes | Yes or No | `uses_aac_tool` |
 | Which one | No | Only when Yes. Up to 100 characters (`maxlength`, and the API) | `aac_tool_name` |
@@ -76,7 +78,7 @@ Check on Send, never while typing. Trim spaces at both ends. The API checks ever
 | Languages | Yes | At least 1, up to all 6 (see section 11 item 3) | `home_languages` |
 | Note | No | Up to 500 characters | `note` |
 
-- **Not asked, worked out by the API:** `guardian_id` and `submitted_by_user_id` from the session; `for_whom` from the link's relationship (Mother, Father, Legal guardian: `my_child`; any other: `family_member`; never `myself` in the portal); `age_group` from the birth date on the day of sending (under 13 `child`, 13 to 17 `teen`, 18 or older `adult`, `OPEN §16.87`, clinic Q76).
+- **Not asked, worked out by the API:** `guardian_id` and `submitted_by_user_id` from the session; `for_whom` from the link's relationship (Mother, Father, Legal guardian: `my_child`; any other: `family_member`; never `myself` in the portal); `age_group` from the birth date on the day of sending, Manila date: under 13, or no birth date on file, `child`; 13 to 17 `teen` (where "teen" starts: `OPEN §16.87`, clinic Q76). Someone of 18 or over is refused (section 2), so the portal never saves `adult`.
 - Choices are tiles at least 52 px high: check boxes for "tick all", radio buttons for one answer. Text boxes use `autocomplete="off"` (it is the child's data). Paste works everywhere.
 - If "Yes" is changed to "No", the "Which one?" box hides and its text is not sent.
 
@@ -104,7 +106,7 @@ Each error sits above its question with the alert icon, tied to it with `aria-de
 | AR-43 | No clear answer (timeout, `5xx`, connection dropped) | **We couldn't tell if this was sent.** The connection dropped or something went wrong on our side. What you typed is still here. Check your signal or Wi-Fi, then try again. We won't send it twice. [Try sending again] | C |
 | AR-44 | The API clearly refused, no better text | **This wasn't sent.** What you typed is still here. Try again, or message us and we'll help. | C |
 | AR-45 | Offline with the form open | **You're offline.** What you typed is still here. Send it when you're back online. | C |
-| AR-46 | The child can no longer get a request (link ended, request answered meanwhile) | AR-83 | C |
+| AR-46 | The child can no longer get a request (link ended, request answered meanwhile, turned 18), also when `?child=` is opened for such a child | AR-83 | C |
 
 - Retrying follows `../parent-booking/spec.md` §4: the same `Idempotency-Key` while the answers are unchanged; a new one after a change or a clear answer. AR-43 never makes two requests.
 - Say "wasn't sent" only when the API refused. Otherwise AR-43.
@@ -125,12 +127,18 @@ The section sits at the end of the child's card, under a thin line, after the ca
 | AR-52 | Waiting again after a screening that didn't go ahead (cancelled by anyone, O9; or missed, section 11 item 1) | clock, **Waiting for clinic** | AR-50, with this line first: "The screening on {date} didn't go ahead. The clinic will call or message you to agree a new time." Shows until booked again, withdrawn or closed | C, OPEN §16.87 (clinic Q79) |
 | AR-53 | Booked (`scheduled`), seat confirmed, the screening is the next session | calendar, **Screening booked** | Track at step 3. "It's {child}'s next session, shown above." See what you sent. No date, no second "See this appointment" | C |
 | AR-54 | Booked, another session comes first | calendar, **Screening booked** | Track at step 3. Box: **AAC Screening** / {date}, {time range} / Online or Face-to-face / [See this appointment]. See what you sent | C |
-| AR-55 | Booked, seat waits for payment (`payment_required`, S19) | wallet, **Waiting for payment** | AR-53 or AR-54 (date rule as above), then: "To confirm this screening, please pay by GCash or bank transfer, then upload a screenshot of your payment." [Upload payment proof] (to the existing upload page, `../payment-proof/notes.md`). After a proof is sent, the chip and words follow that design, with no button | C, OPEN S19 (clinic Q41) |
+| AR-55 | Booked, the seat needs payment (S19), and no screenshot was sent yet, or the last one was added by the clinic and not accepted (PP-07) | wallet, **Waiting for payment** | AR-53 or AR-54 (date rule as above), then: "To confirm this screening, please pay by GCash or bank transfer, then upload a screenshot of your payment." [Upload payment proof] (to the screening's appointment page, which has the upload form) | C, OPEN S19 (clinic Q41) |
+| AR-55a | A screenshot the parent sent is being checked | clock, **Checking your proof** (`../payment-proof/notes.md`, "Received") | AR-53 or AR-54, then PP-21: "We received your proof and the clinic is checking it. You don't need to send it again." No button, and no line that asks them to pay | C, OPEN S19 |
+| AR-55b | A screenshot the clinic added for the family is being checked | clock, **Checking your payment** (PP-01) | AR-53 or AR-54, then PP-03: "**The clinic received your payment screenshot and is checking it.** You sent it to us by Messenger or email, and we added it to {child}'s booking. You don't need to send it again." No button, and no line that asks them to pay | C, OPEN S19 |
+| AR-55c | The payment was approved (this confirms the seat, §5.25) | calendar, **Screening booked** | AR-53 or AR-54, then, for a screenshot the parent sent, PP-23: "Payment approved. Your booking is confirmed." For one the clinic added, PP-06: "The clinic checked your payment. Your booking is confirmed." | C, OPEN S19 |
+| AR-55d | The last screenshot was sent by the parent and not accepted, and fewer than 3 were sent | wallet, **Waiting for payment** | AR-53 or AR-54, then PP-25: "**New screenshot needed**" and [Upload payment proof], as AR-55. For the reason `amount_mismatch`: "**Please message us about your payment**", with no upload button on the card. The reason itself shows on the appointment page (PP-26), not on the card | C, OPEN S19 |
+| AR-55e | 3 screenshots were sent, whoever added them, and none is being checked or approved | wallet, **Waiting for payment** | AR-53 or AR-54, then PP-08b: "**This booking has 3 screenshots.** That's the most we can take for one booking, so the upload button is gone. Message us or call, and we'll help you finish this booking." [Message us on Messenger] [Call the clinic] | C, OPEN S19 |
 | AR-56 | Done (`completed`: the therapist marked the screening attended) | check, **Screening done** | "{child}'s AAC screening is done. The therapist will talk with you about what comes next." No result, no colour (§5.21, §13.5). Shows for {days} days after the session, then the section goes and AR-01 does **not** come back | S (clinic Q77), OPEN §16.87 (asking again later) |
-| AR-57 | Closed (`declined`, ADR 0023) | info, **Closed** | "This request is closed. If you'd still like an AAC screening for {child}, or have a question, message or call us." [Message us on Messenger] [Call the clinic]. Never a reason or a date of closing (§5.31). Shows for {days} days, then AR-01 comes back (O10) | C |
+| AR-57 | Closed (`declined`, ADR 0023) | info, **Closed** | "This request is closed. If you'd still like an AAC screening for {child}, or have a question, message or call us." [Message us on Messenger] [Call the clinic]. Never a reason or a date of closing (§5.31). Shows for {days} days, then AR-01 comes back if the child is still under 18 (O10) | C |
 | AR-58 | A child still waiting on My children (O4) | as AR-50 | The same section on the waiting card (MC-10, MC-11 stay above it). If the clinic links the child to a record it already holds, the request leaves the parent's view with no explanation (§16.86 default); if the link is not approved or withdrawn, the whole card goes (ADR 0051 Decision 8) | C, OPEN §16.86 |
-| AR-59 | Withdrawn | — | No section; AR-01 shows again at once | — |
+| AR-59 | Withdrawn | — | No section; AR-01 shows again at once, if the child is under 18 | — |
 
+- **Payment states (AR-55 to AR-55e).** The words are the portal's own, with their IDs: PP-01 to PP-08b in `../staff-proof-upload/spec.md`, PP-21 to PP-26 in `../payment-proof/notes.md`. If those change, these change with them. A family is never asked to pay or send a screenshot while one is being checked. The card never shows the image, the method or the reference number.
 - `{days}` is the clinic setting used for "Not approved" (`SKILL.md` §3.23, default 30; ADR 0052 O10). AR-56 uses the same setting (section 11 item 4).
 - Cards load with the list and refresh only after an action or a reload (MC rules). The AAC section is part of the list answer; "See what you sent" loads on the tap.
 - A request is never shown on portal home, and never on another child's card.
@@ -139,10 +147,10 @@ The section sits at the end of the child's card, under a thin line, after the ca
 
 | ID | When | Final wording | Tag |
 |---|---|---|---|
-| AR-60 | Button (`aria-expanded`), in AR-50, 52 to 55 | See what you sent | C |
+| AR-60 | Button (`aria-expanded`), in AR-50, 52 to 55e | See what you sent | C |
 | AR-61 | Open: a list of label and answer | Sent · Communicates by · Board, app or device (with "Which one" if given) · Online or face-to-face · Languages at home · Anything else ("None" when empty) | C |
 | AR-62 | Loading; could not load | "Loading what you sent." (for screen readers; grey lines on screen) / "We couldn't load what you sent. [Try again]" | C |
-| AR-63 | Under the answers | "To change something, message us. Or withdraw this request and send a new one." (Waiting only; not shown once booked) | C |
+| AR-63 | Under the answers | "To change something, message us. Or withdraw this request and send a new one." (Waiting only; not shown once booked.) If the person turned 18 since, only: "To change something, message us." | C |
 
 ## 5. Withdraw (O8)
 
@@ -150,7 +158,7 @@ Only while the request waits (`submitted`, `under_review`). Once booked, the par
 
 | ID | When | Final wording | Tag |
 |---|---|---|---|
-| AR-70 | Confirm page | Back: My children. **Withdraw the AAC screening request for {child}?** The clinic won't look at it any more. You can ask again later. [Withdraw request] [Keep the request] | C |
+| AR-70 | Confirm page | Back: My children. **Withdraw the AAC screening request for {child}?** The clinic won't look at it any more. You can ask again later. [Withdraw request] [Keep the request]. If the person turned 18 since, the line "You can ask again later." is left out | C |
 | AR-71 | Working: button; screen reader | Withdrawing…; "Withdrawing the request." | C |
 | AR-72 | Done, on My children, above the cards | **Request withdrawn.** The clinic won't look at it any more. | C |
 | AR-73 | The clinic booked or closed it meanwhile | **The clinic has already answered this request.** So it can't be withdrawn here. See {child}'s card for the latest, or message us. [See my children] | C |
@@ -187,7 +195,8 @@ The screening is an ordinary single-client appointment of service **AAC Screenin
 | Loading | Stays | AR-82 or AR-62, politely |
 | Errors on Send | The summary (AR-30) | As an alert |
 | A link in the summary | The question named in 3.3 | Question with its error |
-| "Me, or another adult" or a blocked child chosen | Stays on the choice | AR-14 or AR-13, politely |
+| "Me, or another adult" or a person of 18 or over chosen | Stays on the choice | AR-14, politely |
+| A child under 18 who can't get a new request chosen | Stays on the choice | AR-13, politely |
 | AR-42, 43, 44, 73, 74, 83, 84 | The message | As an alert |
 | AR-41, AR-72 | The message, above the cards | As a status |
 | Sending, withdrawing | Stays on the button | Once, politely |
@@ -205,12 +214,12 @@ Only the clinic owner's account sees these in Launch 2 (§4.23). The API keeps t
 | ID | When | Final wording | Tag |
 |---|---|---|---|
 | AR-101 | Staff menu item, after "Booking requests" | **AAC screening**, with the waiting count (`submitted` + `under_review`); screen reader: "AAC screening, {n} waiting". No number when 0 | C |
-| AR-102 | Title and line | **AAC screening requests.** Families asking for an AAC screening. Call or message the family, then book the screening or close the request. Oldest first. | C |
+| AR-102 | Title and line | **AAC screening requests.** Families asking for an AAC screening. Call or message the family, then book the screening or close the request. On the Waiting tab only, then: "Oldest first." (Booked is soonest first, Past is newest first) | C |
 | AR-103 | Tabs | Waiting {n} · Booked · Past | C |
 | AR-104 | Waiting row | **{child} {initial}.**, child or teen, age {n} · {parent} ({relationship}) · Sent {date} · Prefers {mode} · chip · [Open], read as "Open the request for {child}" | C |
 | AR-105 | Row chips (icon and word, neutral) | **New** (`submitted`, never booked) · **Contacted** (`under_review`) · **Didn't go ahead, book again** (waiting again after a cancelled or missed screening, with the date under it: "Screening {date}") | C |
-| AR-106 | Row note, child not linked yet (O4) | Under the name, with the link icon: "Child not linked yet. Check the child link first." Plain text, not a link (a small link in a table row would be under 44 px, §13.4); the request page has the full-size [Open the child link] (AR-125) | C |
-| AR-107 | Row note, child link answered so the parent can't see this any more (§16.86, ADR 0051 Decision 8) | "The parent can't see this request now. Close it, or book from the child's record if you linked one." | C, OPEN §16.86 |
+| AR-106 | Row note, case B in the table below: the parent still sees the child, and the link isn't confirmed (O4) | Under the name, with the link icon: "Child not linked yet. Check the child link first." Plain text, not a link (a small link in a table row would be under 44 px, §13.4); the request page has the full-size [Open the child link] (AR-125) | C |
+| AR-107 | Row note, and the action card on the request page, case C in the table below: the parent no longer sees the child (§3.23, §16.86, ADR 0051 Decision 8) | "The parent can't see this request now, so it can't be booked from here. Please close it. If the parent is now linked to another record for this child, book the screening for that record." | C, OPEN §16.86 |
 | AR-108 | Booked tab row | {child} · {parent} · Screening {date, time}, {mode} · chip **Booked** or **Waiting for payment** · [Open] | C |
 | AR-109 | Past tab row, newest first | {child} · {parent} · chip **Done** {date}, or **Closed** {date} with "Reason: {reason}" · [Open]. Withdrawn requests don't show (nothing to do; the history stays, §12.13) | C |
 | AR-110 | Loading | "Loading the requests." (grey rows) | C |
@@ -218,6 +227,16 @@ Only the clinic owner's account sees these in Launch 2 (§4.23). The API keeps t
 | AR-112 | Nothing on Booked or Past | No requests here. | C |
 | AR-113 | Could not load | **The list didn't load.** Nothing was changed. Check the connection, then try again. [Try again] | C |
 
+**Which link text shows (a waiting request).** "The link" is the one between this parent and this child. Check C first. Exactly one case applies.
+
+| Case | The link | Row note | Action card (9.2) | Close part and result |
+|---|---|---|---|---|
+| A | Confirmed | None | AR-124, with [Book the screening] | AR-126, AR-161: the family gets an email |
+| B | Waiting for the clinic's answer | AR-106 | AR-125, no Book button | AR-126, AR-161: the family gets an email |
+| C | Not approved, closed as a duplicate, or ended: the parent no longer sees the child | AR-107 | AR-107, no Book button, no [Open the child link] | AR-126a, AR-161a: no line says the family gets an email, because none is sent (AR-E1) |
+
+- AR-107 is true for each link in case C. Closed as a duplicate: the parent is linked to the record the clinic already had, so the last sentence applies. Not approved or ended: the last sentence starts with "If", so it applies only when there is such a record; otherwise staff just close the request.
+- Mark as contacted (AR-124) stays in cases B and C while the request is `submitted`.
 - Waiting: oldest first, because the family is waiting longest. Booked: soonest screening first. Past: newest first, as long as the record is kept (§16.27 default).
 
 ### 9.2 One request (screen 16)
@@ -228,9 +247,10 @@ Only the clinic owner's account sees these in Launch 2 (§4.23). The API keeps t
 | AR-121 | First card | **What the family told us.** Screening for ({child}, age {n}, child or teen) · Communicates by · Uses a board, app or device (and which) · Prefers · Languages at home · Anything else. Under it: "Opening this request is recorded." | C |
 | AR-122 | Staff safety prompt, under the answers, always shown | **If the note describes a sudden change.** If it suggests an adult suddenly can't speak, has slurred speech, a drooping face or arm weakness, call the family now and tell them to call 911 or go to the nearest emergency room. If a child is losing words or skills they already had, ask the family to contact their pediatrician promptly. | S |
 | AR-123 | Contact card | **Contact.** Name · Email · Phone: [Show phone number] (the logged `guardian_contact()` read). "Showing the number is recorded." | C |
-| AR-124 | Action card, waiting | [Book the screening] (primary). "Call or message the family first to agree a time." Link: Mark as contacted (only while `submitted`; moves it to `under_review`, no email). After: the chip reads Contacted, focus stays, announced "Marked as contacted." | C |
-| AR-125 | Action card, child not linked yet | No Book button. "{child} isn't linked yet. Confirm the child link first, then book." [Open the child link] | C |
+| AR-124 | Action card, waiting, link confirmed (case A in 9.1) | [Book the screening] (primary). "Call or message the family first to agree a time." Link: Mark as contacted (only while `submitted`; moves it to `under_review`, no email). After: the chip reads Contacted, focus stays, announced "Marked as contacted." | C |
+| AR-125 | Action card, case B in 9.1: the parent still sees the child, and the link isn't confirmed. In case C the card shows AR-107 instead | No Book button. "{child} isn't linked yet. Confirm the child link first, then book." [Open the child link] | C |
 | AR-126 | Close part, waiting only | **Or close it, with a reason.** One choice, none at first (ADR 0023): The family asked us to close it · We couldn't reach the family · Sent twice, the other request is kept · Other. [Close request] (secondary). "{parent} sees only that the request is closed, never the reason. We email {parent} to sign in for an update." No free text | S (the list, ADR 0023), C |
+| AR-126a | Close part, case C in 9.1 (the parent no longer sees the child) | As AR-126, with this line in place of the last two sentences: "{parent} can't see this request, so we don't email them. The reason stays with the clinic." | S (the list), C |
 | AR-127 | No reason chosen | Choose a reason. (focus to the first choice) | C |
 | AR-128 | Booked | Action card: "Booked for {date}, {time range}, {mode}." [Open the appointment]. "To close this request, cancel the appointment first. The request then comes back here as waiting." No close part | C |
 | AR-129 | Done or Closed | Action card: "Done {date}." or "Closed {date}. Reason: {reason}." Nothing to do | C |
@@ -256,6 +276,8 @@ Reuses the parts of "Book for a family" (staff screen 24): free times from `lfh.
 | AR-151 | The child already has a session at that time (§6.3) | **{child} already has a session at that time.** Choose another time. Nothing was booked. | C |
 | AR-152 | No clear answer | **We couldn't tell if the screening was booked.** Check the connection, then try again. It won't be booked twice. [Try booking again] (same `Idempotency-Key`) | C |
 | AR-153 | Online closed: no approved consent text (§5.20) | "Online" is not a choice. "Online booking isn't open yet: there is no approved consent text. Book face-to-face, or wait." | C |
+| AR-154 | `/staff/aac/book` opened for a waiting request in case B or C of 9.1 | No form. Case B: the AR-125 text and [Open the child link]. Case C: the AR-107 text. Both: link back to the request (AR-140) | C |
+| AR-155 | `/staff/aac/book` opened, link confirmed, and the AAC Screening service is switched off | No form. "The AAC Screening service is switched off, so this can't be booked now." Link back to the request (AR-140) | `NEEDS CLINIC APPROVAL` |
 
 - Booking and the request's move to `scheduled` (with `screening_appointment_id` and `handled_by_user_id`) happen in one transaction, or not at all. `booked_by_user_id` is recorded (§5.19). The usual booking email is queued by the seat, as for any booking (section 10).
 
@@ -265,12 +287,13 @@ Reuses the parts of "Book for a family" (staff screen 24): free times from `lfh.
 |---|---|---|---|---|
 | AR-160 | Closing: button | Closing… | Stays | C |
 | AR-161 | Closed, on the list, as a status | **Request closed.** Reason kept: {reason}. We'll email {parent} to sign in for an update. The email doesn't name {child} or give the reason. | The message | C |
+| AR-161a | Closed in case C of 9.1 (the parent no longer sees the child) | **Request closed.** Reason kept: {reason}. {parent} can't see this request, so we don't email them. | The message | C |
 | AR-162 | The parent withdrew meanwhile (any action refused) | Title: **AAC screening request.** **{parent} withdrew this request.** Nothing was booked or closed, and there is nothing left to do. [All AAC requests] | The message, as an alert | C |
 | AR-163 | Already answered (booked or closed a moment ago, maybe in another tab) | Title: **AAC screening request.** **This request already has an answer.** Nothing was changed just now. [All AAC requests] | The message, as an alert | C |
 | AR-164 | No clear answer, closing or marking | **We couldn't tell if your answer was saved.** Check the connection, then try again. [Try again] | The message, as an alert | C |
 
 - AR-162 and AR-163 show after the API refuses an action; the open page doesn't watch for changes. Each action names the request version it was made on.
-- **Closing** sets `declined` with the reason, keeps `handled_by_user_id`, and queues the nameless update email (section 10) in the same transaction. Close is allowed only from `submitted` and `under_review`.
+- **Closing** sets `declined` with the reason, keeps `handled_by_user_id`, and queues the nameless update email (section 10) in the same transaction, unless the parent no longer sees the child (case C in 9.1). Close is allowed only from `submitted` and `under_review`.
 - **A cancelled or missed screening** sends the request back to `under_review` with `screening_appointment_id` cleared, keeping the old link in the history (ADR 0052 Follow-ups; section 11 item 1 for "missed"). It shows again in Waiting with the AR-105 "Didn't go ahead" chip.
 
 ### 9.5 The screening appointment (therapist view)
@@ -308,6 +331,8 @@ Withdrawing and marking as contacted send nothing.
 6. **Staff wording:** `under_review` is shown as **Contacted**, set by "Mark as contacted"; the third tab is **Past** (done and closed) instead of "Closed". Close is allowed only while waiting; a booked screening is cancelled first (AR-128).
 7. **Booking waits for the child link** (AR-125): the clinic can't book a screening for a child who isn't linked yet, because the parent couldn't see the appointment.
 8. **Close reasons:** the ADR 0023 list is kept as drawn on screen 16. With one open request per child (O7), "Sent twice, the other request is kept" now only fits a request that duplicates one the family made by message or the public form. Ask the SLP / Speech Therapist Advisor whether to keep that wording.
+9. **Correcting attendance.** The attendance screen (AR-171) is not built yet. When it is, changing "Did not attend" to "Attended" must also correct the card: the request goes from waiting to done (AR-56). The reverse must correct it too: from done back to waiting, with the "didn't go ahead" line (AR-52).
+10. **The closed email is not checked again when it is sent.** The parent's access is checked when the clinic closes the request and the email is queued. If the access ends after that, the email still goes out. It has no name and no reason (AR-E1), so it tells nothing about the child.
 
 ## 12. What the screens need from the API
 
@@ -315,13 +340,13 @@ The API design is the developer's.
 
 | Part | Needs |
 |---|---|
-| My children list | Per child, the AAC state: none, waiting (and whether a screening didn't go ahead, with its date), booked (appointment ID, date, mode, whether it is the next session, seat payment state), done (date), closed (shown until). Whether AR-01 may show |
+| My children list | Per child, the AAC state: none, waiting (and whether a screening didn't go ahead, with its date), booked (appointment ID, date, mode, whether it is the next session, seat payment state as AR-55 to AR-55e: none sent, being checked, approved, not accepted and if the reason is `amount_mismatch`, the count, and whether the parent or the clinic added the last one), done (date), closed (shown until). Whether AR-01 may show |
 | See what you sent | One request's answers, own family only, on request |
-| Form | The child (name to show, fixed mode) or the chooser list with each child's "may ask" flag; the account's name, phone, email |
+| Form | The child (name to show, fixed mode) or the chooser list with each child's "may ask" flag and whether they are 18 or over (AR-13 or AR-14); the account's name, phone, email |
 | Send | Create, with a required key. Clear answers for: sent, already has an open request (`409`), not found, wrong field (which one) |
 | Withdraw | Only from waiting. Clear answers: done, already answered, not found. Required key |
 | Staff list | Waiting (oldest first) with chip state, child-link state; Booked; Past with reason; the menu count |
-| Staff request | Answers, contact (phone by the logged read), version, child-link state |
+| Staff request | Answers, contact (phone by the logged read), version, child-link state (case A, B or C in 9.1), whether the AAC Screening service is switched on (AR-155) |
 | Staff actions | Mark as contacted; book (slot, mode, consent, key) as one transaction with the request; close with a reason. Clear answers: done, slot taken, child busy, withdrawn, already answered |
 
 **Must be true before this ships**
@@ -330,6 +355,7 @@ The API design is the developer's.
 3. Cancelled (and, if agreed, missed) screening appointments send the request back to waiting while the history keeps the old link (ADR 0052 Follow-ups).
 4. The close reason column exists with the ADR 0023 list (migration), and the reason never reaches the parent's API answers, the outbox payload or the email.
 5. `lfh_worker` reads only the request's ID and status (DM 1.7).
+6. A portal request for someone of 18 or over (Manila date) is refused, whatever the page shows (section 2, §5.32).
 
 ## 13. Checks on the mockup
 
@@ -350,11 +376,11 @@ The API design is the developer's.
 |---|---|
 | 1 Claims and outcomes | **PASS.** No promise, timeline or result. The screening "helps the clinic plan the right support… not a test to pass or fail" (BR §5, ASHA note). No reply time (clinic Q68). "Done" states no result (§5.21). |
 | 2 Credentials | **PASS.** "The therapist" and "the clinic" only. No "SLP" title, no names, no PRC numbers. Mockup staff name is made up. |
-| 3 Respectful, plain language | **PASS.** "AAC" is explained on the form (AR-10, S) and linked to the glossary from the card (AR-01). "Didn't go ahead" is neutral and blames no one for a cancel or a miss. No "suffers", no judging of how a child communicates. Taglish only "Salamat po!" |
+| 3 Respectful, plain language | **PASS.** "AAC" is explained on the form (AR-10, S) and linked to the "What is AAC?" page from the card (AR-01) and the Book page (AR-02). "Didn't go ahead" is neutral and blames no one for a cancel or a miss. No "suffers", no judging of how a child communicates. Taglish only "Salamat po!" |
 | 4 Milestones and screening | **PASS.** No milestones. The screening is not framed as a diagnosis or a test. |
 | 5 Red flags | **PASS.** The adult 911 line (bold) and the child regression line are word for word from BR §5, above the questions, never behind a tap, and shown before the form loads (AR-82). The staff prompt (AR-122) covers both. **ASK SLP:** feeding and swallowing signs (clinic Q80, default: not on this form). |
 | 6 Bilingual families | **PASS.** Languages are asked only for planning; no advice about which language to use. **ASK SLP / clinic:** the language list (Q74). |
-| 7 Services and booking accuracy | **PASS.** AAC Screening for all ages; adults routed to the clinic (O3); 1 hour flagged `S` (BR §1B); both modes flagged (Q78); payment only as `OPEN S19`; no Dyad or Play Group; the clinic books (BR §1A); AAC Intervention after a completed screening (BR §5). |
+| 7 Services and booking accuracy | **PASS.** AAC Screening for all ages; anyone of 18 or over is sent to the clinic, not the portal form (O3, §5.32); 1 hour flagged `S` (BR §1B); both modes flagged (Q78); payment only as `OPEN S19`; no Dyad or Play Group; the clinic books (BR §1A); AAC Intervention after a completed screening (BR §5). |
 | 8 Privacy in wording | **PASS.** No diagnosis or history asked; the note warns not to type medical details; contact details not asked again; no names in tab titles or emails; the close reason never reaches the family; the phone number is behind a logged tap. |
 | 9 Approval status | **PASS.** Every clinical line is `S`, every other line `C`; open points carry `OPEN §n`. Nothing is marked approved. |
 
@@ -365,3 +391,4 @@ The API design is the developer's.
 | Date | Change | By |
 |---|---|---|
 | 2026-12-18 | First version, option A (ADR 0052) | UI/UX & Content Designer |
+| 2026-12-19 | Fixes after the Guardian review. No portal request for anyone of 18 or over (section 2, 3.2, AR-13, AR-14, AR-46). "AAC" links to `/learn/what-is-aac`, and Back returns to Book (AR-01, AR-02). Payment states after a screenshot is sent (AR-55a to AR-55e). "Oldest first." on Waiting only (AR-102). Link cases A, B and C, with AR-107 reworded and no email line when the parent can't see the child (AR-126a, AR-161a). Booking page when not linked or switched off (AR-154, AR-155). Section 11 items 9 and 10. `slp-content-check` run on the new lines: no clinical wording added or changed | UI/UX & Content Designer |
