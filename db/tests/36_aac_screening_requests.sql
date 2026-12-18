@@ -289,11 +289,25 @@ SELECT test.lives(format($$SELECT test.ask(%L, ((now() AT TIME ZONE 'Asia/Manila
                   'Parent A adds themselves as a "child" (relationship self)');
 SELECT test.is(lfh.aac_may_ask(:k3), false, 'O3: no request for oneself in the portal');
 SELECT test.throws(format($$SELECT test.send(%L)$$, :k3), 'LF043', 'and it is refused -> LF043');
-SELECT test.lives(format($$SELECT test.ask(%L, ((now() AT TIME ZONE 'Asia/Manila')::date - interval '20 years')::date, 'mother', 'parent.a@example.invalid')$$, :k4),
-                  'Parent A adds a grown-up son or daughter');
-SELECT test.lives(format($$SELECT test.send(%L)$$, :k4), 'and asks for a screening');
+-- A client of 18 or over never gets a request here (ADR 0052 Decision 3, §5.32), whatever the relationship.
+SELECT test.lives(format($$SELECT test.ask(%L, ((now() AT TIME ZONE 'Asia/Manila')::date - interval '18 years')::date, 'mother', 'parent.a@example.invalid')$$, :k4),
+                  'Parent A adds a son or daughter who is 18 today (Manila)');
+SELECT test.is(lfh.aac_may_ask(:k4), false, 'Decision 3: 18 today can''t get a request');
+SELECT test.throws(format($$SELECT test.send(%L)$$, :k4), 'LF043', 'Decision 3: and it is refused -> LF043');
+SELECT test.lives(format($$SELECT test.ask(%L, ((now() AT TIME ZONE 'Asia/Manila')::date - interval '18 years' + interval '1 day')::date, 'mother', 'parent.a@example.invalid')$$, :k6),
+                  'and one who is 18 tomorrow');
+SELECT test.is(lfh.aac_may_ask(:k6), true, 'Decision 3: 18 tomorrow may still get one');
+SELECT test.lives(format($$SELECT test.send(%L)$$, :k6), 'Decision 3: and it is sent');
 :as_super
-SELECT test.is((SELECT age_group::text FROM lfh.aac_screening_request WHERE id = test.q(:k4)), 'adult', '18 or older is "adult"');
+SELECT test.is((SELECT age_group::text FROM lfh.aac_screening_request WHERE id = test.q(:k6)), 'teen', '17 is a teen');
+UPDATE lfh.client SET date_of_birth = date_of_birth - 1 WHERE id = :k6;      -- the birthday passes
+:as_coordinator
+SELECT test.is(lfh.mark_screening_contacted(test.q(:k6), 1)::text, 'done', 'an open request whose child turns 18 stays open and can be answered');
+:as_parent_a
+SELECT test.is(lfh.aac_may_ask(:k6), false, 'and no new one is offered');
+SELECT test.is(lfh.withdraw_screening_request(test.q(:k6))::text, 'done', 'the parent can still withdraw it');
+SELECT test.throws(format($$SELECT test.send(%L)$$, :k6), 'LF043', 'and can''t send another -> LF043');
+:as_super
 UPDATE lfh.clinic_setting SET aac_teen_from_age = 16;
 :as_parent_a
 SELECT test.lives(format($$SELECT test.ask(%L, ((now() AT TIME ZONE 'Asia/Manila')::date - interval '15 years')::date, 'mother', 'parent.a@example.invalid')$$, :k5),
@@ -302,3 +316,141 @@ SELECT test.lives(format($$SELECT test.send(%L)$$, :k5), 'a 15-year-old''s reque
 :as_super
 SELECT test.is((SELECT age_group::text FROM lfh.aac_screening_request WHERE id = test.q(:k5)), 'child', '§5.11: the age group follows the setting, not a constant');
 SELECT test.throws($$UPDATE lfh.clinic_setting SET aac_teen_from_age = 18$$, '23514', 'the setting stays under 18 -> 23514');
+
+-- ===== A live seat whose child link has ended can't book a request (Decision 14, LF044), even written directly
+\set n1 '''00000000-0000-7000-8000-000000003631'''
+\set n2 '''00000000-0000-7000-8000-000000003632'''
+\set n3 '''00000000-0000-7000-8000-000000003633'''
+\set n4 '''00000000-0000-7000-8000-000000003634'''
+\set n5 '''00000000-0000-7000-8000-000000003635'''
+\set n6 '''00000000-0000-7000-8000-000000003636'''
+\set bp1 '''00000000-0000-7000-8000-000000003641'''
+\set bp3 '''00000000-0000-7000-8000-000000003643'''
+\set bp4 '''00000000-0000-7000-8000-000000003644'''
+\set bp5 '''00000000-0000-7000-8000-000000003645'''
+:as_super
+CREATE FUNCTION test.linked(p_client uuid, p_parent text, p_ended boolean DEFAULT false) RETURNS void LANGUAGE sql AS $$
+  INSERT INTO lfh.client (id, given_name, family_name, date_of_birth, created_by_user_id)
+  VALUES (p_client, 'Kid', 'Aac' || right(p_client::text, 4), ((now() AT TIME ZONE 'Asia/Manila')::date - interval '6 years')::date,
+          test.uid('coordinator@example.invalid')) ON CONFLICT (id) DO NOTHING;
+  INSERT INTO lfh.guardian_client_link (guardian_id, client_id, relationship, status, requested_by_user_id, confirmed_by_user_id, confirmed_at,
+                                        revoked_by_user_id, revoked_at, revoke_reason)
+  SELECT test.gid(p_parent), p_client, 'mother', CASE WHEN p_ended THEN 'revoked' ELSE 'confirmed' END::lfh.link_status, c.id, c.id, now(),
+         CASE WHEN p_ended THEN c.id END, CASE WHEN p_ended THEN now() END,
+         CASE WHEN p_ended THEN 'guardian_request'::lfh.link_revoke_reason END
+  FROM lfh.app_user c WHERE c.id = test.uid('coordinator@example.invalid') $$;
+GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA test TO PUBLIC;
+SET session_replication_role = replica;
+SELECT test.linked(:n5, 'parent.b@example.invalid');
+SET session_replication_role = origin;
+:as_parent_b
+SELECT test.lives(format($$SELECT test.send(%L)$$, :n5), 'Parent B asks for a linked child');
+:as_coordinator
+SELECT test.lives(format($$SELECT test.screening(%L, 9, 9, %L, test.gid('parent.b@example.invalid'))$$, :bp5, :n5), 'the office books that child''s screening');
+:as_super
+SET session_replication_role = replica;            -- the link ends and the seat stays (as when the office keeps the visit)
+UPDATE lfh.guardian_client_link SET status = 'revoked', revoked_by_user_id = test.uid('coordinator@example.invalid'), revoked_at = now(),
+       revoke_reason = 'guardian_request' WHERE client_id = :n5;
+SET session_replication_role = origin;
+SELECT test.is(lfh.screening_seat(:bp5, :n5, test.gid('parent.b@example.invalid')), 'confirmed', 'the seat is live');
+:as_coordinator
+SELECT test.throws(format($$UPDATE lfh.aac_screening_request SET status = 'scheduled', screening_appointment_id = %L WHERE id = %L$$, :bp5, test.q(:n5)),
+                   'LF044', 'Decision 14: a live seat whose link has ended -> LF044');
+
+-- ===== Erasure (§10.11, Decision 15): Parent A is erased. n1 and n2 are shared with Parent A2; n3 and n4 are A's only.
+--   n1 booked, the seat moves to A2       n2 waiting          n3 booked, still to come (erasure cancels it)
+--   n4 booked, its time has started       n6 shared, waiting, and A's link to it has already ended
+--   n7 and n8 shared and booked, the seats move to A2; after the erasure n7 is cancelled and n8 is missed
+\set n7 '''00000000-0000-7000-8000-000000003657'''
+\set n8 '''00000000-0000-7000-8000-000000003658'''
+\set bp7 '''00000000-0000-7000-8000-000000003667'''
+\set bp8 '''00000000-0000-7000-8000-000000003668'''
+:as_super
+SET session_replication_role = replica;
+SELECT test.linked(c, 'parent.a@example.invalid') FROM unnest(ARRAY[:n1, :n2, :n3, :n4, :n6, :n7, :n8]::uuid[]) c;
+SELECT test.linked(c, 'parent.a2@example.invalid') FROM unnest(ARRAY[:n1, :n2, :n6, :n7, :n8]::uuid[]) c;
+SET session_replication_role = origin;
+:as_parent_a
+SELECT test.lives(format($$SELECT test.send(c) FROM unnest(%L::uuid[]) c$$, ARRAY[:n1, :n2, :n3, :n4, :n6, :n7, :n8]), 'Parent A asks for seven children');
+:as_coordinator
+SELECT test.lives(format($$SELECT test.screening(%L, 9, 11, %L, test.gid('parent.a@example.invalid'))$$, :bp1, :n1), 'the office books n1');
+SELECT test.lives(format($$SELECT test.screening(%L, 9, 13, %L, test.gid('parent.a@example.invalid'))$$, :bp3, :n3), 'and n3');
+SELECT test.lives(format($$SELECT test.screening(%L, 9, 15, %L, test.gid('parent.a@example.invalid'))$$, :bp4, :n4), 'and n4');
+SELECT test.is(lfh.schedule_screening(test.q(:n1), 1, :bp1)::text || lfh.schedule_screening(test.q(:n3), 1, :bp3)::text
+               || lfh.schedule_screening(test.q(:n4), 1, :bp4)::text, 'donedonedone', 'their requests are booked');
+SELECT test.lives(format($$SELECT test.screening(%L, 10, 11, %L, test.gid('parent.a@example.invalid'))$$, :bp7, :n7), 'and n7');
+SELECT test.lives(format($$SELECT test.screening(%L, 10, 13, %L, test.gid('parent.a@example.invalid'))$$, :bp8, :n8), 'and n8');
+SELECT test.is(lfh.schedule_screening(test.q(:n7), 1, :bp7)::text || lfh.schedule_screening(test.q(:n8), 1, :bp8)::text, 'donedone', 'their requests are booked too');
+:as_super
+SET session_replication_role = replica;
+UPDATE lfh.appointment SET slot = tstzrange(now() - interval '10 minutes', now() + interval '35 minutes') WHERE id = :bp4;
+UPDATE lfh.appointment_participant SET slot = tstzrange(now() - interval '10 minutes', now() + interval '35 minutes') WHERE appointment_id = :bp4;
+UPDATE lfh.guardian_client_link SET status = 'revoked', revoked_by_user_id = test.uid('coordinator@example.invalid'), revoked_at = now(),
+       revoke_reason = 'guardian_request' WHERE client_id = :n6 AND guardian_id = test.gid('parent.a@example.invalid');
+SET session_replication_role = origin;
+:as_parent_a2
+SELECT test.is(lfh.aac_may_ask(:n2), false, 'before the erasure: Parent A2 can''t ask while Parent A''s request for n2 waits');
+:as_super
+CREATE TABLE test.aac_gone AS SELECT test.gid('parent.a@example.invalid') AS gid;
+GRANT SELECT ON test.aac_gone TO PUBLIC;
+CREATE TABLE test.aac_mails AS SELECT count(*) AS n FROM lfh.notification WHERE kind = 'screening_update';
+INSERT INTO lfh.privacy_request (id, kind, guardian_id, received_at, identity_checked_by_user_id, status)
+VALUES ('00000000-0000-7000-8000-000000003651', 'erasure', test.gid('parent.a@example.invalid'), now(), test.uid('admin.1@example.invalid'), 'in_progress');
+:as_admin
+SELECT test.is(lfh.anonymise_family(test.gid('parent.a@example.invalid'), '00000000-0000-7000-8000-000000003651'), true, 'the erasure runs with booked and waiting requests');
+:as_super
+SELECT test.is(test.qs(test.q(:n2)), 'withdrawn', 'Decision 15: the erased guardian''s waiting request is withdrawn');
+SELECT test.is(test.qs(test.q(:n6)), 'withdrawn', 'Decision 15: also one whose child link had already ended');
+SELECT test.is(test.qs(test.q(:n3)), 'withdrawn', 'Decision 15: and one that waits again because the erasure cancelled its screening');
+SELECT test.is(test.qs(test.q(:n1)) || '/' || test.qs(test.q(:n4)), 'scheduled/scheduled', 'booked requests stay with their appointment');
+SELECT test.is((SELECT count(*) FROM lfh.aac_screening_request q, test.aac_gone g WHERE q.guardian_id = g.gid AND q.status IN ('submitted', 'under_review')),
+               0::bigint, 'none of the erased guardian''s requests is left on the clinic''s list');
+SELECT test.is((SELECT count(*) FROM lfh.notification WHERE kind = 'screening_update'), (SELECT n FROM test.aac_mails), 'and no email is queued about them');
+SELECT test.is((SELECT coalesce(note, '-') || '/' || home_languages::text FROM lfh.aac_screening_request WHERE id = test.q(:n3)), '-/{und}',
+               'the answers about a child nobody else has are cleared, as before');
+SELECT test.ok((SELECT p.guardian_id <> g.gid FROM lfh.appointment_participant p, test.aac_gone g WHERE p.appointment_id = :bp1), 'n1''s seat moved to the other parent');
+:as_parent_a2
+SELECT test.is(lfh.aac_may_ask(:n2), true, 'Decision 15: the other linked parent can now ask');
+SELECT test.lives(format($$SELECT test.send(%L)$$, :n2), 'Decision 15: and the request is sent');
+:as_therapist_2
+SELECT test.lives(format($$UPDATE lfh.appointment_participant SET status = 'attended' WHERE appointment_id = %L$$, :bp1),
+                  'after the erasure, shared child: the therapist marks the screening attended');
+SELECT test.lives(format($$UPDATE lfh.appointment_participant SET status = 'attended' WHERE appointment_id = %L$$, :bp4),
+                  'after the erasure, only child of that family: marked attended too');
+:as_super
+SELECT test.is(test.qs(test.q(:n1)) || '/' || test.qs(test.q(:n4)), 'completed/completed', 'and both requests are done');
+-- Decision 15, extended: a booked request of an erased guardian ends as withdrawn when its screening is cancelled or missed.
+SELECT test.is((SELECT count(*) FROM lfh.appointment_participant p, test.aac_gone g WHERE p.appointment_id IN (:bp7, :bp8) AND p.guardian_id <> g.gid),
+               2::bigint, 'n7''s and n8''s seats moved to the other parent');
+SELECT test.is(test.qs(test.q(:n7)) || '/' || test.qs(test.q(:n8)), 'scheduled/scheduled', 'and their requests are still booked');
+CREATE TABLE test.aac_gone_mails AS SELECT count(*) AS n FROM lfh.notification m, test.aac_gone g WHERE m.recipient_guardian_id = g.gid;
+SET session_replication_role = replica;
+UPDATE lfh.appointment SET slot = tstzrange(now() - interval '70 minutes', now() - interval '25 minutes') WHERE id = :bp8;
+UPDATE lfh.appointment_participant SET slot = tstzrange(now() - interval '70 minutes', now() - interval '25 minutes') WHERE appointment_id = :bp8;
+SET session_replication_role = origin;
+:as_coordinator
+SELECT test.lives(format($$UPDATE lfh.appointment SET status = 'cancelled', cancellation_reason = 'parent_request' WHERE id = %L$$, :bp7), '(a) the office cancels n7''s screening');
+:as_therapist_2
+SELECT test.lives(format($$UPDATE lfh.appointment_participant SET status = 'no_show' WHERE appointment_id = %L$$, :bp8), '(b) the therapist records n8 as missed');
+:as_super
+SELECT test.is((SELECT q.status::text || '/' || (q.previous_appointment_id = :bp7) || '/' || (q.screening_appointment_id IS NULL)
+                FROM lfh.aac_screening_request q WHERE q.id = test.q(:n7)), 'withdrawn/true/true',
+               'Decision 15: (a) cancelled: the erased guardian''s request is withdrawn, the old appointment kept');
+SELECT test.is((SELECT q.status::text || '/' || (q.previous_appointment_id = :bp8) || '/' || (q.screening_appointment_id IS NULL)
+                FROM lfh.aac_screening_request q WHERE q.id = test.q(:n8)), 'withdrawn/true/true',
+               'Decision 15: (b) missed: the same');
+SELECT test.is((SELECT count(*) FROM lfh.notification m, test.aac_gone g WHERE m.recipient_guardian_id = g.gid), (SELECT n FROM test.aac_gone_mails),
+               'nothing is queued for the erased guardian');
+SELECT test.is((SELECT count(*) FROM lfh.notification WHERE kind = 'screening_update'), (SELECT n FROM test.aac_mails), 'and no request email for anybody');
+:as_parent_a2
+SELECT test.is(lfh.aac_may_ask(:n7)::text || '/' || lfh.aac_may_ask(:n8)::text, 'true/true', 'Decision 15: the other parent can ask for both');
+SELECT test.lives(format($$SELECT test.send(c) FROM unnest(%L::uuid[]) c$$, ARRAY[:n7, :n8]), 'Decision 15: and both requests are sent');
+:as_super
+-- "Goes back to waiting" needs a cancelled or missed seat: no seat at all is refused too, not let through as NULL.
+SET session_replication_role = replica;
+UPDATE lfh.aac_screening_request SET status = 'scheduled', screening_appointment_id = '00000000-0000-7000-8000-000000003615' WHERE id = test.q(:n5);
+SET session_replication_role = origin;
+:as_coordinator
+SELECT test.throws(format($$UPDATE lfh.aac_screening_request SET status = 'under_review', screening_appointment_id = NULL,
+                                   previous_appointment_id = '00000000-0000-7000-8000-000000003615' WHERE id = %L$$, test.q(:n5)),
+                   'LF018', 'a booked request whose appointment has no seat for the child doesn''t go back to waiting -> LF018');

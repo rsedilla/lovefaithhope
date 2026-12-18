@@ -16,7 +16,7 @@ import {
   Min,
   ValidateIf,
 } from 'class-validator';
-import { IsId, IsInstant, check } from '../booking/booking.dto.js';
+import { IsId, IsInstant, PortalLatestProof, check } from '../booking/booking.dto.js';
 import { RELATIONSHIPS, type Relationship } from '../children/relationships.js';
 import { SEAT_STATES, SESSION_MODES, type SeatState, type SessionMode } from '../schedule/schedule.dto.js';
 
@@ -178,8 +178,11 @@ export class AacFormChild {
   @ApiProperty({ enum: ['confirmed', 'pending'] })
   link!: 'confirmed' | 'pending';
 
-  @ApiProperty({ description: 'False = an open request, a done screening or a "Closed" still showing (AR-13).' })
+  @ApiProperty({ description: 'False = 18 or over (see `adult`), an open request, a done screening or a "Closed" still showing (AR-13).' })
   mayAsk!: boolean;
+
+  @ApiProperty({ description: '18 or over today in Manila: no request in the portal, show the adult line (AR-14; SKILL.md §5.32). No birth date on file = false.' })
+  adult!: boolean;
 }
 
 export class AacContact {
@@ -254,6 +257,32 @@ export class AacScreening {
   state!: SeatState;
 }
 
+/**
+ * Where the payment of the family's own seat stands (AR-55 to AR-55e). Never the image, its file name, the method,
+ * the reference number, who added it by name, or a reason other than the yes/no below (§5.26, §5.27).
+ */
+export class AacPayment {
+  @ApiProperty({ description: 'The seat waits for an approved payment proof before it is confirmed (§5.23).' })
+  needed!: boolean;
+
+  @ApiProperty({ description: 'Screenshots on this seat, clinic-added ones included (ADR 0047 Decision 6).' })
+  proofs!: number;
+
+  @ApiProperty({ description: 'How many more the seat can take (§5.24).' })
+  moreAllowed!: number;
+
+  @ApiProperty({ type: PortalLatestProof, nullable: true, description: 'The newest screenshot: who added it and where it stands.' })
+  latest!: PortalLatestProof | null;
+
+  @ApiProperty({ description: 'The newest is the family’s own and was not accepted because the amount didn’t match (AR-55d).' })
+  amountMismatch!: boolean;
+}
+
+export class PortalAacScreening extends AacScreening {
+  @ApiProperty({ type: AacPayment, nullable: true, description: 'Null when the seat needs no payment and has none, or is another guardian’s.' })
+  payment!: AacPayment | null;
+}
+
 export const AAC_CARD_STATES = ['waiting', 'booked', 'done', 'closed'] as const;
 export type AacCardState = (typeof AAC_CARD_STATES)[number];
 
@@ -274,8 +303,11 @@ export class PortalAac {
   @ApiProperty({ type: String, format: 'date-time', nullable: true, description: 'Waiting again: the start of the screening that didn’t go ahead (AR-52).' })
   didNotGoAhead!: string | null;
 
-  @ApiProperty({ type: AacScreening, nullable: true, description: 'Booked: the screening (AR-53 to AR-55).' })
-  screening!: AacScreening | null;
+  @ApiProperty({ type: PortalAacScreening, nullable: true, description: 'Booked: the screening (AR-53 to AR-55e).' })
+  screening!: PortalAacScreening | null;
+
+  @ApiProperty({ description: 'The person is 18 or over today in Manila: another request can’t be sent here (AR-63, AR-70). No birth date on file = false.' })
+  adult!: boolean;
 }
 
 // ---- answers: clinic ----
@@ -403,7 +435,7 @@ export class StaffAacRequest extends StaffAacRow {
   @ApiProperty({ type: String, format: 'uuid', nullable: true, description: 'Child not linked yet: the child link request to open (AR-125).' })
   linkRequestId!: string | null;
 
-  @ApiProperty({ type: AacBooking, nullable: true, description: 'Waiting and linked only.' })
+  @ApiProperty({ type: AacBooking, nullable: true, description: 'Waiting and linked only. Null for a waiting, linked request = the AAC Screening service is switched off (AR-155).' })
   booking!: AacBooking | null;
 }
 

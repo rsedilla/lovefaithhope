@@ -9,6 +9,9 @@ import type { OutgoingMail } from '../src/mail/mailer.js';
 import { OutboxWorker, SENT_KINDS } from '../src/notifications/outbox.worker.js';
 import { type Answer, Browser, createAccount } from './auth-kit.js';
 import { type Family, type Json, type MadeType, NIL, deliver, makeFamily, makeTherapist, makeType, send } from './booking-kit.js';
+import { png } from './payments-kit.js';
+import { fromDatabase } from '../src/booking/booking.service.js';
+import type { ProblemException } from '../src/common/problem.js';
 import { ORIGIN, type TestServer, loginPool, ownerPool, startServer } from './helpers.js';
 import { type CalendarStaff, at, manilaDate, signedIn } from './schedule-kit.js';
 
@@ -121,7 +124,7 @@ describe('the parent: form, send, card, see what you sent (spec §2 to §4)', ()
     assert.equal(r.status, 200);
     assert.equal(r.headers.get('cache-control'), 'no-store');
     const body = r.body as Json;
-    assert.deepEqual(body.children, [{ clientId: p.clientId, firstName: p.firstName, initial: p.familyName.slice(0, 1), link: 'confirmed', mayAsk: true }]);
+    assert.deepEqual(body.children, [{ clientId: p.clientId, firstName: p.firstName, initial: p.familyName.slice(0, 1), link: 'confirmed', mayAsk: true, adult: false }]);
     assert.deepEqual(body.contact, { name: p.guardianName, email: p.parent!.email, phone: '+15550100777' });
   });
 
@@ -137,7 +140,7 @@ describe('the parent: form, send, card, see what you sent (spec §2 to §4)', ()
     assert.deepEqual(row, { for_whom: 'my_child', age_group: 'teen', status: 'submitted', version: 1, note: `${MARK} spaces`, guardian_id: p.guardianId, submitted_by_user_id: p.parent!.id });
     const c = await card(p);
     assert.equal(c.mayAskAac, false);
-    assert.deepEqual({ ...c.aac, sentAt: typeof c.aac.sentAt }, { state: 'waiting', requestId, mine: true, sentAt: 'string', didNotGoAhead: null, screening: null });
+    assert.deepEqual({ ...c.aac, sentAt: typeof c.aac.sentAt }, { state: 'waiting', requestId, mine: true, sentAt: 'string', didNotGoAhead: null, screening: null, adult: false });
     assert.equal(codeOf(await create(p)), '409 already_requested');
     const f = (await p.b.get('/portal/aac-requests/form')).body as Json;
     assert.equal((f.children as Json[])[0]!.mayAsk, false, 'AR-13');
@@ -146,6 +149,31 @@ describe('the parent: form, send, card, see what you sent (spec §2 to §4)', ()
       requestId, sentAt: 'string', communicationMethods: ['pointing', 'pictures'], usesAacTool: true, aacToolName: `Board ${MARK}`,
       preferredMode: 'either', homeLanguages: ['fil', 'en'], note: `${MARK} spaces`,
     });
+  });
+
+  it('Decision 3: a person of 18 or over never gets a request, whatever the relationship; an open one goes on (§5.32)', async () => {
+    const p = await parent();
+    const born = async (clientId: string, days: number) =>
+      owner.query(
+        "UPDATE lfh.client SET date_of_birth = ((now() AT TIME ZONE 'Asia/Manila')::date - interval '18 years')::date + $2::int WHERE id = $1",
+        [clientId, days],
+      );
+    const child = async () => ((await p.b.get('/portal/aac-requests/form')).body as Json).children[0] as Json;
+    await born(p.clientId, 0); // 18 today at the clinic
+    assert.deepEqual([(await child()).mayAsk, (await child()).adult], [false, true], 'AR-14, not AR-13');
+    assert.deepEqual([(await card(p)).aac, (await card(p)).mayAskAac], [null, false], 'no "Ask" link');
+    assert.equal(codeOf(await create(p)), '409 request_not_possible');
+    assert.equal((await owner.query('SELECT 1 FROM lfh.aac_screening_request WHERE client_id = $1', [p.clientId])).rowCount, 0, 'nothing was saved');
+    await born(p.clientId, 1); // 18 tomorrow
+    assert.deepEqual([(await child()).mayAsk, (await child()).adult], [true, false]);
+    const requestId = await sent(p);
+    await born(p.clientId, 0); // the birthday comes while the request waits
+    const c = await card(p);
+    assert.deepEqual([c.aac.state, c.aac.adult, c.mayAskAac], ['waiting', true, false]);
+    assert.deepEqual([(await child()).mayAsk, (await child()).adult], [false, true], 'AR-14 even with a request');
+    assert.equal((await contacted(office, requestId)).status, 200, 'the clinic can still answer it');
+    assert.equal((await send(p.b, `/portal/aac-requests/${requestId}/withdraw`)).status, 200);
+    assert.equal(codeOf(await create(p)), '409 request_not_possible');
   });
 
   it('checks every field again (spec §3.2), and "Which one" only with a board, app or device', async () => {
@@ -311,7 +339,7 @@ describe('the clinic: list, one request, contacted, close, book (spec §9)', () 
     const past = ((await office.get('/staff/aac-requests?list=past')).body as Json).requests.find((r: Json) => r.requestId === x);
     assert.deepEqual([past.chip, past.closeReason, typeof past.closedAt], ['closed', 'family_asked', 'string']);
     const c = await card(p);
-    assert.deepEqual(c.aac, { state: 'closed', requestId: null, mine: false, sentAt: null, didNotGoAhead: null, screening: null });
+    assert.deepEqual(c.aac, { state: 'closed', requestId: null, mine: false, sentAt: null, didNotGoAhead: null, screening: null, adult: false });
     assert.equal(c.mayAskAac, false, 'O10');
     assert.equal(codeOf(await p.b.get(`/portal/aac-requests/${x}`)), '404 not_found');
     const everything = JSON.stringify([(await p.b.get('/portal/children')).body, (await p.b.get('/portal/aac-requests/form')).body]);
@@ -357,6 +385,40 @@ describe('the clinic: list, one request, contacted, close, book (spec §9)', () 
     assert.equal(first.status, 201, JSON.stringify(first.body));
     assert.equal(codeOf(await book(office, x, { start, therapistId: therapistAccount.therapistId })), '409 child_already_booked');
     assert.equal(await statusOf(x), 'submitted');
+  });
+
+  it('case 7: booking a child’s screening and another session of that child at the same moment, on two calendars: exactly one succeeds', async () => {
+    for (let round = 0; round < 3; round += 1) {
+      const p = await parent();
+      const x = await sent(p);
+      const start = nextHour();
+      const answers = await Promise.all([
+        book(office, x, { start, therapistId: therapistAccount.therapistId }),
+        send(coordinator, `/staff/therapists/${boss.therapistId}/appointments`, {
+          clientId: p.clientId, guardianId: p.guardianId, bookingTypeId: plain.id, mode: 'online', consentRecorded: true, start,
+        }),
+      ]);
+      assert.deepEqual(answers.map(codeOf).sort(), ['201 ok', '409 child_already_booked'], `round ${round}`);
+      const seats = await owner.query("SELECT 1 FROM lfh.appointment_participant WHERE client_id = $1 AND status IN ('pending', 'confirmed')", [p.clientId]);
+      assert.equal(seats.rowCount, 1);
+      assert.equal(await statusOf(x), answers[0]!.status === 201 ? 'scheduled' : 'submitted', 'the request moves only with its booking');
+    }
+  });
+
+  it('LF044 (the link ended while the screening was being booked) is 409 child_not_linked, not a 500', () => {
+    const e = fromDatabase(Object.assign(new Error('link'), { code: 'LF044' }), 'coordinator') as ProblemException;
+    assert.deepEqual([e.getStatus?.(), e.code], [409, 'child_not_linked']);
+  });
+
+  it('the calendar names the service by its code, so the session panel doesn’t depend on an editable name (AR-170)', async () => {
+    const p = await parent();
+    const start = nextHour();
+    const r = await book(office, await sent(p), { start });
+    const id = ((r.body as Json).screening as Json).appointmentId as string;
+    const day = start.slice(0, 10);
+    const cal = await office.get(`/staff/therapists/me/calendar?view=day&date=${day}`);
+    assert.equal(cal.status, 200, JSON.stringify(cal.body));
+    assert.equal(((cal.body as Json).appointments as Json[]).find((a) => a.id === id)!.serviceCode, 'aac_screening');
   });
 
   it('case 6: two bookings of the same time on one calendar, sent at the same moment: exactly one 201, the other 409 slot_taken', async () => {
@@ -473,6 +535,85 @@ describe('a screening that doesn’t go ahead, and a done one (O9, spec §11 ite
     assert.equal(codeOf(await create(p)), '409 request_not_possible');
     const past = ((await office.get('/staff/aac-requests?list=past')).body as Json).requests.find((r: Json) => r.requestId === x);
     assert.equal(past.chip, 'done');
+  });
+});
+
+describe('a screening that needs payment: the card’s payment state (AR-55 to AR-55e, §5.24 to §5.27)', () => {
+  before(() => owner.query("UPDATE lfh.booking_type SET requires_payment = true WHERE code = 'aac_screening'"));
+  after(() => owner.query("UPDATE lfh.booking_type SET requires_payment = false WHERE code = 'aac_screening'"));
+
+  const REF = 'SYNREF7781';
+  /** A screenshot on the seat; the database sets the source from the uploader's role. */
+  async function proof(seatId: string, uploaderId: string): Promise<string> {
+    const r = await owner.query<{ id: string }>(
+      `WITH p AS (INSERT INTO lfh.payment (participant_id, uploaded_by_user_id, method, reference_no) VALUES ($1, $2, 'bank_transfer', $4) RETURNING id),
+            i AS (INSERT INTO lfh.payment_proof (payment_id, content_type, image) SELECT p.id, 'image/png', $3 FROM p RETURNING payment_id)
+       SELECT payment_id AS id FROM i`,
+      [seatId, uploaderId, png(), REF],
+    );
+    return r.rows[0]!.id;
+  }
+  const review = (id: string, status: 'approved' | 'rejected', reason: string | null = null) =>
+    owner.query(
+      'UPDATE lfh.payment SET status = $2::lfh.payment_status, reject_reason = $3::lfh.payment_reject_reason, reviewed_by_user_id = $4, reviewed_at = now() WHERE id = $1',
+      [id, status, reason, boss.id],
+    );
+  async function booked(): Promise<{ p: Parent; seatId: string }> {
+    const p = await parent();
+    const r = await book(office, await sent(p));
+    assert.equal(r.status, 201, JSON.stringify(r.body));
+    const s = (r.body as Json).screening as Json;
+    assert.equal(s.state, 'waiting_for_payment');
+    const seat = await owner.query<{ id: string }>('SELECT id FROM lfh.appointment_participant WHERE appointment_id = $1', [s.appointmentId]);
+    return { p, seatId: seat.rows[0]!.id };
+  }
+  const shown = async (p: Parent, clientId?: string) => (await card(p, clientId)).aac.screening as Json;
+
+  it('none, checking (sent by the family), not accepted, amount_mismatch, the limit of 3: only what the card needs', async () => {
+    const { p, seatId } = await booked();
+    const first = await shown(p);
+    assert.deepEqual([first.state, first.payment], ['waiting_for_payment', { needed: true, proofs: 0, moreAllowed: 3, latest: null, amountMismatch: false }]);
+    const one = await proof(seatId, p.parent!.id);
+    assert.deepEqual((await shown(p)).payment, { needed: true, proofs: 1, moreAllowed: 2, latest: { from: 'portal', status: 'submitted' }, amountMismatch: false });
+    await review(one, 'rejected', 'unclear');
+    assert.deepEqual((await shown(p)).payment, { needed: true, proofs: 1, moreAllowed: 2, latest: { from: 'portal', status: 'rejected' }, amountMismatch: false });
+    await review(await proof(seatId, p.parent!.id), 'rejected', 'amount_mismatch');
+    assert.deepEqual((await shown(p)).payment, { needed: true, proofs: 2, moreAllowed: 1, latest: { from: 'portal', status: 'rejected' }, amountMismatch: true });
+    await review(await proof(seatId, p.parent!.id), 'rejected', 'not_found');
+    assert.deepEqual((await shown(p)).payment, { needed: true, proofs: 3, moreAllowed: 0, latest: { from: 'portal', status: 'rejected' }, amountMismatch: false });
+    // Cases 14 and 15, §5.26, §5.27: never the image, the method, the reference number, another reason or an uploader.
+    const all = JSON.stringify((await p.b.get('/portal/children')).body);
+    for (const secret of [REF, 'bank_transfer', 'image/png', 'unclear', 'not_found', one, seatId]) {
+      assert.ok(!all.includes(secret), secret);
+    }
+  });
+
+  it('a screenshot the clinic added: checking, its refusal tells no reason, approved confirms the screening', async () => {
+    const { p, seatId } = await booked();
+    const one = await proof(seatId, boss.id);
+    assert.deepEqual((await shown(p)).payment.latest, { from: 'staff', status: 'submitted' });
+    await review(one, 'rejected', 'amount_mismatch');
+    assert.deepEqual((await shown(p)).payment, { needed: true, proofs: 1, moreAllowed: 2, latest: { from: 'staff', status: 'rejected' }, amountMismatch: false }, 'ADR 0047: no reason of a staff upload');
+    await review(await proof(seatId, boss.id), 'approved');
+    await owner.query("UPDATE lfh.appointment_participant SET status = 'confirmed' WHERE id = $1 AND status <> 'confirmed'", [seatId]);
+    const s = await shown(p);
+    assert.deepEqual([s.state, s.payment.latest], ['confirmed', { from: 'staff', status: 'approved' }]);
+  });
+
+  it('case 15: Parent B sees nothing of Parent A’s proof here, not even that there is one; the child’s other parent neither', async () => {
+    const { p, seatId } = await booked();
+    const b = await booked();
+    await proof(seatId, p.parent!.id);
+    assert.deepEqual((await shown(b.p)).payment, { needed: true, proofs: 0, moreAllowed: 3, latest: null, amountMismatch: false });
+    assert.ok(!JSON.stringify((await b.p.b.get('/portal/children')).body).includes(p.clientId));
+    const other = await parent();
+    await owner.query(
+      `INSERT INTO lfh.guardian_client_link (guardian_id, client_id, relationship, status, requested_by_user_id, confirmed_by_user_id, confirmed_at)
+       VALUES ($1, $2, 'father', 'confirmed', $3, $3, now())`,
+      [other.guardianId, p.clientId, boss.id],
+    );
+    const s = await shown(other, p.clientId);
+    assert.deepEqual([s.state, s.payment], ['waiting_for_payment', null], 'the seat is Parent A’s');
   });
 });
 

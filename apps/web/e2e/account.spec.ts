@@ -182,13 +182,17 @@ test('02 second step, then the staff shell with Menu A and an empty Today; sign-
   } else {
     const side = page.getByRole('navigation', { name: 'Staff menu' });
     await expect(side.getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page');
-    for (const item of ['My calendar', 'Booking requests', 'AAC screening', 'Payment proofs', 'Emails not sent', 'Clients', 'Session history', 'Availability']) {
+    for (const item of ['My calendar', 'Booking requests', 'Payment proofs', 'Emails not sent', 'Clients', 'Session history', 'Availability']) {
       await expect(side.getByRole('link', { name: item, exact: true })).toBeVisible();
     }
     // Items without a screen yet open the one "coming in a later update" page, inside the shell.
-    // (Payment proofs has its own screen since ADR 0047, and Child links since ADR 0051; its name carries a count.)
+    // (Payment proofs has its own screen since ADR 0047, Child links since ADR 0051 and AAC screening since ADR 0052.
+    // The names of the last two carry a count while something waits, "AAC screening 1 waiting", so they aren't exact.)
     await expect(side.getByRole('link', { name: 'Payment proofs', exact: true })).toHaveAttribute('href', '/staff/payments');
     await expect(side.getByRole('link', { name: /^Child links/ })).toHaveAttribute('href', '/staff/child-links');
+    const aac = side.getByRole('link', { name: /^AAC screening/ });
+    await expect(aac).toBeVisible();
+    await expect(aac).toHaveAttribute('href', '/staff/aac');
     await side.getByRole('link', { name: 'Clients', exact: true }).click();
     await page.waitForURL('**/staff/soon?page=clients');
     await expect(page.locator('h1')).toHaveText('Clients');

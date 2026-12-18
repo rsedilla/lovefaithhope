@@ -1618,6 +1618,8 @@ export interface components {
             /** Format: date-time */
             end: string;
             service: string;
+            /** @description The booking type’s fixed code, like `aac_screening`. The name can be edited; the code can’t. */
+            serviceCode: string;
             /** @enum {string} */
             mode: "online" | "face_to_face";
             room?: string | null;
@@ -2254,7 +2256,19 @@ export interface components {
             /** @enum {string} */
             state: "confirmed" | "waiting_for_payment" | "waiting_for_clinic" | "waitlisted" | "cancelled" | "attended" | "no_show";
         };
-        AacScreening: {
+        AacPayment: {
+            /** @description The seat waits for an approved payment proof before it is confirmed (§5.23). */
+            needed: boolean;
+            /** @description Screenshots on this seat, clinic-added ones included (ADR 0047 Decision 6). */
+            proofs: number;
+            /** @description How many more the seat can take (§5.24). */
+            moreAllowed: number;
+            /** @description The newest screenshot: who added it and where it stands. */
+            latest: components["schemas"]["PortalLatestProof"] | null;
+            /** @description The newest is the family’s own and was not accepted because the amount didn’t match (AR-55d). */
+            amountMismatch: boolean;
+        };
+        PortalAacScreening: {
             /** Format: uuid */
             appointmentId: string;
             /** Format: date-time */
@@ -2265,6 +2279,8 @@ export interface components {
             mode: "online" | "face_to_face";
             /** @enum {string} */
             state: "confirmed" | "waiting_for_payment" | "waiting_for_clinic" | "waitlisted" | "cancelled" | "attended" | "no_show";
+            /** @description Null when the seat needs no payment and has none, or is another guardian’s. */
+            payment: components["schemas"]["AacPayment"] | null;
         };
         PortalAac: {
             /** @enum {string} */
@@ -2286,8 +2302,10 @@ export interface components {
              * @description Waiting again: the start of the screening that didn’t go ahead (AR-52).
              */
             didNotGoAhead: string | null;
-            /** @description Booked: the screening (AR-53 to AR-55). */
-            screening: components["schemas"]["AacScreening"] | null;
+            /** @description Booked: the screening (AR-53 to AR-55e). */
+            screening: components["schemas"]["PortalAacScreening"] | null;
+            /** @description The person is 18 or over today in Manila: another request can’t be sent here (AR-63, AR-70). No birth date on file = false. */
+            adult: boolean;
         };
         PortalChild: {
             /** Format: uuid */
@@ -2547,8 +2565,10 @@ export interface components {
             initial: string;
             /** @enum {string} */
             link: "confirmed" | "pending";
-            /** @description False = an open request, a done screening or a "Closed" still showing (AR-13). */
+            /** @description False = 18 or over (see `adult`), an open request, a done screening or a "Closed" still showing (AR-13). */
             mayAsk: boolean;
+            /** @description 18 or over today in Manila: no request in the portal, show the adult line (AR-14; SKILL.md §5.32). No birth date on file = false. */
+            adult: boolean;
         };
         AacContact: {
             name: string;
@@ -2599,6 +2619,18 @@ export interface components {
         AacDone: {
             /** Format: uuid */
             requestId: string;
+        };
+        AacScreening: {
+            /** Format: uuid */
+            appointmentId: string;
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+            /** @enum {string} */
+            mode: "online" | "face_to_face";
+            /** @enum {string} */
+            state: "confirmed" | "waiting_for_payment" | "waiting_for_clinic" | "waitlisted" | "cancelled" | "attended" | "no_show";
         };
         StaffAacRow: {
             /** Format: uuid */
@@ -2740,7 +2772,7 @@ export interface components {
              * @description Child not linked yet: the child link request to open (AR-125).
              */
             linkRequestId: string | null;
-            /** @description Waiting and linked only. */
+            /** @description Waiting and linked only. Null for a waiting, linked request = the AAC Screening service is switched off (AR-155). */
             booking: components["schemas"]["AacBooking"] | null;
         };
         AacContactedDto: {

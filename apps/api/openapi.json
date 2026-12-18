@@ -8831,6 +8831,10 @@
           "service": {
             "type": "string"
           },
+          "serviceCode": {
+            "type": "string",
+            "description": "The booking type’s fixed code, like `aac_screening`. The name can be edited; the code can’t."
+          },
           "mode": {
             "type": "string",
             "enum": [
@@ -8883,6 +8887,7 @@
           "start",
           "end",
           "service",
+          "serviceCode",
           "mode",
           "status",
           "confirmedSeats",
@@ -10753,7 +10758,45 @@
           "state"
         ]
       },
-      "AacScreening": {
+      "AacPayment": {
+        "type": "object",
+        "properties": {
+          "needed": {
+            "type": "boolean",
+            "description": "The seat waits for an approved payment proof before it is confirmed (§5.23)."
+          },
+          "proofs": {
+            "type": "number",
+            "description": "Screenshots on this seat, clinic-added ones included (ADR 0047 Decision 6)."
+          },
+          "moreAllowed": {
+            "type": "number",
+            "description": "How many more the seat can take (§5.24)."
+          },
+          "latest": {
+            "nullable": true,
+            "description": "The newest screenshot: who added it and where it stands.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PortalLatestProof"
+              }
+            ]
+          },
+          "amountMismatch": {
+            "type": "boolean",
+            "description": "The newest is the family’s own and was not accepted because the amount didn’t match (AR-55d)."
+          }
+        },
+        "required": [
+          "needed",
+          "proofs",
+          "moreAllowed",
+          "latest",
+          "amountMismatch"
+        ]
+      },
+      "PortalAacScreening": {
         "type": "object",
         "properties": {
           "appointmentId": {
@@ -10786,6 +10829,16 @@
               "attended",
               "no_show"
             ]
+          },
+          "payment": {
+            "nullable": true,
+            "description": "Null when the seat needs no payment and has none, or is another guardian’s.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AacPayment"
+              }
+            ]
           }
         },
         "required": [
@@ -10793,7 +10846,8 @@
           "start",
           "end",
           "mode",
-          "state"
+          "state",
+          "payment"
         ]
       },
       "PortalAac": {
@@ -10832,13 +10886,17 @@
           },
           "screening": {
             "nullable": true,
-            "description": "Booked: the screening (AR-53 to AR-55).",
+            "description": "Booked: the screening (AR-53 to AR-55e).",
             "type": "object",
             "allOf": [
               {
-                "$ref": "#/components/schemas/AacScreening"
+                "$ref": "#/components/schemas/PortalAacScreening"
               }
             ]
+          },
+          "adult": {
+            "type": "boolean",
+            "description": "The person is 18 or over today in Manila: another request can’t be sent here (AR-63, AR-70). No birth date on file = false."
           }
         },
         "required": [
@@ -10847,7 +10905,8 @@
           "mine",
           "sentAt",
           "didNotGoAhead",
-          "screening"
+          "screening",
+          "adult"
         ]
       },
       "PortalChild": {
@@ -11610,7 +11669,11 @@
           },
           "mayAsk": {
             "type": "boolean",
-            "description": "False = an open request, a done screening or a \"Closed\" still showing (AR-13)."
+            "description": "False = 18 or over (see `adult`), an open request, a done screening or a \"Closed\" still showing (AR-13)."
+          },
+          "adult": {
+            "type": "boolean",
+            "description": "18 or over today in Manila: no request in the portal, show the adult line (AR-14; SKILL.md §5.32). No birth date on file = false."
           }
         },
         "required": [
@@ -11618,7 +11681,8 @@
           "firstName",
           "initial",
           "link",
-          "mayAsk"
+          "mayAsk",
+          "adult"
         ]
       },
       "AacContact": {
@@ -11838,6 +11902,49 @@
         },
         "required": [
           "requestId"
+        ]
+      },
+      "AacScreening": {
+        "type": "object",
+        "properties": {
+          "appointmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "online",
+              "face_to_face"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "confirmed",
+              "waiting_for_payment",
+              "waiting_for_clinic",
+              "waitlisted",
+              "cancelled",
+              "attended",
+              "no_show"
+            ]
+          }
+        },
+        "required": [
+          "appointmentId",
+          "start",
+          "end",
+          "mode",
+          "state"
         ]
       },
       "StaffAacRow": {
@@ -12285,7 +12392,7 @@
           },
           "booking": {
             "nullable": true,
-            "description": "Waiting and linked only.",
+            "description": "Waiting and linked only. Null for a waiting, linked request = the AAC Screening service is switched off (AR-155).",
             "type": "object",
             "allOf": [
               {

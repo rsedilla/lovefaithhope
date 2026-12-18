@@ -437,11 +437,11 @@ export function BookStart() {
           {child && svc ? (
             <p className="pb-aac" data-line="aac">
               Asking about{' '}
-              <a className="pb-inline" href="/learn/what-is-aac" aria-label="AAC, explained in the glossary">
+              <a className="pb-inline" href="/learn/what-is-aac" aria-label="AAC, what it means">
                 AAC
               </a>
               ?{' '}
-              <a className="pb-inline" href="/portal/aac/request">
+              <a className="pb-inline" href="/portal/aac/request?from=book">
                 Send an AAC screening request
               </a>{' '}
               instead. <Flag kind="clinic" note="wording (design/aac-requests/spec.md AR-02)" />

@@ -18,6 +18,7 @@ import type {
   AacDone,
   AacForm,
   AacList,
+  AacPayment,
   AacRequestDto,
   AacScreening,
   AacSent,
@@ -66,6 +67,12 @@ interface ScreeningJson {
   mode: SessionMode;
   status: 'pending' | 'confirmed' | 'cancelled' | 'attended' | 'no_show' | 'waitlisted';
   paymentRequired: boolean;
+}
+
+/** The parent's own read also names the seat, for its payment state. The seat's ID is not sent on. */
+interface PortalScreeningJson extends ScreeningJson {
+  participantId: string;
+  own: boolean;
 }
 
 const screening = (s: ScreeningJson | null): AacScreening | null =>
@@ -185,7 +192,7 @@ export class AacService {
   form(principal: Principal, reqId: string): Promise<AacForm> {
     return this.read(principal, reqId, async (c) => {
       const children = (
-        await c.query<{ client_id: string; first_name: string; initial: string; link: 'confirmed' | 'pending'; may_ask: boolean }>(
+        await c.query<{ client_id: string; first_name: string; initial: string; link: 'confirmed' | 'pending'; may_ask: boolean; adult: boolean }>(
           SQL.FORM_CHILDREN,
           [],
         )
@@ -193,7 +200,7 @@ export class AacService {
       await c.query(ACCESS_LOG, ['list', 'client', null, null, null, 'allowed']);
       const contact = (await c.query<{ name: string | null; email: string; phone: string | null }>(SQL.FORM_CONTACT, [])).rows[0];
       return {
-        children: children.map((r) => ({ clientId: r.client_id, firstName: r.first_name, initial: r.initial, link: r.link, mayAsk: r.may_ask })),
+        children: children.map((r) => ({ clientId: r.client_id, firstName: r.first_name, initial: r.initial, link: r.link, mayAsk: r.may_ask, adult: r.adult })),
         contact: { name: contact?.name ?? '', email: contact?.email ?? '', phone: contact?.phone ?? null },
       };
     });
@@ -202,7 +209,7 @@ export class AacService {
   /**
    * Sends a request (AR-40 to AR-46). 404 for a child the parent doesn't see (§4.4); 409 `already_requested` when the
    * child has an open request (O7, the database's index decides); 409 `request_not_possible` when the child can't get
-   * one now (a done screening, a "Closed" still showing, a "self" link).
+   * one now (18 or over, a done screening, a "Closed" still showing, a "self" link).
    */
   create(principal: Principal, reqId: string, idem: Idempotency, body: AacRequestDto): Promise<Written<AacSent>> {
     if (!body.usesAacTool && body.aacToolName) {
@@ -305,7 +312,8 @@ export class AacService {
         mine: boolean;
         sent_at: Date | null;
         did_not_go_ahead: Date | null;
-        screening: ScreeningJson | null;
+        screening: PortalScreeningJson | null;
+        adult: boolean;
       }>(SQL.PORTAL_AAC, [])
     ).rows;
     for (const r of rows) {
@@ -320,10 +328,23 @@ export class AacService {
         mine: live && r.mine,
         sentAt: live && r.sent_at ? clinicIso(r.sent_at) : null,
         didNotGoAhead: r.state === 'waiting' && r.did_not_go_ahead ? clinicIso(r.did_not_go_ahead) : null,
-        screening: r.state === 'booked' ? screening(r.screening) : null,
+        screening: r.state === 'booked' && r.screening ? { ...screening(r.screening)!, payment: await this.payment(c, r.screening) } : null,
+        adult: r.adult,
       };
     }
     return out;
+  }
+
+  /**
+   * AR-55 to AR-55e: the payment state of the family's own seat, read as the appointment page reads it (migration
+   * 0018, F1). Of the reason, only whether it is `amount_mismatch`; never an image, method or reference (§5.26, §5.27).
+   */
+  private async payment(c: Queryable, s: PortalScreeningJson): Promise<AacPayment | null> {
+    if (!s.own) {
+      return null;
+    }
+    const p = await this.booking.seatPayment(c, s.participantId, s.paymentRequired);
+    return p && { needed: p.needed, proofs: p.proofs, moreAllowed: p.moreAllowed, latest: p.latest, amountMismatch: p.rejectReason === 'amount_mismatch' };
   }
 
   /** Was the appointment made from an AAC request (AR-80, AR-81)? Inside the caller's read. */

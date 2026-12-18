@@ -1,4 +1,5 @@
 import type { components } from '@/api/schema';
+import { type PayState, payState } from './parent-booking.ts';
 
 // Rules and words for AAC screening requests (design/aac-requests/spec.md; ADR 0052). Pure functions: no API calls,
 // nothing stored (SKILL.md §1.6, §9.9). The API checks every field again and decides every answer; these only say it
@@ -9,6 +10,7 @@ export type AacForm = S['AacForm'];
 export type AacFormChild = S['AacFormChild'];
 export type AacBody = S['AacRequestDto'];
 export type PortalAac = S['PortalAac'];
+export type PortalAacScreening = S['PortalAacScreening'];
 export type PortalAacRequest = S['PortalAacRequest'];
 export type StaffAacRow = S['StaffAacRow'];
 export type StaffAacRequest = S['StaffAacRequest'];
@@ -242,7 +244,27 @@ export function screeningIsNext(aac: Pick<PortalAac, 'screening'>, nextId: strin
   return !!aac.screening && aac.screening.appointmentId === nextId;
 }
 
+/**
+ * AR-55 to AR-55e: the payment state of the booked screening, by the same rule as the appointment page (payState()).
+ * The card knows of a refusal only whether the amount didn't match, so any other one reads as "not accepted".
+ */
+export function aacPayState(s: Pick<PortalAacScreening, 'state' | 'payment'>): PayState {
+  const p = s.payment;
+  if (!p) return 'none';
+  const refused = p.latest?.from === 'portal' && p.latest.status === 'rejected';
+  return payState({ own: true, state: s.state, payment: { ...p, rejectReason: refused ? (p.amountMismatch ? 'amount_mismatch' : 'unclear') : null } });
+}
+
 // ---- the clinic ----
+
+/**
+ * The link between this parent and this child, for a waiting request (spec 9.1, cases A, B and C): `gone` = the
+ * parent no longer sees the child, `waiting` = the link waits for the clinic, `linked` = it can be booked.
+ */
+export function linkCase(r: Pick<StaffAacRow, 'childLinked' | 'parentSees'>): 'linked' | 'waiting' | 'gone' {
+  if (!r.parentSees) return 'gone';
+  return r.childLinked ? 'linked' : 'waiting';
+}
 
 /** "Ana H." from "Ana Halimbawa" ({parent} on clinic screens, spec header). */
 export function shortParent(full: string): string {
@@ -270,7 +292,8 @@ export function chipLabel(c: AacChip): string {
   }
 }
 
-/** "child" or "teen" (AR-104); "adult" never comes from the portal but is shown as it is. */
+/** "child, age 6" or "teen, age 14" (AR-104), or only the group with no birth date on file. The group is the one on the
+ * day the request was sent, the age is today's, so someone who turned 18 since reads "teen, age 18". */
 export function ageWords(r: Pick<StaffAacRow, 'ageGroup' | 'ageYears'>): string {
   return r.ageYears === null ? r.ageGroup : `${r.ageGroup}, age ${r.ageYears}`;
 }

@@ -14,9 +14,11 @@ import {
   NOTE_MAX,
   PREFERRED,
   type ParentAnswer,
+  type PortalAacScreening,
   type PortalAac,
   type PortalAacRequest,
   TOOL_MAX,
+  aacPayState,
   bodyOf,
   checkForm,
   EMPTY_FORM,
@@ -30,7 +32,8 @@ import {
   summaryTitle,
   trackOf,
 } from '@/lib/aac';
-import { attemptKeys, whenLong } from '@/lib/parent-booking';
+import { type PayState, attemptKeys, possessive, whenLong } from '@/lib/parent-booking';
+import { rejectedHeading } from '@/lib/payments';
 import { dateOf, shortDayYear } from '@/lib/schedule';
 import { ADULT_911, REGRESSION } from '@/content/safety';
 import { Flag } from '../Flag';
@@ -86,10 +89,12 @@ export function AacResult({ result }: { result: AacDone }) {
 
 // ---- the card (spec §4) ----
 
-const CHIP: Record<'waiting' | 'booked' | 'payment' | 'done' | 'closed', { icon: IconName; label: string; tone: 'a' | 'i' }> = {
+const CHIP: Record<'waiting' | 'booked' | 'payment' | 'checking_own' | 'checking_clinic' | 'done' | 'closed', { icon: IconName; label: string; tone: 'a' | 'i' }> = {
   waiting: { icon: 'clock', label: 'Waiting for clinic', tone: 'i' },
   booked: { icon: 'cal', label: 'Screening booked', tone: 'i' },
   payment: { icon: 'wallet', label: 'Waiting for payment', tone: 'a' },
+  checking_own: { icon: 'clock', label: 'Checking your proof', tone: 'i' },
+  checking_clinic: { icon: 'clock', label: 'Checking your payment', tone: 'i' },
   done: { icon: 'check', label: 'Screening done', tone: 'i' },
   closed: { icon: 'info', label: 'Closed', tone: 'i' },
 };
@@ -160,8 +165,9 @@ export function AacSection({
     ) : null;
   }
   const s = aac.screening;
-  const payment = aac.state === 'booked' && s?.state === 'waiting_for_payment';
-  const chip = payment ? 'payment' : aac.state;
+  const pay = aac.state === 'booked' && s ? aacPayState(s) : 'none';
+  const chip =
+    pay === 'checking_own' || pay === 'checking_clinic' ? pay : aac.state === 'booked' && s?.state === 'waiting_for_payment' ? 'payment' : aac.state;
   const head = `aac-h-${clientId}`;
   return (
     <section className="aac-sec" aria-labelledby={head} data-aac={aac.state}>
@@ -184,7 +190,7 @@ export function AacSection({
           </p>
           {aac.mine && aac.requestId ? (
             <>
-              <SeeWhatYouSent requestId={aac.requestId} waiting />
+              <SeeWhatYouSent requestId={aac.requestId} waiting adult={aac.adult} />
               <p>
                 <a className="link-btn" href={`/portal/aac/withdraw?id=${aac.requestId}`} aria-describedby={head}>
                   Withdraw request
@@ -215,20 +221,8 @@ export function AacSection({
               </p>
             </div>
           )}
-          {payment ? (
-            <>
-              <p>
-                To confirm this screening, please pay by GCash or bank transfer, then upload a screenshot of your payment. <C />
-                <Flag kind="open" note="S19 (clinic Q41)" />
-              </p>
-              <p>
-                <a className="btn btn-primary btn-sm" href={`/portal/appointment?id=${s.appointmentId}`}>
-                  Upload payment proof
-                </a>
-              </p>
-            </>
-          ) : null}
-          {aac.mine && aac.requestId ? <SeeWhatYouSent requestId={aac.requestId} waiting={false} /> : null}
+          <AacPaymentState pay={pay} name={name} screening={s} headId={head} />
+          {aac.mine && aac.requestId ? <SeeWhatYouSent requestId={aac.requestId} waiting={false} adult={aac.adult} /> : null}
         </>
       ) : null}
       {aac.state === 'done' ? (
@@ -249,8 +243,84 @@ export function AacSection({
   );
 }
 
-/** AR-60 to AR-63: loads on the tap. */
-function SeeWhatYouSent({ requestId, waiting }: { requestId: string; waiting: boolean }) {
+/**
+ * AR-55 to AR-55e: the portal's own payment words for the screening's seat (PP-01 to PP-08b, PP-21 to PP-25). Nobody
+ * is asked to pay or send a screenshot while one is being checked. Nothing for a seat of the child's other parent.
+ */
+function AacPaymentState({ pay, name, screening, headId }: { pay: PayState; name: string; screening: PortalAacScreening; headId: string }) {
+  const page = `/portal/appointment?id=${screening.appointmentId}`;
+  const s19 = <Flag kind="open" note="S19 (clinic Q41)" />;
+  const upload = (
+    <p>
+      <a className="btn btn-primary btn-sm" href={page} aria-describedby={headId}>
+        Upload payment proof
+      </a>
+    </p>
+  );
+  switch (pay) {
+    case 'upload':
+    case 'rejected_clinic':
+      return (
+        <>
+          <p>
+            To confirm this screening, please pay by GCash or bank transfer, then upload a screenshot of your payment. <C /> {s19}
+          </p>
+          {upload}
+        </>
+      );
+    case 'checking_own':
+      return (
+        <p>
+          We received your proof and the clinic is checking it. You don’t need to send it again. <C note="PP-21" /> {s19}
+        </p>
+      );
+    case 'checking_clinic':
+      return (
+        <p>
+          <b>The clinic received your payment screenshot and is checking it.</b> You sent it to us by Messenger or email, and we added it to{' '}
+          {possessive(name)} booking. You don’t need to send it again. <C note="PP-03" /> {s19}
+        </p>
+      );
+    case 'approved_own':
+      return (
+        <p>
+          Payment approved. Your booking is confirmed. <C note="PP-23" /> {s19}
+        </p>
+      );
+    case 'approved_clinic':
+      return (
+        <p>
+          The clinic checked your payment. Your booking is confirmed. <C note="PP-06" /> {s19}
+        </p>
+      );
+    case 'rejected_own': {
+      const amount = screening.payment?.amountMismatch === true;
+      return (
+        <>
+          <p>
+            <b>{rejectedHeading(amount ? 'amount_mismatch' : null)}</b> <C note="PP-25" /> {s19}
+          </p>
+          {amount ? null : upload}
+        </>
+      );
+    }
+    case 'limit':
+      return (
+        <>
+          <p>
+            <b>This booking has {screening.payment?.proofs} screenshots.</b> That’s the most we can take for one booking, so the upload button is gone. Message
+            us or call, and we’ll help you finish this booking. <C note="PP-08b" /> {s19}
+          </p>
+          <ContactButtons />
+        </>
+      );
+    default:
+      return null;
+  }
+}
+
+/** AR-60 to AR-63: loads on the tap. `adult`: 18 since it was sent, so a new one can't be offered. */
+function SeeWhatYouSent({ requestId, waiting, adult }: { requestId: string; waiting: boolean; adult: boolean }) {
   const [open, setOpen] = useState(false);
   const [tries, setTries] = useState(0);
   const [got, setGot] = useState<{ key: string; load: 'error' | PortalAacRequest } | null>(null);
@@ -327,7 +397,7 @@ function SeeWhatYouSent({ requestId, waiting }: { requestId: string; waiting: bo
               </dl>
               {waiting ? (
                 <p>
-                  To change something, message us. Or withdraw this request and send a new one. <C />
+                  To change something, message us.{adult ? '' : ' Or withdraw this request and send a new one.'} <C />
                 </p>
               ) : null}
             </>
@@ -552,9 +622,10 @@ function RequestForm({ data, fixed }: { data: AacForm; fixed: AacForm['children'
 
   const chosen = fixed ?? data.children.find((c) => c.clientId === form.who) ?? null;
   const name = chosen?.firstName ?? 'your child';
-  const blocked = !fixed && chosen !== null && !chosen.mayAsk;
-  const adult = !fixed && form.who === 'adult';
-  const showRest = !!chosen && !blocked;
+  // §5.32: someone of 18 or over is asked for by message, even when they have a request already (AR-14, not AR-13).
+  const adult = !fixed && (form.who === 'adult' || chosen?.adult === true);
+  const blocked = !fixed && !adult && chosen !== null && !chosen.mayAsk;
+  const showRest = !!chosen && !blocked && !adult;
   const set = (patch: Partial<Form>) => setForm((f) => ({ ...f, ...patch }));
   const errorOf = (f: FieldId) => errors.list.find((e) => e.id === f) ?? null;
   const error = (f: FieldId) => {
@@ -572,7 +643,7 @@ function RequestForm({ data, fixed }: { data: AacForm; fixed: AacForm['children'
     e.preventDefault();
     if (busy || !online) return;
     const list = checkForm(form, name, !fixed);
-    if (!fixed && (form.who === 'adult' || blocked)) return;
+    if (adult || blocked) return;
     setErrors((c) => ({ n: c.n + 1, list }));
     if (list.length > 0 || !chosen) return;
     const body = bodyOf(form, chosen.clientId);
@@ -851,7 +922,7 @@ function RequestForm({ data, fixed }: { data: AacForm; fixed: AacForm['children'
               {LANGUAGES.map((l) => tile('checkbox', 'aac-l', l.id, l.label, form.languages.includes(l.id), () => set({ languages: toggle(form.languages, l.id) }), undefined, 'languages'))}
             </div>
             <p>
-              <C note="language list (clinic Q74)" />
+              <SLP note="language list (clinic Q74)" />
             </p>
           </fieldset>
 
@@ -937,7 +1008,7 @@ export function AacWithdrawPage() {
   const query = useQuery();
   const id = query?.get('id') ?? null;
   const [tries, setTries] = useState(0);
-  const [load, setLoad] = useState<{ key: number; state: 'error' | 'missing' | { name: string } } | null>(null);
+  const [load, setLoad] = useState<{ key: number; state: 'error' | 'missing' | { name: string; adult: boolean } } | null>(null);
   useEffect(() => {
     if (!session || !id) return;
     let on = true;
@@ -949,7 +1020,7 @@ export function AacWithdrawPage() {
         if (!on) return;
         if (!data) return setLoad({ key: tries, state: 'error' });
         const c = data.children.find((x) => x.aac?.requestId === id && x.aac.state === 'waiting' && x.aac.mine);
-        setLoad({ key: tries, state: c ? { name: c.firstName } : 'missing' });
+        setLoad({ key: tries, state: c ? { name: c.firstName, adult: c.aac?.adult === true } : 'missing' });
       })
       .catch(() => on && setLoad({ key: tries, state: 'error' }));
     return () => {
@@ -962,7 +1033,7 @@ export function AacWithdrawPage() {
     <AppShell kind="parent" active="children" session={session}>
       <BackLink href={LIST}>My children</BackLink>
       {state !== null && typeof state === 'object' ? (
-        <Withdraw requestId={id!} name={state.name} />
+        <Withdraw requestId={id!} name={state.name} adult={state.adult} />
       ) : (
         <WithdrawState state={state} onRetry={() => setTries((n) => n + 1)} />
       )}
@@ -1006,7 +1077,7 @@ function WithdrawState({ state, onRetry }: { state: 'error' | 'missing' | null; 
   );
 }
 
-function Withdraw({ requestId, name }: { requestId: string; name: string }) {
+function Withdraw({ requestId, name, adult }: { requestId: string; name: string; adult: boolean }) {
   const router = useRouter();
   const title = useTitleFocus(true);
   const online = useOnline();
@@ -1068,7 +1139,7 @@ function Withdraw({ requestId, name }: { requestId: string; name: string }) {
         {!press || unsure ? (
           <div className="card mc-card">
             <p>
-              The clinic won’t look at it any more. You can ask again later. <C />
+              The clinic won’t look at it any more.{adult ? '' : ' You can ask again later.'} <C />
             </p>
             {unsure ? (
               <Notice kind="alert" title="We couldn’t tell if the request was withdrawn." focusKey={press!.n}>

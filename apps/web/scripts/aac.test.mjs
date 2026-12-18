@@ -6,12 +6,15 @@ import {
   LANGUAGES,
   METHODS,
   PREFERRED,
+  aacPayState,
+  ageWords,
   bodyOf,
   checkForm,
   chipLabel,
   closeReasonLabel,
   fieldOfApi,
   languagesOf,
+  linkCase,
   listOf,
   looksUnsure,
   officeAnswer,
@@ -138,7 +141,35 @@ describe('what the answers read as (AR-61, AR-121)', () => {
   });
 });
 
+describe('the payment state on the card (AR-55 to AR-55e)', () => {
+  const pay = (over = {}) => ({ needed: true, proofs: 1, moreAllowed: 2, latest: { from: 'portal', status: 'submitted' }, amountMismatch: false, ...over });
+  const of = (state, payment) => aacPayState({ state, payment });
+  it('follows the appointment page: who sent the last one, its answer, and the limit of 3', () => {
+    assert.equal(of('waiting_for_payment', pay({ proofs: 0, moreAllowed: 3, latest: null })), 'upload');
+    assert.equal(of('waiting_for_payment', pay()), 'checking_own');
+    assert.equal(of('waiting_for_payment', pay({ latest: { from: 'staff', status: 'submitted' } })), 'checking_clinic');
+    assert.equal(of('waiting_for_payment', pay({ proofs: 3, moreAllowed: 0 })), 'checking_own', 'the third one is still being checked');
+    assert.equal(of('waiting_for_payment', pay({ latest: { from: 'portal', status: 'rejected' } })), 'rejected_own');
+    assert.equal(of('waiting_for_payment', pay({ latest: { from: 'portal', status: 'rejected' }, amountMismatch: true })), 'rejected_own');
+    assert.equal(of('waiting_for_payment', pay({ latest: { from: 'staff', status: 'rejected' } })), 'rejected_clinic');
+    assert.equal(of('waiting_for_payment', pay({ proofs: 3, moreAllowed: 0, latest: { from: 'portal', status: 'rejected' } })), 'limit');
+    assert.equal(of('confirmed', pay({ latest: { from: 'portal', status: 'approved' } })), 'approved_own');
+    assert.equal(of('confirmed', pay({ latest: { from: 'staff', status: 'approved' } })), 'approved_clinic');
+    assert.equal(of('confirmed', null), 'none');
+    assert.equal(of('waiting_for_payment', null), 'none', 'the seat of the child’s other parent: no ask to pay');
+  });
+});
+
 describe('the clinic’s screens (§9)', () => {
+  it('cases A, B and C of §9.1: C comes first', () => {
+    assert.equal(linkCase({ childLinked: true, parentSees: true }), 'linked');
+    assert.equal(linkCase({ childLinked: false, parentSees: true }), 'waiting');
+    assert.equal(linkCase({ childLinked: false, parentSees: false }), 'gone');
+  });
+  it('the age words of a row (AR-104)', () => {
+    assert.equal(ageWords({ ageGroup: 'child', ageYears: 6 }), 'child, age 6');
+    assert.equal(ageWords({ ageGroup: 'child', ageYears: null }), 'child');
+  });
   it('chips and reasons in the spec’s words', () => {
     assert.equal(chipLabel('new'), 'New');
     assert.equal(chipLabel('contacted'), 'Contacted');

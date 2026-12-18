@@ -60,6 +60,7 @@ const BOOKING = {
   '409 contact_clinic': 'not_open',
   '409 first_session_by_clinic': 'not_open',
   '409 payment_needed': 'not_open',
+  '409 child_not_linked': 'not_open', // booking an AAC screening from its request only
   '409 appointment_full': 'not_open',
   '409 appointment_closed': 'not_open',
   '409 invite_not_possible': 'not_open', // the invite route only

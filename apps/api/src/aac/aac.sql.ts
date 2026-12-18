@@ -6,10 +6,17 @@
 
 // ---- parent ----
 
-/** The children on My children that the form may name (AR-12), with "may ask" (AR-13). Never a "self" link (O3). */
+/** 18 or over today in Manila, for a client row `c`; no birth date on file counts as a child (§5.32). */
+const ADULT = `coalesce(extract(year FROM age((now() AT TIME ZONE 'Asia/Manila')::date, c.date_of_birth)) >= 18, false)`;
+
+/**
+ * The children on My children that the form may name (AR-12), with "may ask" (AR-13) and whether they are
+ * 18 or over today at the clinic (AR-14; the same rule as aac_may_ask(), 0025). Never a "self" link (O3).
+ */
 export const FORM_CHILDREN = `
   SELECT c.id AS client_id, coalesce(c.preferred_name, c.given_name) AS first_name, left(c.family_name, 1) AS initial,
-         l.status::text AS link, lfh.aac_may_ask(c.id) AS may_ask
+         l.status::text AS link, lfh.aac_may_ask(c.id) AS may_ask,
+         ${ADULT} AS adult
   FROM lfh.guardian_client_link l
   JOIN lfh.client c ON c.id = l.client_id
   WHERE lfh.actor_role() = 'parent' AND l.guardian_id = lfh.actor_guardian_id() AND l.status IN ('confirmed', 'pending')
@@ -72,12 +79,15 @@ export const PORTAL_AAC = `
          (SELECT lower(pa.slot) FROM lfh.appointment pa WHERE pa.id = q.previous_appointment_id) AS did_not_go_ahead,
          CASE WHEN q.status = 'scheduled' THEN
            (SELECT jsonb_build_object('appointmentId', a.id, 'start', lower(a.slot), 'end', upper(a.slot), 'mode', a.mode,
-                                      'status', p.status, 'paymentRequired', p.payment_required)
+                                      'status', p.status, 'paymentRequired', p.payment_required, 'participantId', p.id,
+                                      'own', p.guardian_id = lfh.actor_guardian_id())
             FROM lfh.appointment a
             JOIN lfh.appointment_participant p ON p.appointment_id = a.id AND p.client_id = q.client_id
             WHERE a.id = q.screening_appointment_id
-            ORDER BY p.created_at DESC LIMIT 1) END AS screening
+            ORDER BY p.created_at DESC LIMIT 1) END AS screening,
+         ${ADULT} AS adult
   FROM lfh.aac_screening_request q
+  JOIN lfh.client c ON c.id = q.client_id
   WHERE lfh.actor_role() = 'parent'
     AND (q.status IN ('submitted', 'under_review', 'scheduled')
          OR (q.status = 'completed'
@@ -87,8 +97,9 @@ export const PORTAL_AAC = `
                 WHERE l.client_id = q.client_id AND l.guardian_id = lfh.actor_guardian_id()
                   AND l.status IN ('confirmed', 'pending'))
   UNION ALL
-  SELECT m.client_id, NULL::uuid, 'closed', false, NULL::timestamptz, NULL::timestamptz, NULL::jsonb
+  SELECT m.client_id, NULL::uuid, 'closed', false, NULL::timestamptz, NULL::timestamptz, NULL::jsonb, ${ADULT}
   FROM lfh.my_closed_screenings() m
+  JOIN lfh.client c ON c.id = m.client_id
   WHERE EXISTS (SELECT 1 FROM lfh.guardian_client_link l
                 WHERE l.client_id = m.client_id AND l.guardian_id = lfh.actor_guardian_id()
                   AND l.status IN ('confirmed', 'pending'))`;

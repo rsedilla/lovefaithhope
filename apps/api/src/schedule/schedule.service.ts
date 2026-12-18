@@ -523,6 +523,7 @@ export class ScheduleService {
           mode: SessionMode;
           status: CalendarAppointment['status'];
           service: string;
+          service_code: string;
           room: string | null;
           own_link: boolean;
           seats: SeatRow[];
@@ -547,6 +548,7 @@ export class ScheduleService {
           start: clinicIso(a.start_at),
           end: clinicIso(a.end_at),
           service: a.service,
+          serviceCode: a.service_code,
           mode: a.mode,
           room: a.room,
           status: a.status,

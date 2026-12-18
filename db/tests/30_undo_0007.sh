@@ -3,7 +3,7 @@
 # This is a test OF the undo, not a reset: the suite never resets with undo steps (ADR 0015). Checks:
 #   down 0028 -> nothing changes (validation only); down 0027 and 0026 -> screening_previous_appointment and
 #                screening_one_open are gone; down 0025 -> its rules, answers and helpers are gone and 0006's
-#                enqueue_screening() and 0020's withdraw_own_request() are back; every column, CHECK and row stays,
+#                enqueue_screening() and 0020's withdraw_own_request() and anonymise_family() are back; every column, CHECK and row stays,
 #                and a parent still can't read the clinic's close reason (the narrower policies are kept on purpose);
 #   down 0024 -> link_live_pair is back (with the open-rows predicate), the CHECKs stay valid;
 #   down 0023 -> link_open_pair is gone; down 0022 and 0021 -> link_identity_checked_by and link_closed_by are gone,
@@ -121,6 +121,10 @@ check "$(sql -c "$AACFN")/$(sql -c "$AACCOLS")" "0/4" "0025 down: its functions 
 check "$(sql -c "$CLOSED")/$(parent_b_reasons)" "declined/not_reached/true/2/0" "0025 down: the closed request is kept, and the parent still can't read the reason"
 check "$(sql -c "SELECT has_column_privilege('lfh_worker', 'lfh.aac_screening_request', 'previous_appointment_id', 'SELECT')")" "f" "0025 down: the worker's column grant is gone"
 check "$(sql -c "SELECT position('aac_screening_request' IN prosrc) FROM pg_proc WHERE oid = to_regprocedure('lfh.withdraw_own_request(uuid)')")" 0 "0025 down: 0020's withdraw_own_request() is back"
+# 0020's anonymise_family(), word for word: its text in the migration file against what the down left in the database.
+sql -c "SELECT prosrc FROM pg_proc WHERE oid = to_regprocedure('lfh.anonymise_family(uuid, uuid)')" | tr -d '\r' | grep -v '^$' > "$WORK/erase.db"
+awk '/^CREATE OR REPLACE FUNCTION lfh.anonymise_family/{f=1} f{print} f&&/^END \$\$;/{exit}' "$MIGRATIONS_DIR/0020_child_link_requests.sql" | tr -d '\r' | sed -e '1,2d' -e 's/^END \$\$;$/END /' | grep -v '^$' > "$WORK/erase.file"
+check "$(wc -l < "$WORK/erase.file" | awk '{print ($1 > 80)}')/$(diff "$WORK/erase.file" "$WORK/erase.db" > /dev/null && echo same)" "1/same" "0025 down: 0020's anonymise_family() is back, word for word"
 dm down > "$WORK/down24.out" 2>&1; rc=$?
 check "$rc" 0 "0024 down runs"
 check "$(sql -c "$PAIRS")" "link_live_pair,link_open_pair" "0024 down: link_live_pair is back, so one rule always stands"

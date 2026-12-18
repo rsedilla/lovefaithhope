@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { type Browser, type Page, expect, test } from '@playwright/test';
 import { createParent, ownClientIp, sql } from './account-kit';
-import { expectFocusOn, expectNoTrace, hold, loseReply, menu, offline, screen, signInFamily, tab } from './children-kit';
+import { type Parent, expectFocusOn, expectNoTrace, hold, loseReply, menu, offline, request, screen, signInFamily, tab, yearsAgo } from './children-kit';
 import { shot, watchConsole } from './helpers';
 import { type Family, family } from './join-kit';
 import { createTherapist, manilaDate, setUsualHours, signInStaff } from './schedule-kit';
@@ -220,9 +220,15 @@ test('the chooser, a child who already has a request, an adult, AR-42 and AR-83'
   await page.goto('/portal/book');
   await page.getByRole('radio', { name: /^Lia/ }).check();
   const line = page.locator('[data-line="aac"]');
-  await expect(line.getByRole('link', { name: 'AAC, explained in the glossary' })).toHaveAttribute('href', '/learn/what-is-aac');
+  await expect(line.getByRole('link', { name: 'AAC, what it means' })).toHaveAttribute('href', '/learn/what-is-aac');
   await line.getByRole('link', { name: 'Send an AAC screening request' }).click();
-  await page.waitForURL(`**${FORM}`);
+  await page.waitForURL(`**${FORM}?from=book`);
+  await expect(page.locator('h1')).toHaveText('AAC screening');
+  // Back goes to Book a session, not to My children (AR-10).
+  await page.getByRole('main').getByRole('link', { name: 'Book a session' }).first().click();
+  await page.waitForURL('**/portal/book');
+  await expect(page.locator('h1')).toHaveText('Book a session');
+  await page.goto(`${FORM}?from=book`);
   await expect(page.locator('h1')).toHaveText('AAC screening');
   await expect(page.getByRole('group', { name: 'Who is the screening for?' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Send to the clinic' })).toHaveCount(0);
@@ -403,6 +409,16 @@ test('the clinic: list, mark as contacted, close with a reason, book, and a pare
   await expect(from).not.toContainText('+15550119876');
   await shot(page, info, '24b-therapist-session-panel', false, SHOTS);
   await page.keyboard.press('Escape');
+  // The clinic renames the service: the panel still shows the answers, because it goes by the service's code.
+  await page.route(/\/therapists\/[^/]+\/calendar\?/, async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, body: (await response.text()).replaceAll('AAC Screening', 'Renamed service') });
+  });
+  await page.reload();
+  await page.getByRole('button', { name: /Renamed service/ }).first().click();
+  await expect(page.getByRole('dialog').locator('.aac-from')).toContainText('From the screening request');
+  await page.unroute(/\/therapists\/[^/]+\/calendar\?/);
+  await page.keyboard.press('Escape');
 
   // The parent sees it on the card (AR-53, the screening is the next session).
   const parent = await parentPage(browser, f1, page);
@@ -482,4 +498,272 @@ test('a parent with no child yet sees only "Me, or another adult" and the way to
   await expect(page.getByText('To ask for a child, add the child on My children first.')).toBeVisible();
   await expect(page.getByRole('radio')).toHaveCount(1);
   await shoot(page, info, '18-chooser-no-child');
+});
+
+/** The person's birthday moves so they are 18 today at the clinic. */
+function turns18(f: Family, child: string): void {
+  sql(`UPDATE lfh.client SET date_of_birth = :'d'::date WHERE id = :'c';`, { d: yearsAgo(18), c: f.kids[child]! });
+}
+
+test('18 or over (§5.32): no Ask link, the adult line in the chooser even with a request, AR-83 from a link, and a waiting request goes on', async ({ page }, info) => {
+  test.setTimeout(240_000);
+  const problems = watchConsole(page);
+  const f = await family(['Lia', 'Bo']);
+  const bo = sent(f, 'Bo'); // sent before the birthday
+  turns18(f, 'Lia');
+  turns18(f, 'Bo');
+  await signInFamily(page, f.email);
+  await page.goto(LIST);
+  await expect(card(page, 'Lia').getByRole('link', { name: 'Book for Lia' })).toBeVisible();
+  await expect(card(page, 'Lia').getByRole('link', { name: /Ask for an AAC screening/ })).toHaveCount(0);
+  const section = card(page, 'Bo').locator('.aac-sec');
+  await expect(section).toContainText('Waiting for clinic');
+  await section.getByRole('button', { name: 'See what you sent' }).click();
+  await expect(section).toContainText('To change something, message us.');
+  await expect(section).not.toContainText('send a new one');
+  await shoot(page, info, '32-card-turned-18');
+
+  // The chooser: AR-14 for both, never AR-13's "already has a request" for Bo.
+  await page.goto(`${FORM}?from=book`);
+  for (const who of ['Bo H.', 'Lia H.']) {
+    await page.getByLabel(who).check();
+    await expect(page.getByText('For an adult, please message or call us.')).toBeVisible();
+    await expect(page.getByText('already has an AAC screening request')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Send to the clinic' })).toHaveCount(0);
+    await expect(page.getByLabel(who)).toBeFocused();
+  }
+  await shoot(page, info, '33-chooser-18-or-over');
+
+  // A link with the person's ID: AR-83, the same as a child who isn't there.
+  await page.goto(`${FORM}?child=${f.kids.Lia}`);
+  await expect(page.getByText('We couldn’t find that.')).toBeVisible();
+  await expect(page.locator('h1')).toHaveText('AAC screening');
+  await shoot(page, info, '34-form-18-or-over');
+
+  // Withdraw still works, without "You can ask again later." (AR-70), and no Ask link comes back.
+  await page.goto(`/portal/aac/withdraw?id=${bo}`);
+  await expect(page.locator('h1')).toHaveText('Withdraw the AAC screening request for Bo?');
+  await expect(page.getByText('The clinic won’t look at it any more.')).toBeVisible();
+  await expect(page.getByText('You can ask again later.')).toHaveCount(0);
+  await shoot(page, info, '35-withdraw-turned-18');
+  await page.getByRole('button', { name: 'Withdraw request' }).click();
+  await page.waitForURL(`**${LIST}`);
+  await expect(page.getByRole('link', { name: /Ask for an AAC screening/ })).toHaveCount(0);
+  expect(statusOf(bo)).toBe('withdrawn/-');
+  expect(problems).toEqual([]);
+});
+
+const NOT_LINKED = 'Child not linked yet. Check the child link first.';
+const CANT_SEE = 'The parent can’t see this request now, so it can’t be booked from here. Please close it.';
+
+test('the clinic: a child still to be linked (AR-106, AR-125), a parent who no longer sees the child (AR-107), and a service switched off (AR-155)', async ({ page }, info) => {
+  test.setTimeout(360_000);
+  const problems = watchConsole(page);
+  closeOthers();
+  const linked = await family(['Ivy']);
+  const ivy = sent(linked, 'Ivy', { daysAgo: 3 });
+  const fb = await family([]);
+  const tala = request({ ...fb, family: 'Halimbawa' } as Parent, { given: 'Tala', born: yearsAgo(6) });
+  const waits = sent({ ...fb, kids: { Tala: tala.clientId } }, 'Tala', { daysAgo: 2 });
+  const fc = await family(['Uno']);
+  const gone = sent(fc, 'Uno', { daysAgo: 1 });
+  sql(`UPDATE lfh.guardian_client_link SET status = 'revoked', revoked_by_user_id = ${coordinator}, revoked_at = now(), revoke_reason = 'other' WHERE client_id = :'c';`, {
+    c: fc.kids.Uno!,
+  });
+  const office = await createTherapist('admin', 'Clinic P. (synthetic)');
+  setUsualHours(office);
+  await signInStaff(page, office);
+
+  // The list: exactly one case per row (spec 9.1).
+  await page.goto(STAFF);
+  const rowOf = (id: string) => page.locator(`[data-request="${id}"]`);
+  await expect(rowOf(ivy)).not.toContainText(/not linked yet|can’t see this request/);
+  await expect(rowOf(waits)).toContainText(NOT_LINKED);
+  await expect(rowOf(waits)).not.toContainText('can’t see this request');
+  await expect(rowOf(gone)).toContainText(CANT_SEE);
+  await expect(rowOf(gone)).not.toContainText(NOT_LINKED);
+  await shoot(page, info, '36-clinic-list-link-cases');
+
+  // Case B: AR-125, no Book button, the email line stays.
+  const main = page.getByRole('main');
+  await page.goto(`${STAFF}/request?id=${waits}`);
+  await expect(main).toContainText('Tala isn’t linked yet. Confirm the child link first, then book.');
+  await expect(page.getByRole('link', { name: 'Open the child link' })).toHaveAttribute('href', `/staff/child-links?request=${tala.requestId}`);
+  await expect(page.getByRole('link', { name: 'Book the screening' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Mark as contacted' })).toBeVisible();
+  await expect(main).toContainText('We email Ana to sign in for an update.');
+  await shoot(page, info, '37-clinic-request-not-linked');
+  // AR-154, case B, on the booking page.
+  await page.goto(`${STAFF}/book?id=${waits}`);
+  await expect(page.locator('h1')).toHaveText('Book Tala’s AAC screening');
+  await expect(page.locator('h1')).toBeFocused();
+  await expect(main).toContainText('Tala isn’t linked yet. Confirm the child link first, then book.');
+  await expect(page.getByRole('button', { name: 'Book and email the family' })).toHaveCount(0);
+  await expect(page.getByText('already has an answer')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Tala H.’s request' })).toHaveAttribute('href', `${STAFF}/request?id=${waits}`);
+  await shoot(page, info, '38-clinic-book-not-linked');
+
+  // Case C: AR-107 and AR-126a; no button that can't work, and no line says the family gets an email.
+  await page.goto(`${STAFF}/request?id=${gone}`);
+  await expect(main).toContainText(CANT_SEE);
+  await expect(main).toContainText('If the parent is now linked to another record for this child, book the screening for that record.');
+  await expect(page.getByRole('link', { name: /Book the screening|Open the child link/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Mark as contacted' })).toBeVisible();
+  await expect(main).toContainText('Ana can’t see this request, so we don’t email them. The reason stays with the clinic.');
+  await expect(main).not.toContainText('We email');
+  await shoot(page, info, '39-clinic-request-parent-cant-see');
+  await page.goto(`${STAFF}/book?id=${gone}`);
+  await expect(main).toContainText(CANT_SEE);
+  await expect(page.getByRole('link', { name: 'Open the child link' })).toHaveCount(0);
+  await shoot(page, info, '40-clinic-book-parent-cant-see');
+
+  // AR-161a after closing case C; AR-161 after closing case B.
+  for (const [id, want, not, name] of [
+    [gone, 'Reason kept: Other. Ana can’t see this request, so we don’t email them.', 'We’ll email', '41-clinic-closed-no-email'],
+    [waits, 'We’ll email Ana to sign in for an update. The email doesn’t name Tala or give the reason.', 'don’t email them', '42-clinic-closed-email'],
+  ] as const) {
+    await page.goto(`${STAFF}/request?id=${id}`);
+    await page.getByLabel('Other', { exact: true }).check();
+    await page.getByRole('button', { name: 'Close request' }).click();
+    await page.waitForURL(`**${STAFF}`);
+    const result = page.getByRole('status').filter({ hasText: 'Request closed.' });
+    await expect(result).toContainText(want);
+    await expect(result).not.toContainText(not);
+    expect(Number(sql(`SELECT count(*) FROM lfh.notification WHERE screening_request_id = :'r' AND kind = 'screening_update' AND channel = 'email';`, { r: id }))).toBe(id === gone ? 0 : 1);
+    await shoot(page, info, name);
+  }
+
+  // AR-155: linked, but the clinic switched the service off.
+  sql("UPDATE lfh.booking_type SET is_active = false WHERE code = 'aac_screening';");
+  try {
+    await page.goto(`${STAFF}/book?id=${ivy}`);
+    await expect(main).toContainText('The AAC Screening service is switched off, so this can’t be booked now.');
+    await expect(page.getByText('already has an answer')).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Ivy H.’s request' })).toBeVisible();
+    await shoot(page, info, '43-clinic-book-service-off');
+  } finally {
+    sql("UPDATE lfh.booking_type SET is_active = true WHERE code = 'aac_screening';");
+  }
+
+  // The link ends while the booking page is open: the press shows case C, nothing is booked.
+  await page.goto(`${STAFF}/book?id=${ivy}`);
+  await page.getByLabel('Face-to-face', { exact: true }).check();
+  await page.getByLabel('Day', { exact: true }).fill(weekday(16));
+  await page.getByRole('radio', { name: '9:00 AM', exact: true }).check();
+  sql(`UPDATE lfh.guardian_client_link SET status = 'revoked', revoked_by_user_id = ${coordinator}, revoked_at = now(), revoke_reason = 'other' WHERE client_id = :'c';`, {
+    c: linked.kids.Ivy!,
+  });
+  await page.getByRole('button', { name: 'Book and email the family' }).click();
+  await expect(main).toContainText(CANT_SEE);
+  await expect(page.locator('h1')).toBeFocused();
+  expect(statusOf(ivy)).toBe('submitted/-');
+  expect(problems.filter((p) => !/409/.test(p))).toEqual([]);
+});
+
+/** Books the request's screening face-to-face, as the clinic's Book does. Returns the seat and the appointment. */
+async function bookedScreening(f: Family, child: string, requestId: string, date: string): Promise<{ seatId: string; appointmentId: string }> {
+  const t = await createTherapist('therapist', 'Therapist L. (synthetic)');
+  const out = sql(
+    `WITH r AS (INSERT INTO lfh.room (name) VALUES ('Z room ' || gen_random_uuid()) RETURNING id)
+     INSERT INTO lfh.booking_type_room (booking_type_id, room_id) SELECT b.id, r.id FROM r, lfh.booking_type b WHERE b.code = 'aac_screening' RETURNING room_id;`,
+  );
+  const ids = sql(
+    `WITH a AS (INSERT INTO lfh.appointment (booking_type_id, therapist_id, mode, room_id, slot, created_by_user_id)
+                SELECT b.id, :'t', 'face_to_face', :'room', tstzrange(:'s'::timestamptz, :'s'::timestamptz + interval '60 minutes'), ${coordinator}
+                FROM lfh.booking_type b WHERE b.code = 'aac_screening' RETURNING id),
+          p AS (INSERT INTO lfh.appointment_participant (appointment_id, client_id, guardian_id, booked_by_user_id)
+                SELECT a.id, :'c', :'g', ${coordinator} FROM a RETURNING id, appointment_id)
+     SELECT id || ' ' || appointment_id FROM p;`,
+    { t: t.therapistId, room: out.split('\n').pop()!, s: `${date}T10:00:00+08:00`, c: f.kids[child]!, g: f.guardianId },
+  );
+  const [seatId, appointmentId] = ids.split(' ');
+  sql(`UPDATE lfh.aac_screening_request SET status = 'scheduled', screening_appointment_id = :'a' WHERE id = :'r';`, { a: appointmentId!, r: requestId });
+  return { seatId: seatId!, appointmentId: appointmentId! };
+}
+
+/** A 1 x 1 synthetic PNG. */
+const PIXEL = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
+/** A payment screenshot on the seat, then the clinic's answer. The database sets its source from the uploader's role. */
+function proof(seatId: string, by: string, answer?: 'approved' | 'unclear' | 'amount_mismatch'): void {
+  const id = sql(
+    `WITH p AS (INSERT INTO lfh.payment (participant_id, uploaded_by_user_id, method, reference_no) VALUES (:'s', :'u', 'bank_transfer', 'SYNAAC4471') RETURNING id),
+          i AS (INSERT INTO lfh.payment_proof (payment_id, content_type, image) SELECT p.id, 'image/png', decode(:'img', 'base64') FROM p RETURNING payment_id)
+     SELECT payment_id FROM i;`,
+    { s: seatId, u: by, img: PIXEL },
+  );
+  if (!answer) return;
+  sql(
+    `UPDATE lfh.payment SET status = CASE WHEN :'a' = 'approved' THEN 'approved' ELSE 'rejected' END::lfh.payment_status,
+            reject_reason = CASE WHEN :'a' <> 'approved' THEN nullif(:'a', 'approved')::lfh.payment_reject_reason END, reviewed_by_user_id = ${coordinator}, reviewed_at = now()
+     WHERE id = :'p';`,
+    { p: id, a: answer },
+  );
+  if (answer === 'approved') sql(`UPDATE lfh.appointment_participant SET status = 'confirmed' WHERE id = :'s' AND status <> 'confirmed';`, { s: seatId });
+}
+
+test('a screening that needs payment: the card follows the proof and never asks to pay twice (AR-55 to AR-55e)', async ({ page }, info) => {
+  test.setTimeout(360_000);
+  const problems = watchConsole(page);
+  const staff = sql(`SELECT ${coordinator};`);
+  const ASK = 'please pay by GCash or bank transfer';
+  // For each child: what is on the seat, then the chip, the text, the upload button, and whether the card asks to pay.
+  const states: { kid: string; make: (seat: string, own: string) => void; chip: string; text: string; button: boolean; ask: boolean; shot: string }[] = [
+    { kid: 'Abby', make: () => {}, chip: 'Waiting for payment', text: 'To confirm this screening, please pay by GCash or bank transfer, then upload a screenshot of your payment.', button: true, ask: true, shot: '44-pay-none' },
+    { kid: 'Bea', make: (s, own) => proof(s, own), chip: 'Checking your proof', text: 'We received your proof and the clinic is checking it. You don’t need to send it again.', button: false, ask: false, shot: '45-pay-checking-own' },
+    { kid: 'Cai', make: (s) => proof(s, staff), chip: 'Checking your payment', text: 'You sent it to us by Messenger or email, and we added it to Cai’s booking.', button: false, ask: false, shot: '46-pay-checking-clinic' },
+    { kid: 'Dan', make: (s, own) => proof(s, own, 'approved'), chip: 'Screening booked', text: 'Payment approved. Your booking is confirmed.', button: false, ask: false, shot: '47-pay-approved-own' },
+    { kid: 'Eli', make: (s) => proof(s, staff, 'approved'), chip: 'Screening booked', text: 'The clinic checked your payment. Your booking is confirmed.', button: false, ask: false, shot: '48-pay-approved-clinic' },
+    { kid: 'Fay', make: (s, own) => proof(s, own, 'unclear'), chip: 'Waiting for payment', text: 'New screenshot needed', button: true, ask: false, shot: '49-pay-not-accepted' },
+    { kid: 'Gio', make: (s, own) => proof(s, own, 'amount_mismatch'), chip: 'Waiting for payment', text: 'Please message us about your payment', button: false, ask: false, shot: '50-pay-amount' },
+    { kid: 'Hal', make: (s) => proof(s, staff, 'unclear'), chip: 'Waiting for payment', text: 'To confirm this screening, please pay by GCash or bank transfer', button: true, ask: true, shot: '51-pay-clinic-not-accepted' },
+    { kid: 'Ika', make: (s, own) => ['unclear', 'unclear', 'unclear'].forEach((a) => proof(s, own, a as 'unclear')), chip: 'Waiting for payment', text: 'This booking has 3 screenshots. That’s the most we can take for one booking, so the upload button is gone.', button: false, ask: false, shot: '52-pay-limit' },
+  ];
+  const f = await family(states.map((s) => s.kid));
+  const date = weekday(20);
+  const appointmentOf: Record<string, string> = {};
+  sql("UPDATE lfh.booking_type SET requires_payment = true WHERE code = 'aac_screening';");
+  try {
+    for (const s of states) {
+      const b = await bookedScreening(f, s.kid, sent(f, s.kid), date);
+      appointmentOf[s.kid] = b.appointmentId;
+      s.make(b.seatId, f.userId);
+    }
+    await signInFamily(page, f.email);
+    await page.goto(LIST);
+    const size = page.viewportSize()!;
+    await page.setViewportSize({ width: size.width, height: 8000 }); // the sticky header stays off the card pictures
+    for (const s of states) {
+      const c = card(page, s.kid);
+      const sec = c.locator('.aac-sec');
+      await expect(sec.locator('.chip-status'), s.kid).toHaveText(s.chip);
+      await expect(sec, s.kid).toContainText(s.text);
+      const button = sec.getByRole('link', { name: 'Upload payment proof' });
+      await expect(button, s.kid).toHaveCount(s.button ? 1 : 0);
+      if (s.button) await expect(button).toHaveAttribute('href', `/portal/appointment?id=${appointmentOf[s.kid]}`);
+      if (!s.ask) await expect(sec, s.kid).not.toContainText(ASK);
+      await expect(sec.getByRole('link', { name: 'Message us on Messenger' }), s.kid).toHaveCount(s.kid === 'Ika' ? 1 : 0);
+      await expect(sec, `${s.kid}: never the method or the reference number`).not.toContainText(/SYNAAC4471|unclear|mismatch/);
+      await c.screenshot({ path: `${SHOTS}/${s.shot}-${info.project.name}.png`, animations: 'disabled' });
+    }
+    await page.setViewportSize(size);
+    await screen(page, info, '53-pay-all-states', SHOTS);
+
+    // The button opens the appointment page with the upload form.
+    await card(page, 'Abby').getByRole('link', { name: 'Upload payment proof' }).click();
+    await page.waitForURL(`**/portal/appointment?id=${appointmentOf.Abby}`);
+    await expect(page.locator('#upload')).toBeVisible();
+
+    // Parent B, with a screening of their own that waits for payment, sees nothing of Parent A's proofs (case 15).
+    const g = await family(['Jo']);
+    await bookedScreening(g, 'Jo', sent(g, 'Jo'), date);
+    const pb = await parentPage(page.context().browser()!, g, page);
+    await pb.goto(LIST);
+    await expect(card(pb, 'Jo').locator('.aac-sec .chip-status')).toHaveText('Waiting for payment');
+    await expect(pb.getByRole('main')).not.toContainText(/Checking your|screenshots|approved/);
+    await pb.context().close();
+  } finally {
+    sql("UPDATE lfh.booking_type SET requires_payment = false WHERE code = 'aac_screening';");
+  }
+  expect(problems).toEqual([]);
 });

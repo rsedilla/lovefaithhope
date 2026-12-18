@@ -71,8 +71,8 @@ import {
 // the API at the moment of the click (§7.4, §7.8). Nothing is cached or stored on the device (§9.9).
 
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
-/** The name of the AAC Screening service (booking_type aac_screening). */
-const AAC_SCREENING = 'AAC Screening';
+/** The code of the AAC Screening service. Its name can be edited, so nothing here depends on it. */
+const AAC_SCREENING = 'aac_screening';
 const VIEWS: readonly CalendarView[] = ['day', 'week', 'month'];
 const VIEW_LABEL: Record<CalendarView, string> = { day: 'Day', week: 'Week', month: 'Month' };
 const DOW = [
@@ -730,7 +730,7 @@ function SessionDialog({
       <Seats title="Not in this session" seats={a.otherSeats} />
       {/* AR-170: the answers of the AAC request this screening was booked from. The calendar answer has no service code,
           so the service name chooses; the API answers "not found" for any other session anyway. */}
-      {a.service === AAC_SCREENING ? <FromScreeningRequest appointmentId={a.id} /> : null}
+      {a.serviceCode === AAC_SCREENING ? <FromScreeningRequest appointmentId={a.id} /> : null}
 
       {waitingPay.length > 0 && !cancelled ? (
         <div className="warn-box">

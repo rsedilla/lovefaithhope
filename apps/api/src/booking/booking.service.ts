@@ -132,6 +132,8 @@ export function fromDatabase(error: unknown, role: Principal['role']): unknown {
       return new ProblemException(409, 'not_open_for_booking', 'This service can’t be booked online yet.');
     case 'LF031':
       return new ProblemException(409, 'payment_needed', 'This session waits for an approved payment proof.');
+    case 'LF044':
+      return new ProblemException(409, 'child_not_linked', 'Confirm the child link first, then book.');
     default:
       return error;
   }
@@ -816,10 +818,35 @@ export class BookingService {
   }
 
   /**
-   * The detail of a session for its parent. Of the parent's own seat (its guardian is the actor) only: the
-   * screenshot count with staff-added ones (ADR 0047 Decision 6), the newest one's source and status, the
-   * reason only when the newest is the family's own rejected portal upload (Decision 5), and which booking
-   * emails were queued (migration 0018). Never an image, method, reference number or uploader (§5.26).
+   * Where the payment of the parent's own seat stands: the screenshot count with staff-added ones (ADR 0047
+   * Decision 6), the newest one's source and status, the reason only when the newest is the family's own rejected
+   * portal upload (Decision 5). Null when the seat needs none and has none, or isn't this parent's (migration 0018).
+   */
+  async seatPayment(c: Queryable, participantId: string, paymentRequired: boolean): Promise<PortalSeatDetail['payment']> {
+    const p = (
+      await c.query<{ proofs: number; latest_source: ProofSource | null; latest_status: ProofStatus | null }>(SQL.PARENT_SEAT_PROOFS, [participantId])
+    ).rows[0];
+    if (!p || (!paymentRequired && p.proofs === 0)) {
+      return null;
+    }
+    let rejectReason: RejectReason | null = null;
+    if (p.latest_source === 'portal' && p.latest_status === 'rejected') {
+      const own = (await c.query<{ status: string; reject_reason: RejectReason | null }>(SQL.OWN_LATEST_UPLOAD, [participantId])).rows[0];
+      rejectReason = own?.status === 'rejected' ? own.reject_reason : null;
+    }
+    return {
+      needed: paymentRequired,
+      proofs: p.proofs,
+      moreAllowed: Math.max(0, PROOFS_PER_SEAT - p.proofs),
+      latest: p.latest_source && p.latest_status ? { from: p.latest_source, status: p.latest_status } : null,
+      rejectReason,
+    };
+  }
+
+  /**
+   * The detail of a session for its parent. Of the parent's own seat (its guardian is the actor) only: its payment
+   * (seatPayment()), and which booking emails were queued (migration 0018). Never an image, method, reference
+   * number or uploader (§5.26).
    */
   private async portalDetail(c: Queryable, a: PortalAppointmentRow): Promise<PortalAppointmentDetail> {
     const seats: PortalSeatDetail[] = [];
@@ -827,23 +854,7 @@ export class BookingService {
       let payment: PortalSeatDetail['payment'] = null;
       let emailed: EmailKind[] = [];
       if (s.own) {
-        const p = (
-          await c.query<{ proofs: number; latest_source: ProofSource | null; latest_status: ProofStatus | null }>(SQL.PARENT_SEAT_PROOFS, [s.participantId])
-        ).rows[0];
-        if (p && (s.paymentRequired || p.proofs > 0)) {
-          let rejectReason: RejectReason | null = null;
-          if (p.latest_source === 'portal' && p.latest_status === 'rejected') {
-            const own = (await c.query<{ status: string; reject_reason: RejectReason | null }>(SQL.OWN_LATEST_UPLOAD, [s.participantId])).rows[0];
-            rejectReason = own?.status === 'rejected' ? own.reject_reason : null;
-          }
-          payment = {
-            needed: s.paymentRequired,
-            proofs: p.proofs,
-            moreAllowed: Math.max(0, PROOFS_PER_SEAT - p.proofs),
-            latest: p.latest_source && p.latest_status ? { from: p.latest_source, status: p.latest_status } : null,
-            rejectReason,
-          };
-        }
+        payment = await this.seatPayment(c, s.participantId, s.paymentRequired);
         emailed = (await c.query<{ kind: string }>(SQL.OWN_NOTICES, [s.participantId])).rows.map((r) => EMAIL_OF[r.kind]!).filter(Boolean);
       }
       seats.push({

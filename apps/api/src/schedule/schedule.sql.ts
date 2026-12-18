@@ -159,7 +159,7 @@ export const RANGE_INSTANTS = `
 /** One therapist's sessions in a range, each with its seats. No payment or proof row is read (§5.26). */
 export const CALENDAR_APPOINTMENTS = `
   SELECT a.id, lower(a.slot) AS start_at, upper(a.slot) AS end_at, a.mode::text AS mode, a.status::text AS status,
-         b.name AS service, r.name AS room,
+         b.name AS service, b.code AS service_code, r.name AS room,
          EXISTS (SELECT 1 FROM lfh.meeting_link m WHERE m.appointment_id = a.id) AS own_link,
          coalesce((SELECT jsonb_agg(jsonb_build_object(
                              'id', p.id,

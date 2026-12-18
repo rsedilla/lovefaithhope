@@ -12,9 +12,11 @@ import {
   type OfficeAnswer,
   type StaffAacRequest,
   type StaffAacRow,
+  ageWords,
   chipLabel,
   closeReasonLabel,
   languagesOf,
+  linkCase,
   listOf,
   looksUnsure,
   officeAnswer,
@@ -47,10 +49,10 @@ const C = ({ note = 'wording' }: { note?: string }) => <Flag kind="clinic" note=
 type Tab = 'waiting' | 'booked' | 'past';
 type Loaded<T> = T | 'loading' | 'error';
 
-/** The message above the list after an answer (AR-149, AR-161). In memory between two pages of the app only. */
+/** The message above the list after an answer (AR-149, AR-161, AR-161a). In memory between two pages of the app only. */
 type Result =
   | { kind: 'booked'; child: string; parent: string; when: string; mode: SessionMode; payment: boolean }
-  | { kind: 'closed'; parent: string; reason: CloseReason };
+  | { kind: 'closed'; child: string; parent: string; reason: CloseReason; parentSees: boolean };
 let done: Result | null = null;
 function takeDone(): Result | null {
   const d = done;
@@ -260,10 +262,41 @@ function ResultBox({ result }: { result: Result }) {
   return (
     <Banner kind="ok" title="Request closed.">
       <p>
-        Reason kept: {closeReasonLabel(result.reason)}. We’ll email {result.parent} to sign in for an update. The email doesn’t name the child or give the reason.{' '}
+        Reason kept: {closeReasonLabel(result.reason)}.{' '}
+        {result.parentSees
+          ? `We’ll email ${result.parent} to sign in for an update. The email doesn’t name ${result.child} or give the reason.`
+          : `${result.parent} can’t see this request, so we don’t email them.`}{' '}
         <C />
       </p>
     </Banner>
+  );
+}
+
+/** AR-107: the parent no longer sees the child (case C of spec 9.1): nothing to book from here. */
+function ParentCantSee() {
+  return (
+    <>
+      The parent can’t see this request now, so it can’t be booked from here. Please close it. If the parent is now linked to another record for this
+      child, book the screening for that record. <C /> <Flag kind="open" note="§16.86" />
+    </>
+  );
+}
+
+/** AR-125: the parent sees the child, and the link waits for the clinic (case B of spec 9.1). */
+function LinkFirst({ r }: { r: Pick<StaffAacRequest, 'childName' | 'linkRequestId'> }) {
+  return (
+    <>
+      <p>
+        {r.childName} isn’t linked yet. Confirm the child link first, then book. <C />
+      </p>
+      {r.linkRequestId ? (
+        <p>
+          <a className="btn btn-primary" href={`/staff/child-links?request=${r.linkRequestId}`}>
+            Open the child link
+          </a>
+        </p>
+      ) : null}
+    </>
   );
 }
 
@@ -275,9 +308,9 @@ function Row({ r, tab }: { r: StaffAacRow; tab: Tab }) {
       <span className="cl-when">
         <span>
           <b>{child}</b>
-          {tab === 'waiting' ? `, ${r.ageGroup}${r.ageYears === null ? '' : `, age ${r.ageYears}`}` : ''}
+          {tab === 'waiting' ? `, ${ageWords(r)}` : ''}
         </span>
-        {tab === 'waiting' && !r.childLinked ? (
+        {tab === 'waiting' && linkCase(r) === 'waiting' ? (
           <span className="aac-row-note">
             <Icon name="link" />
             <span>
@@ -285,11 +318,11 @@ function Row({ r, tab }: { r: StaffAacRow; tab: Tab }) {
             </span>
           </span>
         ) : null}
-        {tab === 'waiting' && !r.parentSees && r.childLinked ? (
+        {tab === 'waiting' && linkCase(r) === 'gone' ? (
           <span className="aac-row-note">
             <Icon name="info" />
             <span>
-              The parent can’t see this request now. Close it, or book from the child’s record if you linked one. <C /> <Flag kind="open" note="§16.86" />
+              <ParentCantSee />
             </span>
           </span>
         ) : null}
@@ -452,6 +485,7 @@ function RequestBody({ r, onEnded, reload }: { r: StaffAacRequest; onEnded: (k: 
   const child = childOf(r);
   const parent = firstOf(r.parentName);
   const waiting = r.status === 'submitted' || r.status === 'under_review';
+  const link = linkCase(r);
   const sent = `${shortDayYear(dateOf(r.sentAt))}, ${time12(clockOf(r.sentAt))}`;
   const [chip, setChip] = useState<AacChip>(r.chip);
   const [marked, setMarked] = useState(false);
@@ -527,7 +561,7 @@ function RequestBody({ r, onEnded, reload }: { r: StaffAacRequest; onEnded: (k: 
       if (leaveIfSignedOut(response.status)) return;
       if (data) {
         keys.close.settle();
-        done = { kind: 'closed', parent, reason };
+        done = { kind: 'closed', child: r.childName, parent, reason, parentSees: r.parentSees };
         router.push(LIST);
         return;
       }
@@ -619,21 +653,13 @@ function RequestBody({ r, onEnded, reload }: { r: StaffAacRequest; onEnded: (k: 
         <div className="cl-stack">
           <section className="card cl-card" aria-labelledby="aac-act-h">
             <h2 id="aac-act-h">{waiting ? 'Answer the request' : 'This request'}</h2>
-            {waiting && !r.childLinked ? (
-              <>
-                <p>
-                  {r.childName} isn’t linked yet. Confirm the child link first, then book. <C />
-                </p>
-                {r.linkRequestId ? (
-                  <p>
-                    <a className="btn btn-primary" href={`/staff/child-links?request=${r.linkRequestId}`}>
-                      Open the child link
-                    </a>
-                  </p>
-                ) : null}
-              </>
+            {waiting && link === 'gone' ? (
+              <p>
+                <ParentCantSee />
+              </p>
             ) : null}
-            {waiting && r.childLinked ? (
+            {waiting && link === 'waiting' ? <LinkFirst r={r} /> : null}
+            {waiting && link === 'linked' ? (
               <>
                 <p>
                   <a className="btn btn-primary" href={`${LIST}/book?id=${r.requestId}`}>
@@ -706,7 +732,10 @@ function RequestBody({ r, onEnded, reload }: { r: StaffAacRequest; onEnded: (k: 
                 </p>
               </fieldset>
               <p>
-                {parent} sees only that the request is closed, never the reason. We email {parent} to sign in for an update. <C />
+                {r.parentSees
+                  ? `${parent} sees only that the request is closed, never the reason. We email ${parent} to sign in for an update.`
+                  : `${parent} can’t see this request, so we don’t email them. The reason stays with the clinic.`}{' '}
+                <C />
               </p>
               <SendButton label="Close request" ghost busy={closeBusy} working={{ label: 'Closing…', spoken: 'Closing the request.' }} />
             </form>
@@ -775,14 +804,46 @@ function BookView({ id }: { id: string | null }) {
   if (data === 'loading') return <Skeleton label="Loading the request." />;
   if (data === 'error') return <LoadError title="The request didn’t load." text=" Nothing was changed. Check the connection, then try again." onRetry={reload} />;
   const waiting = data.status === 'submitted' || data.status === 'under_review';
-  if (!waiting || !data.booking || !data.childLinked) return <Ended kind="answered" />;
-  return <BookForm r={data} onEnded={setEnded} />;
+  if (!waiting) return <Ended kind="answered" />;
+  if (linkCase(data) !== 'linked' || !data.booking) return <CantBook r={data} />;
+  return <BookForm r={data} onEnded={setEnded} onNotLinked={reload} />;
+}
+
+/** AR-154 and AR-155: the booking page of a waiting request that can't be booked now. No form. */
+function CantBook({ r }: { r: StaffAacRequest }) {
+  const title = useTitleFocus(true);
+  const link = linkCase(r);
+  return (
+    <>
+      <BackLink href={`${LIST}/request?id=${r.requestId}`}>{`${childOf(r)}’s request`}</BackLink>
+      <div className="phead">
+        <div>
+          <h1 tabIndex={-1} ref={title}>
+            Book {r.childName}’s AAC screening
+          </h1>
+        </div>
+      </div>
+      <section className="card cl-card" aria-label="Why it can’t be booked now">
+        {link === 'gone' ? (
+          <p>
+            <ParentCantSee />
+          </p>
+        ) : link === 'waiting' ? (
+          <LinkFirst r={r} />
+        ) : (
+          <p>
+            The AAC Screening service is switched off, so this can’t be booked now. <C note="wording (AR-155)" />
+          </p>
+        )}
+      </section>
+    </>
+  );
 }
 
 type BookField = 'mode' | 'time' | 'consent';
 const BOOK_ID: Record<BookField, string> = { mode: 'aac-bk-mode-first', time: 'aac-bk-day', consent: 'aac-bk-consent' };
 
-function BookForm({ r, onEnded }: { r: StaffAacRequest; onEnded: (k: 'withdrawn' | 'answered') => void }) {
+function BookForm({ r, onEnded, onNotLinked }: { r: StaffAacRequest; onEnded: (k: 'withdrawn' | 'answered') => void; onNotLinked: () => void }) {
   const router = useRouter();
   const b = r.booking!;
   const title = useTitleFocus(true);
@@ -842,6 +903,7 @@ function BookForm({ r, onEnded }: { r: StaffAacRequest; onEnded: (k: 'withdrawn'
       const a = officeAnswer(response.status, problemOf(error)?.code);
       if (a !== 'unsure') keys.settle();
       if (a === 'withdrawn' || a === 'answered') return onEnded(a);
+      if (a === 'not_linked') return onNotLinked(); // the link ended meanwhile: AR-154
       if (a === 'slot_taken') {
         setStart(null);
         setTick((n) => n + 1);
