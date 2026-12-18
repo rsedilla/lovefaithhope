@@ -4,14 +4,15 @@ import { ArrayMaxSize, Equals, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsSt
 import { IsId, check, trim } from '../booking/booking.dto.js';
 import { SEAT_STATES, SESSION_MODES, type SeatState, type SessionMode } from '../schedule/schedule.dto.js';
 import { clinicIso } from '../schedule/time.js';
+import { PortalAac } from '../aac/aac.dto.js';
 
 // Request and answer shapes for "My children" (design/my-children/spec.md §3, §6) and the clinic's child link
 // requests (design/staff-dashboard/child-links-spec.md §6). Whitelisted DTOs (§11.6): a parent has no field for a
 // status, the relationship of an existing request, who asked or who checked (permission case 9). No answer on the
 // parent's side has a field for a match, a reason, the identity check or the date of an answer (§3.22, §3.23).
 
-export const RELATIONSHIPS = ['mother', 'father', 'grandparent', 'legal_guardian', 'other_relative', 'other'] as const;
-export type Relationship = (typeof RELATIONSHIPS)[number];
+import { RELATIONSHIPS, type Relationship } from './relationships.js';
+export { RELATIONSHIPS, type Relationship };
 
 export const REFUSE_REASONS = ['entered_in_error', 'guardian_request', 'other'] as const;
 export type RefuseReason = (typeof REFUSE_REASONS)[number];
@@ -221,6 +222,12 @@ export class PortalChild {
 
   @ApiProperty({ type: NextSession, nullable: true, description: 'The soonest session of a linked child.' })
   nextSession!: NextSession | null;
+
+  @ApiProperty({ type: PortalAac, nullable: true, description: 'The AAC section of the card (design/aac-requests/spec.md §4). Null = none.' })
+  aac!: PortalAac | null;
+
+  @ApiProperty({ description: 'The "Ask for an AAC screening" link shows (AR-01).' })
+  mayAskAac!: boolean;
 }
 
 export class RefusedChild {

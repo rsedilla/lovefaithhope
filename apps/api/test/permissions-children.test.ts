@@ -132,7 +132,7 @@ describe('My children: list, add, edit, withdraw (design/my-children/spec.md)', 
     assert.deepEqual([next.appointmentId, next.start, next.service, next.mode], [appointmentId, at(manilaDate(33), '17:00'), plain.name, 'online']);
     assert.deepEqual(
       { ...waiting, sentAt: typeof waiting!.sentAt },
-      { clientId: a.clientId, firstName: 'Zed', initial: 'O', link: 'pending', sentAt: 'string', nextSession: null },
+      { clientId: a.clientId, firstName: 'Zed', initial: 'O', link: 'pending', sentAt: 'string', nextSession: null, aac: null, mayAskAac: true },
     );
     const d = await p.b.get(`/portal/children/${a.clientId}`);
     assert.deepEqual(d.body, {

@@ -2,15 +2,19 @@ import { CLINIC } from '../clinic.js';
 import type { OutgoingMail } from '../mail/mailer.js';
 import { type BookingSite, SUFFIX, assemble, ending, flagged, greeting, para } from './booking-emails.js';
 
-// The two emails about a parent's request to add a child (ADR 0051 Decisions 4 and 7; SKILL.md §3.23, §8.9, §8.10).
+// The emails about a parent's request to add a child, and the closed AAC screening request (§6.8 again) (ADR 0051 Decisions 4 and 7; SKILL.md §3.23, §8.9, §8.10).
 // Wording: design/booking-emails/spec.md §6.7 (E80-E84) and §6.8 (E90-E93), word for word. Every string waits for the
 // clinic's approval and carries the tag, like the booking emails (§14.1).
 //
 // Neither email names the child, gives the answer of a request that wasn't approved, or says that the clinic already
 // held a record. The caller has nothing of that kind to pass: the worker can't read children or links (DM 4.6).
 
-/** `link_request_update` = not approved. The kind's name gives no answer either. */
-export const LINK_EMAIL_KINDS = ['link_confirmed', 'link_request_update'] as const;
+/**
+ * `link_request_update` = not approved. The kind's name gives no answer either. `screening_update` = an AAC screening
+ * request was closed: the §6.8 text word for word (design/aac-requests/spec.md AR-E1). Queued by the database only
+ * when the parent still sees the child, never on a withdrawal (migration 0025).
+ */
+export const LINK_EMAIL_KINDS = ['link_confirmed', 'link_request_update', 'screening_update'] as const;
 
 export type LinkEmailKind = (typeof LINK_EMAIL_KINDS)[number];
 

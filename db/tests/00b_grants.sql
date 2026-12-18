@@ -168,7 +168,7 @@ INSERT INTO expected_grants VALUES
   ('lfh_backup', 'lfh.therapist_time_off', 'SELECT', NULL),
   ('lfh_backup', 'lfh.therapist_weekly_hours', 'SELECT', NULL),
   ('lfh_backup', 'lfh.user_session', 'SELECT', NULL),
-  ('lfh_worker', 'lfh.aac_screening_request', 'SELECT', 'client_id,guardian_id,id,screening_appointment_id,status'),
+  ('lfh_worker', 'lfh.aac_screening_request', 'SELECT', 'client_id,guardian_id,id,previous_appointment_id,screening_appointment_id,status'),
   ('lfh_worker', 'lfh.app_user', 'SELECT', 'display_name,email,id,role,status'),
   ('lfh_worker', 'lfh.appointment', 'SELECT', 'booking_type_id,cancellation_reason,class_capacity,class_cutoff_at,class_min_to_run,id,mode,revision,room_id,slot,status,therapist_id'),
   ('lfh_worker', 'lfh.appointment_participant', 'SELECT', 'appointment_id,guardian_id,id,payment_required,slot,status'),
