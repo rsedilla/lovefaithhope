@@ -3,7 +3,7 @@
 **Status:** final design of option A (ADR 0052, project owner, 2026-12-18: option A, O2 to O11 as recommended). The wording is not approved yet.
 **Look:** `option-a/mockup.html` (stands alone; option B and C folders are kept as history only). Screenshots: `screens/final/`.
 **Rules:** PRD FR-29, FR-30, FR-35, J9; `SKILL.md` §1.1, §1.6, §2.3, §2.4, §3.22, §3.23, §4.2, §4.4, §4.23, §5.14, §5.15, §5.19–5.21, §5.23–5.26, §5.31, §5.32, §8.9, §8.10, §9.9, §9.10, §13, §14, §16.35, §16.45, §16.85–16.87; `clinical/booking-rules.md` (BR) §1A, §1B, §5; `db/data-model.md` (DM) §1.7; ADR 0023, ADR 0051, ADR 0052. This file adds no rule. Where it goes past ADR 0052, section 11 says so.
-**Not for the live site** until the licensed SLP answers §16.87 (`clinic-questions.md` 74 to 80). Staging only, with made-up data.
+**Not for the live site** until the licensed SLP answers §16.87 (`clinic-questions.md` 74 to 80 and 82). Staging only, with made-up data.
 
 **Tags.** `C` = `NEEDS CLINIC APPROVAL`. `S` = `NEEDS SLP APPROVAL` (also needs the clinic's wording approval). `OPEN §n` = waits on that open question; the default is used until it is answered. Show tags on staging, never to families.
 **Placeholders.** `{child}` is the nickname, or the given name if there is none (as `../my-children/spec.md`). `{parent}` on clinic screens is the parent's given name and family initial ("Ana H."). Dates are written "Tue 12 Jan 2027"; times "10:00 to 11:00 AM" (`../parent-booking/spec.md` §6).
@@ -384,7 +384,7 @@ The API design is the developer's.
 | 8 Privacy in wording | **PASS.** No diagnosis or history asked; the note warns not to type medical details; contact details not asked again; no names in tab titles or emails; the close reason never reaches the family; the phone number is behind a logged tap. |
 | 9 Approval status | **PASS.** Every clinical line is `S`, every other line `C`; open points carry `OPEN §n`. Nothing is marked approved. |
 
-**For the SLP (through the Speech Therapist Advisor):** AR-10, AR-16 to AR-22, AR-56, AR-122, AR-126 (reason list), AR-140 (1 hour), AR-143 (consent text), clinic questions 74 to 80, and section 11 items 1, 4 and 8.
+**For the SLP (through the Speech Therapist Advisor):** AR-10, AR-16 to AR-22, AR-56, AR-122, AR-126 (reason list), AR-140 (1 hour), AR-143 (consent text), clinic questions 74 to 80 and 82, and section 11 items 1, 4 and 8.
 
 ## Change history
 

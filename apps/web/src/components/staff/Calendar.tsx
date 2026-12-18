@@ -728,8 +728,8 @@ function SessionDialog({
 
       <Seats title={live.length === 1 ? 'Seat' : 'Seats'} seats={live} />
       <Seats title="Not in this session" seats={a.otherSeats} />
-      {/* AR-170: the answers of the AAC request this screening was booked from. The calendar answer has no service code,
-          so the service name chooses; the API answers "not found" for any other session anyway. */}
+      {/* AR-170: the answers of the AAC request this screening was booked from. Chosen by the
+          service's code, never its name; the API answers "not found" for any other session anyway. */}
       {a.serviceCode === AAC_SCREENING ? <FromScreeningRequest appointmentId={a.id} /> : null}
 
       {waitingPay.length > 0 && !cancelled ? (
