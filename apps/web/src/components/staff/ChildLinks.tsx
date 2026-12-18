@@ -139,6 +139,8 @@ function Requests({ list, result, onWaiting, onLeave }: { list: List; result: Re
   const [got, setGot] = useState<{ key: string; data: Loaded<readonly LinkRequest[]> } | null>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const key = `${list}|${tries}`;
+  // The clinic's setting (clinic_setting.link_refused_shown), from the list's own answer (CL-08, §3.23).
+  const [shown, setShown] = useState<number | null>(null);
 
   useEffect(() => {
     let on = true;
@@ -146,7 +148,10 @@ function Requests({ list, result, onWaiting, onLeave }: { list: List; result: Re
       .GET('/api/v1/staff/child-links', { params: { query: { list } } })
       .then(({ data, response }) => {
         if (!on || leaveIfSignedOut(response.status)) return;
-        if (data) onWaiting(data.waiting);
+        if (data) {
+          onWaiting(data.waiting);
+          setShown(data.refusedShownDays);
+        }
         setGot({ key, data: data?.requests ?? 'error' });
       })
       .catch(() => on && setGot({ key, data: 'error' }));
@@ -193,9 +198,10 @@ function Requests({ list, result, onWaiting, onLeave }: { list: List; result: Re
           </a>
         ))}
       </nav>
-      {list === 'not_approved' ? (
+      {list === 'not_approved' && shown !== null ? (
         <p className="cl-line">
-          The parent sees “Not approved” for 30 days, never the reason. To try again, the parent sends a new request. <Words />
+          The parent sees “Not approved” for {shown === 1 ? '1 day' : `${shown} days`}, never the reason. To try again, the parent
+          sends a new request. <Words />
         </p>
       ) : null}
       {data === 'loading' ? <Skeleton label="Loading the requests." /> : null}

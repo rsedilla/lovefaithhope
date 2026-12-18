@@ -1,5 +1,5 @@
 -- migrate:up
--- 0020 child link requests, part 2 of 4: answers, versions, limits and narrower access (ADR 0051, ADR 0023;
+-- 0020 child link requests, part 2 of 6: answers, versions, limits and narrower access (ADR 0051, ADR 0023;
 -- SKILL.md §3.22, §3.23, §4.16, §5.11, §8.8-8.10; design/my-children/spec.md §6, design/staff-dashboard/
 -- child-links-spec.md §4-§6).
 --
@@ -18,8 +18,9 @@
 -- Lock order for an existing request, every writer: the link row, then the guardian row, then the client row. A new
 -- request locks the guardian row and then inserts rows nobody else can be waiting for, so there is no cycle.
 --
--- Locks: ADD COLUMN with no default or a constant one rewrites nothing; the CHECKs are NOT VALID here and validated
--- in 0022. guardian_client_link and clinic_setting are held only for this short transaction.
+-- Locks: ADD COLUMN with no default or a constant one rewrites nothing; the CHECKs on both tables are NOT VALID here
+-- and validated in 0024; the indexes on the new columns are built CONCURRENTLY in 0021 and 0022 (§12.6).
+-- guardian_client_link and clinic_setting are held only for this short transaction.
 -- Expand-then-contract (§12.4): the previous API release has no route that writes links or requests, and reads only
 -- confirmed links and a parent's own waiting ones, which behave as before.
 
@@ -53,12 +54,6 @@ ALTER TABLE lfh.guardian_client_link
   ADD CONSTRAINT link_identity_check  CHECK (num_nonnulls(identity_checked_by_user_id, identity_checked_at) IN (0, 2)
                                              AND (identity_checked_at IS NULL OR confirmed_at IS NOT NULL)) NOT VALID;
 
--- Partial, on columns that are new and empty: they index no rows, but the build still scans this small table under its
--- SHARE lock. One clinic's families, and no live data yet (the accounts are switched off in production, ADR 0042).
-CREATE INDEX IF NOT EXISTS link_closed_by
-  ON lfh.guardian_client_link (closed_by_user_id) WHERE closed_by_user_id IS NOT NULL;
-CREATE INDEX IF NOT EXISTS link_identity_checked_by
-  ON lfh.guardian_client_link (identity_checked_by_user_id) WHERE identity_checked_by_user_id IS NOT NULL;
 
 -- Settings, not constants (§5.11; ADR 0051 Decisions 3 and 5; My children spec MC-14, MC-54). One row.
 ALTER TABLE lfh.clinic_setting
@@ -70,8 +65,9 @@ ALTER TABLE lfh.clinic_setting
   DROP CONSTRAINT IF EXISTS clinic_setting_link_requests;
 ALTER TABLE lfh.clinic_setting
   ADD CONSTRAINT clinic_setting_link_shown    CHECK (link_refused_shown BETWEEN interval '1 day' AND interval '366 days'
-                                                     AND link_ended_shown BETWEEN interval '1 day' AND interval '366 days'),
-  ADD CONSTRAINT clinic_setting_link_requests CHECK (link_requests_per_day BETWEEN 1 AND 100);
+                                                     AND link_ended_shown BETWEEN interval '1 day' AND interval '366 days')
+                                               NOT VALID,
+  ADD CONSTRAINT clinic_setting_link_requests CHECK (link_requests_per_day BETWEEN 1 AND 100) NOT VALID;
 
 -- The change log refuses an unclassified column (DM 3.8): 0016's version plus the columns above.
 CREATE OR REPLACE FUNCTION audit.column_policy(p_table text,
@@ -231,6 +227,12 @@ BEGIN
   END IF;
   IF NEW.status NOT IN ('pending', 'confirmed', 'revoked') THEN
     RAISE EXCEPTION 'a request is closed only by its answer' USING ERRCODE = 'LF018';
+  END IF;
+  -- A link the office makes is the office's own: it never names someone else as the one who asked. Otherwise the
+  -- office could make a row that looks like a parent's request and answer it (lock_link_request()), linking a child
+  -- the clinic holds with no request from that parent (§3.22).
+  IF TG_OP = 'INSERT' AND NEW.requested_by_user_id IS DISTINCT FROM lfh.actor_id() THEN
+    RAISE EXCEPTION 'a link the office makes is requested by the office user' USING ERRCODE = 'LF018';
   END IF;
   -- A child the clinic already holds is linked to a parent with an account only from that parent's request, with the
   -- identity check (SKILL.md §3.22). The one child it does not hold yet is the one this office user makes in this same
@@ -406,10 +408,11 @@ BEGIN
   IF NOT coalesce(lfh.is_office(), false) THEN
     RETURN 'not_found';
   END IF;
-  -- A request is a row the guardian's own account asked for; after an account is deleted there is nobody to answer.
+  -- A request is a row the guardian's own account asked for, for a child that account added; after an account is
+  -- deleted there is nobody to answer.
   SELECT l.status, l.request_version INTO v_status, v_version
-  FROM lfh.guardian_client_link l JOIN lfh.guardian g ON g.id = l.guardian_id
-  WHERE l.id = p_link_id AND l.requested_by_user_id = g.user_id
+  FROM lfh.guardian_client_link l JOIN lfh.guardian g ON g.id = l.guardian_id JOIN lfh.client c ON c.id = l.client_id
+  WHERE l.id = p_link_id AND l.requested_by_user_id = g.user_id AND c.created_by_user_id = l.requested_by_user_id
   FOR UPDATE OF l;
   IF NOT FOUND THEN
     RETURN 'not_found';
@@ -780,7 +783,8 @@ END $$;
 -- migrate:down
 -- Removes the answers, the limit, the version and the birth date rule, and puts back 0003's link_guard() and 0006's
 -- enqueue_link(). Kept on purpose:
---   * the columns, their CHECKs, indexes and settings, and the change-log policy that classifies them: they hold
+--   * the columns, their CHECKs and settings, and the change-log policy that classifies them (the indexes are 0021's
+--     and 0022's, and their downs remove them): they hold
 --     who answered which request (SKILL.md §12.13);
 --   * the narrower is_own_pending_submission(), client_created_by_actor() and link_parent_select: the earlier ones
 --     would give a parent a refused child's details back;

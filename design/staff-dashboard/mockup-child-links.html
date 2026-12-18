@@ -123,6 +123,7 @@ function screen21(s){
  if(s==='listload')b='<p role="status"><span class="sr">Loading the requests.</span></p><div class="card" aria-hidden="true"><div class="sk h"></div><div class="sk"></div></div>';
  else if(s==='listerr')b=box('al','alert','The list didn’t load','Nothing was changed. Check the connection, then try again.','<button class="btn pri sm" data-go="list">Try again</button>','alert');
  else if(s==='empty')b=box('','check','No requests waiting','When a parent adds a child, the request shows here.','<a class="lnk" href="#0">Back to Today</a>');
+ /* "30" below is the sample value of the clinic setting clinic_setting.link_refused_shown (default 30, SKILL.md §3.23); the real screen shows the setting's value (spec CL-08) */
  else if(no)b=`<p>The parent sees “Not approved” for 30 days, never the reason. To try again, the parent sends a new request. ${CL}</p><ul class="rows">${li('Tess V.','other relative','Migo V.','9 Feb 2022','Answered Fri 8 Jan 2027. Reason: Entered by mistake')}</ul>`;
  else b=`<ul class="rows">${s==='linked'||(s==='refusedok'&&who==='Nena')?'':li('Nena C.','grandparent','Iko C.','3 May 2023','Sent Mon 11 Jan 2027<br>'+chip('alert','Possible match',1),'match',1)}${s==='confirmed'||(s==='refusedok'&&who==='Joel')?'':li('Joel M.','father','Bianca M.','14 Aug 2021','Sent Tue 12 Jan 2027','view',1)}</ul>`;
  const kid=who==='Nena'?'Iko':'Bianca';

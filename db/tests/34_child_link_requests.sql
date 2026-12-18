@@ -1,4 +1,4 @@
--- Child link requests (ADR 0051, ADR 0023; SKILL.md §3.22, §3.23, §4.23, §5.11, §8.9, §12.13; migrations 0019-0022),
+-- Child link requests (ADR 0051, ADR 0023; SKILL.md §3.22, §3.23, §4.23, §5.11, §8.9, §12.13; migrations 0019-0024),
 -- straight against the database as lfh_app. Cases 1, 4, 5, 8, 9 and 14 (database half) and the rules of each answer.
 -- Synthetic children only. IDs: ...34xx.
 \ir _actors.psql
@@ -102,6 +102,28 @@ SELECT test.throws_seq(ARRAY[
 SELECT test.throws($$UPDATE lfh.client SET created_at = now() WHERE id = '00000000-0000-7000-8000-000000003492'$$, '42501', 'created_at can''t be moved to now (no column grant) -> 42501');
 SELECT test.throws($$INSERT INTO lfh.client (given_name, family_name, date_of_birth, created_by_user_id, created_at)
                      VALUES ('Kid', 'Clock', date '2020-01-01', test.uid('coordinator@example.invalid'), now() + interval '1 hour')$$, 'LF018', 'a child with a chosen created_at -> LF018');
+-- A fake request (guardian finding 1): the office makes a new child and a waiting link that names Parent A as the one
+-- who asked, then answers it with a child the clinic holds. The guard stops the second step.
+SELECT test.throws_seq(ARRAY[
+  $$INSERT INTO lfh.client (id, given_name, family_name, date_of_birth, created_by_user_id) VALUES ('00000000-0000-7000-8000-000000003493', 'Kid', 'Fake', date '2020-01-01', test.uid('coordinator@example.invalid'))$$,
+  $$INSERT INTO lfh.guardian_client_link (id, guardian_id, client_id, relationship, status, requested_by_user_id)
+    VALUES ('00000000-0000-7000-8000-000000003494', test.gid('parent.a@example.invalid'), '00000000-0000-7000-8000-000000003493', 'mother', 'pending', test.uid('parent.a@example.invalid'))$$,
+  $$SELECT lfh.link_request_to_client('00000000-0000-7000-8000-000000003494', 1, test.cid('B1'), true)$$],
+  'LF018', 'SKILL.md §3.22: the office fakes Parent A''s request for a new child and answers it with a held child -> LF018');
+-- And if such a row existed anyway (made by the owner here), it is no request: no answer finds it.
+:as_super
+INSERT INTO lfh.client (id, given_name, family_name, date_of_birth, created_by_user_id)
+VALUES ('00000000-0000-7000-8000-000000003495', 'Kid', 'Owner', date '2020-01-01', test.uid('coordinator@example.invalid'));
+INSERT INTO lfh.guardian_client_link (id, guardian_id, client_id, relationship, status, requested_by_user_id)
+VALUES ('00000000-0000-7000-8000-000000003496', test.gid('parent.a@example.invalid'), '00000000-0000-7000-8000-000000003495', 'mother', 'pending', test.uid('parent.a@example.invalid'));
+:as_coordinator
+SELECT test.is((SELECT lfh.link_request_to_client('00000000-0000-7000-8000-000000003496', 1, test.cid('B1'), true))::text, 'not_found',
+               'a waiting row for a child the parent didn''t add is not a request: linking it to a held child -> not_found');
+SELECT test.is((SELECT lfh.confirm_link_request('00000000-0000-7000-8000-000000003496', 1, '{}'))::text, 'not_found', '... confirming it -> not_found');
+:as_super
+SELECT test.is((SELECT count(*) FROM lfh.guardian_client_link WHERE guardian_id = test.gid('parent.a@example.invalid') AND client_id = test.cid('B1')), 0::bigint,
+               'Parent A is not linked to B1');
+DELETE FROM lfh.guardian_client_link WHERE id = '00000000-0000-7000-8000-000000003496';
 :as_super
 SELECT test.is(test.mails('00000000-0000-7000-8000-000000003491'), NULL, 'no "linked" email for a link staff made (booking-emails spec §6.7)');
 

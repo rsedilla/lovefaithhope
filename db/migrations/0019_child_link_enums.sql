@@ -1,5 +1,5 @@
 -- migrate:up
--- 0019 child link requests, part 1 of 4: new enum values (ADR 0051, ADR 0023; SKILL.md §3.22, §3.23, §12.6).
+-- 0019 child link requests, part 1 of 6: new enum values (ADR 0051, ADR 0023; SKILL.md §3.22, §3.23, §12.6).
 --   lfh.link_status        + refused    (the clinic did not approve the request; distinct from `revoked`, a confirmed
 --                                        link later ended)
 --                          + withdrawn  (the parent took the request back while it waited)
@@ -21,6 +21,6 @@ ALTER TYPE lfh.notification_kind ADD VALUE IF NOT EXISTS 'link_request_update';
 
 -- migrate:down
 -- RECOVERY NOTE (SKILL.md §12.2, §12.6). PostgreSQL can't drop an enum value. This undo step changes nothing: the
--- values stay in their types. Undo 0022, 0021 and 0020 first (dbmate does, newest first) and roll the API back to a
+-- values stay in their types. Undo 0024 to 0020 first (dbmate does, newest first) and roll the API back to a
 -- release before this one, which never writes them. Rows that already hold them are history and stay (§12.13).
 SELECT 1;

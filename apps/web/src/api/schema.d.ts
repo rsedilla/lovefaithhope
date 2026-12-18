@@ -2196,6 +2196,8 @@ export interface components {
         ChildLinkRequests: {
             /** @description Requests waiting for an answer, whichever list was asked for. */
             waiting: number;
+            /** @description For how many days a parent sees "Not approved": the clinic’s setting (CL-08). */
+            refusedShownDays: number;
             /** @description Waiting: oldest first. Not approved: newest answer first. At most 200. */
             requests: components["schemas"]["ChildLinkRequest"][];
         };

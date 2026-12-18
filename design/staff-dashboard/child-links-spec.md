@@ -30,7 +30,7 @@
 | CL-05 | Loading, for screen readers | Loading the requests. | C |
 | CL-06 | Nothing waiting | **No requests waiting.** When a parent adds a child, the request shows here. [Back to Today] | C |
 | CL-07 | Could not load | **The list didn't load.** Nothing was changed. Check the connection, then try again. [Try again] | C |
-| CL-08 | Line on Not approved | The parent sees "Not approved" for 30 days, never the reason. To try again, the parent sends a new request. | C |
+| CL-08 | Line on Not approved | The parent sees "Not approved" for {days} days, never the reason. To try again, the parent sends a new request. ({days} is the clinic setting `clinic_setting.link_refused_shown`, 30 by default; `SKILL.md` §3.23.) | C |
 | CL-09 | Row on Not approved | Answered {date}. Reason: {reason} | C |
 | CL-10 | Nothing on Not approved | No requests here. | C |
 | CL-11 | After linking | **{child} is linked to {parent}'s account.** {parent} can now see {child}'s sessions and book. We'll email {parent}. {parent}'s own entry for {child} is closed. | C |

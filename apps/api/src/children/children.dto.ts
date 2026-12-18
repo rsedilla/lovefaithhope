@@ -318,6 +318,9 @@ export class ChildLinkRequests {
   @ApiProperty({ description: 'Requests waiting for an answer, whichever list was asked for.' })
   waiting!: number;
 
+  @ApiProperty({ minimum: 1, description: 'For how many days a parent sees "Not approved": the clinic’s setting (CL-08).' })
+  refusedShownDays!: number;
+
   @ApiProperty({ type: [ChildLinkRequest], description: 'Waiting: oldest first. Not approved: newest answer first. At most 200.' })
   requests!: ChildLinkRequest[];
 }

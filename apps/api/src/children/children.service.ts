@@ -326,7 +326,8 @@ export class ChildrenService {
     return this.read(principal, reqId, async (c) => {
       const rows = (await c.query<RequestRow>(list === 'waiting' ? SQL.REQUESTS_WAITING : SQL.REQUESTS_REFUSED, [])).rows;
       await c.query(ACCESS_LOG, ['list', 'guardian_link', null, null, null, 'allowed']);
-      return { waiting: await this.count(c), requests: rows.map(request) };
+      const shown = (await c.query<{ days: number }>(SQL.REFUSED_SHOWN, [])).rows[0]!.days;
+      return { waiting: await this.count(c), refusedShownDays: shown, requests: rows.map(request) };
     });
   }
 

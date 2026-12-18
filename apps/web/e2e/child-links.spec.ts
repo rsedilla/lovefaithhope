@@ -453,6 +453,14 @@ test('unclear replies: the same key again, one link; loading, could not load, no
   await expect(page.getByText('No requests here.')).toBeVisible();
   await expect(page.getByText('The parent sees “Not approved” for 30 days, never the reason.')).toBeVisible();
   await screen(page, info, '71-clinic-21-nothing-not-approved');
+  // CL-08: the period is the clinic's setting (clinic_setting.link_refused_shown), not a number in the code.
+  sql(`UPDATE lfh.clinic_setting SET link_refused_shown = interval '12 days';`);
+  try {
+    await page.reload();
+    await expect(page.getByText('The parent sees “Not approved” for 12 days, never the reason.')).toBeVisible();
+  } finally {
+    sql(`UPDATE lfh.clinic_setting SET link_refused_shown = interval '30 days';`);
+  }
   await page.route(/child-links\?list=/, (r) => r.abort());
   await page.goto(PAGE);
   await expectFocusOn(page, 'The list didn’t load');

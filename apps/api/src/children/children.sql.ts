@@ -91,12 +91,15 @@ export const WITHDRAW = `SELECT lfh.withdraw_own_request($1::uuid)::text AS answ
 
 // ---- office ----
 
-/** A request = a link the parent's own account asked for (not one the clinic made for the family). */
+/**
+ * A request = a link the parent's own account asked for, for a child that account added (not one the clinic made for
+ * the family); the same rule as lfh.lock_link_request().
+ */
 const REQUESTS = `
   FROM lfh.guardian_client_link l
   JOIN lfh.guardian g ON g.id = l.guardian_id AND g.user_id = l.requested_by_user_id
   JOIN lfh.app_user u ON u.id = g.user_id
-  JOIN lfh.client c ON c.id = l.client_id
+  JOIN lfh.client c ON c.id = l.client_id AND c.created_by_user_id = l.requested_by_user_id
   WHERE lfh.is_office() AND l.identity_checked_at IS NULL`;
 
 const REQUEST_COLUMNS = `
@@ -113,6 +116,10 @@ export const REQUESTS_WAITING = `
   ${REQUESTS} AND l.status = 'pending'
   ORDER BY l.created_at, l.id
   LIMIT 200`;
+
+/** How long a parent sees "Not approved": the clinic's setting (§3.23, §5.11), in whole days, rounded up (CL-08). */
+export const REFUSED_SHOWN = `
+  SELECT ceil(extract(epoch FROM s.link_refused_shown) / 86400)::int AS days FROM lfh.clinic_setting s`;
 
 /** Newest answer first. Withdrawn requests and duplicates are not here: nothing to do, and not refused. */
 export const REQUESTS_REFUSED = `

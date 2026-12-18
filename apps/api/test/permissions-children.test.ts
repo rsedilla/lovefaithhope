@@ -450,6 +450,21 @@ describe('the clinic’s answers (design/staff-dashboard/child-links-spec.md)', 
     assert.deepEqual(mine.map((x) => [x.requestId, x.reason, typeof x.answeredAt, x.answerBy]), [[refused.requestId, 'entered_in_error', 'string', null]]);
   });
 
+  it('CL-08: the "Not approved" period comes from the clinic’s setting, not from the code (§3.23, §5.11)', async () => {
+    const before = (await owner.query<{ v: string }>('SELECT link_refused_shown::text AS v FROM lfh.clinic_setting')).rows[0]!.v;
+    try {
+      for (const [setting, days] of [['12 days', 12], ['36 hours', 2], ['30 days', 30]] as const) {
+        await owner.query('UPDATE lfh.clinic_setting SET link_refused_shown = $1::interval', [setting]);
+        for (const list of ['waiting', 'not_approved']) {
+          const r = (await office.get(`/staff/child-links?list=${list}`)).body as Json;
+          assert.equal(r.refusedShownDays, days, `${setting}, ${list}`);
+        }
+      }
+    } finally {
+      await owner.query('UPDATE lfh.clinic_setting SET link_refused_shown = $1::interval', [before]);
+    }
+  });
+
   it('two answers sent at the same moment, and an answer and a withdrawal: exactly one wins (really concurrent)', async () => {
     const p = await parent();
     for (let i = 0; i < 4; i += 1) {

@@ -10058,6 +10058,11 @@
             "type": "number",
             "description": "Requests waiting for an answer, whichever list was asked for."
           },
+          "refusedShownDays": {
+            "type": "number",
+            "minimum": 1,
+            "description": "For how many days a parent sees \"Not approved\": the clinic’s setting (CL-08)."
+          },
           "requests": {
             "description": "Waiting: oldest first. Not approved: newest answer first. At most 200.",
             "type": "array",
@@ -10068,6 +10073,7 @@
         },
         "required": [
           "waiting",
+          "refusedShownDays",
           "requests"
         ]
       },

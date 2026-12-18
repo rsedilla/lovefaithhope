@@ -143,7 +143,7 @@ ADR 0051, ADR 0023; `SKILL.md` §3.20 to §3.23. Every answer is `Cache-Control:
 | `POST /portal/children` (key) | Parent | Asks the clinic to add a child. The answer and the work done are the same whether or not the clinic holds a matching record (§3.22) | 201; 400; 409 `account_not_linked`, `already_on_list`; 429 `too_many_requests` |
 | `PUT /portal/children/:clientId` (key) | Parent | Replaces the names and birth date of a waiting request. The relationship can't be changed | 200; 400; 404; 409 `already_answered`, `already_on_list` |
 | `POST /portal/children/:clientId/withdraw` (key) | Parent | Withdraws a waiting request; the body is `{}` | 200; 404; 409 `already_answered` |
-| `GET /staff/child-links?list=waiting\|not_approved` | Office | Waiting requests, oldest first, each with whether a record may match; or the ones not approved, newest first, at most 200. Writes an access-log row | 200; 400 |
+| `GET /staff/child-links?list=waiting\|not_approved` | Office | Waiting requests, oldest first, each with whether a record may match; or the ones not approved, newest first, at most 200. Also returns `refusedShownDays`, the clinic setting for how long a parent sees "Not approved" (§3.23), in whole days rounded up. Writes an access-log row | 200; 400 |
 | `GET /staff/child-links/count` | Office | How many requests wait. Names nobody | 200 |
 | `GET /staff/child-links/:requestId` | Office | One waiting request with its `version` and each possible match. Writes access-log rows | 200; 404; 409 `request_withdrawn`, `request_answered` |
 | `GET /staff/child-links/:requestId/records?name=` | Office | Children in the clinic's records by part of their name, at most 20. The query string is cut from the logs (§10.8) | 200; 400; 404; 409 as above |
