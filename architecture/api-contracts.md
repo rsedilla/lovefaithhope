@@ -99,7 +99,6 @@ All are **Staff** routes under `/staff`. `:therapistId` is `me` or a therapist's
 | `POST /portal/appointments` | Parent | Books; the status follows the service and the clinic setting (§5.16) | 201; codes below |
 | `POST /portal/appointments/:appointmentId/move` | Parent | Changes the time only, before the cut-off (§5.15) | 200; 404; 409 |
 | `POST /portal/appointments/:appointmentId/cancel` | Parent | Cancels before the cut-off; the body is `{}` (any field sent answers 400) and the reason is recorded as the parent's request | 200; 404; 409 `too_late_to_change`, `appointment_closed` |
-| `GET /portal/children` | Parent | The parent's own children, with the link `confirmed` or `pending` (S1; a pending child is shown, never bookable, §1.1). Writes an access-log row | 200 |
 | `GET /portal/appointments` | Parent | The parent's upcoming appointments, own seat only, at most 50 (portal home), with the join window in minutes for online (null face-to-face). Writes an access-log row | 200 |
 | `GET /portal/appointments/:appointmentId` | Parent | One appointment and the parent's own seat: whether it may still be changed and until when, the rule values the screens word (notice, length, booking window, join window for online), the seat's payment state (needed, how many screenshots on the seat whoever added them, the newest one's source and status, a portal upload's reject reason) and which booking emails were queued. Nothing about another seat (case 2), never a staff proof's picture, method, reference or uploader (ADR 0047 Decision 2) | 200; 404 |
 | `GET /portal/appointments/:appointmentId/free-slots?from&to` | Parent | Free times to move to: the same therapist, service and mode, without the current time; empty past the cut-off. At most 31 days per call | 200; 400; 404 |
@@ -132,6 +131,27 @@ ADR 0046 Decision 3 and 4(b), ADR 0047; `SKILL.md` §5.22–5.27.
 | `POST /staff/payments/:paymentId/approve` | Office | Approves and confirms the seat; queues the confirmation. Body `{}` | 200; 404; 409 `proof_not_waiting`, `seat_not_confirmed` or a booking code (below); 503 `try_again` |
 | `POST /staff/payments/:paymentId/reject` | Office | Rejects with a reason from the list; the seat keeps waiting for payment. No message goes to the family (ADR 0047 Decision 5) | 200; 404; 409 `proof_not_waiting`; 503 `try_again` |
 | `GET /portal/seats/:participantId/clinic-proof` | Parent | Whether the clinic added a screenshot for this seat, and where it stands (`checking`, `approved`, `not_accepted`). Never the picture or its details (ADR 0047 Decision 2) | 200; 404 |
+
+## Routes (Launch 2: My children and child link requests)
+
+ADR 0051, ADR 0023; `SKILL.md` §3.20 to §3.23. Every answer is `Cache-Control: no-store`. "Key" means an `Idempotency-Key` is required (§11.5). Office means coordinator or admin (§4.23); a therapist gets 403.
+
+| Route | Access | What it does | Answers |
+|---|---|---|---|
+| `GET /portal/children` | Parent | Own linked children with the next session, waiting ones with the date sent, requests not approved lately (first name only), whether the account is linked at all, and whether the clinic ended a link lately (yes or no, never which child). A waiting child is shown, never bookable (§1.1). Writes an access-log row | 200 |
+| `GET /portal/children/:clientId` | Parent | Details of one own linked or waiting child. Every look writes an access-log row | 200; 404 |
+| `POST /portal/children` (key) | Parent | Asks the clinic to add a child. The answer and the work done are the same whether or not the clinic holds a matching record (§3.22) | 201; 400; 409 `account_not_linked`, `already_on_list`; 429 `too_many_requests` |
+| `PUT /portal/children/:clientId` (key) | Parent | Replaces the names and birth date of a waiting request. The relationship can't be changed | 200; 400; 404; 409 `already_answered`, `already_on_list` |
+| `POST /portal/children/:clientId/withdraw` (key) | Parent | Withdraws a waiting request; the body is `{}` | 200; 404; 409 `already_answered` |
+| `GET /staff/child-links?list=waiting\|not_approved` | Office | Waiting requests, oldest first, each with whether a record may match; or the ones not approved, newest first, at most 200. Writes an access-log row | 200; 400 |
+| `GET /staff/child-links/count` | Office | How many requests wait. Names nobody | 200 |
+| `GET /staff/child-links/:requestId` | Office | One waiting request with its `version` and each possible match. Writes access-log rows | 200; 404; 409 `request_withdrawn`, `request_answered` |
+| `GET /staff/child-links/:requestId/records?name=` | Office | Children in the clinic's records by part of their name, at most 20. The query string is cut from the logs (§10.8) | 200; 400; 404; 409 as above |
+| `GET /staff/child-links/:requestId/records/:clientId` | Office | One record to compare, in the same shape as a possible match | 200; 404 `not_found`, `record_not_found`; 409 as above |
+| `POST /staff/child-links/:requestId/confirm` (key) | Office | Confirms a new child. Takes the `version` the office looked at, and in `differentFrom` the matching records it said are another child | 200; 400; 404; 409 `request_changed`, `request_withdrawn`, `request_answered`, `match_found` |
+| `POST /staff/child-links/:requestId/link` (key) | Office | Links a child the clinic holds to the parent's account, closes the request as a duplicate and queues the email, together or not at all. Needs `identityChecked: true` (§3.22) | 200; 400; 404 `not_found`, `record_not_found`; 409 `request_changed`, `request_withdrawn`, `request_answered`, `check_required`, `already_linked` |
+| `POST /staff/child-links/:requestId/refuse` (key) | Office | Doesn't approve, with a reason from the fixed list (`entered_in_error`, `guardian_request`, `other`). The parent never sees the reason (§3.23) | 200; 400; 404; 409 `request_changed`, `request_withdrawn`, `request_answered` |
+| `GET /staff/guardians/:guardianId/phone` | Office | The number on a guardian's record, through `lfh.guardian_contact()`. Every look is logged | 200; 404 |
 
 ## Error codes
 
@@ -217,6 +237,24 @@ Field codes inside `validation_failed`: `not_https`, `too_long`, `not_a_link` (l
 | 409 | `seat_not_confirmed` | Approve: the seat could not be confirmed, so the proof was not approved. Nothing was changed. Where the seat's own rule is known, the booking code is given instead (for example `appointment_full`, `child_already_booked`, `consent_required`) |
 | 429 | `too_many_uploads` | More than 30 uploads in an hour from this account. `Retry-After` gives the wait in seconds |
 | 503 | `try_again` | The database refused after one retry (deadlock) |
+
+### My children and child link requests
+| Status | `code` | Meaning |
+|---|---|---|
+| 400 | `idempotency_key_required` | A write came without an `Idempotency-Key` |
+| 400 | `validation_failed` | Field codes: `minLength`, `maxLength`, `plainText`, `realDate`, `notTooEarly` (before 1900), `notAfterToday` (Manila), `under18`, `isIn` |
+| 404 | `not_found` | Not there, or not the caller's. One answer for both (§4.4, case 1) |
+| 404 | `record_not_found` | Office: that child is not in the clinic's records |
+| 409 | `account_not_linked` | Parent: the account has not used its invite code yet |
+| 409 | `already_on_list` | Parent: the child is already linked or waiting on this parent's own list. It never looks at other records |
+| 409 | `already_answered` | Parent: the clinic has answered this request, so it can't be edited or withdrawn |
+| 409 | `request_changed` | Office: the parent changed the details after the office opened the request. Nothing was changed |
+| 409 | `request_withdrawn`, `request_answered` | Office: the request no longer waits. Nothing was changed |
+| 409 | `match_found` | Office: confirming as new, but a record matches that isn't in `differentFrom` |
+| 409 | `check_required`, `already_linked` | Office: the identity check wasn't confirmed, or the parent is already linked to that child |
+| 429 | `too_many_requests` | Parent: over the daily limit, a clinic setting (§3.23). `Retry-After` gives the wait in seconds |
+
+`LF041` (daily limit) and `LF042` (edit after an answer) have no answer of their own: the API locks and checks first, and the database is the last line of defence.
 
 ### From the database
 The `LFxxx` and `23P01` codes are listed in `db/data-model.md` §3.10. Each one gets a row here when the increment that can raise it is built. The database is the rule; these are its words for the caller (`SKILL.md` §6.11, §11.4). A database error not listed here answers 500 with no detail (§11.3).
