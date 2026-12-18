@@ -20,6 +20,7 @@ import {
   bookingEmail,
   isBookingEmailKind,
 } from './booking-emails.js';
+import { LINK_EMAIL_KINDS, isLinkEmailKind, linkEmail } from './link-emails.js';
 import * as SQL from './outbox.sql.js';
 
 // The outbox worker for code emails (ADR 0038; SKILL.md §8.5, §8.6, §8.8, §8.24; DM 3.7) and booking emails
@@ -62,6 +63,10 @@ import * as SQL from './outbox.sql.js';
 //     retried on the §8.6 schedule for 24 hours from when the row was due.
 // The Zoom link comes from lfh.meeting_link_for_notification() at that moment, only for the kinds that may carry
 // it; the database decides (case 3). It lives in this one email only (§7.10).
+//
+// Child link rows (ADR 0051; booking-emails spec §6.7, §6.8): claimed and retried like booking rows, for 24 hours. They
+// go to the parent's own active account and nowhere else, because they say "sign in"; an account that is gone or
+// switched off -> `cancelled`. The email never says which child, or that a request was not approved (§8.9, §8.10).
 
 /** How long a row of each sort is worked on, in minutes from when it was queued. */
 export const CODE_MINUTES = EMAIL_CODE_MINUTES;
@@ -71,7 +76,7 @@ export const NOTICE_MINUTES = 24 * 60;
 export const BOOKING_MINUTES = 24 * 60;
 
 /** Every kind this worker sends, for the §8.7 counts. */
-export const SENT_KINDS: readonly string[] = [...CODE_EMAIL_KINDS, ...BOOKING_EMAIL_KINDS];
+export const SENT_KINDS: readonly string[] = [...CODE_EMAIL_KINDS, ...BOOKING_EMAIL_KINDS, ...LINK_EMAIL_KINDS];
 
 /** Rows claimed per statement. Small on purpose: 10 slow sends still end well inside the 10-minute lock. */
 export const BATCH = 10;
@@ -201,6 +206,17 @@ interface BookingNow {
   link_setting: boolean;
 }
 
+/** LINK_BEFORE_SEND: the parent's account only. */
+interface LinkNow {
+  has_payload: boolean;
+  link_row: boolean;
+  expired: boolean;
+  full_name: string | null;
+  account_email: string | null;
+  account_role: string | null;
+  account_status: string | null;
+}
+
 /**
  * Is the email still about the seat as it is now? A booking email speaks of a state; once the state has moved on,
  * the email that told of it is out of date and is not sent (the newer state queued its own email). Pure, so it can
@@ -296,21 +312,27 @@ export class OutboxWorker {
         break;
       }
     }
-    for (let batch = 0; batch < MAX_BATCHES; batch += 1) {
-      const claimed = await this.db.query<ClaimedBookingRow>(SQL.CLAIM_DUE_BOOKING, [BOOKING_EMAIL_KINDS, BATCH]);
-      for (const row of claimed.rows) {
-        await this.handleBooking(row);
-      }
-      if (claimed.rows.length < BATCH) {
-        break;
-      }
-    }
+    await this.passOver(BOOKING_EMAIL_KINDS, (row) => this.decideAndSendBooking(row));
+    await this.passOver(LINK_EMAIL_KINDS, (row) => this.decideAndSendLink(row));
     return {
       sent: this.counts.sent - before.sent,
       failed: this.counts.failed - before.failed,
       retries: this.counts.retries - before.retries,
       cancelled: this.counts.cancelled - before.cancelled,
     };
+  }
+
+  /** Claims and handles the due rows of one group of kinds, a batch at a time. */
+  private async passOver(kinds: readonly string[], send: (row: ClaimedBookingRow) => Promise<void>): Promise<void> {
+    for (let batch = 0; batch < MAX_BATCHES; batch += 1) {
+      const claimed = await this.db.query<ClaimedBookingRow>(SQL.CLAIM_DUE_BOOKING, [kinds, BATCH]);
+      for (const row of claimed.rows) {
+        await this.handleClaimed(row, send);
+      }
+      if (claimed.rows.length < BATCH) {
+        break;
+      }
+    }
   }
 
   private async handle(row: ClaimedRow): Promise<void> {
@@ -327,9 +349,9 @@ export class OutboxWorker {
     }
   }
 
-  private async handleBooking(row: ClaimedBookingRow): Promise<void> {
+  private async handleClaimed(row: ClaimedBookingRow, send: (row: ClaimedBookingRow) => Promise<void>): Promise<void> {
     try {
-      await this.decideAndSendBooking(row);
+      await send(row);
     } catch (error) {
       // As for a code row: the row stays `sending` and is reclaimed after 10 minutes.
       log('error', 'outbox.row_error', {
@@ -412,18 +434,47 @@ export class OutboxWorker {
     };
     const mail = bookingEmail(facts, to, { origin: this.publicOrigin, replyTo: this.replyTo }, new Date());
 
+    await this.sendFamilyMail(row, mail);
+  }
+
+  private async decideAndSendLink(row: ClaimedBookingRow): Promise<void> {
+    const kind = row.kind;
+    const now = (await this.db.query<LinkNow>(SQL.LINK_BEFORE_SEND, [row.id, BOOKING_MINUTES])).rows[0];
+    if (!isLinkEmailKind(kind) || !now || !now.link_row || now.has_payload) {
+      await this.end(row, 'failed', true, 'bad_row', 'bad_row');
+      return;
+    }
+    const to = now.account_email;
+    if (to === null || !ADDRESS.test(to) || now.account_role !== 'parent' || now.account_status !== 'active') {
+      await this.end(row, 'cancelled', true, null, 'account_changed');
+      return;
+    }
+    if (now.expired) {
+      await this.end(row, 'failed', true, 'expired', 'expired');
+      return;
+    }
+    if (!onMailAllowlist(this.allowlist, to)) {
+      await this.end(row, 'cancelled', true, null, 'not_on_staging_list');
+      return;
+    }
+    await this.sendFamilyMail(row, linkEmail(kind, now.full_name, to, { origin: this.publicOrigin, replyTo: this.replyTo }));
+  }
+
+  /** Hands a booking or child link email to the mail server and closes or re-queues its row. */
+  private async sendFamilyMail(row: ClaimedBookingRow, mail: OutgoingMail): Promise<void> {
     try {
       await this.mailer.send(mail);
     } catch (error) {
-      await this.afterBookingFailure(row, kind, classify(error));
+      await this.afterBookingFailure(row, classify(error));
       return;
     }
     await this.db.query(SQL.MARK_SENT, [row.id, row.attempts]);
     this.counts.sent += 1;
-    log('info', 'outbox.sent', { notificationId: row.id, kind, attempts: row.attempts });
+    log('info', 'outbox.sent', { notificationId: row.id, kind: row.kind, attempts: row.attempts });
   }
 
-  private async afterBookingFailure(row: ClaimedBookingRow, kind: BookingEmailKind, failure: SendFailure): Promise<void> {
+  private async afterBookingFailure(row: ClaimedBookingRow, failure: SendFailure): Promise<void> {
+    const kind = row.kind;
     if (failure.permanent) {
       await this.end(row, 'failed', false, failure.code, 'permanent');
       return;

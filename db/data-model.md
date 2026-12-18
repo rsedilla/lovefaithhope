@@ -90,6 +90,13 @@ One line per item: ADR 0015 Decisions 1 and 2 (`SKILL.md` §3.18, §12.13 and §
 ### ADR 0046 step (c) change (parent booking screens, 2026-12-15)
 - **Migration `0018_parent_seat_reads`** (ADR 0047 Decisions 2, 5 and 6; `SKILL.md` §4.4, §5.24-5.26; cases 4, 15). Two read-only definer functions for `lfh_app`, both answering only the seat's own parent with a confirmed link to the seat's child (`can_see_client()`), and nothing (empty / false) for anyone else: **`lfh.parent_seat_proofs(participant_id)`** returns the number of proofs on the seat whoever added them (the PP-08 count, so it matches the 3-per-seat limit) and the source and status of the newest one (no image, method, reference number, uploader or ID); **`lfh.parent_notice_queued(participant_id, kind)`** says whether a booking email of one of four kinds (`booking_received`, `booking_confirmed`, `appointment_rescheduled`, `appointment_cancelled`) is queued or sent for that seat's guardian at the appointment's current revision (S3 "We emailed you", S4 "We emailed you the new time"). No table, column, policy or grant on a table changes; parent RLS on `payment` and `notification` stays as it is. Changed: 4.7, §10 (migration list, test `32_parent_seat_reads.sql`, the 0018 down in `30_undo_0007.sh`).
 
+### My children and child link requests (ADR 0051, ADR 0023, 2026-12-17)
+- **Migrations `0019_child_link_enums`, `0020_child_link_requests`, `0021_link_open_pair_index`, `0022_validate_link_requests`** (`SKILL.md` §3.22, §3.23, §4.16, §5.11, §8.8-8.10; cases 1, 4, 5, 8, 9, 14). A request now ends as `refused`, `withdrawn` or `duplicate`, with who and when, and the clinic's reason from the fixed list; it carries a version, and a direct link keeps who confirmed the identity check and when (1.2). Requests are answered only through functions that lock the request, then check the actor, the status and the version (3.6a, 4.7).
+- **A parent's access to a child they added ends with the request** (ADR 0051 Decision 8). Before 0020, `is_own_pending_submission()` stayed true after a confirmed link was ended, for reading **and** editing the child and for screening requests; it now needs an own waiting request. `client_created_by_actor()` also needs that no link row exists for the child, and `link_parent_select` shows only waiting and confirmed rows (4.3, 4.5).
+- **Emails:** `link_confirmed` goes only to a parent who sent a request; new kind `link_request_update` for a request not approved; none for a withdrawal or a duplicate (3.7).
+- **Settings** for how long "Not approved" and "a link ended" show, and requests per account in 24 hours (1.3). A birth date after today (Manila) is refused by the database (1.2).
+- Changed: 1.2, 1.3, 1.12, 3.6a (new), 3.7, 3.9, 3.10 (`LF041`, `LF042`), 4.3, 4.5, 4.7, 6.1, 7, §10. Tests: `db/tests/34_child_link_requests.sql`, `35_link_answers_concurrent.sh`, the 0022 to 0019 downs in `30_undo_0007.sh`.
+
 ### Draft 3.5 changes (ADR 0027, invite-only parent sign-up, 2026-12-09)
 - New definer function `lfh.check_invite(code_hmac bytea, email text) RETURNS boolean`, migration `0008`, `EXECUTE` for **`lfh_auth` only**. At sign-up the API asks whether the code is live for this email before it makes the account; the function answers only true or false, uses nothing up, counts nothing and writes nothing. It matches **by hash first**: the live invite with this hash, whose guardian has no account and either no recorded `contact_email` or one equal to the typed email; it never looks up other invites by the typed email, so the answer can't reveal whether an email belongs to an invited family (Guardian run 2, High; §3.15, §3.20). Accepted difference from `consume_invite()` step 4, which takes the invite recorded for the verified email first: a person whose email is recorded on invite X who signs up with another unbound live code Y passes the check, then the redemption compares Y with X and answers `invalid`; the parent sees the "not linked yet" screen (ADR 0027 Decision 4). Its first check is the calling login (`session_user = 'lfh_auth'`), because there is no actor yet at sign-up; every other caller gets false (the same pattern as `run_retention()`). `lfh_auth` still has no grant on `link_invite` or `guardian` (`SKILL.md` §4.10). Changed: credential rule (1.1), 1.2 `link_invite`, 4.1, 4.5, 4.7, §10 (migration 8, tests `db/tests/15_check_invite.sql`, undo test).
 
@@ -641,7 +648,7 @@ Why: separates "a person the clinic serves" from "a login", so phone bookings an
 | given_name | text | | |
 | family_name | text | | |
 | preferred_name | text | null | |
-| date_of_birth | date | null | needed for age rules. NULL only after anonymisation: CHECK `anonymised_at IS NOT NULL OR date_of_birth IS NOT NULL`; CHECK `date_of_birth >= date '1900-01-01'`; "not in the future" is an app check (CHECK can't use `current_date`) |
+| date_of_birth | date | null | needed for age rules. NULL only after anonymisation: CHECK `anonymised_at IS NOT NULL OR date_of_birth IS NOT NULL`; CHECK `date_of_birth >= date '1900-01-01'`; "not in the future" (Manila date) is the trigger `b_client_dob_not_future`, for every writer (0020; a CHECK can't use `current_date`) |
 | status | `client_status` | | `active`, `inactive` |
 | created_by_user_id | uuid | | FK `app_user`. A parent who adds a child (FR-21) is the creator |
 | anonymised_at | timestamptz | null | |
@@ -655,16 +662,21 @@ Why: separates "a person the clinic serves" from "a login", so phone bookings an
 | guardian_id | uuid | | FK `guardian` ON DELETE RESTRICT |
 | client_id | uuid | | FK `client` ON DELETE RESTRICT |
 | relationship | `guardian_relationship` | | `mother`, `father`, `grandparent`, `legal_guardian`, `other_relative`, `self`, `other` |
-| status | `link_status` | | `pending`, `confirmed`, `revoked` |
-| requested_by_user_id | uuid | | FK `app_user` |
+| status | `link_status` | | `pending`, `confirmed`, `revoked` (a confirmed link ended); since 0019 also `refused`, `withdrawn`, `duplicate` (a request closed without this link) |
+| requested_by_user_id | uuid | | FK `app_user`. A row is a **parent's request** when this is the guardian's own account |
 | confirmed_by_user_id | uuid | null | FK `app_user`; staff only (RLS) |
 | confirmed_at | timestamptz | null | |
 | revoked_by_user_id | uuid | null | FK `app_user` |
 | revoked_at | timestamptz | null | |
 | revoke_reason | `link_revoke_reason` | null | `custody_change`, `entered_in_error`, `guardian_request`, `other`. No free text (custody details are sensitive) |
+| request_version | integer | | DEFAULT 1 (0020). Goes up with every change to the child's names or birth date while the request waits; each answer names the version it was looking at |
+| closed_by_user_id, closed_at | uuid, timestamptz | null | who refused, withdrew or closed the request, and when (0020) |
+| refuse_reason | `link_revoke_reason` | null | only for `refused`; never `custody_change`. Office only: no parent policy shows the row (4.5) |
+| identity_checked_by_user_id, identity_checked_at | uuid, timestamptz | null | direct link only (§3.22): who confirmed the identity check and when. On the new confirmed link, not on the closed request |
 
 CHECKs: `status <> 'confirmed' OR (confirmed_at IS NOT NULL AND confirmed_by_user_id IS NOT NULL)`; `(status = 'revoked') = (revoked_at IS NOT NULL AND revoked_by_user_id IS NOT NULL AND revoke_reason IS NOT NULL)`.
-Partial unique `(guardian_id, client_id) WHERE status <> 'revoked'`.
+0020 adds (validated in 0022): closed fields set exactly when the status is `refused`, `withdrawn` or `duplicate`; `refuse_reason` set exactly when `refused`; the two identity-check columns together, and only on a link that was confirmed.
+Partial unique `(guardian_id, client_id) WHERE status IN ('pending', 'confirmed')` (`link_open_pair`, 0021; it replaced `link_live_pair`, so a closed request never blocks a later link).
 
 #### `lfh.link_invite`: coordinator-created invite code (ADR 0002 step 3)
 | Column | Type | Null | Notes |
@@ -760,6 +772,8 @@ PK `(booking_type_id, room_id)`, both FKs ON DELETE CASCADE. If a booking type h
 | join_window_before | interval | | DEFAULT `'15 minutes'` (FR-32) |
 | email_includes_meeting_link | boolean | | DEFAULT false in 0004; **turned on by migration 0014** (`SKILL.md` §7.9, ADR 0046 Decision 4: the confirmation, reminder and changed-time emails of a confirmed online seat carry the Zoom link, for families with and without an account). Off = no link in any email (E10a / E10b). An admin may turn it off again; the change is in the change log |
 | current_consent_version | text | null | FK `telepractice_consent_text(version)`; NULL = online booking closed |
+| link_refused_shown, link_ended_shown | interval | | DEFAULT `'30 days'` each (0020, ADR 0051): how long a parent sees "Not approved" and the notice that a link ended. 1 to 366 days |
+| link_requests_per_day | smallint | | DEFAULT 10 (0020, ADR 0051 Decision 5): requests per account in 24 hours. 1 to 100 |
 | updated_by_user_id | uuid | | FK `app_user` |
 
 `clinic_setting` holds **no fee list** (F11): every signed-in actor can read this row (reference table, 4.4), and fees are visible only to office, the worker and, for their own seat, the parent. See 1.3a.
@@ -1155,8 +1169,10 @@ lfh.auth_code_purpose      verify_email | reset_password | set_password | change
 lfh.idempotency_state      in_progress | done
 lfh.client_status          active | inactive
 lfh.guardian_relationship  mother | father | grandparent | legal_guardian | other_relative | self | other
-lfh.link_status            pending | confirmed | revoked
+lfh.link_status            pending | confirmed | revoked | refused | withdrawn | duplicate   (last three: migration 0019)
 lfh.link_revoke_reason     custody_change | entered_in_error | guardian_request | other
+lfh.link_answer            done | not_found | changed | withdrawn | answered | match_found |
+                           check_required | record_not_found | already_linked      (migration 0020; never stored)
 lfh.invite_result          linked | invalid | locked | needs_staff
 lfh.booking_mode           parent_self_book | parent_request | coordinator_only
 lfh.step_source            attended_appointment | marked_by_staff
@@ -1180,7 +1196,8 @@ lfh.payment_reject_reason  unclear | amount_mismatch | not_found | not_a_payment
 lfh.payment_source         portal | staff                                  (migration 0016, ADR 0047)
 lfh.notification_kind      booking_received | booking_confirmed | reminder | appointment_rescheduled |
                            appointment_cancelled | seat_confirmed | seat_waitlisted | seat_offered |
-                           class_confirmed | class_cancelled | link_confirmed | screening_update |
+                           class_confirmed | class_cancelled | link_confirmed |
+                           link_request_update (migration 0019) | screening_update |
                            verify_email_code | reset_password_code | set_password_code |
                            change_email_code | change_email_notice | recovery_codes_notice |
                            staff_new_request | staff_class_below_minimum | staff_delivery_failed
@@ -1869,18 +1886,26 @@ CREATE CONSTRAINT TRIGGER appointment_needs_participant
 
 The check reads the creator's role from `app_user` (data), not from the session, so it holds whichever login commits. Staff-created appointments (classes, a Dyad time being held) may exist without participants.
 
+### 3.6a Child link requests (0020, ADR 0051)
+
+- **`link_guard`** (from `lfh_app`): a parent only inserts `pending`; nobody updates a waiting or closed request directly; version, answer and identity-check columns are never set by the caller (`LF018`). The functions in 4.7 run as the owner and pass it. The office links a guardian **with an account** directly only to a child it makes in the same transaction: the guard compares the child's `created_at` with the transaction's start, and `b_client_created_now` refuses any other `created_at` from `lfh_app` (`LF018`). Every other child is one the clinic holds, even with no link and no seat yet.
+- **`b_link_request_limit`**: a parent's request over `clinic_setting.link_requests_per_day` in 24 hours is `LF041`. It locks the guardian row first, so requests sent at once are counted one by one. Withdrawn ones count, edits don't.
+- **`link_request_new_version`** (AFTER UPDATE of a child's names or birth date): raises the waiting request's version. If the request was answered meanwhile, a parent's edit fails as a whole (`LF042`), so it never reaches a record the clinic now holds.
+- **Lock order for an existing request:** the link row, then the guardian row, then the client row.
+
 ### 3.7 Outbox: who enqueues, and unique keys (DB-enforced)
 
 **Who writes outbox rows (§16.12, R1 accepted).** Always in the same transaction as the change:
 
 | Writer | Kinds | Source of the change |
 |---|---|---|
-| Internal SECURITY DEFINER AFTER triggers on `appointment`, `appointment_participant`, `guardian_client_link`, `aac_screening_request` | every family notice (`booking_*`, `appointment_*`, `seat_*`, `class_*`, `reminder`, `link_confirmed`, `screening_update`) and **`staff_new_request`** | the booking, seat, link or screening change itself, whoever made it |
+| Internal SECURITY DEFINER AFTER triggers on `appointment`, `appointment_participant`, `guardian_client_link`, `aac_screening_request` | every family notice (`booking_*`, `appointment_*`, `seat_*`, `class_*`, `reminder`, `link_confirmed`, `link_request_update`, `screening_update`) and **`staff_new_request`** | the booking, seat, link or screening change itself, whoever made it |
 | `lfh_auth` | `verify_email_code`, `reset_password_code`, `set_password_code`, `change_email_code`, `change_email_notice`; `recovery_codes_notice` (ADR 0045) | the `auth_code` row or the email change, in the same `lfh_auth` transaction; for `recovery_codes_notice`, the statement that deletes the replaced set (1.1), never at first enrolment |
 | `lfh_worker` | job notices only: `staff_class_below_minimum` (class cut-off; `appointment_id` + current `appointment_revision` set), `staff_delivery_failed` (failed deliveries; `failed_notification_id` set). Never `staff_new_request` and never a family notice (policy `notification_worker_insert`, 4.5) | its own jobs (cut-off check, failed deliveries), with `ON CONFLICT DO NOTHING`, so a job run twice queues nothing new (M1) |
 
 - Family notices: one `email` row per recipient always, plus a `push` row when the recipient's `notification_preference.push_enabled` (and the matching kind switch) is on. When a **seat** becomes `confirmed`, one `reminder` row per `clinic_setting.reminder_offsets` value is queued for that seat's family with `not_before = lower(slot) − offset`, plus `booking_confirmed` (single-client) or `seat_confirmed` (Dyad, class). Confirming a non-class appointment through 3.2a adds nothing, so there is no duplicate.
 - **`staff_new_request`** is enqueued by the same internal triggers when a parent's statement creates something the office must act on: a seat inserted as `pending` (booking request or class seat request), a `pending` link request, or a new screening request. Recipients: every active `coordinator`; if there is none, every active `admin` (`recipient_user_id`, email always, push per preference). Keyed by the appointment, link or screening request (unique indexes below).
+- **Child links (0020, ADR 0051):** `link_confirmed` (a request confirmed, or a direct link) and `link_request_update` (not approved) are queued only when the link's requester is the guardian's own account, so a family linked by invite or added by staff gets none. A withdrawal and a duplicate close queue nothing. An unsent `link_confirmed` is cancelled when its link ends. The rows hold no name, answer or reason; the worker reads only the guardian's name and account.
 - **Payment proofs get no notice of their own yet** (upload, approve, reject): recipients and wording wait on the clinic and designer (`WAITING §16.32`, ADR 0014 Decision 2). Approving still sends the normal seat confirmation through the seat trigger above.
 - Why in the database: a parent's transaction has no INSERT right on `notification` (a parent must not be able to queue messages to other families), and a trigger can't forget a notice. `lfh_app` has no INSERT at all.
 - **Change of email (F6):** when the signed-in user asks to change their email, `lfh_auth` inserts the `change_email` code and a `change_email_code` row with `payload = {"code": ..., "to": <new address>}` (the worker can't read `auth_code.new_email`). When the code is confirmed and `app_user.email` changes, the same `lfh_auth` transaction inserts `change_email_notice` with `payload = {"to": <old address>}` (§3.17), because the old address can't be read back after the change. Both share the `auth_code_id`; the unique key includes `kind`, so neither drops the other. Payloads are cleared after sending (§8.8).
@@ -1928,7 +1953,7 @@ CREATE UNIQUE INDEX CONCURRENTLY notification_recovery_once
 | `booking_*`, `appointment_*`, `seat_*`, `class_*`, `reminder`, `staff_new_request` for a booking or seat | `appointment_id` (+ revision; `participant_id` for seat kinds) | `notification_appt_once` |
 | `staff_class_below_minimum` (worker) | `appointment_id` at the current revision (CHECK + `notification_worker_insert`) | `notification_appt_once` |
 | `staff_delivery_failed` (worker) | `failed_notification_id` (CHECK + `notification_worker_insert`) | `notification_failed_once` |
-| `link_confirmed`, `staff_new_request` for a link | `link_id` | `notification_link_once` |
+| `link_confirmed`, `link_request_update`, `staff_new_request` for a link | `link_id` | `notification_link_once` |
 | `screening_update`, `staff_new_request` for a screening | `screening_request_id` | `notification_screening_once` |
 | code and change-of-email kinds (`lfh_auth`) | `auth_code_id` (`notification_auth_insert`) | `notification_auth_code_once` |
 | `recovery_codes_notice` (`lfh_auth`, ADR 0045) | `recipient_user_id` (CHECK `notification_staff_or_code`) + `created_at` (default `now()`, no INSERT grant) | `notification_recovery_once` |
@@ -2180,6 +2205,8 @@ Residual risk: `lfh_owner` can still `DROP` or `DISABLE TRIGGER` (DDL). Controls
 | Parent booking window, working hours | **DB** trigger, parents only | staff need phone flexibility |
 | Parent cancel/reschedule window; which columns a parent may set or change (INSERT and UPDATE) | **DB** column guard trigger | FR-27, S5 |
 | Parent bookings start `pending` when `clinic_setting.parent_bookings_start_pending` | **DB** column guard (draft 1 left this to the app) | Q14, S5 |
+| A child link request is answered once, for the version the office saw; a new confirmed link to a held child only with the identity check; requests per account per day | **DB** functions, guard and trigger (3.6a; `LF018`, `LF041`, `LF042`) | ADR 0051, §3.22, §3.23 |
+| Birth date not in the future | **DB** trigger | My children spec §3 |
 | Parent adds a seat only to their own new appointment or an open class | **DB** RLS `WITH CHECK` + `parent_may_join_appointment()` | S3 |
 | An appointment a parent creates has a participant at commit | **DB** deferred constraint trigger (`LF024`) | S4 |
 | No one changes their own role, status, user link, `is_active`; credentials only via `lfh_auth` | **DB** column grants + guard triggers | M4 |
@@ -2213,7 +2240,7 @@ Residual risk: `lfh_owner` can still `DROP` or `DISABLE TRIGGER` (DDL). Controls
 
 ### 3.10 Custom error codes
 
-`LF001` full · `LF002` mode not allowed · `LF004` age · `LF005` booking window · `LF006` cancel window · `LF007` consent required · `LF009` therapist doesn't deliver type · `LF010` outside availability · `LF011` not enough clients to confirm · `LF012` capacity below seats · `LF013` class fields mismatch · `LF014` room not suitable · `LF015` wrong duration · `LF016` prerequisite missing · `LF017` override only by office · `LF018` may not set / change this field (parents, self-updates, sign-up) · `LF019` not eligible · `LF020` first session by clinic · `LF021` dyad needs two families · `LF022` guardian not linked · `LF023` booking mode / type not open · `LF024` appointment created without a participant · `LF030` three proofs already sent for this seat · `LF031` seat needs an approved payment to be confirmed · `LF032` this seat can't take a payment (not required, not pending, cancelled, or already paid) · `LF033` payment record without its image at commit · `LF034` payment record or `payment_required` can't be changed · `LF040` account in its sign-in cool-down (second factor not set, ADR 0015; the API answers "too many attempts, try again later") · `LF900` audit append-only · `LF901` actor not set · `LF902` role mismatch. Plus `23P01` (overlap), `23505`, `23503`, `23514`, and `42501` (RLS `WITH CHECK` refused: mapped to 404 for parents, N1). Callable functions don't raise on "not allowed"; they return nothing (4.7). For parents, `LF030`–`LF034` on a seat or payment that isn't theirs never happen (RLS refuses first with `42501`, mapped to 404, N1); on their own seat they map to friendly messages (`architecture/api-contracts.md`, Chief AI). For office, `approve_payment()` passes the refusing rule's code through so the screen can say why (§5.25).
+`LF001` full · `LF002` mode not allowed · `LF004` age · `LF005` booking window · `LF006` cancel window · `LF007` consent required · `LF009` therapist doesn't deliver type · `LF010` outside availability · `LF011` not enough clients to confirm · `LF012` capacity below seats · `LF013` class fields mismatch · `LF014` room not suitable · `LF015` wrong duration · `LF016` prerequisite missing · `LF017` override only by office · `LF018` may not set / change this field (parents, self-updates, sign-up) · `LF019` not eligible · `LF020` first session by clinic · `LF021` dyad needs two families · `LF022` guardian not linked · `LF023` booking mode / type not open · `LF024` appointment created without a participant · `LF030` three proofs already sent for this seat · `LF031` seat needs an approved payment to be confirmed · `LF032` this seat can't take a payment (not required, not pending, cancelled, or already paid) · `LF033` payment record without its image at commit · `LF034` payment record or `payment_required` can't be changed · `LF040` account in its sign-in cool-down (second factor not set, ADR 0015; the API answers "too many attempts, try again later") · `LF900` audit append-only · `LF901` actor not set · `LF902` role mismatch. Plus `23P01` (overlap), `23505`, `23503`, `23514`, and `42501` (RLS `WITH CHECK` refused: mapped to 404 for parents, N1). Callable functions don't raise on "not allowed"; they return nothing (4.7). For parents, `LF030`–`LF034` on a seat or payment that isn't theirs never happen (RLS refuses first with `42501`, mapped to 404, N1); on their own seat they map to friendly messages (`architecture/api-contracts.md`, Chief AI). For office, `approve_payment()` passes the refusing rule's code through so the screen can say why (§5.25). `LF041` too many child link requests in 24 hours (0020) · `LF042` this request no longer waits (a parent's edit that met an answer, 0020).
 
 ### 3.11 Payment proofs: gate, limits, approval (DB-enforced; F1, F4)
 
@@ -2408,9 +2435,11 @@ lfh.on_actors_caseload(client_id,           therapist only: client has a seat th
                                               hasn't revoked. Used by participant_therapist_insert,
                                               participant_guard and participant_rules (ADR 0014
                                               Decision 8, SKILL.md §4.2)
-lfh.is_own_pending_submission(client_id)    parent created it AND (no link yet OR a pending link from
-                                              this parent): "sees what they submitted" (ADR 0002)
-lfh.client_created_by_actor(client_id)      client.created_by_user_id = actor (S6)
+lfh.is_own_pending_submission(client_id)    parent created it AND has a pending link to it AND nobody has a
+                                              confirmed one: "sees what they submitted" (ADR 0002), and
+                                              only while the request waits (0020, ADR 0051 Decision 8)
+lfh.client_created_by_actor(client_id)      client.created_by_user_id = actor AND no link row exists for
+                                              it yet (S6; 0020: no second request on a closed one)
 lfh.can_see_appointment(appointment_id)     office: true; therapist: own; parent: a participant row in it
                                               for a client they can see
 lfh.parent_may_join_appointment(appt_id)    parent only: the appointment was created by the actor, is not a
@@ -2527,7 +2556,7 @@ Parent / therapist / office columns are policies `TO lfh_app`; the last two colu
 | `idempotency_key` | own | own | own | none | none |
 | `guardian` | S own row (no `mobile_phone`, `contact_email` columns: own contact via `guardian_contact()`); I own row once (`user_id` = actor); U own `full_name`, `mobile_phone` | S guardians of visible clients, **without** `mobile_phone` / `contact_email` (column grant; `guardian_contact()` returns nothing to therapists, `WAITING §16.23`, F10) | S/I/U (`user_id` only NULL on insert; linking accounts only via `consume_invite()`); contact columns via `guardian_contact()` | S `id, user_id, full_name, contact_email` | none |
 | `client` | S `can_see_client` or `is_own_pending_submission`; I (creator = self); U own pending submission | S `can_see_client` | S/I/U; no D (erasure function only) | none | none |
-| `guardian_client_link` | S own; I `pending`, own guardian, **client the actor created** (S6); U own `pending` → `revoked` | S links of visible clients | S/I/U | none | none |
+| `guardian_client_link` | S own `pending` and `confirmed` rows; I `pending`, own guardian, **client the actor created and nobody asked for yet** (S6); no U: edits and withdrawals go through 4.7 (0020) | S links of visible clients | S/I/U | none | none |
 | `link_invite` | none (only `consume_invite()`) | none | S (every column **except `code_hash`**, F9); I only through `create_invite()` (no INSERT grant); U `voided_at` | none | none (only `check_invite()`, yes or no, ADR 0027) |
 | `therapist` | S active rows | S all; U own `display_name`, `accepts_new_clients` | S; U (office; `is_active` office only); **I admin only** (F16) | S `id, display_name` | none |
 | `meeting_link` | **none** (only `join_link()`) | S/I/U/D own default and overrides on own appointments | S/I/U/D | none (only `meeting_link_for_notification()`) | none |
@@ -2757,7 +2786,7 @@ CREATE POLICY fee_admin_write   ON lfh.fee FOR INSERT TO lfh_app
 -- (+ matching admin UPDATE policy; fee_worker_read FOR SELECT TO lfh_worker USING (true), column-limited)
 ```
 
-Linking a child the clinic already holds goes only through an invite (`consume_invite()`). UX note for the designer: the coordinator's link-confirmation screen shows the child's existing guardians before confirming (S6). Not found and not allowed look the same (zero rows or `42501` → 404), matching ADR 0002.
+Linking a child the clinic already holds goes one of two ways, by whether the guardian has an account: **without one**, the office links the child and the parent claims the record with an invite (`consume_invite()`); **with one**, only from the parent's own waiting request, through `link_request_to_client()` with the identity check confirmed (`SKILL.md` §3.22, ADR 0051, 3.6a, 4.7). The clinic's link screen shows the child's existing guardians before linking (S6). Not found and not allowed look the same (zero rows or `42501` → 404), matching ADR 0002.
 
 ### 4.6 Column grants and self-update guards (M4)
 
@@ -2971,6 +3000,13 @@ Each function below is created, `REVOKE ALL ... FROM PUBLIC`'d (belt and braces)
 | `lfh.parent_notice_queued(participant_id, kind)` (0018) | definer | `lfh_app` | parent only, the same test as above. True when an email of `kind` (only `booking_received`, `booking_confirmed`, `appointment_rescheduled`, `appointment_cancelled`) for the seat, to the seat's guardian, at the appointment's current `revision`, is not `cancelled`. Reads nothing else of the row | false (any other kind, anyone else) | STABLE |
 | `lfh.staff_proof_status(participant_id)` (0016) | definer | `lfh_app` | parent only: the seat's `guardian_id` is the actor's guardian **and** the actor has a confirmed link to the seat's child (`can_see_client()`, 0017). Returns the status (`submitted`, `approved`, `rejected`) of the latest proof with `source = 'staff'` on that seat, never its image, method, reference number, uploader or count (ADR 0047 Decision 2) | NULL (also for the office, a therapist, another family, a second guardian of the same child, a parent whose link to the child was revoked or never confirmed, or no staff-added proof) | STABLE |
 | `lfh.seat_amount_due(participant_id)` | definer | `lfh_app` | parent: the seat's `guardian_id` is the actor's guardian, the actor has a confirmed link to the seat's child (`can_see_client()`, 0017) and `payment_required`; office: any. Returns the **current** fee line's amount (`WAITING §16.66`: current fee vs frozen at booking, clinic owner, Q55) | NULL (also when the fee line has no amount, `WAITING §16.64`, and for a parent whose link to the child was revoked or never confirmed) | STABLE |
+| `lfh.confirm_link_request(link_id, version, different uuid[])` (0020) | definer | `lfh_app` | `is_office()`; locks the request; waiting, at this version; no possible match outside `different` (advisory lock on name + birth date) | a `link_answer` other than `done`, nothing changed | VOLATILE |
+| `lfh.link_request_to_client(link_id, version, client_id, identity_checked)` (0020) | definer | `lfh_app` | `is_office()`; as above; the check confirmed; `clinic_holds_client()`; no open link yet. In one statement's transaction: the new confirmed link with the check, the request closed as `duplicate`, the email queued | as above | VOLATILE |
+| `lfh.refuse_link_request(link_id, version, reason)` (0020) | definer | `lfh_app` | `is_office()`; waiting, at this version; reason from the fixed list | as above | VOLATILE |
+| `lfh.lock_own_request(client_id)`, `lfh.withdraw_own_request(client_id)` (0020) | definer | `lfh_app` | the actor's own request for this child | `not_found` (another family's, withdrawn, ended, unknown) or `answered` | VOLATILE |
+| `lfh.my_refused_requests()`, `lfh.my_link_ended()`, `lfh.child_request_wait()` (0020) | definer | `lfh_app` | no parameter; the actor's own rows. The ID and name of requests not approved lately; yes or no for an ended link, never which child; seconds until the next request is allowed | empty / false / 0 | STABLE |
+| `lfh.clinic_holds_client(client_id)`, `lfh.possible_matches(client_id)` (0020) | definer | `lfh_app` | `is_office()`. Held = made by staff, or ever linked, or has a seat. A match = held, same full name (capitals and spaces ignored) and birth date | false / empty set | STABLE |
+| `lfh.child_name_key(given, family)`, `lfh.link_request_kept()` (0020) | invoker | `lfh_app` | read nothing: text in, text out; the 90 days of 6.1 | - | IMMUTABLE |
 | `lfh.guardian_contact(guardian_ids uuid[])` | definer | `lfh_app` | parent: own guardian row only; office: any; **therapist: none** (`WAITING §16.23`, F10); at most 50 IDs per call | empty set; writes one `guardian_contact` access-log row **per guardian ID asked for**, with `guardian_id` and that ID's outcome (more than 50 IDs: empty set and one `denied` row with `guardian_id` NULL) | VOLATILE |
 | `lfh.register_push(session_id_hash bytea, endpoint text, p256dh text, auth_secret text, device_label text)` (M3) | definer | `lfh_app` | `actor_role()` not NULL and `session_is_actors(session_id_hash)` (a live session of the actor; for staff, second-factor verified). Then, in one call: deletes **any** row with this endpoint (another user's row on a shared browser, or the actor's own older row), inserts the actor's row tied to that session | false, nothing changed | VOLATILE |
 | `lfh.delete_own_account()` | definer | `lfh_app` | parent actor; acts on `actor_id()` only (no parameter) | false | VOLATILE |
@@ -3038,7 +3074,7 @@ GRANT EXECUTE ON FUNCTION lfh.join_link(uuid) TO lfh_app;
 It always commits (no raise), so failed attempts are counted and logged. It returns nothing about the child or guardian.
 
 **Staff merge path for `needs_staff` (F7).** There is no merge function in Launch 2. The portal tells the parent to contact the clinic; the coordinator then, with ordinary office rights:
-- adds **confirmed** links from the account's existing guardian row to the clinic's children (`guardian_client_link` INSERT with `status = 'confirmed'`, office policy 4.5), after the usual identity check (§16.28);
+- asks the parent to add the child in My children and answers that request with `link_request_to_client()`, after the identity check (§3.22, §16.28). Since 0020 `link_guard` refuses (`LF018`) a direct INSERT of a link between a guardian **with an account** and any child but one the same office user makes in the same transaction (3.6a); a family without an account is linked as before;
 - voids the invite (`link_invite.voided_at`);
 - leaves the clinic-held guardian row (no account) in place: its past seats keep pointing at it (history), new bookings use the account's guardian row, and the coordinator may later revoke that row's links (`guardian_request`) or erase it through a privacy request.
 An automatic `merge_guardian()` would re-point history rows and needs its own design review; it is not planned.
@@ -3282,7 +3318,7 @@ Notes:
 | `payment` (the record: method, status, reviewer, time) | same as the client record (§5.27: the record stays) | kept; `reference_no` cleared on erasure. Whether `reference_no` is kept longer or shorter than the image is `WAITING §16.59` (placeholder: same as the record) |
 | `fee` | while the clinic uses the line (`is_active`) | kept (history in the change log, amount redacted) |
 | `aac_screening_request` | completed: with the client record; declined/withdrawn: shorter (e.g. 1 year) | anonymise (every form answer cleared or set to a neutral value) / hard delete |
-| Pending links / submissions never confirmed | e.g. 90 days | hard delete (no clinic relationship started) |
+| Pending links / submissions never confirmed | e.g. 90 days | hard delete (no clinic relationship started), by `run_retention()`; since 0020 the child's details the parent typed go too, unless anything else in the records names the child (`WAITING §16.27`). Requests refused, withdrawn or closed as duplicate: no period decided yet (counsel), kept |
 | Waitlisted seats on past classes | e.g. 30 days after the class | hard delete (never attended) |
 | `audit.change_log` | at least as long as the records it describes | purge by date |
 | `audit.access_log` | e.g. 2 to 5 years | purge by date |
@@ -3325,7 +3361,7 @@ Rule: every FK gets a btree on the child side (PostgreSQL doesn't create one) un
 | `idempotency_key` | PK `(user_id, key)`; `(expires_at)` | FK, purge |
 | `guardian` | UNIQUE `(user_id)`; `(created_by_user_id)`; `(lower(full_name) text_pattern_ops)`; `(contact_email) WHERE contact_email IS NOT NULL` | FK, staff name search, invite email match (`consume_invite`) |
 | `client` | `(created_by_user_id)`; `(family_name, given_name)` | FK, staff search |
-| `guardian_client_link` | UNIQUE `(guardian_id, client_id) WHERE status <> 'revoked'`; **`(guardian_id)`** (F15: plain FK index; the partial unique can't serve `WHERE guardian_id = $1` for revoked rows); `(client_id, status)`; `(requested_by_user_id)`, `(confirmed_by_user_id)`, `(revoked_by_user_id)`; `(created_at) WHERE status = 'pending'` | `can_see_client`, FKs, link queue |
+| `guardian_client_link` | UNIQUE `(guardian_id, client_id) WHERE status IN ('pending', 'confirmed')` (0021); `(closed_by_user_id)` and `(identity_checked_by_user_id)`, both `WHERE ... IS NOT NULL` (0020); **`(guardian_id)`** (F15: plain FK index; the partial unique can't serve `WHERE guardian_id = $1` for closed and revoked rows); `(client_id, status)`; `(requested_by_user_id)`, `(confirmed_by_user_id)`, `(revoked_by_user_id)`; `(created_at) WHERE status = 'pending'` | `can_see_client`, FKs, link queue |
 | `link_invite` | UNIQUE `(guardian_id) WHERE consumed_at IS NULL AND voided_at IS NULL`; `(code_hash) WHERE consumed_at IS NULL AND voided_at IS NULL`; `(guardian_id)`; `(consumed_by_user_id)`, `(created_by_user_id)`; `(expires_at)` | FKs, live invite, code lookup, purge |
 | `therapist` | UNIQUE `(user_id)` | FK, `actor_therapist_id()` |
 | `meeting_link` | UNIQUE `(therapist_id)`; UNIQUE `(appointment_id)`; `(updated_by_user_id)` | FKs, `join_link()` lookups |
@@ -3466,6 +3502,10 @@ Expected size: ~300 families, ~400 appointments/month (ADR 0005). Every table st
 7i. `0016_staff_payment_proof` (ADR 0046 Decision 3, ADR 0047): the enum `lfh.payment_source` and the column `payment.source` (`ADD COLUMN ... NOT NULL DEFAULT 'portal'`, a catalog-only change, then `DROP DEFAULT`; existing rows were all parent uploads); `CREATE OR REPLACE` of `audit.column_policy()` (logs `source`, §10.4), `payment_insert_scope`, `payment_insert_guard` (sets `source`, refuses a therapist uploader) and `payment_guard` (`source` never changes); policies `payment_office_insert` and `payment_proof_office_insert`; the function `lfh.staff_proof_status()` (4.7). Locks: a short ACCESS EXCLUSIVE on `payment` for the catalog change, no rewrite or scan. Down: drops the function and the two policies, puts back 0005's scope and insert triggers and the `'portal'` default; recovery note: the column and its type stay (§12.13), and so do the `column_policy()` and `payment_guard` versions that name it. The up section runs again on top of the down. Tests: `db/tests/29_case15_16_staff_proof.sql`, `29_staff_parent_upload_concurrent.sh`; `30_undo_0007.sh` runs 0016's down first and its up again.
 7j. `0017_seat_functions_confirmed_link` (Architecture Guardian run 1 on 0016, L2): `CREATE OR REPLACE` of `lfh.staff_proof_status()` and `lfh.seat_amount_due()` with one more condition on the parent branch, `lfh.can_see_client(s.client_id)` (a confirmed link to the seat's child), so a parent still named as a seat's guardian after the link was revoked, or with a link never confirmed, gets NULL (4.7; cases 4, 15). Same arguments, result, volatility, definer and `search_path`, so the grants stay. No lock on a table, no scan. Down: the 0016 and 0007 bodies again. A new migration rather than an edit of 0016, because 0016 has already run on the branch's developer and test databases. Tests: `db/tests/31_parent_link_seat_functions.sql`; `30_undo_0007.sh` runs 0017's down first and its up again.
 7k. `0018_parent_seat_reads` (ADR 0046 step (c), ADR 0047 Decisions 2, 5, 6): two new SECURITY DEFINER functions, `lfh.parent_seat_proofs()` and `lfh.parent_notice_queued()` (4.7), `search_path` pinned, `EXECUTE` revoked from `PUBLIC` and granted to `lfh_app` only. Read-only; no table, column, policy or row changes; no lock on a table beyond the reads of a call. Chosen over widening parent RLS on `payment` or `notification`, which would show a parent staff-added rows or outbox payloads. Down: drops only the two functions. Tests: `db/tests/32_parent_seat_reads.sql`; `30_undo_0007.sh` runs 0018's down first and its up again.
+7l. `0019_child_link_enums` (ADR 0051, ADR 0023): three `link_status` values and one `notification_kind` value, alone in their file (§12.6). Down: nothing to undo (an enum value can't be dropped).
+7m. `0020_child_link_requests`: columns and CHECKs (`NOT VALID`) on `guardian_client_link`, three settings, the narrower access, the guard, limit, version and birth date rules, the functions of 4.7, the emails, and `anonymise_family()` / `run_retention()` for closed and expired requests. Locks: short ACCESS EXCLUSIVE on `guardian_client_link` and `clinic_setting`, no rewrite; the two partial indexes scan the small link table once; `lock_timeout` 5 s. Down: the functions, triggers and type go and 0003's / 0006's bodies come back; the columns (who answered what), the settings and the narrower access stay.
+7n. `0021_link_open_pair_index`: unique index `link_open_pair`, `CONCURRENTLY`, outside a transaction. Down: drops it.
+7o. `0022_validate_link_requests`: validates 0020's four CHECKs and drops `link_live_pair`. Down: `link_live_pair` back by name, with the newer predicate.
 8. Seeds (local/staging only, separate from migrations, §12.12): 7 booking types with the `booking-rules.md` suggestions (`rules_approved_at = NULL`; `requires_payment` true for `initial_assessment` only; `program_length` as in 1.3), 2 rooms, 2 synthetic therapists ("Therapist A", "Therapist B") with `https://example.invalid/...` meeting links, synthetic families ("Guardian Test 01", "Client Test 01"), the test cast of CLAUDE.md (Parent A / A1, Parent B / B1, Therapist 1 and 2, Coordinator, Admin), synthetic payment images (a generated 1×1 PNG, never a real receipt), and `fee` lines with labels only and `amount_php = NULL` (no real or invented fees, §1.8); never real people.
 
 **Down sections and recovery notes (F3; decided by ADR 0015 Decision 1, `SKILL.md` §12.13).** §12.13 says a migration never drops a table or column that holds history, and the owner decided on 2026-12-05 that this covers `-- migrate:down` sections and migrations not yet run in production, including this first set written before Launch 2:
@@ -3703,7 +3743,7 @@ One line per finding in `db/data-model-review.md` (draft 1), then one line per f
 | S3 | **Applied.** Parent participant INSERT requires `parent_may_join_appointment()` (own new non-class appointment, or open class before cut-off) (4.3, 4.5). |
 | S4 | **Applied.** API gets the ID first and inserts without `RETURNING`; orphan read clause and helper dropped; deferred constraint trigger `LF024` for appointments created by a parent (3.6). |
 | S5 | **Applied.** Column guard covers parent INSERT: no class columns, no overrides, `created_by` = actor, `pending` when `parent_bookings_start_pending` or the type is not `parent_self_book`. `meeting_url_override` no longer exists (S8) (3.6). |
-| S6 | **Applied.** Parent link INSERT only for `client_created_by_actor()`; existing children only via invite; UX note for the coordinator screen (4.5). |
+| S6 | **Applied.** Parent link INSERT only for `client_created_by_actor()`; existing children only via invite (since ADR 0051 also through the clinic's answer to the parent's request, 4.5); UX note for the coordinator screen (4.5). |
 | S7 | **Applied.** 10 characters / 50 bits, HMAC, expiry ≤ 72 h (CHECK), 5 failures per invite (void) and per account per 24 h, every attempt in `audit.auth_event`, email match when `contact_email` is set (1.2, 4.7). |
 | S8 | **Applied.** `lfh.meeting_link` (default or override, exactly one, https CHECK), staff-only RLS, no parent policy (1.8, 4.8). |
 | S9 | **Applied.** `url` is fingerprinted in the change log: host + first 12 hex of SHA-256 (1.11, 3.8). Counsel question O8 added. |

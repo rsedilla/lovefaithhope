@@ -107,7 +107,7 @@ describe('S1 data: the parent’s own children and what each can book (design S1
   it('case 1 / case 4: GET /portal/children lists only the own children; a pending link is marked and is not bookable', async () => {
     const r = await parentA.request('GET', '/portal/children');
     assert.equal(r.status, 200);
-    assert.deepEqual((r.body as Json).children, [{ clientId: famA.clientId, firstName: famA.firstName, initial: famA.familyName[0], link: 'confirmed' }]);
+    assert.deepEqual((r.body as Json).children, [{ clientId: famA.clientId, firstName: famA.firstName, initial: famA.familyName[0], link: 'confirmed', sentAt: null, nextSession: null }]);
     assert.ok(!JSON.stringify(r.body).includes(famB.firstName));
 
     const pending = await makeFamily(owner, { link: 'pending' });

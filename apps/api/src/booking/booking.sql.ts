@@ -398,19 +398,6 @@ export const PORTAL_JOIN_LINK = `
   SELECT CASE WHEN lfh.actor_role() = 'parent' THEN lfh.join_link($1::uuid) END AS url`;
 
 /**
- * The children the signed-in parent may book for (a confirmed link) and those still waiting for the clinic
- * (a pending link to a child the parent submitted). Never a child of another family (§1.1, §4.4).
- */
-export const PORTAL_CHILDREN = `
-  SELECT c.id AS client_id, coalesce(c.preferred_name, c.given_name) AS first_name,
-         left(c.family_name, 1) AS initial, l.status::text AS link
-  FROM lfh.guardian_client_link l
-  JOIN lfh.client c ON c.id = l.client_id
-  WHERE lfh.actor_role() = 'parent' AND l.guardian_id = lfh.actor_guardian_id() AND l.status IN ('confirmed', 'pending')
-  ORDER BY l.status = 'confirmed' DESC, 2, c.id
-  LIMIT 20`;
-
-/**
  * The payment screenshots on the parent's own seat (migration 0018, ADR 0047 Decision 6): how many, whoever
  * added them, and the newest one's source and status. Empty for anyone else. $1 = seat.
  */

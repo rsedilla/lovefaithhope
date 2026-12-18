@@ -115,7 +115,7 @@ export const UNSENT = `
 // ---- booking emails (ADR 0046 step (a); SKILL.md §7.9, §7.10, §8.4, §8.6; DM 3.7) ------------------------------
 
 /**
- * Claims due booking rows (the family notices of a single-client booking). $1 = the kinds, $2 = batch size.
+ * Claims due booking rows (the family notices of a single-client booking), and due child link rows. $1 = the kinds, $2 = batch size.
  * Same claim as CLAIM_DUE: due `pending` rows (a reminder is due at its not_before), or a `sending` row whose
  * lock is older than 10 minutes; SKIP LOCKED, so two workers never claim the same row (§8.5, §15.9). Whether
  * the row is still worth sending is read just before the send (BOOKING_BEFORE_SEND).
@@ -196,6 +196,21 @@ export const BOOKING_RETRY_OR_FAIL = `
       last_error_code = $5
   WHERE n.id = $1 AND n.status = 'sending' AND n.attempts = $2
   RETURNING n.status::text AS status`;
+
+/**
+ * What one child link email needs, read just before its send (migration 0020; booking-emails spec §6.7, §6.8): the
+ * parent's account, nothing about the child or the answer (the worker can't read either). $1 = the outbox row, $2 =
+ * minutes a row is worked on. A link that ended before its email went out has its row cancelled by the database.
+ */
+export const LINK_BEFORE_SEND = `
+  SELECT n.payload IS NOT NULL AS has_payload,
+         (n.link_id IS NOT NULL AND n.recipient_guardian_id IS NOT NULL AND n.recipient_user_id IS NULL) AS link_row,
+         (n.created_at + make_interval(mins => $2::int) <= now()) AS expired,
+         g.full_name, u.email AS account_email, u.role::text AS account_role, u.status::text AS account_status
+  FROM lfh.notification n
+  LEFT JOIN lfh.guardian g ON g.id = n.recipient_guardian_id
+  LEFT JOIN lfh.app_user u ON u.id = g.user_id
+  WHERE n.id = $1`;
 
 /** §8.7: reminders more than 30 minutes past their time and still not sent (the late-reminder alert reads it). */
 export const LATE_REMINDERS = `

@@ -21,6 +21,8 @@ import { ScheduleController } from './schedule/schedule.controller.js';
 import { ScheduleService } from './schedule/schedule.service.js';
 import { PortalBookingController, StaffBookingController } from './booking/booking.controller.js';
 import { BookingService } from './booking/booking.service.js';
+import { PortalChildrenController, StaffChildLinksController } from './children/children.controller.js';
+import { ChildrenService } from './children/children.service.js';
 import { PortalPaymentsController, StaffPaymentsController, UPLOAD_BODY_LIMIT, UPLOAD_PATH } from './payments/payments.controller.js';
 import { PROOF_UPLOAD_LIMITER, PaymentsService, uploadLimiter } from './payments/payments.service.js';
 import { SESSION_COOKIE } from './auth/cookie.js';
@@ -57,6 +59,8 @@ export const CONTROLLERS: readonly Type<unknown>[] = [
   PortalBookingController,
   StaffPaymentsController,
   PortalPaymentsController,
+  PortalChildrenController,
+  StaffChildLinksController,
 ];
 
 /**
@@ -113,6 +117,7 @@ class AppModule {
         BookingService,
         { provide: PROOF_UPLOAD_LIMITER, useFactory: () => uploadLimiter() },
         PaymentsService,
+        ChildrenService,
       ],
     };
   }

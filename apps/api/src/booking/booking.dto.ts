@@ -23,7 +23,7 @@ import { isCalendarDate, isInstant } from '../schedule/time.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-function check(name: string, test: (value: unknown) => boolean, options?: ValidationOptions): PropertyDecorator {
+export function check(name: string, test: (value: unknown) => boolean, options?: ValidationOptions): PropertyDecorator {
   return (target, propertyName) => {
     registerDecorator({
       name,
@@ -37,9 +37,9 @@ function check(name: string, test: (value: unknown) => boolean, options?: Valida
 
 const IsCalendarDate = (): PropertyDecorator => check('isCalendarDate', isCalendarDate);
 const IsInstant = (): PropertyDecorator => check('isInstant', isInstant);
-const IsId = (): PropertyDecorator => check('isId', (v) => typeof v === 'string' && UUID.test(v));
+export const IsId = (): PropertyDecorator => check('isId', (v) => typeof v === 'string' && UUID.test(v));
 
-const trim = ({ value }: { value: unknown }): unknown => (typeof value === 'string' ? value.trim() : value);
+export const trim = ({ value }: { value: unknown }): unknown => (typeof value === 'string' ? value.trim() : value);
 
 // ---- parameters ----
 
@@ -495,25 +495,6 @@ export class PortalAppointment {
 
   @ApiProperty({ type: [PortalSeat], description: 'The family’s own seat only (§4.6).' })
   seats!: PortalSeat[];
-}
-
-export class PortalChild {
-  @ApiProperty({ format: 'uuid' })
-  clientId!: string;
-
-  @ApiProperty()
-  firstName!: string;
-
-  @ApiProperty({ description: 'The first letter of the family name, for "Mika R.".' })
-  initial!: string;
-
-  @ApiProperty({ enum: ['confirmed', 'pending'], description: 'pending = the clinic has not confirmed the link yet; such a child can’t be booked.' })
-  link!: 'confirmed' | 'pending';
-}
-
-export class PortalChildren {
-  @ApiProperty({ type: [PortalChild], description: 'The signed-in parent’s own children only (§1.1).' })
-  children!: PortalChild[];
 }
 
 export class PortalLatestProof {

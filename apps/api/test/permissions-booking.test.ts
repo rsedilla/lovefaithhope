@@ -543,6 +543,7 @@ describe('case 9: what a parent can never write (SKILL.md §5.15, §5.17, §11.6
   });
 });
 
+// The /portal/children routes: permissions-children.test.ts.
 describe('case 10 and 11: every booking route is guarded (SKILL.md §3.13, §4.3)', () => {
   const STAFF = [
     'GET /staff/booking/families',
@@ -554,7 +555,6 @@ describe('case 10 and 11: every booking route is guarded (SKILL.md §3.13, §4.3
     'POST /staff/appointments/:appointmentId/cancel',
   ];
   const PORTAL = [
-    'GET /portal/children',
     'GET /portal/appointments',
     'GET /portal/appointments/:appointmentId',
     'GET /portal/appointments/:appointmentId/free-slots',
