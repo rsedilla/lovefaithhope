@@ -9,7 +9,7 @@ import { AppShell } from './AppShell';
 export function StaffPreview() {
   if (!SAMPLE_SESSION || !SAMPLE_TODAY) return null;
   return (
-    <AppShell kind="staff" active="today" session={SAMPLE_SESSION}>
+    <AppShell kind="staff" active="today" session={SAMPLE_SESSION} sample>
       <TodayView data={SAMPLE_TODAY} sampleNote={SAMPLE_NOTE} />
     </AppShell>
   );

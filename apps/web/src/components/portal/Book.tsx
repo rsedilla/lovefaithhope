@@ -36,7 +36,7 @@ import { StatusChip } from '../StatusChip';
 import { AppShell, ShellLoading } from '../account/AppShell';
 import { usePrivatePage } from '../account/PrivateGuard';
 import { leaveIfSignedOut } from '../staff/ScheduleParts';
-import { ContactButtons, FreeTimes, HelpLine, Notice, StillNotWorking, Track } from './parts';
+import { ContactButtons, FreeTimes, HelpLine, Notice, StillNotWorking, Track, useOnline, useTitle } from './parts';
 import { type Draft, store } from './store';
 
 // S1 Book a session, S2 Check and book, S3 Booked (design/parent-booking/spec.md §3; PRD FR-23 to FR-26, FR-30a).
@@ -45,28 +45,6 @@ import { type Draft, store } from './store';
 // starts as. The screens only ask and say the answer. Answers between S1 and S2 live in memory (store.ts).
 
 type Load<T> = { state: 'loading' } | { state: 'error' } | { state: 'ready'; data: T };
-
-function useTitle(text: string) {
-  useEffect(() => {
-    document.title = `${text} | Love Faith Hope`;
-  }, [text]);
-}
-
-/** Offline: the line above the primary button, and the button waits (spec §4 "Offline"). */
-function useOnline(): boolean {
-  const [online, setOnline] = useState(true);
-  useEffect(() => {
-    const update = () => setOnline(navigator.onLine);
-    update();
-    window.addEventListener('online', update);
-    window.addEventListener('offline', update);
-    return () => {
-      window.removeEventListener('online', update);
-      window.removeEventListener('offline', update);
-    };
-  }, []);
-  return online;
-}
 
 function OfflineLine({ online }: { online: boolean }) {
   return (
@@ -126,7 +104,10 @@ export function BookStart() {
         if (!data) return setChildren({ state: 'error' });
         setChildren({ state: 'ready', data: data.children });
         const bookable = data.children.filter((c) => c.link === 'confirmed');
-        const keep = restored.current && bookable.some((c) => c.clientId === restored.current!.child.clientId) ? restored.current.child.clientId : null;
+        // "Book for {child}" on My children opens this page with ?child=: chosen only when linked to this parent;
+        // for any other ID the page opens as normal, with no hint (spec S1; SKILL.md §1.1).
+        const asked = new URLSearchParams(window.location.search).get('child') ?? restored.current?.child.clientId;
+        const keep = bookable.find((c) => c.clientId === asked)?.clientId ?? null;
         setChildId(keep ?? (bookable.length === 1 ? bookable[0]!.clientId : null));
       })
       .catch(() => on && setChildren({ state: 'error' }));
@@ -307,6 +288,11 @@ export function BookStart() {
               <div>
                 <b>No child to book for yet</b>
                 <p>You can book once the clinic confirms your child.</p>
+                <p>
+                  <a className="link-btn" href="/portal/children">
+                    See my children
+                  </a>
+                </p>
                 {waiting.map((c) => (
                   <p key={c.clientId} className="pb-waiting">
                     {c.firstName}’s link is waiting for the clinic to confirm. <StatusChip kind="clinic" />
@@ -344,6 +330,11 @@ export function BookStart() {
                   {c.firstName}’s link is waiting for the clinic to confirm. <StatusChip kind="clinic" />
                 </p>
               ))}
+              <p>
+                <a className="link-btn" href="/portal/children/add">
+                  Add another child
+                </a>
+              </p>
             </fieldset>
           ) : null}
 
