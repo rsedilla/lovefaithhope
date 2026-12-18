@@ -37,7 +37,7 @@ export const STAFF_MENU: readonly MenuItem[] = [
   { id: 'today', icon: 'today', label: 'Today', href: '/staff' },
   { id: 'mycal', icon: 'cal', label: 'My calendar', href: '/staff/calendar' },
   { id: 'breq', icon: 'clock', label: 'Booking requests', href: '/staff/soon?page=breq' },
-  { id: 'aac', icon: 'chatq', label: 'AAC screening', href: '/staff/soon?page=aac' },
+  { id: 'aac', icon: 'chatq', label: 'AAC screening', href: '/staff/aac' },
   { id: 'proofs', icon: 'wallet', label: 'Payment proofs', href: '/staff/payments' },
   { id: 'links', icon: 'link', label: 'Child links', href: '/staff/child-links' },
   { id: 'emails', icon: 'mail', label: 'Emails not sent', href: '/staff/soon?page=emails' },
@@ -69,17 +69,27 @@ export function isOffice(session: SessionInfo): boolean {
  * failed count just leaves the number out: the menu never waits for it or reports it.
  */
 function useWaitingLinks(ask: boolean): number | undefined {
+  return useWaiting(ask, () => api.GET('/api/v1/staff/child-links/count'));
+}
+
+/** How many AAC screening requests wait (design/aac-requests/spec.md AR-101). Office accounts only; names nobody. */
+function useWaitingAac(ask: boolean): number | undefined {
+  return useWaiting(ask, () => api.GET('/api/v1/staff/aac-requests/count'));
+}
+
+function useWaiting(ask: boolean, read: () => Promise<{ data?: { waiting: number } }>): number | undefined {
   const [waiting, setWaiting] = useState<number | undefined>(undefined);
   useEffect(() => {
     if (!ask) return;
     let live = true;
-    void api
-      .GET('/api/v1/staff/child-links/count')
+    void read()
       .then(({ data }) => live && setWaiting(data?.waiting))
       .catch(() => undefined);
     return () => {
       live = false;
     };
+    // `read` is fixed for each caller.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ask]);
   return waiting;
 }
@@ -186,9 +196,11 @@ export function AppShell({
   const wasOpen = useRef(false);
   const closeDrawer = useCallback(() => setDrawer(false), []);
   const office = kind === 'staff' && isOffice(session);
-  const items = kind === 'parent' ? PARENT_MENU : office ? STAFF_MENU : STAFF_MENU.filter((m) => m.id !== 'links');
+  // Child links and AAC requests belong to the clinic office (§4.23): a therapist has neither item (§4.2).
+  const items = kind === 'parent' ? PARENT_MENU : office ? STAFF_MENU : STAFF_MENU.filter((m) => m.id !== 'links' && m.id !== 'aac');
   const waitingLinks = useWaitingLinks(office && !sample && known?.links === undefined);
-  const counts = { links: waitingLinks, ...known };
+  const waitingAac = useWaitingAac(office && !sample && known?.aac === undefined);
+  const counts = { links: waitingLinks, aac: waitingAac, ...known };
   const menuName = kind === 'staff' ? 'Staff menu' : 'Family menu';
   const drawerId = kind === 'staff' ? 'staff-drawer' : 'family-drawer';
 

@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { refusalOf as bookingRefusal } from '../src/lib/parent-booking.ts';
 import { refusalOf as uploadRefusal } from '../src/lib/payments.ts';
 import { officeAnswer, parentAnswer } from '../src/lib/children.ts';
+import { officeAnswer as aacOffice, parentAnswer as aacParent } from '../src/lib/aac.ts';
 
 // Every Problem code the booking, move, cancel and proof-upload routes can answer with, against the web's mapping.
 // A definite refusal (a 4xx with a code) means nothing was saved, so it must never end in the "we couldn't tell,
@@ -113,6 +114,33 @@ const OFFICE_LINKS = {
   '409 already_linked': 'linked_already',
 };
 
+// AAC screening requests (design/aac-requests/spec.md §3.4, §5, §9.3, §9.4). The clinic's Book goes through the
+// booking service, so its codes come too; a refusal with no words of its own reads "This wasn't booked".
+const AAC_SHARED = { '400 idempotency_key_required': 'refused', '409 request_in_progress': 'unsure', '422 idempotency_key_reused': 'reused', '503 try_again': 'unsure' };
+const PARENT_AAC = {
+  ...REFUSED,
+  ...AAC_SHARED,
+  '400 validation_failed': 'field',
+  '404 not_found': 'not_found',
+  '409 already_requested': 'already',
+  '409 request_not_possible': 'not_found',
+  '409 already_answered': 'answered',
+};
+const FROM_BOOKING = { not_found: 'not_found', in_progress: 'unsure', reused: 'reused', failed: 'unsure' };
+const OFFICE_AAC = {
+  ...Object.fromEntries(Object.entries(BOOKING).map(([k, v]) => [k, FROM_BOOKING[v] ?? 'refused'])),
+  ...REFUSED,
+  ...AAC_SHARED,
+  '404 not_found': 'not_found',
+  '409 request_withdrawn': 'withdrawn',
+  '409 request_answered': 'answered',
+  '409 child_not_linked': 'not_linked',
+  '409 slot_taken': 'slot_taken',
+  '409 child_already_booked': 'child_busy',
+  '409 consent_required': 'consent',
+  '409 online_closed': 'online_closed',
+};
+
 const split = (pair) => [Number(pair.slice(0, 3)), pair.slice(4)];
 
 describe('every Problem code of the booking and proof routes has a screen state', () => {
@@ -134,6 +162,14 @@ describe('every Problem code of the booking and proof routes has a screen state'
     for (const [pair, state] of Object.entries(PARENT_CHILDREN)) assert.equal(parentAnswer(...split(pair)), state, `parent ${pair}`);
     for (const [pair, state] of Object.entries(OFFICE_LINKS)) assert.equal(officeAnswer(...split(pair)), state, `office ${pair}`);
   });
+  it('AAC screening requests: every code of the service has a state on the side that gets it', () => {
+    for (const c of [...codesIn('aac/aac.service.ts'), ...codesIn('booking/booking.service.ts')]) {
+      assert.ok(c in PARENT_AAC || c in OFFICE_AAC, `aac: no screen state decided for "${c}"`);
+    }
+    for (const c of shared) assert.ok(c in PARENT_AAC && c in OFFICE_AAC, `aac: no screen state decided for "${c}"`);
+    for (const [pair, state] of Object.entries(PARENT_AAC)) assert.equal(aacParent(...split(pair)), state, `parent ${pair}`);
+    for (const [pair, state] of Object.entries(OFFICE_AAC)) assert.equal(aacOffice(...split(pair)), state, `office ${pair}`);
+  });
   it('a definite refusal never falls through to the "couldn’t tell" text, not even a code the web doesn’t know', () => {
     const all = new Set([...Object.keys(BOOKING), ...Object.keys(UPLOAD), '400 something_new', '403 something_new', '409 something_new']);
     for (const pair of all) {
@@ -144,6 +180,8 @@ describe('every Problem code of the booking and proof routes has a screen state'
       if (code === 'request_in_progress') continue; // still being saved: the same key is tried again
       assert.notEqual(parentAnswer(status, code), 'unsure', `parent children ${pair}`);
       assert.notEqual(officeAnswer(status, code), 'unsure', `office links ${pair}`);
+      assert.notEqual(aacParent(status, code), 'unsure', `parent aac ${pair}`);
+      assert.notEqual(aacOffice(status, code), 'unsure', `office aac ${pair}`);
     }
   });
   it('no answer, a server error, or a 4xx with no code (a proxy’s) stays unknown', () => {
@@ -152,6 +190,8 @@ describe('every Problem code of the booking and proof routes has a screen state'
       assert.equal(uploadRefusal(status, undefined), 'network', String(status));
       assert.equal(parentAnswer(status, undefined), 'unsure', String(status));
       assert.equal(officeAnswer(status, undefined), 'unsure', String(status));
+      assert.equal(aacParent(status, undefined), 'unsure', String(status));
+      assert.equal(aacOffice(status, undefined), 'unsure', String(status));
     }
   });
 });

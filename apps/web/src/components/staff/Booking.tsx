@@ -58,7 +58,7 @@ function calendarHref(start: string): string {
 }
 
 /** A banner that takes focus when it appears, so a keyboard or screen-reader user lands on the news. */
-function Banner({ kind, title, children }: { kind: 'ok' | 'alert'; title: string; children?: ReactNode }) {
+export function Banner({ kind, title, children }: { kind: 'ok' | 'alert'; title: string; children?: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     ref.current?.focus();
@@ -94,7 +94,7 @@ interface SlotAnswer {
   readonly approved: boolean;
 }
 
-function TimeChoice({
+export function TimeChoice({
   idp,
   bookingTypeId,
   mode,

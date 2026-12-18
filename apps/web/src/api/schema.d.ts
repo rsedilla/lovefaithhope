@@ -1108,6 +1108,182 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/portal/aac-requests/form": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PortalAacController_form"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/aac-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PortalAacController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/aac-requests/{requestId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PortalAacController_one"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/aac-requests/{requestId}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PortalAacController_withdraw"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/aac-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["StaffAacController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/aac-requests/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["StaffAacController_count"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/aac-requests/{requestId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["StaffAacController_one"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/aac-requests/{requestId}/contacted": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["StaffAacController_contacted"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/aac-requests/{requestId}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["StaffAacController_close"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/aac-requests/{requestId}/book": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["StaffAacController_book"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/appointments/{appointmentId}/aac-request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["StaffAacAppointmentController_appointmentRequest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1769,6 +1945,8 @@ export interface components {
             lengthMinutes: number;
             /** @description How far ahead the service may be booked, in minutes from now (the window a move may use, §5.13). */
             aheadMinutes: number;
+            /** @description Made from an AAC screening request the family still sees (AR-80, AR-81). */
+            fromAacRequest: boolean;
         };
         PortalOpenZoomDto: Record<string, never>;
         PortalService: {
@@ -2076,6 +2254,41 @@ export interface components {
             /** @enum {string} */
             state: "confirmed" | "waiting_for_payment" | "waiting_for_clinic" | "waitlisted" | "cancelled" | "attended" | "no_show";
         };
+        AacScreening: {
+            /** Format: uuid */
+            appointmentId: string;
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+            /** @enum {string} */
+            mode: "online" | "face_to_face";
+            /** @enum {string} */
+            state: "confirmed" | "waiting_for_payment" | "waiting_for_clinic" | "waitlisted" | "cancelled" | "attended" | "no_show";
+        };
+        PortalAac: {
+            /** @enum {string} */
+            state: "waiting" | "booked" | "done" | "closed";
+            /**
+             * Format: uuid
+             * @description Waiting or booked. For "See what you sent" and Withdraw.
+             */
+            requestId: string | null;
+            /** @description This account sent it: only then "See what you sent" and "Withdraw request" show. */
+            mine: boolean;
+            /**
+             * Format: date-time
+             * @description Waiting or booked: when it was sent (AR-51).
+             */
+            sentAt: string | null;
+            /**
+             * Format: date-time
+             * @description Waiting again: the start of the screening that didn’t go ahead (AR-52).
+             */
+            didNotGoAhead: string | null;
+            /** @description Booked: the screening (AR-53 to AR-55). */
+            screening: components["schemas"]["AacScreening"] | null;
+        };
         PortalChild: {
             /** Format: uuid */
             clientId: string;
@@ -2095,6 +2308,10 @@ export interface components {
             sentAt: string | null;
             /** @description The soonest session of a linked child. */
             nextSession: components["schemas"]["NextSession"] | null;
+            /** @description The AAC section of the card (design/aac-requests/spec.md §4). Null = none. */
+            aac: components["schemas"]["PortalAac"] | null;
+            /** @description The "Ask for an AAC screening" link shows (AR-01). */
+            mayAskAac: boolean;
         };
         RefusedChild: {
             /**
@@ -2321,6 +2538,250 @@ export interface components {
         GuardianPhone: {
             /** @description Null = no number on the record. */
             phone: string | null;
+        };
+        AacFormChild: {
+            /** Format: uuid */
+            clientId: string;
+            /** @description The nickname, or else the given name. */
+            firstName: string;
+            initial: string;
+            /** @enum {string} */
+            link: "confirmed" | "pending";
+            /** @description False = an open request, a done screening or a "Closed" still showing (AR-13). */
+            mayAsk: boolean;
+        };
+        AacContact: {
+            name: string;
+            phone: string | null;
+            email: string;
+        };
+        AacForm: {
+            /** @description The children on My children, linked first, then by name. A relationship of "self" is never listed (O3). */
+            children: components["schemas"]["AacFormChild"][];
+            contact: components["schemas"]["AacContact"];
+        };
+        AacRequestDto: {
+            /**
+             * Format: uuid
+             * @description A child the parent sees on My children, linked or waiting.
+             */
+            clientId: string;
+            communicationMethods: ("speech" | "sounds" | "gestures" | "pointing" | "pictures" | "device_or_app" | "writing" | "other")[];
+            usesAacTool: boolean;
+            /** @description Only with usesAacTool = true. Empty or null = none. */
+            aacToolName?: string | null;
+            /** @enum {string} */
+            preferredMode: "online" | "face_to_face" | "either";
+            homeLanguages: ("fil" | "en" | "nan" | "ceb" | "bik" | "other")[];
+            /** @description Empty or null = none. */
+            note?: string | null;
+        };
+        AacSent: {
+            /** Format: uuid */
+            requestId: string;
+            /** Format: uuid */
+            clientId: string;
+        };
+        PortalAacRequest: {
+            communicationMethods: ("speech" | "sounds" | "gestures" | "pointing" | "pictures" | "device_or_app" | "writing" | "other")[];
+            usesAacTool: boolean;
+            aacToolName: string | null;
+            /** @enum {string} */
+            preferredMode: "online" | "face_to_face" | "either";
+            homeLanguages: ("fil" | "en" | "nan" | "ceb" | "bik" | "other" | "und")[];
+            note: string | null;
+            /** Format: uuid */
+            requestId: string;
+            /** Format: date-time */
+            sentAt: string;
+        };
+        AacWithdrawDto: Record<string, never>;
+        AacDone: {
+            /** Format: uuid */
+            requestId: string;
+        };
+        StaffAacRow: {
+            /** Format: uuid */
+            requestId: string;
+            /** Format: uuid */
+            clientId: string;
+            /** @description The nickname, or else the given name. */
+            childName: string;
+            childInitial: string;
+            /** @description Whole years today (Manila); null = no birth date. */
+            ageYears: number | null;
+            /**
+             * @description Worked out on the day it was sent.
+             * @enum {string}
+             */
+            ageGroup: "child" | "teen" | "adult";
+            /** Format: uuid */
+            guardianId: string;
+            parentName: string;
+            /**
+             * @description Of the parent’s link to the child, whatever its state.
+             * @enum {string|null}
+             */
+            relationship: "mother" | "father" | "grandparent" | "legal_guardian" | "other_relative" | "other" | "self" | null;
+            /** Format: date-time */
+            sentAt: string;
+            /** @enum {string} */
+            preferredMode: "online" | "face_to_face" | "either";
+            /** @enum {string} */
+            chip: "new" | "contacted" | "again" | "booked" | "waiting_for_payment" | "done" | "closed";
+            /**
+             * Format: date-time
+             * @description Waiting again: the screening that didn’t go ahead.
+             */
+            previousScreening: string | null;
+            /** @description The parent’s link to the child is confirmed: only then can the screening be booked (Decision 14). */
+            childLinked: boolean;
+            /** @description False = the parent can’t see this request any more (AR-107). */
+            parentSees: boolean;
+            /** @description Booked or done. */
+            screening: components["schemas"]["AacScreening"] | null;
+            /** Format: date-time */
+            closedAt: string | null;
+            /** @enum {string|null} */
+            closeReason: "family_asked" | "not_reached" | "duplicate" | "other" | null;
+        };
+        StaffAacList: {
+            /** @description Waiting requests, whichever list was asked for. */
+            waiting: number;
+            /** @description Waiting: oldest first. Booked: soonest screening first. Past: newest first. At most 200. */
+            requests: components["schemas"]["StaffAacRow"][];
+        };
+        AacWaitingCount: {
+            waiting: number;
+        };
+        AacAnswers: {
+            communicationMethods: ("speech" | "sounds" | "gestures" | "pointing" | "pictures" | "device_or_app" | "writing" | "other")[];
+            usesAacTool: boolean;
+            aacToolName: string | null;
+            /** @enum {string} */
+            preferredMode: "online" | "face_to_face" | "either";
+            homeLanguages: ("fil" | "en" | "nan" | "ceb" | "bik" | "other" | "und")[];
+            note: string | null;
+        };
+        AacConsentText: {
+            version: string;
+            text: string;
+        };
+        AacBooking: {
+            /**
+             * Format: uuid
+             * @description The AAC Screening service, for the free times.
+             */
+            bookingTypeId: string;
+            online: boolean;
+            faceToFace: boolean;
+            /** @description In minutes, face-to-face; null = not offered that way. */
+            minutesFaceToFace: number | null;
+            minutesOnline: number | null;
+            needsPayment: boolean;
+            /** @description An online consent in force at the current wording. */
+            consentOnFile: boolean;
+            /** @description Null = online booking is closed (§5.20). */
+            consent: components["schemas"]["AacConsentText"] | null;
+        };
+        StaffAacRequest: {
+            /** Format: uuid */
+            requestId: string;
+            /** Format: uuid */
+            clientId: string;
+            /** @description The nickname, or else the given name. */
+            childName: string;
+            childInitial: string;
+            /** @description Whole years today (Manila); null = no birth date. */
+            ageYears: number | null;
+            /**
+             * @description Worked out on the day it was sent.
+             * @enum {string}
+             */
+            ageGroup: "child" | "teen" | "adult";
+            /** Format: uuid */
+            guardianId: string;
+            parentName: string;
+            /**
+             * @description Of the parent’s link to the child, whatever its state.
+             * @enum {string|null}
+             */
+            relationship: "mother" | "father" | "grandparent" | "legal_guardian" | "other_relative" | "other" | "self" | null;
+            /** Format: date-time */
+            sentAt: string;
+            /** @enum {string} */
+            preferredMode: "online" | "face_to_face" | "either";
+            /** @enum {string} */
+            chip: "new" | "contacted" | "again" | "booked" | "waiting_for_payment" | "done" | "closed";
+            /**
+             * Format: date-time
+             * @description Waiting again: the screening that didn’t go ahead.
+             */
+            previousScreening: string | null;
+            /** @description The parent’s link to the child is confirmed: only then can the screening be booked (Decision 14). */
+            childLinked: boolean;
+            /** @description False = the parent can’t see this request any more (AR-107). */
+            parentSees: boolean;
+            /** @description Booked or done. */
+            screening: components["schemas"]["AacScreening"] | null;
+            /** Format: date-time */
+            closedAt: string | null;
+            /** @enum {string|null} */
+            closeReason: "family_asked" | "not_reached" | "duplicate" | "other" | null;
+            /** @description Send it back with every action. */
+            version: number;
+            answers: components["schemas"]["AacAnswers"];
+            /** @description The account’s email. The phone is a separate, logged read. */
+            email: string;
+            /** @enum {string} */
+            status: "submitted" | "under_review" | "scheduled" | "completed" | "declined";
+            /**
+             * Format: uuid
+             * @description Child not linked yet: the child link request to open (AR-125).
+             */
+            linkRequestId: string | null;
+            /** @description Waiting and linked only. */
+            booking: components["schemas"]["AacBooking"] | null;
+        };
+        AacContactedDto: {
+            /** @description The version the page was opened on. An older one answers 409 `request_answered`. */
+            version: number;
+        };
+        AacCloseDto: {
+            /** @description The version the page was opened on. An older one answers 409 `request_answered`. */
+            version: number;
+            /**
+             * @description ADR 0023. No free text. The family never sees it (§5.31).
+             * @enum {string}
+             */
+            reason: "family_asked" | "not_reached" | "duplicate" | "other";
+        };
+        AacBookDto: {
+            /** @description The version the page was opened on. An older one answers 409 `request_answered`. */
+            version: number;
+            /** @description `me` (default) for the signed-in account’s own calendar, or a therapist ID. */
+            therapistId?: string;
+            /** @enum {string} */
+            mode: "online" | "face_to_face";
+            /**
+             * Format: date-time
+             * @description ISO 8601 with offset (§11.1). The length is the AAC Screening’s.
+             */
+            start: string;
+            /** @description True = the staff member read the online-session consent to the parent, who agreed (§5.19). */
+            consentRecorded?: boolean;
+        };
+        AacBooked: {
+            /** Format: uuid */
+            requestId: string;
+            screening: components["schemas"]["AacScreening"];
+        };
+        AppointmentAacRequest: {
+            communicationMethods: ("speech" | "sounds" | "gestures" | "pointing" | "pictures" | "device_or_app" | "writing" | "other")[];
+            usesAacTool: boolean;
+            aacToolName: string | null;
+            homeLanguages: ("fil" | "en" | "nan" | "ceb" | "bik" | "other" | "und")[];
+            note: string | null;
         };
     };
     responses: never;
@@ -7353,6 +7814,761 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GuardianPhone"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    PortalAacController_form: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AacForm"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    PortalAacController_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never does it twice. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AacRequestDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AacSent"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    PortalAacController_one: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalAacRequest"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    PortalAacController_withdraw: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never does it twice. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                requestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AacWithdrawDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AacDone"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    StaffAacController_list: {
+        parameters: {
+            query: {
+                list: "waiting" | "booked" | "past";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffAacList"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    StaffAacController_count: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AacWaitingCount"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    StaffAacController_one: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffAacRequest"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    StaffAacController_contacted: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never does it twice. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                requestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AacContactedDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AacDone"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    StaffAacController_close: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never does it twice. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                requestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AacCloseDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AacDone"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    StaffAacController_book: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never does it twice. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                requestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AacBookDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AacBooked"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    StaffAacAppointmentController_appointmentRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appointmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppointmentAacRequest"];
                 };
             };
             /** @description Problem Details (RFC 9457) */

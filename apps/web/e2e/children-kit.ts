@@ -153,7 +153,7 @@ export async function fillChild(page: Page, c: { given: string; family: string; 
 async function expectTargets(page: Page, name: string): Promise<void> {
   const small = await page.evaluate(() => {
     const out: string[] = [];
-    for (const el of document.querySelectorAll<HTMLElement>('main a, main button, main summary, main input:not([type=radio]):not([type=checkbox]), main select, main .radio label, main .cl-why label, main .cl-tick')) {
+    for (const el of document.querySelectorAll<HTMLElement>('main a, main button, main summary, main input:not([type=radio]):not([type=checkbox]), main select, main .radio label, main .aac-tile label, main .cl-why label, main .cl-tick')) {
       const r = el.getBoundingClientRect();
       if (r.width === 0 || r.height === 0 || getComputedStyle(el).visibility === 'hidden') continue;
       if (r.height < 43.5 || r.width < 43.5) out.push(`${el.tagName.toLowerCase()}.${el.className} "${(el.textContent ?? '').trim().slice(0, 30)}" ${Math.round(r.width)}x${Math.round(r.height)}`);
@@ -183,7 +183,7 @@ export async function expectNoTrace(page: Page, names: readonly string[]): Promi
 }
 
 /** One screen: fits at 320 px and at the project's size, targets, axe, and a picture for the owner. */
-export async function screen(page: Page, info: TestInfo, name: string): Promise<void> {
+export async function screen(page: Page, info: TestInfo, name: string, dir = SHOTS): Promise<void> {
   const size = page.viewportSize()!;
   await page.setViewportSize({ width: 320, height: 800 });
   await expectFits(page, `${name} at 320 px`);
@@ -192,7 +192,7 @@ export async function screen(page: Page, info: TestInfo, name: string): Promise<
   await expectFits(page, name);
   await expectTargets(page, name);
   await expectNoAxeViolations(page);
-  await shot(page, info, name, true, SHOTS);
+  await shot(page, info, name, true, dir);
 }
 
 /** The box or heading with this text has focus, and shows it when reached with the keyboard. */
@@ -205,7 +205,7 @@ export async function tab(page: Page): Promise<string> {
   await page.keyboard.press('Tab');
   return page.evaluate(() => {
     const el = document.activeElement as HTMLElement;
-    const shown = el.matches('.radio input') ? el.nextElementSibling! : el;
+    const shown = el.matches('.radio input, .aac-tile input') ? el.nextElementSibling! : el;
     const s = getComputedStyle(shown);
     const ring = s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) >= 2;
     const label = el.getAttribute('aria-label') ?? (el as HTMLInputElement).labels?.[0]?.textContent ?? el.textContent ?? '';
