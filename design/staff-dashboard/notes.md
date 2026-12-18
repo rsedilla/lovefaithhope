@@ -62,9 +62,9 @@ On phones, the same list opens in a drawer from the "Menu" button in the top bar
 | 15 | AAC screening requests (`req-aac`) | FR-29, FR-35 | DM `aac_request.status` |
 | 16 | AAC request details (`req-aac-view`) | FR-29 | Opening logs access; adult paths are open (§16.35, §16.45); staff safety prompt `NEEDS SLP APPROVAL`; "Close request" needs a reason from a short list, `NEEDS SLP APPROVAL` (ADR 0023, O6c) |
 | 17 | Book from an AAC request (`book~aac`) | FR-29, FR-30 | Prefilled from the request; booking moves the request to `scheduled` |
-| 21 | Child link requests (`req-links`) | FR-21, FR-35 | §3.20 |
+| 21 | Child link requests (`req-links`) | FR-21, FR-35 | §3.20. Screens 21 to 23 are now in `child-links-spec.md` and `mockup-child-links.html` (ADR 0051) |
 | 22 | Confirm or refuse a link (`req-link-view`) | FR-21, FR-40 | Refuse = `refused` (ADR 0023, O6a) with a reason from a list, no free text; the parent sees "Not approved"; proof of guardianship is open (§16.28). The §16.14 placeholder (disabling a parent account) was removed: it only matters with coordinators (ADR 0018, Decision 5) |
-| 23 | Possible match, use an invite instead (`req-link-match`) | FR-21 | §3.22: a child the clinic already holds is linked only by invite. The match check (name plus birth date, staff-only) is decided in ADR 0023 (O6b); the parent's answer is the same as no match |
+| 23 | Possible match, link directly after a check (`req-link-match`) | FR-21 | §3.22, ADR 0051: linked directly, because a request always comes from a parent with an account. New screen, approved as drawn by the project owner on 2026-12-17. The match check (name plus birth date, staff-only) is decided in ADR 0023 (O6b); the parent's answer is the same as no match |
 | 24, 24b, 24c | Book for a family, with an exception reason (`book`) | FR-30, FR-25, FR-26 | Five steps, with no therapist step: family, client (exactly one), service, online or face-to-face, day and time. Free times are sample times, flagged `NEEDS SLP APPROVAL` (length §16.46, §16.31; buffers and start times §16.30). §5.14 she may book outside her hours; §5.17 reason enum; §5.18 the closed list of things that can never be skipped is shown as is; §5.19 `recorded_by_staff` consent |
 | 25 | Book: just taken (`book-err`, error) | FR-24 | `409 slot_taken`; wording §16.19. With one therapist this mostly happens when a parent books the same slot at the same moment |
 | 26 | Booked, waiting for payment, invite code (`book-done`, success) | FR-30, FR-30a | §5.23; §3.21 the invite code is shown once, lasts 72 h and allows 5 tries. O5 decided: the family signs up with the code and uploads the proof themselves. A "What to tell the family" line she can read out or send replaces the old rule-gap box; no fee amounts (§14.5) |
@@ -193,7 +193,7 @@ Research first: `research-next.md`. Options are drawn only where there is a real
 - **O5. Decided (project owner, 2026-12-08): A, keep as is.** A family booked by phone redeems the invite code and uploads the payment proof in the portal themselves. No staff upload, no rule change (§5.18, §5.23 stand). Screen 26 now has a "What to tell the family" line she can read out or send: "Sign up on our website with this code. Then upload your proof of payment in the portal. We confirm the session once we've checked it." No fee amounts (§14.5).
 - **O6. Decided (project owner, 2026-12-08, ADR 0023):**
   - **O6a.** A refused link request gets its own `refused` status (not `revoked`). The parent sees "Not approved", never the reason. Screen 22 now says so.
-  - **O6b.** A duplicate-child check by name plus birth date, shown only to the clinic owner. Screen 23 stays as drawn. The parent's answer is the same as when there is no match.
+  - **O6b.** A duplicate-child check by name plus birth date, shown only to the clinic owner. Screen 23 was redrawn on 2026-12-17 (ADR 0051). The parent's answer is the same as when there is no match.
   - **O6c.** Closing an AAC request needs a reason from a short list. Screen 16 now has the picker: "The family asked us to close it", "We couldn't reach the family", "Sent twice, the other request is kept", "Other". No free text. Flagged `NEEDS SLP APPROVAL` (ADR 0023). The family sees only that the request was closed.
   - **O6d.** Launch 2 gets a small "Emails that didn't send" screen: family, kind of email, time and reason, never the email's content. It is designed in the next brief, with research under §13.14. Until then the Today row stays a placeholder, now labelled "Screen decided in ADR 0023, designed next."
   - ADR 0023 is written by the Chief AI; `decisions/` and `SKILL.md` are not edited here.
@@ -457,6 +457,7 @@ Some file names are older than the reworks but still accurate enough: `05-home-b
     - `appointment_rescheduled` → "Time changed";
     - `appointment_cancelled` → "Session cancelled";
     - `link_confirmed` → "Child link confirmed";
+    - the new "not approved" kind (ADR 0051) → "Child link, not approved";
     - `screening_update` → "AAC request update";
     - the code kinds → "Sign-in code";
     - `change_email_*` → "Email change".

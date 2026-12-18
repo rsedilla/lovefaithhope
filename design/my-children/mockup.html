@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My children | Love Faith Hope (mockup, made-up data)</title>
+<!-- Mockup only. The build self-hosts Lexend and Nunito (design/emc-style/spec-option-b.md §1.2). -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600&family=Nunito:wght@800;900&display=swap">
+<style>
+:root{--navy:#315166;--sage7:#4a6463;--sage:#647e7d;--peachink:#9a5f22;--peach:#e9ba84;--blush:#f0dbd8;--mist:#c7d8da;--cream:#fbf7f2;--white:#fff;
+--shadow:0 1px 2px rgba(49,81,102,.06),0 12px 32px rgba(49,81,102,.08);--focus:var(--navy)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;font:400 16px/1.55 Lexend,system-ui,sans-serif;color:var(--navy);background:var(--cream);overflow-wrap:break-word}
+h1,h2,h3,p,ul,dl,dd,fieldset{margin:0}
+h1{font:900 34px/1.04 Nunito,system-ui,sans-serif;letter-spacing:-.02em}
+h2{font:800 22px/1.2 Nunito,system-ui,sans-serif;letter-spacing:-.01em}
+h3{font:800 20px/1.2 Nunito,system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ic{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* mockup controls */
+.mock{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:10px 16px;background:var(--white);border-bottom:2px dashed var(--peachink)}
+.mock label{display:inline-flex;gap:8px;align-items:center;font-weight:600}
+.mock select{min-height:44px;padding:0 10px;border:1.5px solid var(--sage);border-radius:12px;background:var(--white)}
+.board{display:flex;gap:28px;padding:20px 16px 40px;overflow-x:auto;align-items:flex-start}
+.col{flex:none;width:394px}.col>h2{margin-bottom:4px}.col>p{min-height:76px;margin-bottom:10px}
+.frame{container-type:inline-size;container-name:app;background:var(--cream);position:relative}
+.col .frame,.view-phone .frame{width:394px;height:848px;overflow:auto;border:2px solid var(--navy);border-radius:28px}
+.view-phone,.view-laptop{padding:20px 16px}.view-phone .frame{margin:0 auto}.view-laptop{overflow-x:auto}.view-laptop .frame{min-width:1000px;border:2px solid var(--navy)}
+.shot .frame{width:100%;border:0}
+/* app shell */
+.shell{min-height:844px;position:relative}
+.s-top{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;background:var(--sage7);color:var(--white);--focus:var(--peach)}
+.logo{display:inline-flex;gap:12px;align-items:center;min-height:44px;text-decoration:none;color:var(--white)}
+.logo .mk{width:44px;height:44px;border-radius:12px;background:var(--cream);color:var(--sage);display:grid;place-items:center;flex:none}
+.logo b{display:block;font:900 19px/1.1 Nunito,sans-serif}.logo small{display:block;font-size:14px}
+.icon-btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;background:transparent;border:2px solid var(--white);color:var(--white);font-weight:600;cursor:pointer}
+.s-side{display:none;background:var(--sage7);color:var(--white);padding:22px 14px;flex-direction:column;gap:6px;--focus:var(--peach)}
+.open .s-side{display:flex;position:absolute;z-index:20;left:0;top:0;bottom:0;width:300px;box-shadow:0 0 0 100vmax rgba(49,81,102,.45)}
+.open{overflow:hidden}
+.s-side .logo{padding:4px 10px 18px}
+.nav{display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:0 14px;border:0;border-radius:999px;background:none;color:var(--white);text-decoration:none;font-weight:500;cursor:pointer;text-align:left}
+.nav[aria-current]{background:var(--cream);color:var(--navy);font-weight:600}
+.me{margin-top:auto;padding-top:18px;border-top:1px solid rgba(255,255,255,.25)}.me p{padding:0 14px 8px}
+.s-main{padding:24px 16px 40px;min-width:0}.s-main:focus{outline:none}
+/* parts */
+.head{margin-bottom:20px}.head p{margin-top:6px;font-size:17px}
+.stack{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.card{background:var(--white);border:1px solid var(--mist);border-radius:22px;padding:20px 18px;box-shadow:var(--shadow);display:grid;gap:14px;align-content:start;min-width:0}
+.kids{list-style:none;padding:0;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.top h2,.top h3{flex:1 1 auto;min-width:0}
+.ava{width:44px;height:44px;border-radius:50%;background:var(--blush);display:grid;place-items:center;font:900 18px/1 Nunito,sans-serif;flex:none}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;border-radius:999px;padding:3px 12px 3px 9px;background:var(--mist)}
+.chip .ic{width:16px;height:16px}
+.nexts{padding:12px 14px;border-radius:16px;background:var(--cream);border:1px solid var(--mist)}
+.nexts b{display:block;font-weight:600}.nexts .lab{display:block}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:8px 24px;border-radius:999px;font-weight:600;font-size:17px;line-height:1.2;text-decoration:none;border:2px solid var(--sage7);cursor:pointer;text-align:center}
+.pri{background:var(--sage7);color:var(--white);box-shadow:0 8px 20px rgba(74,100,99,.22)}.pri:hover{background:var(--navy)}
+.sec{background:var(--white);color:var(--sage7)}.sec:hover{background:var(--cream)}
+.btn[aria-disabled=true]{background:var(--cream);color:var(--navy);border-color:var(--mist);box-shadow:none;cursor:not-allowed}
+.sm{min-height:44px;font-size:16px;padding:6px 18px}
+.lnk{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0;font-weight:600;color:var(--sage7);text-decoration:underline;text-underline-offset:3px;background:none;border:0;cursor:pointer}
+.acts{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+.acts:empty{display:none}
+.flag{display:inline-block;font-size:14px;font-weight:700;color:var(--peachink);border:1px dashed currentColor;border-radius:6px;padding:0 6px;line-height:1.6;vertical-align:middle}
+.box{display:flex;gap:12px;align-items:flex-start;border-radius:16px;padding:14px 16px;background:var(--cream);border:1px solid var(--mist)}
+.card .box,.form .box{min-width:0}.box>div{min-width:0;display:grid;gap:6px;justify-items:start}.box>.ic{margin-top:2px}.box b{font-weight:600}
+.alert{background:var(--white);border:2px solid var(--peachink)}.alert>.ic{color:var(--peachink)}.alert b{font-size:17px}
+.ok{background:var(--white);border:1.5px solid var(--sage7)}.ok>.ic{color:var(--sage7)}.ok b{font-size:17px}
+details summary{display:inline-flex;align-items:center;min-height:44px;padding:0;font-weight:600;color:var(--sage7);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.dl{display:grid;gap:0}.dl>div{display:grid;grid-template-columns:120px minmax(0,1fr);gap:4px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--mist)}.dl dt{font-weight:600}
+.dl dd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 12px}
+.rows{list-style:none;padding:0;background:var(--white);border:1px solid var(--mist);border-radius:22px;box-shadow:var(--shadow);overflow:hidden}
+.rows li+li{border-top:1px solid var(--mist)}
+.row{display:grid;grid-template-columns:44px minmax(0,1fr) 22px;gap:2px 12px;align-items:center;min-height:76px;padding:12px 16px;text-decoration:none;color:var(--navy)}
+.row:hover{background:var(--cream)}.row:focus-visible{outline-offset:-4px;border-radius:20px}.row b{display:block;font:800 19px/1.2 Nunito,sans-serif;margin-bottom:4px}
+.crow{padding:16px 18px;display:grid;gap:8px}
+/* form */
+.form{display:grid;gap:22px}.field{display:grid;gap:8px;min-width:0;border:0;padding:0}
+.field>label,legend{font-weight:600;font-size:17px;padding:0}legend{margin-bottom:8px}
+.opt{font-weight:400}
+.input{width:100%;min-width:0;min-height:52px;padding:10px 14px;border:1.5px solid var(--sage);border-radius:16px;background:var(--white);font-size:17px}
+.input[aria-invalid=true]{border:2px solid var(--peachink)}
+.dob{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.5fr) minmax(0,1fr);gap:10px}.dob label{display:grid;gap:4px}
+.err{display:flex;gap:8px;font-weight:600;color:var(--peachink)}.err .ic{width:18px;height:18px;margin-top:3px}
+.rels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.rel{position:relative}.rel input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.rel label{display:flex;align-items:center;gap:10px;min-height:52px;height:100%;padding:8px 12px;border:1.5px solid var(--sage);border-radius:18px;background:var(--white);font-weight:500;line-height:1.25}
+.rel label::before{content:"";flex:none;width:20px;height:20px;border-radius:50%;border:2px solid var(--sage);background:var(--white)}
+.rel input:checked+label{border:3px solid var(--sage7);background:var(--cream)}
+.rel input:checked+label::before{border-color:var(--sage7);background:var(--sage7);box-shadow:inset 0 0 0 4px var(--white)}
+.rel input:focus-visible+label{outline:3px solid var(--focus);outline-offset:3px}
+.sum ul{padding-left:20px}.sum a{display:inline-flex;align-items:center;min-height:44px;font-weight:600;color:var(--navy)}
+.spin{width:20px;height:20px;border-radius:50%;border:3px solid var(--mist);border-top-color:var(--sage7);animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(1turn)}}
+.sk{height:16px;border-radius:8px;background:var(--mist);opacity:.6}.sk.b{height:28px;width:55%}
+.step{font-weight:600}.bar{height:8px;border-radius:99px;background:var(--mist);overflow:hidden}.bar i{display:block;height:100%;background:var(--sage7)}
+.help{margin-top:24px}
+.wide{width:100%}
+@container app (min-width:900px){
+ .shell{display:grid;grid-template-columns:264px minmax(0,1fr);min-height:900px}
+ .s-top{display:none}.s-side{display:flex}.open .s-side{position:static;width:auto;box-shadow:none}
+ .s-main{padding:40px 44px 56px}h1{font-size:46px}.card{border-radius:28px;padding:28px}
+ .kids{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}.body{max-width:980px}.narrow{max-width:640px}
+ .two{display:grid;grid-template-columns:minmax(0,600px) minmax(0,300px);gap:24px;align-items:start}
+ .rels{grid-template-columns:repeat(3,minmax(0,1fr))}.wide{width:auto;justify-self:start}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (forced-colors:active){.rel input:checked+label::before{background:CanvasText}.chip,.btn{border:1px solid CanvasText}}
+</style>
+</head>
+<body>
+<div id="bar"></div><div id="stage"></div>
+<script>
+(() => {
+const P = {
+  chevl:'<path d="M15 6l-6 6 6 6"/>', chevr:'<path d="M9 6l6 6-6 6"/>', menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',
+  cal:'<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>', plus:'<path d="M12 5v14M5 12h14"/>',
+  users:'<circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5a6 6 0 0 1 12 0M15.5 5.5a3.2 3.2 0 0 1 0 6.2M17.5 14a6 6 0 0 1 3.5 5.5"/>',
+  out:'<path d="M10 4.5H6.5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2H10M14.5 8l4 4-4 4M18.5 12H9.5"/>',
+  check:'<circle cx="12" cy="12" r="9.5"/><path d="M7.5 12.5l3 3 6-6.5"/>', clock:'<circle cx="12" cy="12" r="9.5"/><path d="M12 7v5l3.5 2"/>',
+  info:'<circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5v.1"/>', alert:'<path d="M12 3l10 18H2zM12 10v5M12 18v.1"/>',
+  shield:'<path d="M12 3.5 19 6v5.5c0 4.3-3 7.7-7 9-4-1.3-7-4.7-7-9V6zM9 12l2.2 2.2L15.5 10"/>',
+  wifi:'<path d="M2 8.5a15 15 0 0 1 20 0M5.5 12a10 10 0 0 1 13 0M9 15.5a5 5 0 0 1 6 0M12 19v.1M3 3l18 18"/>',
+  chat:'<path d="M12 3C6.8 3 3 6.6 3 11.2c0 2.5 1.1 4.6 3 6.1V21l3.3-1.8c.9.3 1.8.4 2.7.4 5.2 0 9-3.6 9-8.2S17.2 3 12 3z"/>',
+  phone:'<path d="M6.6 3h3l1.5 4.5-2.2 1.4a11 11 0 0 0 6.2 6.2l1.4-2.2L21 14.4v3a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.2 2 2 0 0 1 6.6 3z"/>',
+  home:'<path d="M3.5 10.5L12 4l8.5 6.5V20a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1z"/>'};
+const ic = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+const flag = (t) => `<span class="flag">${t}</span>`;
+const CL = (n) => flag('NEEDS CLINIC APPROVAL: ' + n), CO = (n) => flag('NEEDS COUNSEL REVIEW: ' + n), OP = (n) => flag('OPEN: ' + n);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const MON = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const RELS = ['Mother','Father','Grandparent','Legal guardian','Other relative','Someone else'];
+const TODAY = [2026, 12, 17];
+// Made-up children ("halimbawa" means "example").
+const KID = {
+  mika:{id:'mika',g:'Mika',f:'Halimbawa',p:'',m:5,d:3,y:2021,r:'Mother',s:'linked',next:'Mon 18 Jan 2027, 10:00 to 11:00&nbsp;AM',what:'Speech Therapy, online'},
+  paolo:{id:'paolo',g:'Paolo',f:'Halimbawa',p:'',m:9,d:21,y:2019,r:'Mother',s:'linked'},
+  lia:{id:'lia',g:'Maria Lia',f:'Halimbawa',p:'Lia',m:2,d:14,y:2024,r:'Mother',s:'pending'},
+  tala:{id:'tala',g:'Tala',f:'Halimbawa',p:'',m:7,d:8,y:2022,r:'Other relative',s:'refused'}};
+const first = (k) => esc(k.p || k.g), label = (k) => `${first(k)} ${esc(k.f[0])}.`, born = (k) => `${k.d} ${MON[k.m - 1]} ${k.y}`;
+const CHIP = {linked:['check','Linked'],pending:['clock','Waiting for clinic'],refused:['info','Not approved']};
+const chip = (s) => `<span class="chip">${ic(CHIP[s][0])}${CHIP[s][1]}</span>`;
+const ava = (k) => `<span class="ava" aria-hidden="true">${first(k)[0]}</span>`;
+const contact = (pri) => `<div class="acts"><a class="btn ${pri ? 'pri' : 'sec'} sm" href="#0">${ic('chat')}Message us on Messenger</a><a class="btn sec sm" href="#0">${ic('phone')}Call the clinic</a></div>`;
+
+const LIA = {...KID.lia}, HAVE = ['mika'];
+const SCENES = {
+  one:{t:'List: one child linked (usual)',k:['mika']},
+  several:{t:'List: two children linked',k:['mika','paolo']},
+  pending:{t:'List: one waits for the clinic',k:['mika','lia']},
+  sent:{t:'List: just sent',k:['mika','lia'],ban:'sent'},
+  refused:{t:'List: not approved',k:['mika','tala']},
+  ended:{t:'List: a link was ended',k:['mika'],ended:1},
+  none:{t:'List: no children now',k:[]},
+  nolink:{t:'List: account not linked yet',k:[],nolink:1},
+  loading:{t:'List: loading',k:[],load:1},
+  error:{t:'List: could not load',k:[],fail:1},
+  edited:{t:'List: changes saved',k:['mika','lia'],ban:'edited'},
+  withdrawn:{t:'List: request withdrawn',k:['mika'],ban:'withdrawn'},
+  detail:{t:'Child details, linked (B)',k:['mika','paolo'],p:'detail',id:'mika'},
+  detailp:{t:'Child details, waiting (B)',k:['mika','lia'],p:'detail',id:'lia'},
+  add:{t:'Add: empty',k:HAVE,p:'add',v:{},step:1},
+  step2:{t:'Add: birth date step (B)',k:HAVE,p:'add',v:{...LIA,m:'',d:'',y:'',r:''},step:2},
+  typed:{t:'Add: filled in, ready to send',k:HAVE,p:'add',v:LIA,step:3},
+  errs:{t:'Add: sent with nothing filled in',k:HAVE,p:'add',v:{},step:1,run:1},
+  part:{t:'Add: part of the date missing',k:HAVE,p:'add',v:{...LIA,y:''},step:2,run:1},
+  unreal:{t:'Add: date does not exist',k:HAVE,p:'add',v:{...LIA,d:30},step:2,run:1},
+  future:{t:'Add: date in the future',k:HAVE,p:'add',v:{...LIA,y:2028},step:2,run:1},
+  adult:{t:'Add: an adult’s birth date',k:HAVE,p:'add',v:{...LIA,y:1994},step:2,run:1},
+  dup:{t:'Add: already on your list',k:['mika','lia'],p:'add',v:LIA,step:3,box:'dup'},
+  many:{t:'Add: too many requests',k:HAVE,p:'add',v:LIA,step:3,box:'many'},
+  offline:{t:'Add: no connection',k:HAVE,p:'add',v:LIA,step:3,off:1},
+  sending:{t:'Add: sending',k:HAVE,p:'add',v:LIA,step:3,busy:1},
+  unsure:{t:'Add: not sure it was saved',k:HAVE,p:'add',v:LIA,step:3,box:'unsure'},
+  edit:{t:'Edit a waiting child',k:['mika','lia'],p:'edit',id:'lia',v:LIA},
+  closed:{t:'Edit: the clinic was faster',k:['mika','lia'],p:'edit',id:'lia',v:LIA,box:'closed'},
+  withdraw:{t:'Withdraw a request',k:['mika','lia'],p:'withdraw',id:'lia'},
+  menu:{t:'Phone menu, open',k:['mika'],menu:1}};
+
+function check(v, edit) {
+  const e = {}, m = +v.m, d = +v.d, y = +v.y;
+  if (!String(v.g || '').trim()) e.g = 'Type the child’s given name.';
+  if (!String(v.f || '').trim()) e.f = 'Type the child’s family name.';
+  const gone = [!d && 'day', !m && 'month', !y && 'year'].filter(Boolean);
+  if (gone.length === 3) e.d = 'Enter the child’s birth date.';
+  else if (gone.length) e.d = `Add the ${gone.join(' and the ')} of the birth date.`;
+  else if (String(v.y).length !== 4 || y < 1900) e.d = 'Type the year with 4 numbers, like 2021.';
+  else if (d < 1 || d > new Date(y, m, 0).getDate()) e.d = `${d} ${MON[m - 1]} ${y} isn’t on the calendar. Check the day, month and year.`;
+  else if (y * 1e4 + m * 100 + d > TODAY[0] * 1e4 + TODAY[1] * 100 + TODAY[2]) e.d = 'This date is after today. Check the year.';
+  else if ((TODAY[0] * 1e4 + TODAY[1] * 100 + TODAY[2]) - (y * 1e4 + m * 100 + d) >= 180000) e.d = 'This form is for children under 18. To add an adult, message us and we’ll help.';
+  if (!edit && !v.r) e.r = 'Choose how you are related to the child.';
+  return e;
+}
+const same = (a, b) => ['g', 'f'].every((x) => String(a[x]).trim().toLowerCase() === String(b[x]).trim().toLowerCase()) && +a.m === +b.m && +a.d === +b.d && +a.y === +b.y;
+
+let seq = 0;
+function mount(el, opt, key) {
+  const uid = 'm' + (++seq);
+  let st;
+  const load = (k, extra) => {
+    const s = SCENES[k];
+    st = {p:'list', step:1, ...s, kids:s.k.map((i) => ({...KID[i]})), v:{...(s.v || {})}, e:{}, ...extra};
+    if (s.run) st.e = only(check(st.v));
+  };
+  const only = (e) => opt !== 'b' || st.p === 'edit' ? e : Object.fromEntries(Object.entries(e).filter(([f]) => st.step === 3 || (st.step === 1 ? 'gf' : 'dr').includes(f)));
+  const kid = () => st.kids.find((k) => k.id === st.id);
+
+  // ---- pieces ----
+  const facts = (k) => `<dl class="dl"><div><dt>Full name</dt><dd>${esc(k.g)} ${esc(k.f)}</dd></div>${k.p ? `<div><dt>Called</dt><dd>${esc(k.p)}</dd></div>` : ''}<div><dt>Birth date</dt><dd>${born(k)}</dd></div><div><dt>You are the</dt><dd>${esc(k.r)}</dd></div></dl>`;
+  const wrong = (k) => `<p>Something not right? Message us and we’ll correct it. ${CL('who corrects a linked child’s details')}</p>`;
+  const next = (k) => k.next ? `<div class="nexts"><span class="lab">Next session</span><b>${k.next}</b><span>${k.what}</span><br><a class="lnk" href="#0" aria-label="See ${first(k)}’s appointment">See this appointment</a></div>` : `<div class="nexts"><span class="lab">Next session</span><b>None booked</b></div>`;
+  const pendText = (k) => `<p>Sent Thu 17 Dec 2026. The clinic checks each request. You can book for ${first(k)} once the clinic confirms, and we’ll email you then. ${CL('wording')}</p>`;
+  const pendActs = (k) => `<div class="acts"><button class="btn sec sm" data-go="edit" data-id="${k.id}">Edit ${first(k)}’s details</button><button class="lnk" data-go="withdraw" data-id="${k.id}">Withdraw request</button></div>`;
+  const refText = (k) => `<p>The clinic didn’t approve your request to add ${first(k)}. If you have a question, message or call us. ${CL('wording')}</p>${contact()}`;
+  const endedBox = () => `<div class="box">${ic('info')}<div><b>A child is no longer linked to your account</b><p>You can’t see or book their sessions here now. If you have a question, message or call the clinic.</p>${contact()}${CL('wording')} ${CO('what is shown, and for how long')}</div></div>`;
+
+  const BAN = {
+    sent:() => ['Sent to the clinic', `The clinic will check the details you sent for ${first(st.kids.at(-1))}. You can book once the clinic confirms, and we’ll email you then. We may call or message you first. <span lang="fil">Salamat po!</span>`],
+    edited:() => ['Changes saved', 'The clinic will check the new details.'],
+    withdrawn:() => ['Request withdrawn', 'The clinic won’t check it any more, and the child is off your list.']};
+  const banner = () => { if (!st.ban) return ''; const [a, b] = BAN[st.ban](); return `<div class="box ok" role="status" tabindex="-1" data-focus>${ic('check')}<div><b>${a}</b><p>${b} ${CL('wording')}</p></div></div>`; };
+
+  // ---- list ----
+  function list() {
+    const L = st.kids.filter((k) => k.s === 'linked'), W = st.kids.filter((k) => k.s === 'pending'), R = st.kids.filter((k) => k.s === 'refused');
+    const headT = '<div class="head"><h1 tabindex="-1" data-h>My children</h1><p>Children linked to your account, and any waiting for the clinic.</p></div>';
+    const help = `<p class="help">Need help? <a class="lnk" href="#0">Message us on Messenger</a> or <a class="lnk" href="#0">call the clinic</a>.</p>`;
+    if (st.load) return headT + `<div class="body stack"><p role="status"><span class="sr">Loading your children.</span></p><div class="kids" aria-hidden="true"><div class="card"><div class="sk b"></div><div class="sk"></div><div class="sk"></div></div></div></div>`;
+    if (st.fail) return headT + `<div class="body stack narrow"><div class="box alert" role="alert" tabindex="-1" data-focus>${ic('alert')}<div><b>We couldn’t load your children</b><p>Check your signal or Wi-Fi, then try again. ${CL('wording')}</p><button class="btn pri" data-load="one">Try again</button></div></div></div>` + help;
+    if (st.nolink) return headT + `<div class="body stack narrow"><div class="card"><h2>Your account isn’t linked yet</h2><p>Type the invite code from the clinic first. It links your account to your family’s record, and your child shows here. ${CL('wording')}</p><a class="btn pri wide" href="#0">Type my invite code</a></div></div>` + help;
+    const add = opt === 'c' && st.open ? '' : `<button class="btn pri wide" data-go="add"${opt === 'c' ? ' aria-expanded="false"' : ''}>${ic('plus')}Add a child</button>`;
+    let body = '';
+    if (!st.kids.length && !st.ended) body = `<div class="card narrow"><h2>No children on your list</h2><p>Add a child you care for. The clinic checks each request before you can book. ${CL('wording')}</p></div>`;
+    else if (opt === 'a') body = `<ul class="kids">${[...L, ...W, ...R].map((k) => `<li class="card"><div class="top">${ava(k)}<h2>${label(k)}</h2>${chip(k.s)}</div>${k.s === 'linked' ? `${next(k)}<a class="btn sec" href="#0">Book for ${first(k)}</a><details><summary>${first(k)}’s details</summary>${facts(k)}${wrong(k)}</details>` : k.s === 'pending' ? pendText(k) + pendActs(k) : refText(k)}</li>`).join('')}</ul>`;
+    else if (opt === 'b') body = `<ul class="rows narrow">${[...L, ...W, ...R].map((k) => `<li><a class="row" href="#0" data-go="detail" data-id="${k.id}">${ava(k)}<span><b>${label(k)}</b>${chip(k.s)}</span>${ic('chevr')}</a></li>`).join('')}</ul>`;
+    else {
+      const grp = (h, ks, f) => ks.length ? `<section class="stack narrow" style="gap:10px"><h2>${h}</h2><ul class="rows">${ks.map((k) => `<li class="crow">${f(k)}</li>`).join('')}</ul></section>` : '';
+      body = grp('Linked', L, (k) => `<div class="top"><h3>${label(k)}</h3>${chip(k.s)}</div><div class="acts"><a class="lnk" href="#0">Book for ${first(k)}</a></div>`)
+        + grp('Waiting for the clinic', W, (k) => `<div class="top"><h3>${label(k)}</h3>${chip(k.s)}</div>${pendText(k)}${pendActs(k)}`)
+        + grp('Not approved', R, (k) => `<div class="top"><h3>${label(k)}</h3>${chip(k.s)}</div>${refText(k)}`);
+    }
+    return headT + `<div class="body stack">${banner()}${body}${st.ended ? endedBox() : ''}${add}${opt === 'c' && st.open ? form() : ''}</div>` + help;
+  }
+
+  // ---- form ----
+  const errLine = (f) => st.e[f] ? `<p class="err" id="${uid}-e${f}">${ic('alert')}<span>${st.e[f]}${f === 'd' && /adult/.test(st.e.d) ? ' ' + OP('adults, SKILL.md §16.35, §16.45') : ''}</span></p>` : '';
+  const aria = (f, hint) => `${st.e[f] ? ' aria-invalid="true"' : ''} aria-describedby="${[hint && `${uid}-h${f}`, st.e[f] && `${uid}-e${f}`].filter(Boolean).join(' ')}"`;
+  const fName = () => `<div class="field"><label for="${uid}-g">Child’s given name</label><p id="${uid}-hg">All given names, like Maria Lia. No middle name.</p>${errLine('g')}<input class="input" id="${uid}-g" name="g" maxlength="80" autocomplete="off" spellcheck="false" autocapitalize="words" value="${esc(st.v.g)}"${aria('g', 1)}></div>
+    <div class="field"><label for="${uid}-f">Child’s family name</label>${errLine('f')}<input class="input" id="${uid}-f" name="f" maxlength="80" autocomplete="off" spellcheck="false" autocapitalize="words" value="${esc(st.v.f)}"${aria('f')}></div>
+    <div class="field"><label for="${uid}-p">Nickname <span class="opt">(optional)</span></label><p id="${uid}-hp">The name you use every day. We show it in this portal.</p><input class="input" id="${uid}-p" name="p" maxlength="80" autocomplete="off" spellcheck="false" autocapitalize="words" value="${esc(st.v.p)}"${aria('p', 1)}></div>`;
+  const why = () => `<div class="box">${ic('shield')}<div><b>Why we ask for the birth date</b><p>It helps the clinic tell children with similar names apart, and shows the services for your child’s age. Please don’t send a diagnosis, school or medical details here.</p><a class="lnk" href="#0">Read our privacy notice</a>${CO('privacy wording')}</div></div>`;
+  // Mark only the part of the date that is wrong.
+  const bad = (x) => { const all = ['m', 'd', 'y'].every((z) => st.v[z]), onlyYear = /^Type the year|after today|adult/.test(st.e.d); return st.e.d && (all ? x === 'y' || !onlyYear : !st.v[x]) ? ' aria-invalid="true"' : ''; };
+  const fDate = () => `<fieldset class="field" id="${uid}-d" tabindex="-1" aria-describedby="${uid}-hd${st.e.d ? ` ${uid}-ed` : ''}"><legend>Child’s birth date</legend><p id="${uid}-hd">For example, 3 May 2021.</p>${errLine('d')}<div class="dob">
+      <label>Day<input class="input" name="d" inputmode="numeric" maxlength="2" autocomplete="off" value="${esc(st.v.d)}"${bad('d')}></label>
+      <label>Month<select class="input" name="m" id="${uid}-m"${bad('m')}><option value="">Month</option>${MON.map((m, i) => `<option value="${i + 1}"${+st.v.m === i + 1 ? ' selected' : ''}>${m}</option>`).join('')}</select></label>      <label>Year<input class="input" name="y" inputmode="numeric" maxlength="4" autocomplete="off" value="${esc(st.v.y)}"${bad('y')}></label></div></fieldset>${why()}`;
+  const fRel = () => `<fieldset class="field" id="${uid}-r" tabindex="-1"${st.e.r ? ` aria-describedby="${uid}-er"` : ''}><legend>You are the child’s…</legend>${errLine('r')}<div class="rels">${RELS.map((r, i) => `<div class="rel"><input type="radio" name="r" id="${uid}-r${i}" value="${r}"${st.v.r === r ? ' checked' : ''}><label for="${uid}-r${i}">${r}</label></div>`).join('')}</div></fieldset>`;
+  const summary = () => { const n = Object.keys(st.e); return n.length ? `<div class="box alert sum" role="alert" tabindex="-1" data-focus>${ic('alert')}<div><b>Please check ${n.length === 1 ? '1 thing' : n.length + ' things'}</b><ul>${n.map((f) => `<li><a href="#0" data-to="${f}">${st.e[f]}</a></li>`).join('')}</ul></div></div>` : ''; };
+  const BOX = {
+    dup:() => ['alert', `${first(st.v)} is already on your list`, `You don’t need to send this again. If these are two different children, message us and we’ll help. ${CL('wording')}`, `<button class="lnk" data-go="list">See my children</button>`],
+    many:() => ['clock', 'Please wait before you send another', `You’ve sent several requests today. You can send this one after 3:40 PM. What you typed is still here. ${CL('wording')} ${OP('the limit')}`, '<a class="lnk" href="#0">Message us on Messenger</a>'],
+    unsure:() => ['alert', 'We couldn’t tell if this was sent', `The connection dropped or something went wrong on our side. What you typed is still here. Check your signal or Wi-Fi, then try again. We won’t add ${first(st.v)} twice. ${CL('wording')}`, ''],
+    closed:() => ['info', 'The clinic has already checked this request', `So your changes weren’t saved. See your list for the answer, or message us if a detail is wrong. ${CL('wording')}`, '<button class="btn pri sm" data-load="several">See my children</button>']};
+  const box = () => { if (!st.box) return ''; const [i, t, p, a] = BOX[st.box](); return `<div class="box alert" role="alert" tabindex="-1" data-focus>${ic(i)}<div><b>${t}</b><p>${p}</p>${a}</div></div>`; };
+  const off = () => `<p role="status" class="acts">${st.off ? `${ic('wifi')}<span style="flex:1"><b style="font-weight:600">You’re offline.</b> What you typed is still here. Send it when you’re back online. ${CL('wording')}</span>` : ''}</p>`;
+  const send = (t) => `${box()}${off()}<button class="btn pri wide" type="submit"${st.busy || st.off ? ' aria-disabled="true"' : ''}>${st.busy ? '<span class="spin" aria-hidden="true"></span>Sending…' : st.box === 'unsure' ? 'Try sending again' : t}</button>${st.busy ? '<span class="sr" role="status">Sending to the clinic.</span>' : ''}`;
+  const after = `<p>The clinic checks each request. You can book for this child once the clinic confirms. ${CL('wording')}</p>`;
+  const lost = '<p>We don’t save what you type until you send it. If you reload this page, you start again.</p>';
+
+  function form() {
+    const back = `<button class="lnk" data-go="list">${ic('chevl')}My children</button>`;
+    if (opt === 'b') {
+      const n = st.step, T = ['What is the child’s name?', 'Birth date, and who you are', 'Check and send'][n - 1];
+      const prev = n === 1 ? back : `<button class="lnk" data-step="${n - 1}">${ic('chevl')}Back</button>`;
+      const bodyB = n === 1 ? fName() : n === 2 ? fDate() + fRel() : `<dl class="dl">${[['Given name', esc(st.v.g), 1, 'g'], ['Family name', esc(st.v.f), 1, 'f'], ['Nickname', esc(st.v.p) || 'None', 1, 'p'], ['Birth date', `${st.v.d} ${MON[st.v.m - 1]} ${st.v.y}`, 2, 'd'], ['You are the', esc(st.v.r), 2, 'r']].map(([a, b, s, f]) => `<div><dt>${a}</dt><dd>${b}<button type="button" class="lnk" data-step="${s}" data-f="${f}" aria-label="Change ${a.toLowerCase()}">Change</button></dd></div>`).join('')}</dl>${after}`;
+      return `${prev}<div class="head"><p class="step" style="margin:0 0 8px">Add a child, step ${n} of 3</p><div class="bar" aria-hidden="true"><i style="width:${n * 33.34}%"></i></div><h1 tabindex="-1" data-h style="margin-top:16px">${T}</h1></div><form class="card form narrow" novalidate>${summary()}${bodyB}${n < 3 ? `<button class="btn pri wide" type="submit">Continue</button>${n === 1 ? lost : ''}` : send('Send to the clinic')}</form>`;
+    }
+    const inner = `${summary()}${fName()}${fDate()}${fRel()}${after}${send('Send to the clinic')}${lost}`;
+    if (opt === 'c') return `<section class="card narrow"><h2 tabindex="-1" data-h>Add a child</h2><form class="form" novalidate>${inner}<button type="button" class="lnk" data-go="list">Close without sending</button></form></section>`;
+    return `${back}<div class="head"><h1 tabindex="-1" data-h>Add a child</h1><p>A brother, a sister or another child you care for.</p></div><form class="card form narrow" novalidate>${inner}</form>`;
+  }
+  function edit() {
+    const k = kid();
+    return `<button class="lnk" data-go="list">${ic('chevl')}My children</button><div class="head"><h1 tabindex="-1" data-h>Edit ${first(k)}’s details</h1><p>You can change these until the clinic checks your request.</p></div><form class="card form narrow" novalidate>${summary()}${fName()}${fDate()}<div class="field"><p><b style="font-weight:600">You are the child’s:</b> ${esc(k.r)}</p><p>To change this, withdraw the request and send a new one. ${CL('wording')}</p></div>${st.box === 'closed' ? box() : send('Save changes')}</form>`;
+  }
+  const withdraw = () => { const k = kid(); return `<button class="lnk" data-go="list">${ic('chevl')}My children</button><div class="head"><h1 tabindex="-1" data-h>Withdraw the request for ${first(k)}?</h1></div><div class="card narrow"><p>The clinic won’t check it any more, and ${first(k)} will be off your list. You can add ${first(k)} again later. ${CL('wording')}</p><button class="btn pri wide" data-withdraw>Withdraw request</button><button class="btn sec wide" data-go="list">Keep the request</button></div>`; };
+  function detail() {
+    const k = kid();
+    return `<button class="lnk" data-go="list">${ic('chevl')}My children</button><div class="head"><div class="top"><h1 tabindex="-1" data-h>${label(k)}</h1>${chip(k.s)}</div></div><div class="card narrow">${k.s === 'linked' ? `${next(k)}<a class="btn pri wide" href="#0">Book for ${first(k)}</a><h2>Details</h2>${facts(k)}${wrong(k)}` : k.s === 'pending' ? `${pendText(k)}${facts(k)}${pendActs(k)}` : refText(k)}</div>`;
+  }
+
+  function draw(move) {
+    const page = {list, add:opt === 'c' ? () => { st.open = 1; return list(); } : form, edit, withdraw, detail:opt === 'b' ? detail : list}[st.p];
+    const logo = `<a class="logo" href="#0"><span class="mk">${ic('home')}</span><span><b>Love Faith Hope</b><small>Family portal</small></span></a>`;
+    const nav = [['cal', 'Appointments'], ['plus', 'Book a session'], ['users', 'My children']].map(([i, t], n) => `<a class="nav" href="#0"${n === 2 ? ' aria-current="page"' : ''}>${ic(i)}${t}</a>`).join('');
+    el.innerHTML = `<div class="shell${st.menu ? ' open' : ''}"><header class="s-top">${logo}<button class="icon-btn" aria-expanded="${!!st.menu}" data-menu>${ic('menu')}Menu</button></header><nav class="s-side" aria-label="Family menu">${logo}${nav}<div class="me"><p>Signed in as <b style="font-weight:600">Ana Halimbawa</b><br>Parent</p><button class="nav">${ic('out')}Sign out</button></div></nav><main class="s-main">${page()}</main></div>`;
+    if (move) {
+      const f = el.querySelector('[data-focus]') || el.querySelector(opt === 'c' && st.p === 'add' ? 'section h2[data-h]' : '[data-h]');
+      if (f) { f.focus({preventScroll:true}); f.scrollIntoView({block:st.box ? 'center' : 'nearest'}); }
+      if (!el.querySelector('[data-focus]') && st.p !== 'add') el.scrollTop = 0;
+    }
+  }
+  const keep = () => { const f = el.querySelector('form'); if (f) for (const i of f.querySelectorAll('[name]')) if (i.type !== 'radio' || i.checked) st.v[i.name] = i.value; };
+  const go = (p, id) => { st = {...st, p, id, ban:null, box:null, e:{}, open:0, menu:0}; if (p === 'add') { st.v = {}; st.step = 1; } if (p === 'edit') st.v = {...kid()}; draw(true); };
+
+  el.onclick = (ev) => {
+    const t = ev.target.closest('a,button'); if (!t) return;
+    if (t.getAttribute('href') === '#0') ev.preventDefault();
+    const D = t.dataset;
+    if ('menu' in D) { st.menu = !st.menu; draw(); el.querySelector('[data-menu]').focus(); }
+    else if (D.load) { load(D.load); draw(true); }
+    else if (D.go) go(D.go, D.id);
+    else if ('withdraw' in D) { st.kids = st.kids.filter((k) => k.id !== st.id); st.p = 'list'; st.ban = 'withdrawn'; draw(true); }
+    else if (D.to) (el.querySelector(`input#${uid}-${D.to}`) || (D.to === 'd' ? el.querySelector(`#${uid}-d [aria-invalid]`) : el.querySelector(`#${uid}-${D.to} input`))).focus();
+    else if (D.step) { ev.preventDefault(); keep(); st.step = +D.step; st.e = {}; st.box = null; draw(true); if (D.f) (el.querySelector(`input#${uid}-${D.f}`) || el.querySelector(`#${uid}-${D.f} input, #${uid}-${D.f} select`))?.focus(); }
+  };
+  el.onkeydown = (ev) => { if (ev.key === 'Escape' && st.menu) { st.menu = 0; draw(); el.querySelector('[data-menu]').focus(); } };
+  el.onsubmit = (ev) => {
+    ev.preventDefault(); if (st.busy || st.off) return; keep();
+    st.box = null; st.e = only(check(st.v, st.p === 'edit'));
+    if (Object.keys(st.e).length) return draw(true);
+    if (opt === 'b' && st.p === 'add' && st.step < 3) { st.step++; return draw(true); }
+    // Compared only with children this parent already sees on the list, never with the clinic's records.
+    if (st.p === 'add' && st.kids.some((k) => k.s !== 'refused' && same(k, st.v))) { st.box = 'dup'; return draw(true); }
+    st.busy = 1; draw(); el.querySelector('form [type=submit]').focus();
+    setTimeout(() => {
+      st.busy = 0; st.open = 0;
+      if (st.p === 'edit') { Object.assign(kid(), st.v); st.ban = 'edited'; }
+      else { st.kids.push({...st.v, id:'n' + Date.now(), s:'pending'}); st.ban = 'sent'; }
+      st.p = 'list'; draw(true);
+    }, 900);
+  };
+  load(key); draw(false);
+  return (k, move) => { load(k); draw(move); };
+}
+
+// ---- mockup controls ----
+const NAME = {a:'A. Cards with the next session', b:'B. Plain list, detail page, 3 steps', c:'C. Everything on one page'};
+const SAY = {a:'Each child is a card. Book from the card. Add a child on one short page.', b:'One row per child. Tap for details. Add a child in three small steps.', c:'Grouped list. The Add a child form opens under the list.'};
+const bar = document.getElementById('bar'), stage = document.getElementById('stage');
+const cur = {view:'board', opt:'a', scene:'one'};
+function paint() {
+  stage.className = cur.view === 'board' ? 'board' : 'view-' + cur.view;
+  stage.innerHTML = cur.view === 'board' ? ['a', 'b', 'c'].map((o) => `<div class="col"><h2>${NAME[o]}</h2><p>${SAY[o]}</p><div class="frame" data-o="${o}"></div></div>`).join('') : `<div class="frame" data-o="${cur.opt}"></div>`;
+  stage.querySelectorAll('.frame').forEach((f) => mount(f, f.dataset.o, cur.scene));
+}
+const sel = (id, t, o) => `<label>${t}<select id="${id}">${o.map(([v, n]) => `<option value="${v}"${cur[id] === v ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`;
+bar.className = 'mock';
+bar.innerHTML = `<b>Mockup. All names are made up.</b>${sel('view', 'View', [['board', 'Options side by side (phone)'], ['phone', 'One option, phone'], ['laptop', 'One option, laptop']])}${sel('opt', 'Option', Object.entries(NAME))}${sel('scene', 'State', Object.entries(SCENES).map(([k, s]) => [k, s.t]))}`;
+bar.onchange = (e) => { cur[e.target.id] = e.target.value; paint(); };
+paint();
+// For captures: shot('a', 'one') shows one screen with no mockup controls, at the size of the window.
+window.shot = (opt, scene, move) => { bar.hidden = true; bar.style.display = 'none'; stage.className = 'shot'; stage.innerHTML = '<div class="frame"></div>'; const set = mount(stage.firstChild, opt, scene); scrollTo(0, 0); if (move) set(scene, true); return document.documentElement.scrollHeight; };
+})();
+</script>
+</body>
+</html>

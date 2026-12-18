@@ -379,7 +379,7 @@ test.describe('production build (ADR 0029: no samples, no account pages; approva
       await expect(page.locator('a[href^="/sign-in"], a[href^="/sign-up"], a[href^="/portal"], a[href^="/staff"]'), p).toHaveCount(0);
       await expect(page.getByText('Families and staff'), p).toHaveCount(0);
     }
-    for (const p of ['/sign-in', '/sign-in/code', '/sign-up', '/sign-up/confirm', '/forgot-password', '/portal', '/staff', '/staff/soon', '/sign-in.html', '/portal.txt']) {
+    for (const p of ['/sign-in', '/sign-in/code', '/sign-up', '/sign-up/confirm', '/forgot-password', '/portal', '/staff', '/staff/soon', '/portal/children', '/portal/children/add', '/portal/children/edit', '/portal/children/withdraw', '/portal/children.html', '/portal/children/add.txt', '/staff/child-links', '/staff/child-links.txt', '/sign-in.html', '/portal.txt']) {
       const res = await page.request.get(`${PROD}${p}`);
       expect(res.status(), p).toBe(404);
     }
@@ -392,7 +392,7 @@ test.describe('production build (ADR 0029: no samples, no account pages; approva
   test('the scripts carry no account screen and no sample data (compiled out, not only unlinked)', async ({}, info) => {
     test.skip(info.project.name !== 'laptop', 'Reads the built files; once is enough');
     // Words from the sign-in, sign-up, portal and staff screens, the sign-in API paths, and the staging samples.
-    const marks = ['paste your password', 'Waiting for you', 'Signed in as', 'sign-in/code', 'Family portal', 'auth/sign-in', 'Therapist 1', 'Child A1', '[Parent’s own words'];
+    const marks = ['paste your password', 'Waiting for you', 'Signed in as', 'sign-in/code', 'Family portal', 'auth/sign-in', 'portal/children', 'staff/child-links', 'Send to the clinic', 'Compare the two, and check who', 'Therapist 1', 'Child A1', '[Parent’s own words'];
     const found = (dir: string): string[] => {
       const root = fileURLToPath(new URL(`../${dir}/_next/static`, import.meta.url));
       const files = (readdirSync(root, { recursive: true }) as string[]).filter((f) => f.endsWith('.js'));

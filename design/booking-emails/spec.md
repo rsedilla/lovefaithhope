@@ -27,7 +27,7 @@ The kinds below are the ones the database already queues for a family's single-c
 - The worker can tell the two variants apart: it has `SELECT (payment_required)` on `appointment_participant` (DM 4.6, F17 grant).
 - Payment-proof events (upload, approve, reject) queue **no** email of their own (DM 1.9, `WAITING §16.32`). Approving sends the ordinary **Confirmed** email because it confirms the seat (§5.25); that email carries a "we received your payment" line (E43). A **rejected** proof sends nothing today: open question O3.
 
-**Not written here** (not reachable in Launch 2, §5.30, or not booking emails): `seat_confirmed`, `seat_waitlisted`, `seat_offered`, `class_confirmed`, `class_cancelled`, `link_confirmed`, `screening_update`, the code emails, staff notices, and push text (§8.11). If `seat_confirmed` is ever sent, it reuses the Confirmed text **without** the Zoom block, because `meeting_link_for_notification()` refuses that kind (DM 4.7).
+**Not written here** (not reachable in Launch 2, §5.30, or not booking emails): `seat_confirmed`, `seat_waitlisted`, `seat_offered`, `class_confirmed`, `class_cancelled`, `screening_update`, the code emails, staff notices, and push text (§8.11). If `seat_confirmed` is ever sent, it reuses the Confirmed text **without** the Zoom block, because `meeting_link_for_notification()` refuses that kind (DM 4.7).
 
 ---
 
@@ -308,6 +308,40 @@ Only for a `confirmed` seat (migration 0006 `enqueue_reminders`). Timing from `c
 
 Order: E1, E72, E2 (+E5), E74 or E75, E11 (account), E73 (in place of E13 / E14), E12, E15, E16, E17.
 
+### 6.7 Child linked (`link_confirmed`)
+
+ADR 0051 Decision 7. Sent when the clinic confirms a request that a parent with an account sent. A child the clinic links directly gets this same email, word for word.
+
+| ID | Part | Text | Flag |
+|---|---|---|---|
+| **E80** | Subject | `Your request is confirmed - {clinic_short_name}` | `NEEDS CLINIC APPROVAL` |
+| **E81** | Preview | `Please sign in to see it.` | `NEEDS CLINIC APPROVAL` |
+| **E82** | Lead | `The clinic confirmed your request to add a child. You can now see the child's sessions and book in your portal.` | `NEEDS CLINIC APPROVAL` |
+| **E83** | Button | `Open My children`, to `https://{site}/portal/children` (plain text: `Open My children: {url}`). No ID in the address | `NEEDS CLINIC APPROVAL` |
+| **E84** | Last line, in place of E17 | `You got this email because a request was sent from your family portal with {clinic_short_name}. If you didn't send it, please reply and tell us.` | `NEEDS CLINIC APPROVAL` |
+
+Order: E1, E82, E83, E12, E15, E16, E84.
+
+- **It doesn't name the child.** The worker can't read children's names, and adding one needs an ADR (§2 above). A shared or forwarded inbox would also show that a named child comes to the clinic. A parent who sent two requests sees which one in the portal.
+- **It doesn't say how the child was linked**, or that the clinic already had a record.
+- **Only for a request.** The database queues `link_confirmed` for every confirmed link. A family linked by invite code, or added by staff, sent no request, so E80 to E84 would be wrong for them. The developer makes sure they don't get it.
+
+### 6.8 Request not approved (new kind, the developer names it)
+
+ADR 0051 Decision 4, `SKILL.md` §3.23. No child's name and no answer, anywhere in it.
+
+| ID | Part | Text | Flag |
+|---|---|---|---|
+| **E90** | Subject | `There is an update in your portal - {clinic_short_name}` | `NEEDS CLINIC APPROVAL` |
+| **E91** | Preview | `Please sign in to see it.` | `NEEDS CLINIC APPROVAL` |
+| **E92** | Lead | `There is an update on a request you sent us. Please sign in to see it.` | `NEEDS CLINIC APPROVAL` |
+| **E93** | Button | `Open my portal`, to the same page as E83 (plain text: `Open my portal: {url}`) | `NEEDS CLINIC APPROVAL` |
+
+Order: E1, E92, E93, E12, E15, E16, E84.
+
+- Not sent when a request is withdrawn, or closed as a duplicate (that parent gets 6.7).
+- The outbox row holds no reason and no answer in words (§8.8).
+
 ---
 
 ## 7. HTML notes (all emails)
@@ -382,7 +416,7 @@ Order: E1, E72, E2 (+E5), E74 or E75, E11 (account), E73 (in place of E13 / E14)
 
 ## 10. String index
 
-E1–E17 shared · E20–E28 waiting for payment · E30–E33 waiting for the clinic · E40–E46 confirmed · E50–E58 changed · E60–E68 cancelled · E70–E75 reminder.
+E1–E17 shared · E20–E28 waiting for payment · E30–E33 waiting for the clinic · E40–E46 confirmed · E50–E58 changed · E60–E68 cancelled · E70–E75 reminder · E80–E84 child linked (§6.7) · E90–E93 request not approved (§6.8).
 
 ## Change history
 | Date | Change | By |
@@ -392,3 +426,4 @@ E1–E17 shared · E20–E28 waiting for payment · E30–E33 waiting for the cl
 | 2026-12-12 | Guardian review fixes: D4 not adopted (every cancellation emailed, §8.1), neutral lead E68 added; `NEEDS SLP APPROVAL` on the notice period (`{notice_period}`, E13, E14, E73, C2; §5.3); O1 and E58 note that a therapist change deletes the appointment's own link (§7.12) | UI/UX & Content Designer |
 | 2026-12-17 | O3 narrowed to screenshots sent in the portal, citing `SKILL.md` §16.82; staff-added ones settled by §5.25 | UI/UX & Content Designer |
 | 2026-12-17 | E7 (and with it E56a and C7) also waits for the SLP: `NEEDS SLP APPROVAL`, `SKILL.md` §16.83. Wording unchanged | UI/UX & Content Designer |
+| 2026-12-17 | §6.7 "child linked" and §6.8 "request not approved" added (ADR 0051): account emails, not booking emails, kept here with the shared strings | UI/UX & Content Designer |

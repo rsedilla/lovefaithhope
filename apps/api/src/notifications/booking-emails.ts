@@ -84,16 +84,17 @@ interface Line {
   readonly also?: Flag;
 }
 
-type Block =
+export type Block =
   | { readonly t: 'p'; readonly lines: readonly Line[] }
   | { readonly t: 'details'; readonly heading?: string; readonly rows: readonly (readonly [string, string, Flag?])[] }
   | { readonly t: 'zoom'; readonly url: string }
   | { readonly t: 'link'; readonly before: string; readonly label: string; readonly url: string; readonly after?: string }
   | { readonly t: 'portal'; readonly lead: string; readonly url: string; readonly button: boolean }
+  | { readonly t: 'button'; readonly label: string; readonly url: string; readonly flag?: Flag }
   | { readonly t: 'steps'; readonly intro: string; readonly items: readonly Line[] };
 
-const para = (...lines: (string | Line)[]): Block => ({ t: 'p', lines: lines.map((l) => (typeof l === 'string' ? { text: l } : l)) });
-const flagged = (text: string, flag: Flag = CLINIC_OK): Line => ({ text, flag });
+export const para = (...lines: (string | Line)[]): Block => ({ t: 'p', lines: lines.map((l) => (typeof l === 'string' ? { text: l } : l)) });
+export const flagged = (text: string, flag: Flag = CLINIC_OK): Line => ({ text, flag });
 /** A line that shows the move / cancel notice period (E13, E14, E73): the clinic and the SLP approve it (§5.3). */
 const noticeFlagged = (text: string): Line => ({ text, flag: CLINIC_OK, also: 'NEEDS SLP APPROVAL' });
 
@@ -134,6 +135,8 @@ function blockText(b: Block): string {
       return `${b.before}${b.url}${b.after ?? ''}`;
     case 'portal':
       return `${b.lead}\nOpen in portal: ${b.url}`;
+    case 'button':
+      return lineText({ text: `${b.label}: ${b.url}`, flag: b.flag });
     case 'steps':
       return [b.intro, ...b.items.map((item, i) => `${i + 1}. ${lineText(item)}`)].join('\n');
   }
@@ -163,12 +166,14 @@ function blockHtml(b: Block): string {
       return b.button
         ? `<p>${escapeHtml(b.lead)}</p><p>${anchor(b.url, 'Open in portal', BUTTON_STYLE)}</p>`
         : `<p>${escapeHtml(b.lead)} ${anchor(b.url, 'Open in portal')}</p>`;
+    case 'button':
+      return `<p>${anchor(b.url, b.label, BUTTON_STYLE)}</p>${b.flag ? `<p><span style="${FLAG_STYLE}">[${b.flag}]</span></p>` : ''}`;
     case 'steps':
       return `<p style="margin-bottom:0">${escapeHtml(b.intro)}</p><ol>${b.items.map((item) => `<li>${lineHtml(item)}</li>`).join('')}</ol>`;
   }
 }
 
-function assemble(to: string, site: BookingSite, subject: string, preview: string, blocks: readonly Block[]): OutgoingMail {
+export function assemble(to: string, site: BookingSite, subject: string, preview: string, blocks: readonly Block[]): OutgoingMail {
   const text = blocks.map(blockText).join('\n\n');
   const html = `<div style="${STYLE};max-width:640px"><div style="${PREVIEW_STYLE}">${escapeHtml(preview)}</div>${blocks.map(blockHtml).join('')}</div>`;
   return { to, replyTo: site.replyTo, subject, text, html };
@@ -176,10 +181,10 @@ function assemble(to: string, site: BookingSite, subject: string, preview: strin
 
 // ---- the strings (spec §5 and §6) ---------------------------------------------------------------------------
 
-const SUFFIX = ` - ${CLINIC.shortName}`;
+export const SUFFIX = ` - ${CLINIC.shortName}`;
 
 /** E1. */
-function greeting(name: string | null): Block {
+export function greeting(name: string | null): Block {
   const clean = (name ?? '').replace(/\p{Cc}+/gu, ' ').trim();
   return para(clean.length > 0 ? `Hello ${clean},` : 'Hello,');
 }
@@ -263,15 +268,17 @@ function moveOrCancel(f: BookingFacts): Block {
     : para(noticeFlagged(`Need to move or cancel? Please reply to this email or message us at least ${period} before the session.`));
 }
 
-/** E12, E15, E16, E17: the end of every email. */
-function ending(): Block[] {
+const WHY_BOOKING = para(
+  `You got this email because a session was booked for your family with ${CLINIC.shortName}. If you don't know about this booking, please reply and tell us.`,
+);
+
+/** E12, E15, E16 and the last line: E17 for a booking email, E84 for a child link email. */
+export function ending(why: Block = WHY_BOOKING): Block[] {
   return [
     { t: 'link', before: 'Questions? Reply to this email or message us on Messenger: ', label: 'Message us on Messenger', url: MESSENGER_URL },
     para(flagged('Salamat po!'), CLINIC.name),
     para(CLINIC.name, flagged(CLINIC.address), flagged(`Call: ${CLINIC.phoneDisplay}`), flagged(`Messenger: ${MESSENGER_URL}`)),
-    para(
-      `You got this email because a session was booked for your family with ${CLINIC.shortName}. If you don't know about this booking, please reply and tell us.`,
-    ),
+    why,
   ];
 }
 

@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
-# The real undo steps, 0018's to 0007's down sections, run once on this test's own clone (guardian finding 13).
+# The real undo steps, 0024's to 0007's down sections, run once on this test's own clone (guardian finding 13).
 # This is a test OF the undo, not a reset: the suite never resets with undo steps (ADR 0015). Checks:
+#   down 0024 -> link_live_pair is back (with the open-rows predicate), the CHECKs stay valid;
+#   down 0023 -> link_open_pair is gone; down 0022 and 0021 -> link_identity_checked_by and link_closed_by are gone,
+#                every row stays; down 0020 -> its callable functions, triggers and type are gone and 0003's
+#                link_guard() and 0006's enqueue_link() are back; every column, row and answered request stays, and a
+#                parent still can't read a refused child (the narrower access is kept on purpose);
+#   down 0019 -> no-op recovery note, the enum values stay;
 #   down 0018 -> parent_seat_proofs() and parent_notice_queued() are gone, nothing else changes;
 #   down 0017 -> staff_proof_status() and seat_amount_due() without the link check again (0016's and 0007's
 #                bodies), same grants; nothing else changes;
@@ -16,7 +22,7 @@
 #                still there (SKILL.md §12.13);
 #   down 0008 -> check_invite() gone, every table and row still there (SKILL.md §12.13);
 #   down 0007 -> no policy, no app/worker/auth table grant, no 0007 function; every table and row still there;
-#   up 0007 to 0018 -> policies, grants and functions exactly as before, the setting on again;
+#   up 0007 to 0024 -> policies, grants and functions exactly as before, the setting on again;
 #   down again to 0007, then once more -> that step (0006) refuses with its recovery note and changes nothing.
 . "$(dirname "$0")/_concurrent.sh"
 export DATABASE_URL="postgres://lfh_owner:${LFH_TEST_OWNER_PW}@${PGHOST}:${PGPORT}/${TESTDB}?sslmode=disable"
@@ -36,6 +42,24 @@ ROWS="SELECT (SELECT count(*) FROM lfh.app_user) || '/' || (SELECT count(*) FROM
 sql -c "INSERT INTO lfh.notification (kind, channel, recipient_user_id, status)
         SELECT 'recovery_codes_notice', 'email', id, 'pending' FROM lfh.app_user WHERE email = 'therapist.1@example.invalid'" > /dev/null
 NOTICES="SELECT count(*) FROM lfh.notification WHERE kind = 'recovery_codes_notice'"
+# A request the clinic did not approve, to show the undo keeps it and doesn't reopen the parent's access.
+sql -f - > /dev/null <<'SQL'
+\ir _actors.psql
+INSERT INTO lfh.client (id, given_name, family_name, date_of_birth, created_by_user_id)
+VALUES ('00000000-0000-7000-8000-000000003001', 'Kid', 'Undo', date '2020-02-02', test.uid('parent.a@example.invalid'));
+INSERT INTO lfh.guardian_client_link (id, guardian_id, client_id, relationship, status, requested_by_user_id)
+VALUES ('00000000-0000-7000-8000-000000003002', test.gid('parent.a@example.invalid'), '00000000-0000-7000-8000-000000003001', 'mother', 'pending', test.uid('parent.a@example.invalid'));
+:as_coordinator
+SELECT lfh.refuse_link_request('00000000-0000-7000-8000-000000003002', 1, 'other');
+SQL
+REFUSED="SELECT status || '/' || refuse_reason || '/' || (closed_by_user_id IS NOT NULL) FROM lfh.guardian_client_link WHERE id = '00000000-0000-7000-8000-000000003002'"
+parent_reads() { sql -f - <<'SQL' | tail -1
+\ir _actors.psql
+:as_parent_a
+SELECT count(*) FROM lfh.client WHERE id = '00000000-0000-7000-8000-000000003001';
+SQL
+}
+check "$(sql -c "$REFUSED")/$(parent_reads)" "refused/other/true/0" "before the undo: a refused request, and the parent can't read the child"
 before_snap=$(sql -c "$SNAP"); before_tables=$(sql -c "$TABLES"); before_rows=$(sql -c "$ROWS")
 LINKFN="SELECT position('appointment_rescheduled' IN prosrc) > 0 FROM pg_proc WHERE oid = to_regprocedure('lfh.meeting_link_for_notification(uuid)')"
 SETTING="SELECT email_includes_meeting_link FROM lfh.clinic_setting"
@@ -51,6 +75,33 @@ check "$(sql -c "$LINKCHECK")" "true/true" "before the undo: 0017's link check i
 before_fnacl=$(sql -c "$FNACL")
 PSEAT="SELECT count(*) FROM pg_proc WHERE oid IN (to_regprocedure('lfh.parent_seat_proofs(uuid)'), to_regprocedure('lfh.parent_notice_queued(uuid, lfh.notification_kind)'))"
 check "$(sql -c "$PSEAT")" 2 "before the undo: 0018's two parent read functions"
+NEWFN="SELECT count(*) FROM pg_proc WHERE pronamespace = 'lfh'::regnamespace AND proname IN ('child_request_wait', 'clinic_holds_client', 'confirm_link_request', 'link_request_to_client', 'refuse_link_request', 'lock_link_request', 'lock_own_request', 'withdraw_own_request', 'possible_matches', 'my_refused_requests', 'my_link_ended', 'link_request_limit', 'link_request_new_version', 'client_dob_not_future', 'client_created_now')"
+PAIRS="SELECT string_agg(relname, ',' ORDER BY relname) FROM pg_class WHERE relname IN ('link_live_pair', 'link_open_pair')"
+BYIDX="SELECT coalesce(string_agg(c.relname, ',' ORDER BY c.relname), '-') FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid WHERE c.relname IN ('link_closed_by', 'link_identity_checked_by') AND i.indisvalid"
+UNVALID="SELECT count(*) FROM pg_constraint WHERE conrelid IN ('lfh.guardian_client_link'::regclass, 'lfh.clinic_setting'::regclass) AND NOT convalidated"
+check "$(sql -c "$NEWFN")/$(sql -c "$PAIRS")/$(sql -c "$BYIDX")/$(sql -c "$UNVALID")" "15/link_open_pair/link_closed_by,link_identity_checked_by/0" \
+      "before the undo: 0020's functions, 0021-0023's indexes (valid), 0024's validated CHECKs"
+dm down > "$WORK/down24.out" 2>&1; rc=$?
+check "$rc" 0 "0024 down runs"
+check "$(sql -c "$PAIRS")" "link_live_pair,link_open_pair" "0024 down: link_live_pair is back, so one rule always stands"
+check "$(sql -c "$UNVALID")" 0 "0024 down: the CHECKs stay valid"
+dm down > "$WORK/down23.out" 2>&1; rc=$?
+check "$rc" 0 "0023 down runs"
+check "$(sql -c "$PAIRS")" "link_live_pair" "0023 down: link_open_pair is gone"
+dm down > "$WORK/down22.out" 2>&1; rc=$?
+check "$rc" 0 "0022 down runs"
+check "$(sql -c "$BYIDX")" "link_closed_by" "0022 down: link_identity_checked_by is gone"
+dm down > "$WORK/down21.out" 2>&1; rc=$?
+check "$rc" 0 "0021 down runs"
+check "$(sql -c "$BYIDX")/$(sql -c "$TABLES")/$(sql -c "$ROWS")" "-/$before_tables/$before_rows" "0021 down: link_closed_by is gone, every table and row stays"
+dm down > "$WORK/down20.out" 2>&1; rc=$?
+check "$rc" 0 "0020 down runs"
+check "$(sql -c "$NEWFN")/$(sql -c "SELECT count(*) FROM pg_type WHERE typname = 'link_answer'")" "0/0" "0020 down: its functions, triggers and type are gone"
+check "$(sql -c "$REFUSED")/$(parent_reads)" "refused/other/true/0" "0020 down: the answered request stays, and the parent still can't read the child"
+dm down > "$WORK/down19.out" 2>&1; rc=$?
+check "$rc" 0 "0019 down runs (recovery note, no change)"
+check "$(sql -c "SELECT count(*) FROM pg_enum WHERE enumlabel IN ('refused', 'withdrawn', 'duplicate', 'link_request_update') AND enumtypid IN ('lfh.link_status'::regtype, 'lfh.notification_kind'::regtype)")" 4 "0019 down: the enum values stay"
+check "$(sql -c "$TABLES")/$(sql -c "$ROWS")" "$before_tables/$before_rows" "0024-0019 down: every table and row is still there"
 dm down > "$WORK/down18.out" 2>&1; rc=$?
 check "$rc" 0 "0018 down runs"
 check "$(sql -c "$PSEAT")" 0 "0018 down: both parent read functions are gone"
@@ -129,8 +180,11 @@ check "$(sql -c "$TABLES")" "$before_tables" "0007 down: every table is still th
 check "$(sql -c "$ROWS")" "$before_rows" "0007 down: every row is still there"
 check "$(sql -c "SELECT has_table_privilege('lfh_backup', 'lfh.client', 'SELECT')")" "t" "0007 down: lfh_backup keeps its SELECT"
 dm up > "$WORK/up.out" 2>&1; rc=$?
-check "$rc" 0 "0007 to 0018 up run again after their downs"
-check "$(sql -c "$SNAP")" "$before_snap" "0007 to 0018 up again: policies, grants, functions and triggers exactly as before"
+check "$rc" 0 "0007 to 0024 up run again after their downs"
+check "$(sql -c "$SNAP")" "$before_snap" "0007 to 0024 up again: policies, grants, functions and triggers exactly as before"
+check "$(sql -c "$NEWFN")/$(sql -c "$PAIRS")/$(sql -c "$BYIDX")/$(sql -c "$UNVALID")" "15/link_open_pair/link_closed_by,link_identity_checked_by/0" \
+      "0020 to 0024 up again: the functions, the indexes (valid) and every CHECK validated"
+check "$(sql -c "$REFUSED")/$(parent_reads)" "refused/other/true/0" "up again: the answered request is as it was"
 check "$(sql -c "$PSEAT")" 2 "0018 up again: both parent read functions"
 check "$(sql -c "$LINKCHECK")" "true/true" "0017 up again: the link check is back in both functions"
 check "$(sql -c "$LINKFN")/$(sql -c "$SETTING")" "t/t" "0014 up again: its function and the setting on"
@@ -138,7 +192,7 @@ check "$(sql -c "$TLINK")" "1/1" "0015 up again: its trigger and function"
 check "$(sql -c "$STAFF")/$(sql -c "$SRCDEF")" "2/1/1/none" "0016 up again: its policies and function, and the source column without a default"
 check "$(sql -c "SELECT count(*) FROM pg_constraint WHERE conrelid = 'lfh.notification'::regclass AND NOT convalidated")" 0 "0013 up again: every notification CHECK is validated"
 check "$(sql -c "SELECT count(*) FROM pg_index WHERE indexrelid = 'lfh.notification_recovery_once'::regclass AND indisvalid AND indisunique")" 1 "0011 up again: the unique index is valid"
-for v in 18 17 16 15 14 13 12 11 10; do dm down > "$WORK/down${v}b.out" 2>&1; done
+for v in 24 23 22 21 20 19 18 17 16 15 14 13 12 11 10; do dm down > "$WORK/down${v}b.out" 2>&1; done
 dm down > "$WORK/down9b.out" 2>&1
 dm down > "$WORK/down0b.out" 2>&1
 dm down > "$WORK/down1b.out" 2>&1

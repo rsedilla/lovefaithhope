@@ -3084,7 +3084,7 @@
           {
             "name": "Idempotency-Key",
             "in": "header",
-            "description": "A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never books, moves or cancels twice.",
+            "description": "A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never does it twice.",
             "required": true,
             "schema": {
               "type": "string",
@@ -3286,7 +3286,7 @@
           {
             "name": "Idempotency-Key",
             "in": "header",
-            "description": "A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never books, moves or cancels twice.",
+            "description": "A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never does it twice.",
             "required": true,
             "schema": {
               "type": "string",
@@ -3412,7 +3412,7 @@
           {
             "name": "Idempotency-Key",
             "in": "header",
-            "description": "A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never books, moves or cancels twice.",
+            "description": "A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never does it twice.",
             "required": true,
             "schema": {
               "type": "string",
@@ -3598,52 +3598,6 @@
         ]
       }
     },
-    "/api/v1/portal/children": {
-      "get": {
-        "operationId": "PortalBookingController_children",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PortalChildren"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Problem Details (RFC 9457)",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDto"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Problem Details (RFC 9457)",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDto"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "__Host-lfh_session": []
-          }
-        ],
-        "tags": [
-          "portal"
-        ]
-      }
-    },
     "/api/v1/portal/appointments": {
       "get": {
         "operationId": "PortalBookingController_appointments",
@@ -3695,7 +3649,7 @@
           {
             "name": "Idempotency-Key",
             "in": "header",
-            "description": "A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never books, moves or cancels twice.",
+            "description": "A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never does it twice.",
             "required": true,
             "schema": {
               "type": "string",
@@ -4282,7 +4236,7 @@
           {
             "name": "Idempotency-Key",
             "in": "header",
-            "description": "A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never books, moves or cancels twice.",
+            "description": "A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never does it twice.",
             "required": true,
             "schema": {
               "type": "string",
@@ -4408,7 +4362,7 @@
           {
             "name": "Idempotency-Key",
             "in": "header",
-            "description": "A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never books, moves or cancels twice.",
+            "description": "A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never does it twice.",
             "required": true,
             "schema": {
               "type": "string",
@@ -5487,6 +5441,1341 @@
         ],
         "tags": [
           "portal"
+        ]
+      }
+    },
+    "/api/v1/portal/children": {
+      "get": {
+        "operationId": "PortalChildrenController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalChildren"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "__Host-lfh_session": []
+          }
+        ],
+        "tags": [
+          "portal"
+        ]
+      },
+      "post": {
+        "operationId": "PortalChildrenController_add",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never does it twice.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddChildDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChildSaved"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "__Host-lfh_session": []
+          }
+        ],
+        "tags": [
+          "portal"
+        ]
+      }
+    },
+    "/api/v1/portal/children/{clientId}": {
+      "get": {
+        "operationId": "PortalChildrenController_details",
+        "parameters": [
+          {
+            "name": "clientId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalChildDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "__Host-lfh_session": []
+          }
+        ],
+        "tags": [
+          "portal"
+        ]
+      },
+      "put": {
+        "operationId": "PortalChildrenController_edit",
+        "parameters": [
+          {
+            "name": "clientId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never does it twice.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditChildDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChildSaved"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "__Host-lfh_session": []
+          }
+        ],
+        "tags": [
+          "portal"
+        ]
+      }
+    },
+    "/api/v1/portal/children/{clientId}/withdraw": {
+      "post": {
+        "operationId": "PortalChildrenController_withdraw",
+        "parameters": [
+          {
+            "name": "clientId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never does it twice.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WithdrawDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChildSaved"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "__Host-lfh_session": []
+          }
+        ],
+        "tags": [
+          "portal"
+        ]
+      }
+    },
+    "/api/v1/staff/child-links": {
+      "get": {
+        "operationId": "StaffChildLinksController_requests",
+        "parameters": [
+          {
+            "name": "list",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "waiting",
+                "not_approved"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChildLinkRequests"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "__Host-lfh_session": []
+          }
+        ],
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/v1/staff/child-links/count": {
+      "get": {
+        "operationId": "StaffChildLinksController_count",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WaitingCount"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "__Host-lfh_session": []
+          }
+        ],
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/v1/staff/child-links/{requestId}": {
+      "get": {
+        "operationId": "StaffChildLinksController_request",
+        "parameters": [
+          {
+            "name": "requestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChildLinkRequestDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "__Host-lfh_session": []
+          }
+        ],
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/v1/staff/child-links/{requestId}/records": {
+      "get": {
+        "operationId": "StaffChildLinksController_findRecords",
+        "parameters": [
+          {
+            "name": "requestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "required": true,
+            "in": "query",
+            "description": "Part of the child’s name or nickname.",
+            "schema": {
+              "minLength": 2,
+              "maxLength": 80,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FoundRecords"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "__Host-lfh_session": []
+          }
+        ],
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/v1/staff/child-links/{requestId}/records/{clientId}": {
+      "get": {
+        "operationId": "StaffChildLinksController_compareRecord",
+        "parameters": [
+          {
+            "name": "requestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "clientId",
+            "required": true,
+            "in": "path",
+            "description": "A child in the clinic’s records.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChildRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "__Host-lfh_session": []
+          }
+        ],
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/v1/staff/child-links/{requestId}/confirm": {
+      "post": {
+        "operationId": "StaffChildLinksController_confirm",
+        "parameters": [
+          {
+            "name": "requestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never does it twice.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestAnswered"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "__Host-lfh_session": []
+          }
+        ],
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/v1/staff/child-links/{requestId}/link": {
+      "post": {
+        "operationId": "StaffChildLinksController_link",
+        "parameters": [
+          {
+            "name": "requestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never does it twice.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestAnswered"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "__Host-lfh_session": []
+          }
+        ],
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/v1/staff/child-links/{requestId}/refuse": {
+      "post": {
+        "operationId": "StaffChildLinksController_refuse",
+        "parameters": [
+          {
+            "name": "requestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never does it twice.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefuseRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestAnswered"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "__Host-lfh_session": []
+          }
+        ],
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/v1/staff/guardians/{guardianId}/phone": {
+      "get": {
+        "operationId": "StaffChildLinksController_guardianPhone",
+        "parameters": [
+          {
+            "name": "guardianId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuardianPhone"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "__Host-lfh_session": []
+          }
+        ],
+        "tags": [
+          "staff"
         ]
       }
     }
@@ -7228,51 +8517,6 @@
           "expiresAt"
         ]
       },
-      "PortalChild": {
-        "type": "object",
-        "properties": {
-          "clientId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "firstName": {
-            "type": "string"
-          },
-          "initial": {
-            "type": "string",
-            "description": "The first letter of the family name, for \"Mika R.\"."
-          },
-          "link": {
-            "type": "string",
-            "enum": [
-              "confirmed",
-              "pending"
-            ],
-            "description": "pending = the clinic has not confirmed the link yet; such a child can’t be booked."
-          }
-        },
-        "required": [
-          "clientId",
-          "firstName",
-          "initial",
-          "link"
-        ]
-      },
-      "PortalChildren": {
-        "type": "object",
-        "properties": {
-          "children": {
-            "description": "The signed-in parent’s own children only (§1.1).",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PortalChild"
-            }
-          }
-        },
-        "required": [
-          "children"
-        ]
-      },
       "PortalSeat": {
         "type": "object",
         "properties": {
@@ -8434,6 +9678,774 @@
         "required": [
           "paymentId",
           "appointmentId"
+        ]
+      },
+      "NextSession": {
+        "type": "object",
+        "properties": {
+          "appointmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "service": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "online",
+              "face_to_face"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "confirmed",
+              "waiting_for_payment",
+              "waiting_for_clinic",
+              "waitlisted",
+              "cancelled",
+              "attended",
+              "no_show"
+            ]
+          }
+        },
+        "required": [
+          "appointmentId",
+          "start",
+          "end",
+          "service",
+          "mode",
+          "state"
+        ]
+      },
+      "PortalChild": {
+        "type": "object",
+        "properties": {
+          "clientId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "firstName": {
+            "type": "string",
+            "description": "The name to show: the nickname, or else the given name."
+          },
+          "initial": {
+            "type": "string",
+            "description": "The first letter of the family name, for \"Mika R.\"."
+          },
+          "link": {
+            "type": "string",
+            "enum": [
+              "confirmed",
+              "pending"
+            ],
+            "description": "pending = the clinic has not confirmed the link yet; such a child can’t be booked."
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When the request was sent. Only while it waits."
+          },
+          "nextSession": {
+            "nullable": true,
+            "description": "The soonest session of a linked child.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NextSession"
+              }
+            ]
+          }
+        },
+        "required": [
+          "clientId",
+          "firstName",
+          "initial",
+          "link",
+          "sentAt",
+          "nextSession"
+        ]
+      },
+      "RefusedChild": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Only to tell rows apart; no route takes it."
+          },
+          "firstName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "requestId",
+          "firstName"
+        ]
+      },
+      "PortalChildren": {
+        "type": "object",
+        "properties": {
+          "accountLinked": {
+            "type": "boolean",
+            "description": "False = this account has no family record yet: show the invite code step, with no \"Add a child\" (MC-05)."
+          },
+          "children": {
+            "description": "The signed-in parent’s own children only (§1.1): linked, then waiting, by name.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortalChild"
+            }
+          },
+          "notApproved": {
+            "description": "Requests not approved, for the time the clinic set or until that child is linked. No reason and no date.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RefusedChild"
+            }
+          },
+          "linkEnded": {
+            "type": "boolean",
+            "description": "The clinic ended a link lately. Never which child (MC-14)."
+          }
+        },
+        "required": [
+          "accountLinked",
+          "children",
+          "notApproved",
+          "linkEnded"
+        ]
+      },
+      "PortalChildDetails": {
+        "type": "object",
+        "properties": {
+          "clientId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "givenName": {
+            "type": "string"
+          },
+          "familyName": {
+            "type": "string"
+          },
+          "nickname": {
+            "type": "string",
+            "nullable": true
+          },
+          "dateOfBirth": {
+            "type": "string",
+            "format": "date"
+          },
+          "relationship": {
+            "type": "string",
+            "enum": [
+              "mother",
+              "father",
+              "grandparent",
+              "legal_guardian",
+              "other_relative",
+              "other",
+              "self"
+            ]
+          },
+          "link": {
+            "type": "string",
+            "enum": [
+              "confirmed",
+              "pending"
+            ],
+            "description": "Only a pending one can be edited or withdrawn."
+          }
+        },
+        "required": [
+          "clientId",
+          "givenName",
+          "familyName",
+          "nickname",
+          "dateOfBirth",
+          "relationship",
+          "link"
+        ]
+      },
+      "AddChildDto": {
+        "type": "object",
+        "properties": {
+          "givenName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "familyName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "nickname": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 80,
+            "description": "Left out, empty or null = none."
+          },
+          "dateOfBirth": {
+            "type": "string",
+            "format": "date",
+            "description": "YYYY-MM-DD. The error code says what is wrong: realDate (not on the calendar), notTooEarly (before 1900), notAfterToday (after today in Manila), under18 (18 or older)."
+          },
+          "relationship": {
+            "type": "string",
+            "enum": [
+              "mother",
+              "father",
+              "grandparent",
+              "legal_guardian",
+              "other_relative",
+              "other"
+            ],
+            "description": "What the parent is to the child."
+          }
+        },
+        "required": [
+          "givenName",
+          "familyName",
+          "dateOfBirth",
+          "relationship"
+        ]
+      },
+      "ChildSaved": {
+        "type": "object",
+        "properties": {
+          "clientId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "clientId"
+        ]
+      },
+      "EditChildDto": {
+        "type": "object",
+        "properties": {
+          "givenName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "familyName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "nickname": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 80,
+            "description": "Left out, empty or null = none."
+          },
+          "dateOfBirth": {
+            "type": "string",
+            "format": "date",
+            "description": "YYYY-MM-DD. The error code says what is wrong: realDate (not on the calendar), notTooEarly (before 1900), notAfterToday (after today in Manila), under18 (18 or older)."
+          }
+        },
+        "required": [
+          "givenName",
+          "familyName",
+          "dateOfBirth"
+        ]
+      },
+      "WithdrawDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "ChildLinkRequest": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "parentName": {
+            "type": "string"
+          },
+          "relationship": {
+            "type": "string",
+            "enum": [
+              "mother",
+              "father",
+              "grandparent",
+              "legal_guardian",
+              "other_relative",
+              "other",
+              "self"
+            ]
+          },
+          "givenName": {
+            "type": "string"
+          },
+          "familyName": {
+            "type": "string"
+          },
+          "nickname": {
+            "type": "string",
+            "nullable": true
+          },
+          "dateOfBirth": {
+            "type": "string",
+            "format": "date"
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "answerBy": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "A waiting request is deleted after this moment (§16.27)."
+          },
+          "possibleMatch": {
+            "type": "boolean",
+            "description": "Waiting only: a child the clinic holds has this full name and birth date."
+          },
+          "answeredAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Not approved only."
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "entered_in_error",
+              "guardian_request",
+              "other"
+            ],
+            "nullable": true,
+            "description": "Not approved only."
+          }
+        },
+        "required": [
+          "requestId",
+          "parentName",
+          "relationship",
+          "givenName",
+          "familyName",
+          "nickname",
+          "dateOfBirth",
+          "sentAt",
+          "answerBy",
+          "possibleMatch",
+          "answeredAt",
+          "reason"
+        ]
+      },
+      "ChildLinkRequests": {
+        "type": "object",
+        "properties": {
+          "waiting": {
+            "type": "number",
+            "description": "Requests waiting for an answer, whichever list was asked for."
+          },
+          "refusedShownDays": {
+            "type": "number",
+            "minimum": 1,
+            "description": "For how many days a parent sees \"Not approved\": the clinic’s setting (CL-08)."
+          },
+          "requests": {
+            "description": "Waiting: oldest first. Not approved: newest answer first. At most 200.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChildLinkRequest"
+            }
+          }
+        },
+        "required": [
+          "waiting",
+          "refusedShownDays",
+          "requests"
+        ]
+      },
+      "WaitingCount": {
+        "type": "object",
+        "properties": {
+          "waiting": {
+            "type": "number",
+            "description": "For the menu."
+          }
+        },
+        "required": [
+          "waiting"
+        ]
+      },
+      "RecordParent": {
+        "type": "object",
+        "properties": {
+          "guardianId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "relationship": {
+            "type": "string",
+            "enum": [
+              "mother",
+              "father",
+              "grandparent",
+              "legal_guardian",
+              "other_relative",
+              "other",
+              "self"
+            ]
+          }
+        },
+        "required": [
+          "guardianId",
+          "name",
+          "relationship"
+        ]
+      },
+      "EarlierLink": {
+        "type": "object",
+        "properties": {
+          "endedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "custody_change",
+              "entered_in_error",
+              "guardian_request",
+              "other"
+            ]
+          }
+        },
+        "required": [
+          "endedAt",
+          "reason"
+        ]
+      },
+      "ChildRecord": {
+        "type": "object",
+        "properties": {
+          "clientId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "givenName": {
+            "type": "string"
+          },
+          "familyName": {
+            "type": "string"
+          },
+          "nickname": {
+            "type": "string",
+            "nullable": true
+          },
+          "dateOfBirth": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "parents": {
+            "description": "Guardians with a confirmed link.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecordParent"
+            }
+          },
+          "sessionsDone": {
+            "type": "number"
+          },
+          "nextSession": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "earlierLinks": {
+            "description": "Links of the asking parent to this child that were ended, newest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EarlierLink"
+            }
+          },
+          "alreadyLinked": {
+            "type": "boolean",
+            "description": "The asking parent is linked to this child now."
+          }
+        },
+        "required": [
+          "clientId",
+          "givenName",
+          "familyName",
+          "nickname",
+          "dateOfBirth",
+          "parents",
+          "sessionsDone",
+          "nextSession",
+          "earlierLinks",
+          "alreadyLinked"
+        ]
+      },
+      "ChildLinkRequestDetail": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "parentName": {
+            "type": "string"
+          },
+          "relationship": {
+            "type": "string",
+            "enum": [
+              "mother",
+              "father",
+              "grandparent",
+              "legal_guardian",
+              "other_relative",
+              "other",
+              "self"
+            ]
+          },
+          "givenName": {
+            "type": "string"
+          },
+          "familyName": {
+            "type": "string"
+          },
+          "nickname": {
+            "type": "string",
+            "nullable": true
+          },
+          "dateOfBirth": {
+            "type": "string",
+            "format": "date"
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "answerBy": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "A waiting request is deleted after this moment (§16.27)."
+          },
+          "possibleMatch": {
+            "type": "boolean",
+            "description": "Waiting only: a child the clinic holds has this full name and birth date."
+          },
+          "answeredAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Not approved only."
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "entered_in_error",
+              "guardian_request",
+              "other"
+            ],
+            "nullable": true,
+            "description": "Not approved only."
+          },
+          "version": {
+            "type": "number",
+            "minimum": 1,
+            "description": "Send it back with the answer."
+          },
+          "accountEmail": {
+            "type": "string",
+            "description": "The email of the parent’s account."
+          },
+          "emailChecked": {
+            "type": "boolean",
+            "description": "The parent proved the address with a code."
+          },
+          "matches": {
+            "description": "Children the clinic holds with the same full name and birth date.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChildRecord"
+            }
+          }
+        },
+        "required": [
+          "requestId",
+          "parentName",
+          "relationship",
+          "givenName",
+          "familyName",
+          "nickname",
+          "dateOfBirth",
+          "sentAt",
+          "answerBy",
+          "possibleMatch",
+          "answeredAt",
+          "reason",
+          "version",
+          "accountEmail",
+          "emailChecked",
+          "matches"
+        ]
+      },
+      "FoundRecord": {
+        "type": "object",
+        "properties": {
+          "clientId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "givenName": {
+            "type": "string"
+          },
+          "familyName": {
+            "type": "string"
+          },
+          "nickname": {
+            "type": "string",
+            "nullable": true
+          },
+          "dateOfBirth": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          }
+        },
+        "required": [
+          "clientId",
+          "givenName",
+          "familyName",
+          "nickname",
+          "dateOfBirth"
+        ]
+      },
+      "FoundRecords": {
+        "type": "object",
+        "properties": {
+          "records": {
+            "description": "At most 20, by family name.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FoundRecord"
+            }
+          }
+        },
+        "required": [
+          "records"
+        ]
+      },
+      "ConfirmRequestDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "minimum": 1,
+            "description": "The version of the request the answer is for. An older one is refused with 409 `request_changed`."
+          },
+          "differentFrom": {
+            "maxItems": 20,
+            "description": "The matching records the office compared and said are a different child (CL-53). Any other match answers 409 `match_found`.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
+      "RequestAnswered": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "requestId"
+        ]
+      },
+      "LinkRequestDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "minimum": 1,
+            "description": "The version of the request the answer is for. An older one is refused with 409 `request_changed`."
+          },
+          "clientId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The child in the clinic’s records to link."
+          },
+          "identityChecked": {
+            "type": "boolean",
+            "description": "The office confirms it checked who the parent is and their relationship to the child (§3.22). False answers 409 `check_required`."
+          }
+        },
+        "required": [
+          "version",
+          "clientId",
+          "identityChecked"
+        ]
+      },
+      "RefuseRequestDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "minimum": 1,
+            "description": "The version of the request the answer is for. An older one is refused with 409 `request_changed`."
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "entered_in_error",
+              "guardian_request",
+              "other"
+            ],
+            "description": "Entered by mistake, the family asked us to, or other. Only the clinic sees it; no free text."
+          }
+        },
+        "required": [
+          "version",
+          "reason"
+        ]
+      },
+      "GuardianPhone": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "nullable": true,
+            "description": "Null = no number on the record."
+          }
+        },
+        "required": [
+          "phone"
         ]
       }
     }

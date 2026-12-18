@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { api } from '@/api/client';
 import { type SessionInfo, signOut } from '@/lib/auth';
 import { Icon, type IconName } from '../Icon';
 
@@ -38,7 +39,7 @@ export const STAFF_MENU: readonly MenuItem[] = [
   { id: 'breq', icon: 'clock', label: 'Booking requests', href: '/staff/soon?page=breq' },
   { id: 'aac', icon: 'chatq', label: 'AAC screening', href: '/staff/soon?page=aac' },
   { id: 'proofs', icon: 'wallet', label: 'Payment proofs', href: '/staff/payments' },
-  { id: 'links', icon: 'link', label: 'Child links', href: '/staff/soon?page=links' },
+  { id: 'links', icon: 'link', label: 'Child links', href: '/staff/child-links' },
   { id: 'emails', icon: 'mail', label: 'Emails not sent', href: '/staff/soon?page=emails' },
   { id: 'clients', icon: 'users', label: 'Clients', href: '/staff/soon?page=clients' },
   { id: 'hist', icon: 'hist', label: 'Session history', href: '/staff/soon?page=hist' },
@@ -48,6 +49,7 @@ export const STAFF_MENU: readonly MenuItem[] = [
 const PARENT_MENU: readonly MenuItem[] = [
   { id: 'appointments', icon: 'cal', label: 'Appointments', href: '/portal' },
   { id: 'book', icon: 'plus', label: 'Book a session', href: '/portal/book' },
+  { id: 'children', icon: 'users', label: 'My children', href: '/portal/children' },
 ];
 
 const ROLE_LABEL: Record<SessionInfo['role'], string> = {
@@ -56,6 +58,31 @@ const ROLE_LABEL: Record<SessionInfo['role'], string> = {
   therapist: 'Therapist',
   parent: 'Parent',
 };
+
+/** Child link requests belong to the clinic office (SKILL.md §4.23): a therapist has no such item. */
+export function isOffice(session: SessionInfo): boolean {
+  return session.role === 'coordinator' || session.role === 'admin';
+}
+
+/**
+ * How many child link requests wait, for the menu of office accounts (child-links-spec §6). It names nobody. A
+ * failed count just leaves the number out: the menu never waits for it or reports it.
+ */
+function useWaitingLinks(ask: boolean): number | undefined {
+  const [waiting, setWaiting] = useState<number | undefined>(undefined);
+  useEffect(() => {
+    if (!ask) return;
+    let live = true;
+    void api
+      .GET('/api/v1/staff/child-links/count')
+      .then(({ data }) => live && setWaiting(data?.waiting))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [ask]);
+  return waiting;
+}
 
 function ShellLogo({ kind }: { kind: 'staff' | 'parent' }) {
   return (
@@ -141,13 +168,16 @@ export function AppShell({
   kind,
   active,
   session,
-  counts,
+  counts: known,
+  sample = false,
   children,
 }: {
   kind: 'staff' | 'parent';
   active: string;
   session: SessionInfo;
   counts?: Readonly<Partial<Record<string, number>>>;
+  /** The staging-only preview: no sign-in, so no API call. */
+  sample?: boolean;
   children: ReactNode;
 }) {
   const [drawer, setDrawer] = useState(false);
@@ -155,7 +185,10 @@ export function AppShell({
   const drawerRef = useRef<HTMLElement>(null);
   const wasOpen = useRef(false);
   const closeDrawer = useCallback(() => setDrawer(false), []);
-  const items = kind === 'staff' ? STAFF_MENU : PARENT_MENU;
+  const office = kind === 'staff' && isOffice(session);
+  const items = kind === 'parent' ? PARENT_MENU : office ? STAFF_MENU : STAFF_MENU.filter((m) => m.id !== 'links');
+  const waitingLinks = useWaitingLinks(office && !sample && known?.links === undefined);
+  const counts = { links: waitingLinks, ...known };
   const menuName = kind === 'staff' ? 'Staff menu' : 'Family menu';
   const drawerId = kind === 'staff' ? 'staff-drawer' : 'family-drawer';
 

@@ -12,6 +12,29 @@ import { leaveIfSignedOut } from '../staff/ScheduleParts';
 // Shared parts of the parent booking screens S1-S6 (design/parent-booking/spec.md §2, §4, §5). Nothing here is
 // stored on the device (SKILL.md §1.6, §9.9): answers live in memory only.
 
+/** The tab title. Never a name: browsers keep titles in history (SKILL.md §1.6). */
+export function useTitle(text: string) {
+  useEffect(() => {
+    document.title = `${text} | Love Faith Hope`;
+  }, [text]);
+}
+
+/** Offline: the line above the primary button, and the button waits (spec §4 "Offline"). */
+export function useOnline(): boolean {
+  const [online, setOnline] = useState(true);
+  useEffect(() => {
+    const update = () => setOnline(navigator.onLine);
+    update();
+    window.addEventListener('online', update);
+    window.addEventListener('offline', update);
+    return () => {
+      window.removeEventListener('online', update);
+      window.removeEventListener('offline', update);
+    };
+  }, []);
+  return online;
+}
+
 /** A message that takes focus when it appears (spec §4 "Announced / focus"): an alert, or a success status. */
 export function Notice({
   kind,

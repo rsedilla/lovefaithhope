@@ -25,7 +25,6 @@ import type {
   PortalAppointmentDetail,
   PortalAppointments,
   PortalBookDto,
-  PortalChildren,
   PortalSeatDetail,
   PortalServices,
   Slots,
@@ -138,7 +137,7 @@ export function fromDatabase(error: unknown, role: Principal['role']): unknown {
 }
 
 /** A refusal to answer with after the transaction commits, so its access-log row stays (§10.5). */
-class After {
+export class After {
   constructor(readonly problem: ProblemException) {}
 }
 
@@ -310,6 +309,77 @@ function portalAppointment(a: PortalAppointmentRow): PortalAppointment {
   };
 }
 
+/**
+ * One change under an `Idempotency-Key` (§11.5, DM 1.1). The key row is written in the same
+ * transaction as the change: a second request with the key waits for the first, then reads the result again
+ * instead of writing twice (permission case 12). Only the hash, the status and the changed row's ID are
+ * kept. A refused request rolls back with its key, so the same key may be sent again. A deadlock (40P01) is
+ * tried once more (DM 3.2a).
+ */
+export async function idempotentWrite<T>(
+  db: AppDb,
+  principal: Principal,
+  reqId: string,
+  idem: Idempotency,
+  status: number,
+  work: (c: Queryable) => Promise<{ id: string; value: T } | After>,
+  again: (c: Queryable, id: string) => Promise<T | null>,
+): Promise<Written<T>> {
+  const hash = requestHash(idem.route, idem.body);
+  const once = (): Promise<Written<T> | After> =>
+    db.asActor(principal, reqId, async (c): Promise<Written<T> | After> => {
+      await c.query(SQL.IDEM_PURGE, [idem.key]);
+      const claimed = await c.query(SQL.IDEM_CLAIM, [idem.key, hash]);
+      if (claimed.rowCount === 0) {
+        const seen = (
+          await c.query<{ request_hash: Buffer; state: string; response_status: number | null; resource_id: string | null }>(
+            SQL.IDEM_READ,
+            [idem.key],
+          )
+        ).rows[0];
+        if (seen && !seen.request_hash.equals(hash)) {
+          throw new ProblemException(422, 'idempotency_key_reused', 'This Idempotency-Key was used for another request.');
+        }
+        if (!seen || seen.state !== 'done' || !seen.resource_id) {
+          throw new ProblemException(409, 'request_in_progress', 'This request is still running. Please try again.');
+        }
+        const value = await again(c, seen.resource_id);
+        if (value === null) {
+          return new After(notFound());
+        }
+        return { value, replayed: true };
+      }
+      const done = await work(c);
+      if (done instanceof After) {
+        // The refusal commits for its access-log row; the key must not stay behind half-done.
+        await c.query(SQL.IDEM_PURGE_OWN, [idem.key]);
+        return done;
+      }
+      await c.query(SQL.IDEM_DONE, [idem.key, status, done.id]);
+      return { value: done.value, replayed: false };
+    });
+  let out: Written<T> | After;
+  try {
+    try {
+      out = await once();
+    } catch (error) {
+      if (sqlState(error) !== '40P01') {
+        throw error;
+      }
+      out = await once();
+    }
+  } catch (error) {
+    if (sqlState(error) === '40P01') {
+      throw new ProblemException(503, 'try_again', 'Please try again.');
+    }
+    throw fromDatabase(error, principal.role);
+  }
+  if (out instanceof After) {
+    throw out.problem;
+  }
+  return out;
+}
+
 @Injectable()
 export class BookingService {
   constructor(
@@ -331,14 +401,8 @@ export class BookingService {
     return out;
   }
 
-  /**
-   * A booking, move or cancel under an `Idempotency-Key` (§11.5, DM 1.1). The key row is written in the same
-   * transaction as the change: a second request with the key waits for the first, then reads the result again
-   * instead of writing twice (permission case 12). Only the hash, the status and the appointment's ID are
-   * kept. A refused request rolls back with its key, so the same key may be sent again. A deadlock (40P01) is
-   * tried once more (DM 3.2a).
-   */
-  private async write<T>(
+  /** Every write here goes through idempotentWrite(). */
+  private write<T>(
     principal: Principal,
     reqId: string,
     idem: Idempotency,
@@ -346,59 +410,7 @@ export class BookingService {
     work: (c: Queryable) => Promise<{ id: string; value: T } | After>,
     again: (c: Queryable, id: string) => Promise<T | null>,
   ): Promise<Written<T>> {
-    const hash = requestHash(idem.route, idem.body);
-    const once = (): Promise<Written<T> | After> =>
-      this.db.asActor(principal, reqId, async (c): Promise<Written<T> | After> => {
-        await c.query(SQL.IDEM_PURGE, [idem.key]);
-        const claimed = await c.query(SQL.IDEM_CLAIM, [idem.key, hash]);
-        if (claimed.rowCount === 0) {
-          const seen = (
-            await c.query<{ request_hash: Buffer; state: string; response_status: number | null; resource_id: string | null }>(
-              SQL.IDEM_READ,
-              [idem.key],
-            )
-          ).rows[0];
-          if (seen && !seen.request_hash.equals(hash)) {
-            throw new ProblemException(422, 'idempotency_key_reused', 'This Idempotency-Key was used for another request.');
-          }
-          if (!seen || seen.state !== 'done' || !seen.resource_id) {
-            throw new ProblemException(409, 'request_in_progress', 'This request is still running. Please try again.');
-          }
-          const value = await again(c, seen.resource_id);
-          if (value === null) {
-            return new After(notFound());
-          }
-          return { value, replayed: true };
-        }
-        const done = await work(c);
-        if (done instanceof After) {
-          // The refusal commits for its access-log row; the key must not stay behind half-done.
-          await c.query(SQL.IDEM_PURGE_OWN, [idem.key]);
-          return done;
-        }
-        await c.query(SQL.IDEM_DONE, [idem.key, status, done.id]);
-        return { value: done.value, replayed: false };
-      });
-    let out: Written<T> | After;
-    try {
-      try {
-        out = await once();
-      } catch (error) {
-        if (sqlState(error) !== '40P01') {
-          throw error;
-        }
-        out = await once();
-      }
-    } catch (error) {
-      if (sqlState(error) === '40P01') {
-        throw new ProblemException(503, 'try_again', 'Please try again.');
-      }
-      throw fromDatabase(error, principal.role);
-    }
-    if (out instanceof After) {
-      throw out.problem;
-    }
-    return out;
+    return idempotentWrite(this.db, principal, reqId, idem, status, work, again);
   }
 
   private async therapist(c: Queryable, therapistId: string): Promise<TherapistRow | null> {
@@ -774,16 +786,6 @@ export class BookingService {
     }
     await c.query(SQL.ACCESS_LOG, ['view', 'client', clientId, null, r.guardian_id, 'allowed']);
     return r.guardian_id;
-  }
-
-  /** The parent's own children: those they may book for, and those waiting for the clinic (§1.1). */
-  portalChildren(principal: Principal, reqId: string): Promise<PortalChildren> {
-    return this.read(principal, reqId, async (c) => {
-      const r = await c.query<{ client_id: string; first_name: string; initial: string; link: 'confirmed' | 'pending' }>(SQL.PORTAL_CHILDREN, []);
-      // The answer names children: one access-log row per read (§10.5).
-      await c.query(SQL.ACCESS_LOG, ['list', 'client', null, null, null, 'allowed']);
-      return { children: r.rows.map((x) => ({ clientId: x.client_id, firstName: x.first_name, initial: x.initial, link: x.link })) };
-    });
   }
 
   /** The parent's own upcoming sessions (PRD FR-31). */

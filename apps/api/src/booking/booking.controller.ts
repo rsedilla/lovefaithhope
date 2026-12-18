@@ -18,7 +18,6 @@ import {
   PortalAppointments,
   PortalBookDto,
   PortalCancelDto,
-  PortalChildren,
   PortalOpenZoomDto,
   PortalServices,
   PortalSlotsQuery,
@@ -42,18 +41,18 @@ import { BookingService, type Written, idempotencyKey } from './booking.service.
 // /portal/appointments/:appointmentId/zoom-link/open` returns a meeting link, from lfh.join_link() (§7.4; ADR 0050).
 // Nothing is cached (§9.8).
 
-const reqIdOf = (res: Response): string => res.locals.reqId as string;
+export const reqIdOf = (res: Response): string => res.locals.reqId as string;
 
-const IdempotencyHeader = (): MethodDecorator =>
+export const IdempotencyHeader = (): MethodDecorator =>
   ApiHeader({
     name: 'Idempotency-Key',
     required: true,
-    description: 'A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never books, moves or cancels twice.',
+    description: 'A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never does it twice.',
     schema: { type: 'string', format: 'uuid' },
   });
 
 /** The answer, marked when the same key had already done this (the status is the route's own both times). */
-function answer<T>(res: Response, written: Written<T>): T {
+export function answer<T>(res: Response, written: Written<T>): T {
   if (written.replayed) {
     res.setHeader('Idempotent-Replayed', 'true');
   }
@@ -190,14 +189,6 @@ export class StaffBookingController {
 @Controller('portal')
 export class PortalBookingController {
   constructor(private readonly booking: BookingService) {}
-
-  /** The parent's own children: bookable ones (confirmed link) and ones waiting for the clinic. */
-  @Get('children')
-  @ApiOkResponse({ type: PortalChildren })
-  @ApiProblems(401, 403)
-  children(@CurrentPrincipal() principal: Principal, @Res({ passthrough: true }) res: Response): Promise<PortalChildren> {
-    return this.booking.portalChildren(principal, reqIdOf(res));
-  }
 
   /** The parent's own upcoming sessions, soonest first (PRD FR-31). */
   @Get('appointments')

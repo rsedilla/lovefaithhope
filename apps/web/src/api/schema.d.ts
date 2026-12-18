@@ -628,22 +628,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/portal/children": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["PortalBookingController_children"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/portal/appointments": {
         parameters: {
             query?: never;
@@ -926,6 +910,198 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["PortalPaymentsController_addOwn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/children": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PortalChildrenController_list"];
+        put?: never;
+        post: operations["PortalChildrenController_add"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/children/{clientId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PortalChildrenController_details"];
+        put: operations["PortalChildrenController_edit"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/children/{clientId}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PortalChildrenController_withdraw"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/child-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["StaffChildLinksController_requests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/child-links/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["StaffChildLinksController_count"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/child-links/{requestId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["StaffChildLinksController_request"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/child-links/{requestId}/records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["StaffChildLinksController_findRecords"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/child-links/{requestId}/records/{clientId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["StaffChildLinksController_compareRecord"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/child-links/{requestId}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["StaffChildLinksController_confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/child-links/{requestId}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["StaffChildLinksController_link"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/child-links/{requestId}/refuse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["StaffChildLinksController_refuse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/guardians/{guardianId}/phone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["StaffChildLinksController_guardianPhone"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1495,22 +1671,6 @@ export interface components {
             /** Format: date-time */
             expiresAt: string;
         };
-        PortalChild: {
-            /** Format: uuid */
-            clientId: string;
-            firstName: string;
-            /** @description The first letter of the family name, for "Mika R.". */
-            initial: string;
-            /**
-             * @description pending = the clinic has not confirmed the link yet; such a child can’t be booked.
-             * @enum {string}
-             */
-            link: "confirmed" | "pending";
-        };
-        PortalChildren: {
-            /** @description The signed-in parent’s own children only (§1.1). */
-            children: components["schemas"]["PortalChild"][];
-        };
         PortalSeat: {
             /** Format: uuid */
             clientId: string;
@@ -1902,6 +2062,265 @@ export interface components {
              * @description The session of the seat, to read it again (GET /portal/appointments/{id}).
              */
             appointmentId: string;
+        };
+        NextSession: {
+            /** Format: uuid */
+            appointmentId: string;
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+            service: string;
+            /** @enum {string} */
+            mode: "online" | "face_to_face";
+            /** @enum {string} */
+            state: "confirmed" | "waiting_for_payment" | "waiting_for_clinic" | "waitlisted" | "cancelled" | "attended" | "no_show";
+        };
+        PortalChild: {
+            /** Format: uuid */
+            clientId: string;
+            /** @description The name to show: the nickname, or else the given name. */
+            firstName: string;
+            /** @description The first letter of the family name, for "Mika R.". */
+            initial: string;
+            /**
+             * @description pending = the clinic has not confirmed the link yet; such a child can’t be booked.
+             * @enum {string}
+             */
+            link: "confirmed" | "pending";
+            /**
+             * Format: date-time
+             * @description When the request was sent. Only while it waits.
+             */
+            sentAt: string | null;
+            /** @description The soonest session of a linked child. */
+            nextSession: components["schemas"]["NextSession"] | null;
+        };
+        RefusedChild: {
+            /**
+             * Format: uuid
+             * @description Only to tell rows apart; no route takes it.
+             */
+            requestId: string;
+            firstName: string;
+        };
+        PortalChildren: {
+            /** @description False = this account has no family record yet: show the invite code step, with no "Add a child" (MC-05). */
+            accountLinked: boolean;
+            /** @description The signed-in parent’s own children only (§1.1): linked, then waiting, by name. */
+            children: components["schemas"]["PortalChild"][];
+            /** @description Requests not approved, for the time the clinic set or until that child is linked. No reason and no date. */
+            notApproved: components["schemas"]["RefusedChild"][];
+            /** @description The clinic ended a link lately. Never which child (MC-14). */
+            linkEnded: boolean;
+        };
+        PortalChildDetails: {
+            /** Format: uuid */
+            clientId: string;
+            givenName: string;
+            familyName: string;
+            nickname: string | null;
+            /** Format: date */
+            dateOfBirth: string;
+            /** @enum {string} */
+            relationship: "mother" | "father" | "grandparent" | "legal_guardian" | "other_relative" | "other" | "self";
+            /**
+             * @description Only a pending one can be edited or withdrawn.
+             * @enum {string}
+             */
+            link: "confirmed" | "pending";
+        };
+        AddChildDto: {
+            givenName: string;
+            familyName: string;
+            /** @description Left out, empty or null = none. */
+            nickname?: string | null;
+            /**
+             * Format: date
+             * @description YYYY-MM-DD. The error code says what is wrong: realDate (not on the calendar), notTooEarly (before 1900), notAfterToday (after today in Manila), under18 (18 or older).
+             */
+            dateOfBirth: string;
+            /**
+             * @description What the parent is to the child.
+             * @enum {string}
+             */
+            relationship: "mother" | "father" | "grandparent" | "legal_guardian" | "other_relative" | "other";
+        };
+        ChildSaved: {
+            /** Format: uuid */
+            clientId: string;
+        };
+        EditChildDto: {
+            givenName: string;
+            familyName: string;
+            /** @description Left out, empty or null = none. */
+            nickname?: string | null;
+            /**
+             * Format: date
+             * @description YYYY-MM-DD. The error code says what is wrong: realDate (not on the calendar), notTooEarly (before 1900), notAfterToday (after today in Manila), under18 (18 or older).
+             */
+            dateOfBirth: string;
+        };
+        WithdrawDto: Record<string, never>;
+        ChildLinkRequest: {
+            /** Format: uuid */
+            requestId: string;
+            parentName: string;
+            /** @enum {string} */
+            relationship: "mother" | "father" | "grandparent" | "legal_guardian" | "other_relative" | "other" | "self";
+            givenName: string;
+            familyName: string;
+            nickname: string | null;
+            /** Format: date */
+            dateOfBirth: string;
+            /** Format: date-time */
+            sentAt: string;
+            /**
+             * Format: date-time
+             * @description A waiting request is deleted after this moment (§16.27).
+             */
+            answerBy: string | null;
+            /** @description Waiting only: a child the clinic holds has this full name and birth date. */
+            possibleMatch: boolean;
+            /**
+             * Format: date-time
+             * @description Not approved only.
+             */
+            answeredAt: string | null;
+            /**
+             * @description Not approved only.
+             * @enum {string|null}
+             */
+            reason: "entered_in_error" | "guardian_request" | "other" | null;
+        };
+        ChildLinkRequests: {
+            /** @description Requests waiting for an answer, whichever list was asked for. */
+            waiting: number;
+            /** @description For how many days a parent sees "Not approved": the clinic’s setting (CL-08). */
+            refusedShownDays: number;
+            /** @description Waiting: oldest first. Not approved: newest answer first. At most 200. */
+            requests: components["schemas"]["ChildLinkRequest"][];
+        };
+        WaitingCount: {
+            /** @description For the menu. */
+            waiting: number;
+        };
+        RecordParent: {
+            /** Format: uuid */
+            guardianId: string;
+            name: string;
+            /** @enum {string} */
+            relationship: "mother" | "father" | "grandparent" | "legal_guardian" | "other_relative" | "other" | "self";
+        };
+        EarlierLink: {
+            /** Format: date-time */
+            endedAt: string;
+            /** @enum {string} */
+            reason: "custody_change" | "entered_in_error" | "guardian_request" | "other";
+        };
+        ChildRecord: {
+            /** Format: uuid */
+            clientId: string;
+            givenName: string;
+            familyName: string;
+            nickname: string | null;
+            /** Format: date */
+            dateOfBirth: string | null;
+            /** @description Guardians with a confirmed link. */
+            parents: components["schemas"]["RecordParent"][];
+            sessionsDone: number;
+            /** Format: date-time */
+            nextSession: string | null;
+            /** @description Links of the asking parent to this child that were ended, newest first. */
+            earlierLinks: components["schemas"]["EarlierLink"][];
+            /** @description The asking parent is linked to this child now. */
+            alreadyLinked: boolean;
+        };
+        ChildLinkRequestDetail: {
+            /** Format: uuid */
+            requestId: string;
+            parentName: string;
+            /** @enum {string} */
+            relationship: "mother" | "father" | "grandparent" | "legal_guardian" | "other_relative" | "other" | "self";
+            givenName: string;
+            familyName: string;
+            nickname: string | null;
+            /** Format: date */
+            dateOfBirth: string;
+            /** Format: date-time */
+            sentAt: string;
+            /**
+             * Format: date-time
+             * @description A waiting request is deleted after this moment (§16.27).
+             */
+            answerBy: string | null;
+            /** @description Waiting only: a child the clinic holds has this full name and birth date. */
+            possibleMatch: boolean;
+            /**
+             * Format: date-time
+             * @description Not approved only.
+             */
+            answeredAt: string | null;
+            /**
+             * @description Not approved only.
+             * @enum {string|null}
+             */
+            reason: "entered_in_error" | "guardian_request" | "other" | null;
+            /** @description Send it back with the answer. */
+            version: number;
+            /** @description The email of the parent’s account. */
+            accountEmail: string;
+            /** @description The parent proved the address with a code. */
+            emailChecked: boolean;
+            /** @description Children the clinic holds with the same full name and birth date. */
+            matches: components["schemas"]["ChildRecord"][];
+        };
+        FoundRecord: {
+            /** Format: uuid */
+            clientId: string;
+            givenName: string;
+            familyName: string;
+            nickname: string | null;
+            /** Format: date */
+            dateOfBirth: string | null;
+        };
+        FoundRecords: {
+            /** @description At most 20, by family name. */
+            records: components["schemas"]["FoundRecord"][];
+        };
+        ConfirmRequestDto: {
+            /** @description The version of the request the answer is for. An older one is refused with 409 `request_changed`. */
+            version: number;
+            /** @description The matching records the office compared and said are a different child (CL-53). Any other match answers 409 `match_found`. */
+            differentFrom?: string[];
+        };
+        RequestAnswered: {
+            /** Format: uuid */
+            requestId: string;
+        };
+        LinkRequestDto: {
+            /** @description The version of the request the answer is for. An older one is refused with 409 `request_changed`. */
+            version: number;
+            /**
+             * Format: uuid
+             * @description The child in the clinic’s records to link.
+             */
+            clientId: string;
+            /** @description The office confirms it checked who the parent is and their relationship to the child (§3.22). False answers 409 `check_required`. */
+            identityChecked: boolean;
+        };
+        RefuseRequestDto: {
+            /** @description The version of the request the answer is for. An older one is refused with 409 `request_changed`. */
+            version: number;
+            /**
+             * @description Entered by mistake, the family asked us to, or other. Only the clinic sees it; no free text.
+             * @enum {string}
+             */
+            reason: "entered_in_error" | "guardian_request" | "other";
+        };
+        GuardianPhone: {
+            /** @description Null = no number on the record. */
+            phone: string | null;
         };
     };
     responses: never;
@@ -4269,7 +4688,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never books, moves or cancels twice. */
+                /** @description A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never does it twice. */
                 "Idempotency-Key": string;
             };
             path: {
@@ -4418,7 +4837,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never books, moves or cancels twice. */
+                /** @description A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never does it twice. */
                 "Idempotency-Key": string;
             };
             path: {
@@ -4509,7 +4928,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never books, moves or cancels twice. */
+                /** @description A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never does it twice. */
                 "Idempotency-Key": string;
             };
             path: {
@@ -4653,43 +5072,6 @@ export interface operations {
             };
         };
     };
-    PortalBookingController_children: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PortalChildren"];
-                };
-            };
-            /** @description Problem Details (RFC 9457) */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description Problem Details (RFC 9457) */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
     PortalBookingController_appointments: {
         parameters: {
             query?: never;
@@ -4731,7 +5113,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never books, moves or cancels twice. */
+                /** @description A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never does it twice. */
                 "Idempotency-Key": string;
             };
             path?: never;
@@ -5129,7 +5511,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never books, moves or cancels twice. */
+                /** @description A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never does it twice. */
                 "Idempotency-Key": string;
             };
             path: {
@@ -5220,7 +5602,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never books, moves or cancels twice. */
+                /** @description A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never does it twice. */
                 "Idempotency-Key": string;
             };
             path: {
@@ -6019,6 +6401,989 @@ export interface operations {
             };
             /** @description Problem Details (RFC 9457) */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    PortalChildrenController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalChildren"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    PortalChildrenController_add: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never does it twice. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddChildDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChildSaved"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    PortalChildrenController_details: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalChildDetails"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    PortalChildrenController_edit: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never does it twice. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                clientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditChildDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChildSaved"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    PortalChildrenController_withdraw: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never does it twice. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                clientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WithdrawDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChildSaved"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    StaffChildLinksController_requests: {
+        parameters: {
+            query: {
+                list: "waiting" | "not_approved";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChildLinkRequests"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    StaffChildLinksController_count: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaitingCount"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    StaffChildLinksController_request: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChildLinkRequestDetail"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    StaffChildLinksController_findRecords: {
+        parameters: {
+            query: {
+                /** @description Part of the child’s name or nickname. */
+                name: string;
+            };
+            header?: never;
+            path: {
+                requestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoundRecords"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    StaffChildLinksController_compareRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requestId: string;
+                /** @description A child in the clinic’s records. */
+                clientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChildRecord"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    StaffChildLinksController_confirm: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never does it twice. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                requestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestAnswered"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    StaffChildLinksController_link: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never does it twice. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                requestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestAnswered"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    StaffChildLinksController_refuse: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never does it twice. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                requestId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefuseRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestAnswered"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    StaffChildLinksController_guardianPhone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                guardianId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuardianPhone"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

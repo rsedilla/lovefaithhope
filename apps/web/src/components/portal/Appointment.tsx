@@ -55,7 +55,7 @@ import { leaveIfSignedOut, useQuery } from '../staff/ScheduleParts';
 import { FaceToFaceWhere } from './Book';
 import { JoinLive, JoinZone, useFocusRescue, useJoinClock, useJoinSpeech, useJoinTaps } from './JoinZone';
 import { type Live, type Load, useLive } from './live';
-import { BackLink, ContactButtons, FreeTimes, HelpLine, Notice, StillNotWorking, Track } from './parts';
+import { BackLink, ContactButtons, FreeTimes, HelpLine, Notice, StillNotWorking, Track, useTitle } from './parts';
 
 // S4 Appointment, S5 Move, S6 Cancel (design/parent-booking/spec.md §3; PRD FR-27, FR-31) and the parent's
 // payment states on S4 (design/payment-proof/ option A; design/staff-proof-upload/spec.md PP-01 to PP-08b;
@@ -66,12 +66,6 @@ import { BackLink, ContactButtons, FreeTimes, HelpLine, Notice, StillNotWorking,
 
 /** A message for S4 after a move (spec S4), kept in memory between S5 and S4 only. */
 let flash: { id: string; start: string; emailed: boolean } | null = null;
-
-function useTitle(text: string) {
-  useEffect(() => {
-    document.title = `${text} | Love Faith Hope`;
-  }, [text]);
-}
 
 const NO_JOIN: RefObject<ReadonlySet<string>> = { current: new Set<string>() };
 

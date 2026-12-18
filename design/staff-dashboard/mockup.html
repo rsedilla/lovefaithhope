@@ -770,10 +770,11 @@ main:focus,[role="main"]:focus,.sheet:focus,.drawer:focus{outline:none}
   </div>
 </section>
 
+<!-- Screens 21 to 23: the current design is mockup-child-links.html with child-links-spec.md (ADR 0051). -->
 <!-- ============ 21 LINK REQUESTS ============ -->
 <section class="screen" id="req-links" data-active="links" data-title="Child links" data-name="Parent–child link requests">
   <div class="s-main">
-    <div class="s-head"><div><h1>Child link requests</h1><p>A parent added a child. They see nothing about the child until you confirm the link.</p></div></div>
+    <div class="s-head"><div><h1>Child link requests</h1><p>A parent added a child. Until you answer, the parent sees only what they sent. Oldest first.</p></div></div>
     <div class="th" style="--cols:1.2fr 1.2fr 1fr auto" aria-hidden="true"><span>Parent</span><span>Child</span><span>Sent</span><span></span></div>
     <ul class="tbl" style="--cols:1.2fr 1.2fr 1fr auto">
       <li><div class="c-main"><b>Joel M.</b> <span class="c-sub">father</span></div><div class="c-main">Bianca M. <span class="c-sub">born 14 Aug 2021</span></div><div class="c-sub">Tue 12 Jan</div><div class="c-acts"><a class="btn btn-primary btn-sm" href="#req-link-view" aria-label="Check Joel’s request">Check</a></div></li>
@@ -819,8 +820,8 @@ main:focus,[role="main"]:focus,.sheet:focus,.drawer:focus{outline:none}
   <div class="s-main">
     <a class="back" href="#req-links"><svg class="i"><use href="#i-back"/></svg>All link requests</a>
     <div class="s-head"><div><h1>Nena C. asks to link Iko C.</h1><p>Sent Mon 11 Jan. Grandparent.</p></div></div>
-    <div class="banner attn" role="status"><svg class="i"><use href="#i-alert"/></svg><div><b>Iko may already be in the clinic’s records</b>A child named Iko C., born 3 May 2023, already has a record with another parent. Don’t confirm this request: it would make a second record for the same child. If Nena should see Iko, give her an invite code for the existing record instead. <span class="flag">design proposal: match check not in the data model yet</span>
-      <div class="acts"><a class="link" href="#book-done">Create an invite code for Nena</a><a class="link" href="#req-links">Refuse: entered by mistake</a></div></div></div>
+    <div class="banner attn" role="status"><svg class="i"><use href="#i-alert"/></svg><div><b>Iko may already be in the clinic’s records</b>This screen was redrawn (ADR 0051). Nena has an account, so the clinic checks who she is and links Iko directly. No invite code is used. <span class="flag">waits for the owner’s approval</span>
+      <div class="acts"><a class="link" href="mockup-child-links.html">Open the new screen 23</a></div></div></div>
   </div>
 </section>
 
@@ -995,7 +996,7 @@ main:focus,[role="main"]:focus,.sheet:focus,.drawer:focus{outline:none}
 <!-- ============ 37 ERROR ============ -->
 <section class="screen" id="st-error" data-active="links" data-title="Child links" data-name="Error: list didn’t load">
   <div class="s-main">
-    <div class="s-head"><div><h1>Child link requests</h1><p>A parent added a child. They see nothing about the child until you confirm the link.</p></div></div>
+    <div class="s-head"><div><h1>Child link requests</h1><p>A parent added a child. Until you answer, the parent sees only what they sent. Oldest first.</p></div></div>
     <div class="banner attn" role="alert" tabindex="-1"><svg class="i"><use href="#i-alert"/></svg><div><b>The list didn’t load</b>Check the connection, then try again. Nothing was changed. <div class="acts"><button class="btn btn-primary btn-sm" type="button">Try again</button></div></div></div>
   </div>
 </section>

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { refusalOf as bookingRefusal } from '../src/lib/parent-booking.ts';
 import { refusalOf as uploadRefusal } from '../src/lib/payments.ts';
+import { officeAnswer, parentAnswer } from '../src/lib/children.ts';
 
 // Every Problem code the booking, move, cancel and proof-upload routes can answer with, against the web's mapping.
 // A definite refusal (a 4xx with a code) means nothing was saved, so it must never end in the "we couldn't tell,
@@ -85,6 +86,33 @@ const UPLOAD = {
   '503 try_again': 'busy',
 };
 
+// "My children" (design/my-children/spec.md §3, §4) and the clinic's child link requests (child-links-spec §5). One
+// service answers both sides, so each table names the codes of the other side as never sent to it.
+const CHILDREN_SHARED = { '400 idempotency_key_required': 'refused', '409 request_in_progress': 'unsure', '422 idempotency_key_reused': 'reused', '503 try_again': 'unsure' };
+const REFUSED = Object.fromEntries(Object.keys(SHARED).map((c) => [c, 'refused']));
+const PARENT_CHILDREN = {
+  ...REFUSED,
+  ...CHILDREN_SHARED,
+  '400 validation_failed': 'field',
+  '404 not_found': 'not_found',
+  '409 account_not_linked': 'not_linked',
+  '409 already_on_list': 'listed',
+  '409 already_answered': 'answered',
+  '429 too_many_requests': 'limit',
+};
+const OFFICE_LINKS = {
+  ...REFUSED,
+  ...CHILDREN_SHARED,
+  '403 forbidden': 'forbidden',
+  '404 record_not_found': 'no_record',
+  '409 request_changed': 'changed',
+  '409 request_withdrawn': 'withdrawn',
+  '409 request_answered': 'answered',
+  '409 match_found': 'match',
+  '409 check_required': 'check',
+  '409 already_linked': 'linked_already',
+};
+
 const split = (pair) => [Number(pair.slice(0, 3)), pair.slice(4)];
 
 describe('every Problem code of the booking and proof routes has a screen state', () => {
@@ -100,6 +128,12 @@ describe('every Problem code of the booking and proof routes has a screen state'
   it('proof upload: each code reaches its state', () => {
     for (const [pair, state] of Object.entries(UPLOAD)) assert.equal(uploadRefusal(...split(pair)), state, pair);
   });
+  it('my children and child link requests: every code of the service has a state on the side that gets it', () => {
+    for (const c of codesIn('children/children.service.ts')) assert.ok(c in PARENT_CHILDREN || c in OFFICE_LINKS, `children: no screen state decided for "${c}"`);
+    for (const c of shared) assert.ok(c in PARENT_CHILDREN && c in OFFICE_LINKS, `children: no screen state decided for "${c}"`);
+    for (const [pair, state] of Object.entries(PARENT_CHILDREN)) assert.equal(parentAnswer(...split(pair)), state, `parent ${pair}`);
+    for (const [pair, state] of Object.entries(OFFICE_LINKS)) assert.equal(officeAnswer(...split(pair)), state, `office ${pair}`);
+  });
   it('a definite refusal never falls through to the "couldn’t tell" text, not even a code the web doesn’t know', () => {
     const all = new Set([...Object.keys(BOOKING), ...Object.keys(UPLOAD), '400 something_new', '403 something_new', '409 something_new']);
     for (const pair of all) {
@@ -107,12 +141,17 @@ describe('every Problem code of the booking and proof routes has a screen state'
       if (status >= 500) continue;
       assert.notEqual(bookingRefusal(status, code), 'failed', `booking ${pair}`);
       assert.notEqual(uploadRefusal(status, code), 'network', `upload ${pair}`);
+      if (code === 'request_in_progress') continue; // still being saved: the same key is tried again
+      assert.notEqual(parentAnswer(status, code), 'unsure', `parent children ${pair}`);
+      assert.notEqual(officeAnswer(status, code), 'unsure', `office links ${pair}`);
     }
   });
   it('no answer, a server error, or a 4xx with no code (a proxy’s) stays unknown', () => {
     for (const status of [0, 408, 500, 502, 504]) {
       assert.equal(bookingRefusal(status, undefined), 'failed', String(status));
       assert.equal(uploadRefusal(status, undefined), 'network', String(status));
+      assert.equal(parentAnswer(status, undefined), 'unsure', String(status));
+      assert.equal(officeAnswer(status, undefined), 'unsure', String(status));
     }
   });
 });
