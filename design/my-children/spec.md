@@ -128,7 +128,7 @@ Each error sits above its field with the alert icon, tied to it with `aria-descr
 
 | ID | When | Final wording | Tag |
 |---|---|---|---|
-| MC-70 | Confirm page | **Withdraw the request for {child}?** The clinic won't check it any more, and {child} will be off your list. You can add {child} again later. [Withdraw request] [Keep the request] | C |
+| MC-70 | Confirm page | **Withdraw the request for {child}?** The clinic won't check it any more, and {child} will be off your list. You can add {child} again later. Only when {child} has an open AAC screening request, after that line: "Your AAC screening request for {child} will be withdrawn too." (ADR 0052; `../aac-requests/spec.md` §11 item 2) [Withdraw request] [Keep the request] | C |
 | MC-71 | Working: button; screen reader | Withdrawing…; "Withdrawing the request." | C |
 | MC-72 | Done, on the list | **Request withdrawn.** The clinic won't check it any more, and the child is off your list. | C |
 | MC-73 | The clinic has answered | **The clinic has already checked this request.** So it can't be withdrawn here. See your list for the answer, or message us. [See my children] | C |
@@ -196,3 +196,4 @@ The API design is the developer's.
 | Date | Change | By |
 |---|---|---|
 | 2026-12-17 | First version, option A (ADR 0051) | UI/UX & Content Designer |
+| 2026-12-18 | MC-70: line for a child with an open AAC screening request (ADR 0052) | UI/UX & Content Designer |

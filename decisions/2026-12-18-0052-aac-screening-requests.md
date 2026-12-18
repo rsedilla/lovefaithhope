@@ -1,6 +1,6 @@
 # ADR 0052: AAC screening requests in the portal (the clinic books the screening)
 
-- **Status:** Accepted (project owner, 2026-12-18: "Pick Option A", and yes to O2 to O11 as recommended). The form, the safety lines and every clinical value stay `NEEDS SLP APPROVAL`; other wording `NEEDS CLINIC APPROVAL` (§14, §16.32).
+- **Status:** Accepted (project owner, 2026-12-18: "Pick Option A", and yes to O2 to O11 as recommended). Decisions 12 to 14 are the Chief AI's, found while writing the spec; the owner was told them and may change them. The form, the safety lines and every clinical value stay `NEEDS SLP APPROVAL`; other wording `NEEDS CLINIC APPROVAL` (§14, §16.32).
 - **Changes:** `SKILL.md` new §5.32, new §16.87; PRD FR-29. A Launch 2 migration and `db/data-model.md` §1.7 (developer).
 - **Date:** 2026-12-18
 - **Deciders:** Project owner.
@@ -26,6 +26,9 @@
 9. **O9** When a booked screening is cancelled, by the family or the clinic, the request goes back to waiting for the clinic.
 10. **O10** "Closed" shows on the child's card for 30 days, using the same clinic setting as "Not approved" (ADR 0051 Decision 3).
 11. **O11** Closed: a nameless "there is an update, sign in" email, with no child's name and no reason (§8.9, §8.10). Booked: the usual booking email. A clinic email for a new request follows §16.85.
+12. A screening marked "did not attend" is treated like a cancel (O9): the request goes back to waiting, with a neutral line on the card. (Chief AI, from the spec; clinic question 79)
+13. When a parent withdraws a child request that is still waiting, that child's open screening request is withdrawn too, and the confirm page says so. (Chief AI, from the spec)
+14. The office books a screening only for a child whose link is confirmed; a request for a child still waiting stays waiting until the child request is answered. (Chief AI, from the spec)
 
 ## Consequences
 - **Good:** no new table and no booking rule change; the clinic speaks to each family before a screening; the family is never told a reason or a result (§5.21, §5.31).
@@ -46,3 +49,4 @@
 | Date | Change | By |
 |---|---|---|
 | 2026-12-18 | First version | Chief AI / project owner |
+| 2026-12-18 | Decisions 12 to 14 from the spec (`design/aac-requests/spec.md` §11) | Chief AI |

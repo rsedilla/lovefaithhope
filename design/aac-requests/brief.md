@@ -1,6 +1,6 @@
 # Design brief: AAC screening requests
 
-**Status:** options drawn, waiting for the owner's pick. No spec until then.
+**Status:** the owner picked option A on 2026-12-18 (ADR 0052). The spec is `spec.md`; the final mockup is `option-a/mockup.html`. Options B and C are kept as history.
 **Rules:** PRD FR-29, FR-35, J9; `SKILL.md` §3.20–3.23, §4, §5.8, §5.21, §5.23, §5.31, §13, §14, §16.29, §16.32, §16.35, §16.45, §16.55, §16.86; `clinical/booking-rules.md` §1 (AAC rows) and §5; `db/data-model.md` §1.7; ADR 0023, ADR 0051. This file adds no rule.
 
 ## 1. Context
