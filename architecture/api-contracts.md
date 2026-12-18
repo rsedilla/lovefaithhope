@@ -153,6 +153,24 @@ ADR 0051, ADR 0023; `SKILL.md` §3.20 to §3.23. Every answer is `Cache-Control:
 | `POST /staff/child-links/:requestId/refuse` (key) | Office | Doesn't approve, with a reason from the fixed list (`entered_in_error`, `guardian_request`, `other`). The parent never sees the reason (§3.23) | 200; 400; 404; 409 `request_changed`, `request_withdrawn`, `request_answered` |
 | `GET /staff/guardians/:guardianId/phone` | Office | The number on a guardian's record, through `lfh.guardian_contact()`. Every look is logged | 200; 404 |
 
+## Routes (Launch 2: AAC screening requests)
+
+ADR 0052; `SKILL.md` §5.32. Every answer is `Cache-Control: no-store`. "Key" means an `Idempotency-Key` is required (§11.5). Office means coordinator or admin (§4.23). The database decides every step (one open request per child, the allowed steps, back to waiting); the API turns its answers into words. Every look at a request writes an access-log row with no answer, name or reason in it (§10.5, §10.8).
+
+| Route | Access | What it does | Answers |
+|---|---|---|---|
+| `GET /portal/aac-requests/form` | Parent | What the form needs: the parent's own linked and waiting children, each with whether a request may be made now, and the account's name, email and phone | 200 |
+| `POST /portal/aac-requests` (key) | Parent | Sends a request for an own child, linked or still waiting (§16.86). The database works out child or teen from the birth date (clinic setting `aac_teen_from_age`, §16.87). Queues the clinic's notice, held unsent until §16.85 is answered | 201; 400; 404; 409 `already_requested`, `request_not_possible` |
+| `GET /portal/aac-requests/:requestId` | Parent, sender only | "See what you sent": the answers and the date sent. A closed or withdrawn request answers 404; "Closed", with no reason or date, shows only in `GET /portal/children` (§5.31, §5.32) | 200; 400; 404 |
+| `POST /portal/aac-requests/:requestId/withdraw` (key) | Parent, sender only | Withdraws a waiting request; once booked, the parent cancels the appointment instead | 200; 404; 409 `already_answered` |
+| `GET /staff/aac-requests?list=waiting\|booked\|past` | Office | The requests in one tab | 200; 400 |
+| `GET /staff/aac-requests/count` | Office | How many requests wait. Names nobody | 200 |
+| `GET /staff/aac-requests/:requestId` | Office | One request with the answers, its `version` and what booking needs | 200; 400; 404; 409 `request_withdrawn` |
+| `POST /staff/aac-requests/:requestId/contacted` (key) | Office | Marks the family as contacted. Takes `version` but doesn't change it. No email | 200; 400; 404; 409 `request_withdrawn`, `request_answered` |
+| `POST /staff/aac-requests/:requestId/close` (key) | Office | Closes with a reason from the fixed list (`family_asked`, `not_reached`, `duplicate`, `other`) and queues the nameless update email (§8.9, §8.10). Takes `version` | 200; 400; 404; 409 `request_withdrawn`, `request_answered` |
+| `POST /staff/aac-requests/:requestId/book` (key) | Office | Books the screening appointment and moves the request to booked in one transaction. Takes `version`, mode, start and consent. Only for a child whose link is confirmed | 201; 400; 404; 409 `request_withdrawn`, `request_answered`, `child_not_linked`, and the booking codes |
+| `GET /staff/appointments/:appointmentId/aac-request` | Staff; a therapist only for their own screening appointment | What the family sent, for the screening. Writes an access-log row | 200; 404 |
+
 ## Error codes
 
 ### Every route
@@ -255,6 +273,17 @@ Field codes inside `validation_failed`: `not_https`, `too_long`, `not_a_link` (l
 | 429 | `too_many_requests` | Parent: over the daily limit, a clinic setting (§3.23). `Retry-After` gives the wait in seconds |
 
 `LF041` (daily limit) and `LF042` (edit after an answer) have no answer of their own: the API locks and checks first, and the database is the last line of defence.
+
+### AAC screening requests
+| Status | `code` | Meaning |
+|---|---|---|
+| 400 | `validation_failed` | Field codes as for the other forms, plus `onlyWithTool` (a tool name without a board, app or device) |
+| 404 | `not_found` | Not there, or not the caller's. One answer for both (§4.4, case 1) |
+| 409 | `already_requested` | Parent: this child already has an open request (one per child, enforced in the database) |
+| 409 | `request_not_possible` | Parent: the child can't get a new request here now (a done screening, a request closed lately, or not a child) |
+| 409 | `already_answered` | Parent: the request is booked or closed, so it can't be withdrawn |
+| 409 | `request_withdrawn`, `request_answered` | Office: the request no longer waits, or changed since it was opened. Nothing was changed |
+| 409 | `child_not_linked` | Office: confirm the child link first, then book |
 
 ### From the database
 The `LFxxx` and `23P01` codes are listed in `db/data-model.md` §3.10. Each one gets a row here when the increment that can raise it is built. The database is the rule; these are its words for the caller (`SKILL.md` §6.11, §11.4). A database error not listed here answers 500 with no detail (§11.3).
