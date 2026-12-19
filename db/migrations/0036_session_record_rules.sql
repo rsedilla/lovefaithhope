@@ -13,6 +13,8 @@
 --   5. The AAC request follows the record, both ways. Closed and withdrawn requests don't move.
 --   6. record_effects(): what a correction would do, for the page, from the same rules.
 --   7. set_contact_email(): the office changes the email of a parent with no account (ADR 0025 Decision 4).
+--   8. join_link(): a seat recorded while the session runs, either way, keeps its link until the end (§7.4; ADR 0053
+--      Decision 9). Nothing else of 0007's function changes. meeting_link_for_notification() stays as it is: no email for a recorded seat.
 --
 -- Race-safe: every seat write and every move or cancel holds the appointment row first, so of a record and a move at
 -- the same moment the second sees the first. Two corrections for one child queue on the child's booking key.
@@ -483,9 +485,51 @@ END $$;
 REVOKE ALL ON FUNCTION lfh.set_contact_email(uuid, text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION lfh.set_contact_email(uuid, text) TO lfh_app;
 
+-- =========================================================================================================
+-- 8. Recording during the session doesn't take the family's link away (§7.4)
+-- =========================================================================================================
+CREATE OR REPLACE FUNCTION lfh.join_link(p_appointment_id uuid) RETURNS text
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = pg_catalog, lfh, pg_temp AS $$
+DECLARE
+  v_role text := lfh.actor_role();
+  v_appt lfh.appointment;
+  v_ok   boolean := false;
+  v_url  text;
+BEGIN
+  SELECT * INTO v_appt FROM lfh.appointment WHERE id = p_appointment_id;
+  IF FOUND AND v_role IS NOT NULL AND v_appt.mode = 'online' AND v_appt.status = 'confirmed' THEN
+    v_ok := CASE v_role
+      WHEN 'coordinator' THEN true
+      WHEN 'admin'       THEN true
+      WHEN 'therapist'   THEN v_appt.therapist_id = lfh.actor_therapist_id()
+      -- Own seat confirmed, or recorded, either way, while the session still runs (0036). An unpaid seat is never
+      -- either (gate 3.11), so it gets no link even when the other Dyad family's seat confirmed the appointment
+      -- (case 3, SKILL.md §5.23). The statuses that keep the link are this one list.
+      WHEN 'parent'      THEN EXISTS (SELECT 1 FROM lfh.appointment_participant p
+                                      WHERE p.appointment_id = v_appt.id AND p.status IN ('confirmed', 'attended', 'no_show')
+                                        AND lfh.can_see_client(p.client_id))
+                         AND now() >= lower(v_appt.slot) - (SELECT s.join_window_before FROM lfh.clinic_setting s)
+                         AND now() <  upper(v_appt.slot)
+      ELSE false END;
+  END IF;
+  IF coalesce(v_ok, false) THEN
+    SELECT coalesce((SELECT o.url FROM lfh.meeting_link o WHERE o.appointment_id = v_appt.id),
+                    (SELECT d.url FROM lfh.meeting_link d WHERE d.therapist_id = v_appt.therapist_id))
+      INTO v_url;
+  END IF;
+  INSERT INTO audit.access_log (actor_user_id, actor_role, request_id, action, resource, appointment_id, outcome)
+  VALUES (lfh.actor_id(), v_role, nullif(current_setting('app.request_id', true), ''),
+          'join_link', 'meeting_url', p_appointment_id,
+          CASE WHEN v_url IS NOT NULL THEN 'allowed'
+               WHEN v_appt.id IS NULL THEN 'not_found' ELSE 'denied' END::audit.access_outcome);
+  RETURN v_url;            -- NULL on deny; the API answers 404 and commits, so the log row stays
+END $$;
+REVOKE ALL ON FUNCTION lfh.join_link(uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION lfh.join_link(uuid) TO lfh_app;
+
 -- migrate:down
--- Removes the two triggers and the new functions, and puts back 0025's screening_transition() and 0005's
--- appointment_seat_checks() and participant_status_sync(). Kept on purpose: rule_prerequisite_done() and step_guard() as
+-- Removes the two triggers and the new functions, and puts back 0025's screening_transition(), 0005's
+-- appointment_seat_checks() and participant_status_sync(), and 0007's join_link(). Kept on purpose: rule_prerequisite_done() and step_guard() as
 -- above, because the earlier ones would count an ended step as done again and open services the clinic closed; every row
 -- (§12.13). Roll the API back first: this release calls the functions.
 SET LOCAL lock_timeout = '5s';
@@ -642,6 +686,42 @@ BEGIN
     WHERE screening_appointment_id = v_appt.id AND client_id = NEW.client_id AND status = 'scheduled';
   END IF;
   RETURN NULL;
+END $$;
+
+CREATE OR REPLACE FUNCTION lfh.join_link(p_appointment_id uuid) RETURNS text
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = pg_catalog, lfh, pg_temp AS $$
+DECLARE
+  v_role text := lfh.actor_role();
+  v_appt lfh.appointment;
+  v_ok   boolean := false;
+  v_url  text;
+BEGIN
+  SELECT * INTO v_appt FROM lfh.appointment WHERE id = p_appointment_id;
+  IF FOUND AND v_role IS NOT NULL AND v_appt.mode = 'online' AND v_appt.status = 'confirmed' THEN
+    v_ok := CASE v_role
+      WHEN 'coordinator' THEN true
+      WHEN 'admin'       THEN true
+      WHEN 'therapist'   THEN v_appt.therapist_id = lfh.actor_therapist_id()
+      -- Own seat must be confirmed: an unpaid seat is never confirmed (gate 3.11), so it gets no link even
+      -- when the other Dyad family's seat confirmed the appointment (case 3, SKILL.md §5.23).
+      WHEN 'parent'      THEN EXISTS (SELECT 1 FROM lfh.appointment_participant p
+                                      WHERE p.appointment_id = v_appt.id AND p.status = 'confirmed'
+                                        AND lfh.can_see_client(p.client_id))
+                         AND now() >= lower(v_appt.slot) - (SELECT s.join_window_before FROM lfh.clinic_setting s)
+                         AND now() <  upper(v_appt.slot)
+      ELSE false END;
+  END IF;
+  IF coalesce(v_ok, false) THEN
+    SELECT coalesce((SELECT o.url FROM lfh.meeting_link o WHERE o.appointment_id = v_appt.id),
+                    (SELECT d.url FROM lfh.meeting_link d WHERE d.therapist_id = v_appt.therapist_id))
+      INTO v_url;
+  END IF;
+  INSERT INTO audit.access_log (actor_user_id, actor_role, request_id, action, resource, appointment_id, outcome)
+  VALUES (lfh.actor_id(), v_role, nullif(current_setting('app.request_id', true), ''),
+          'join_link', 'meeting_url', p_appointment_id,
+          CASE WHEN v_url IS NOT NULL THEN 'allowed'
+               WHEN v_appt.id IS NULL THEN 'not_found' ELSE 'denied' END::audit.access_outcome);
+  RETURN v_url;            -- NULL on deny; the API answers 404 and commits, so the log row stays
 END $$;
 
 DROP FUNCTION lfh.set_contact_email(uuid, text);

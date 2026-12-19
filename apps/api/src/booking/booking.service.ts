@@ -79,6 +79,11 @@ const isRoomClash = (error: unknown): boolean =>
 /** The rule an overridable refusal names (DM 3.5, 3.10). */
 const RULE_OF: Readonly<Record<string, ExceptionRule>> = { LF004: 'age', LF016: 'prerequisite', LF019: 'eligibility' };
 
+/** Also answered before the write, so the refused look stays in the access log (clients.service.ts). */
+export const paymentNeeded = (): ProblemException =>
+  new ProblemException(409, 'payment_needed', 'This session waits for an approved payment proof.');
+export const notStarted = (): ProblemException => new ProblemException(409, 'session_not_started', 'This session hasn’t started yet.');
+
 /**
  * Database refusals as caller-facing answers (§6.11, §11.4; DM 3.10). The database is the rule; these are only
  * its words for the screen. A parent never learns that another family's row exists (§4.4). Anything not listed
@@ -134,9 +139,9 @@ export function fromDatabase(error: unknown, role: Principal['role']): unknown {
     case 'LF023':
       return new ProblemException(409, 'not_open_for_booking', 'This service can’t be booked online yet.');
     case 'LF031':
-      return new ProblemException(409, 'payment_needed', 'This session waits for an approved payment proof.');
+      return paymentNeeded();
     case 'LF045':
-      return new ProblemException(409, 'session_not_started', 'This session hasn’t started yet.');
+      return notStarted();
     case 'LF046':
       // A recorded session is corrected, never moved or cancelled (§5.33). A parent hears that it is over.
       return parent ? closed() : recorded();

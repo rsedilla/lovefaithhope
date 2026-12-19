@@ -210,6 +210,27 @@ describe('case 3: the parent’s own link, only inside the window (SKILL.md §7.
     assert.deepEqual(await joinLog(f.parent!.id, s.id), ['allowed', 'denied']);
   });
 
+  for (const attended of [true, false]) it(`case 3: recorded "${attended ? 'attended' : 'didn’t attend'}" while it runs, the family keeps the link and the session on its list until the end; another family never gets it`, async () => {
+    const f = await family();
+    const stranger = await family();
+    const s = await session([f], '-59 minutes -50 seconds');
+    const boss = await signedIn(server, await createAccount(owner, 'coordinator', { recoveryCodes: 4 }));
+    const path = `/staff/appointments/${s.id}/clients/${f.clientId}/record`;
+    const version = ((await boss.get(path)).body as Json).version;
+    const saved = await boss.request('PUT', path, { attended, sessionNumber: null, version }, { 'Idempotency-Key': randomUUID() });
+    assert.equal(saved.status, 200, JSON.stringify(saved.body));
+    const state = attended ? 'attended' : 'no_show';
+    assert.equal((saved.body as Json).state, state);
+    const mine = (await upcoming(f.browser)).find((a) => a.id === s.id)!;
+    assert.deepEqual([mine.status, mine.seats[0].state], ['confirmed', state], 'still on the family’s list');
+    await assertOpens(f.browser, s, 'recorded, and still running');
+    await assertRefused(stranger.browser, s.id, 'another family');
+    assert.ok((await secondsTo('end', s.id)) > 0, 'that was before the end');
+    await secondsTo('end', s.id, true);
+    await assertRefused(f.browser, s.id, 'recorded, at the end');
+    assert.deepEqual(await joinLog(f.parent!.id, s.id), ['allowed', 'denied']);
+  });
+
   it('case 3: no link while the seat waits for the clinic, or for an approved payment proof (§5.23)', async () => {
     const f = await family([free]);
     const waiting = await session([f], '5 minutes', { confirm: false });
@@ -327,6 +348,16 @@ describe('cases 1, 2 and 4: another family’s session, the shared Dyad, a pendi
     const list = await upcoming(a.browser);
     assert.ok(!JSON.stringify(list).includes(b.firstName), 'case 2: nothing of Parent B’s child in Parent A’s list');
     assert.equal(list[0]!.joinWindowMinutes, windowMinutes);
+  });
+
+  it('case 3 / case 16: Parent A’s recorded seat in a running Dyad keeps only Parent A’s link; Parent B, not paid, gets none', async () => {
+    const a = await family([dyad]);
+    const b = await family([dyad]);
+    const s = await session([a, b], '-10 minutes', { type: dyad, confirm: false });
+    await approveSeat(s.seats[0]!);
+    await owner.query("UPDATE lfh.appointment_participant SET status = 'no_show' WHERE id = $1", [s.seats[0]]);
+    await assertOpens(a.browser, s, 'Parent A, recorded');
+    await assertRefused(b.browser, s.id, 'Parent B, not paid');
   });
 
   it('case 3: a confirmed seat in a Dyad that is not complete yet gets no link: the session itself is not confirmed', async () => {

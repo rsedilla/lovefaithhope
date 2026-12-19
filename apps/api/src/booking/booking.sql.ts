@@ -378,7 +378,8 @@ export const PORTAL_APPOINTMENT = `
 
 /**
  * The parent's own upcoming sessions (PRD FR-31; design/emc-style/spec-option-b.md §4): not ended, not
- * cancelled, with a seat of the family's that is still live; soonest first.
+ * cancelled, with a seat of the family's that is still live; soonest first. A seat recorded while the session runs,
+ * either way, stays until the end, because its link does (lfh.join_link(), migration 0036; ADR 0053 Decision 9).
  */
 export const PORTAL_UPCOMING = `
   SELECT ${PORTAL_APPOINTMENT_COLUMNS}
@@ -388,14 +389,15 @@ export const PORTAL_UPCOMING = `
     AND upper(a.slot) > now() AND a.status NOT IN ('cancelled', 'completed')
     AND EXISTS (SELECT 1 FROM lfh.appointment_participant p
                 WHERE p.appointment_id = a.id AND lfh.can_see_client(p.client_id)
-                  AND p.status IN ('pending', 'confirmed'))
+                  AND p.status IN ('pending', 'confirmed', 'attended', 'no_show'))
   ORDER BY lower(a.slot), a.id
   LIMIT 50`;
 
 /**
- * "Join on Zoom" (SKILL.md §7.4, §7.5; ADR 0050 Decision 5). lfh.join_link() decides (own confirmed seat, online and
- * confirmed, inside the join window) and writes the access-log row of every call. It also answers staff, who have no
- * window, so this query asks it for a parent only, whatever the route's guard let through. $1 = appointment.
+ * "Join on Zoom" (SKILL.md §7.4, §7.5; ADR 0050 Decision 5). lfh.join_link() decides (own seat confirmed, or recorded
+ * while the session runs; online and confirmed; inside the join window) and writes the access-log row of every call. It
+ * also answers staff, who have no window, so this query asks it for a parent only, whatever the route's guard let
+ * through. $1 = appointment.
  */
 export const PORTAL_JOIN_LINK = `
   SELECT CASE WHEN lfh.actor_role() = 'parent' THEN lfh.join_link($1::uuid) END AS url`;

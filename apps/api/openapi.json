@@ -14036,7 +14036,7 @@
               "ended"
             ],
             "nullable": true,
-            "description": "Where the AAC request goes with “didn’t attend”. null: it doesn’t move."
+            "description": "For correcting an ATTENDED record: where its AAC request goes with “didn’t attend”. null: it doesn’t move. On a first record it is always null, also when saving “didn’t attend” sends a booked request back to waiting."
           },
           "requestIfAttended": {
             "type": "boolean",

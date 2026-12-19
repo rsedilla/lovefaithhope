@@ -128,9 +128,9 @@ before_snap=$(sql -c "$SNAP"); before_rows=$(sql -c "$ROWS")
 dm down > "$WORK/down36.out" 2>&1; rc=$?
 check "$rc/$(sql -c "$RECFN")/$(sql -c "$A1STEP")" "0/0/2/false" "0036 down runs: its functions are gone, both step rows stay, and an ended step still doesn't count"
 # The functions it puts back, word for word: the text of the earlier migration against the database.
-for f in participant_status_sync:0005_appointments_payments appointment_seat_checks:0005_appointments_payments screening_transition:0025_aac_screening_requests; do
-  sql -c "SELECT prosrc FROM pg_proc WHERE oid = 'lfh.${f%%:*}()'::regprocedure" | tr -d '\r' | grep -v '^$' > "$WORK/fn.db"
-  awk -v n="FUNCTION lfh.${f%%:*}()" 'index($0, n) && /^CREATE/ {f=1} f{print} f&&/^END \$\$;/{exit}' "$MIGRATIONS_DIR/${f##*:}.sql" | tr -d '\r' | sed -e '1,2d' -e 's/^END \$\$;$/END /' | grep -v '^$' > "$WORK/fn.file"
+for f in participant_status_sync:0005_appointments_payments appointment_seat_checks:0005_appointments_payments screening_transition:0025_aac_screening_requests join_link:0007_access; do
+  sql -c "SELECT prosrc FROM pg_proc WHERE oid = 'lfh.${f%%:*}'::regproc" | tr -d '\r' | grep -v '^$' > "$WORK/fn.db"
+  awk -v n="FUNCTION lfh.${f%%:*}(" 'index($0, n) && /^CREATE/ {f=1} f{print} f&&/^END \$\$;/{exit}' "$MIGRATIONS_DIR/${f##*:}.sql" | tr -d '\r' | sed -e '1,2d' -e 's/^END \$\$;$/END /' | grep -v '^$' > "$WORK/fn.file"
   check "$(wc -l < "$WORK/fn.file" | awk '{print ($1 > 15)}')/$(diff "$WORK/fn.file" "$WORK/fn.db" > /dev/null && echo same)" "1/same" "0036 down: ${f%%:*}() is ${f##*:}'s again, word for word"
 done
 for v in 35 34 33 32 31 30; do

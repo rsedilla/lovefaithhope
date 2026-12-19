@@ -49,6 +49,56 @@ UPDATE lfh.clinic_setting SET join_window_before = interval '0';
 \set label '''case 3: window 0, at the start -> link'''
 :edge
 
+-- Recorded while the session runs (0036): either answer keeps the link until the end, and only the family's own. A recorded
+-- session can't move (LF046), so the test sets its time and status past the triggers. Nothing here is kept.
+:as_super
+CREATE FUNCTION test.runs(p_start interval, p_status text) RETURNS void LANGUAGE plpgsql AS $$
+DECLARE
+  v_slot tstzrange := tstzrange(now() + p_start, now() + p_start + interval '1 hour');
+BEGIN
+  UPDATE lfh.clinic_setting SET join_window_before = interval '15 minutes';
+  SET LOCAL session_replication_role = replica;
+  UPDATE lfh.appointment SET slot = v_slot WHERE id = '00000000-0000-7000-8000-000000003301';
+  UPDATE lfh.appointment_participant
+  SET slot = v_slot, status = p_status::lfh.participant_status, cancelled_at = CASE WHEN p_status = 'cancelled' THEN now() END
+  WHERE appointment_id = '00000000-0000-7000-8000-000000003301';
+  SET LOCAL session_replication_role = origin;
+END $$;
+\set seat 'BEGIN; RESET SESSION AUTHORIZATION; SELECT test.no_actor(); SELECT test.runs(:starts, :status); SET SESSION AUTHORIZATION lfh_app; SELECT test.actor(:family); SELECT test.is(lfh.join_link(''00000000-0000-7000-8000-000000003301'') IS NOT NULL, :gets, :label); ROLLBACK;'
+
+\set status '''attended'''
+\set family '''parent.a@example.invalid'''
+\set starts '''-30 minutes'''
+\set gets true
+\set label '''case 3: recorded "attended" while it runs -> still the link'''
+:seat
+\set starts '''-1 hour 1 microsecond'''
+\set label '''case 3: recorded "attended", a microsecond before the end -> link'''
+:seat
+\set starts '''-1 hour'''
+\set gets false
+\set label '''case 3: recorded "attended", at the end -> no link'''
+:seat
+\set status '''no_show'''
+\set label '''case 3: recorded "didn''''t attend", at the end -> no link'''
+:seat
+\set starts '''-1 hour 1 microsecond'''
+\set gets true
+\set label '''case 3: recorded "didn''''t attend", a microsecond before the end -> link'''
+:seat
+\set starts '''-30 minutes'''
+\set label '''case 3: recorded "didn''''t attend" while it runs -> still the link'''
+:seat
+\set gets false
+\set starts '''-30 minutes'''
+\set family '''parent.b@example.invalid'''
+\set label '''case 3: another family, while it runs and is recorded -> no link'''
+:seat
+\set family '''parent.a@example.invalid'''
+\set status '''cancelled'''
+\set label '''case 3: a cancelled seat while it runs -> no link'''
+:seat
+
 :as_super
 SELECT test.is((SELECT count(*) FROM audit.access_log WHERE action = 'join_link' AND appointment_id = '00000000-0000-7000-8000-000000003301'),
                7::bigint, 'every one of the 7 calls wrote its access-log row (§7.5)');

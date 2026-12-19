@@ -344,6 +344,79 @@ describe('two saves at once, stale pages and retries (§11.5, case 12)', () => {
   });
 });
 
+describe('every look is logged, also a refused one (§10.5)', () => {
+  /** Outcomes the access log gained for this account and resource while `work` ran. */
+  const looks = async (who: string, resource: string, work: () => Promise<unknown>): Promise<string[]> => {
+    const last = (await owner.query<{ id: string }>('SELECT coalesce(max(id), 0)::text AS id FROM audit.access_log')).rows[0]!.id;
+    await work();
+    const r = await owner.query<{ outcome: string }>(
+      'SELECT outcome::text AS outcome FROM audit.access_log WHERE id > $1 AND actor_user_id = $2 AND resource = $3::audit.access_resource ORDER BY id',
+      [last, who, resource],
+    );
+    return r.rows.map((x) => x.outcome);
+  };
+  const refused = (b: Browser, path: string, body: unknown, want: string) => async () => assert.equal(codeOf(await put(b, path, body)), want);
+
+  it('a refused record keeps its row: a number on a service without numbers, too early, unpaid; nothing is written', async () => {
+    const p = await parent();
+    const numbers = await session([p], first);
+    const early = await session([p], program, { start: at(manilaDate(45), '07:00') });
+    const unpaid = await session([p], paid, { seat: 'pending' });
+    for (const [s, sessionNumber, want, status] of [
+      [numbers, 1, '400 validation_failed', 'confirmed'],
+      [early, null, '409 session_not_started', 'confirmed'],
+      [unpaid, null, '409 payment_needed', 'pending'],
+    ] as const) {
+      const version = ((await read(office, s, p)).body as Json).version;
+      const k = randomUUID();
+      const body = { attended: true, sessionNumber, version };
+      assert.deepEqual(await looks(boss.id, 'appointment', async () => assert.equal(codeOf(await put(office, recordPath(s, p), body, k)), want)), ['allowed'], want);
+      assert.equal((await seatOf(s, p)).status, status);
+      assert.equal(codeOf(await put(office, recordPath(s, p), body, k)), want, 'the key is free again: the same answer, not "still running"');
+    }
+  });
+
+  it('a refused service choice keeps its row and writes nothing, also when another choice in it was fine', async () => {
+    const p = await parent();
+    const path = `/staff/clients/${p.clientId}/services`;
+    const open = async () => (await owner.query('SELECT booking_type_id FROM lfh.client_eligibility WHERE client_id = $1 AND revoked_at IS NULL', [p.clientId])).rows;
+    assert.deepEqual(await looks(boss.id, 'eligibility', refused(office, path, { bookingTypeIds: [opened.id] }, '409 step_not_done')), ['allowed']);
+    await save(office, await session([p], first), p, true);
+    const other = await makeType(owner, { prerequisiteId: program.id, needsEligibility: true });
+    assert.equal((await put(office, path, { bookingTypeIds: [second.id] })).status, 200);
+    const before = await open();
+    for (const [extra, want] of [[other.id, '409 step_not_done'], [NIL, '400 validation_failed']] as const) {
+      assert.deepEqual(await looks(boss.id, 'eligibility', refused(office, path, { bookingTypeIds: [opened.id, extra] }, want)), ['allowed'], want);
+      assert.deepEqual(await open(), before, 'neither the fine one opened nor the other one ended');
+    }
+  });
+
+  it('a repeated save shows the record again, so it is logged again', async () => {
+    const p = await parent();
+    const s = await session([p], program);
+    const body = { attended: true, sessionNumber: 1, version: ((await read(office, s, p)).body as Json).version };
+    const k = randomUUID();
+    const once = async () => assert.equal((await put(office, recordPath(s, p), body, k)).status, 200);
+    assert.deepEqual(await looks(boss.id, 'appointment', once), ['allowed']);
+    assert.deepEqual(await looks(boss.id, 'appointment', once), ['allowed'], 'the replay');
+  });
+
+  it('case 5: a record that isn’t there is "not_found" for the office and "denied" for a therapist; the answer is the same', async () => {
+    const p = await parent();
+    const s = await session([p], program);
+    const body = { attended: true, sessionNumber: 1, version: '1.0' };
+    const other = await owner.query<{ user_id: string }>('SELECT user_id FROM lfh.therapist WHERE id = $1', [one.therapistId]);
+    for (const [b, who, id, outcome] of [
+      [office, boss.id, NIL, 'not_found'],
+      [therapist1, other.rows[0]!.user_id, s, 'denied'],
+      [therapist1, other.rows[0]!.user_id, NIL, 'denied'],
+    ] as const) {
+      assert.deepEqual(await looks(who, 'appointment', async () => assert.equal(codeOf(await read(b, id, p)), '404 not_found')), [outcome]);
+      assert.deepEqual(await looks(who, 'appointment', refused(b, recordPath(id, p), body, '404 not_found')), [outcome]);
+    }
+  });
+});
+
 describe('what the family can book (§5.33)', () => {
   it('opens and ends services; the rows stay; before the first step it is 409; an unknown service is 400', async () => {
     const p = await parent();

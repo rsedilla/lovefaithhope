@@ -369,7 +369,7 @@ export class RecordEffects {
   @ApiProperty({ type: [BookedLater], description: 'The client’s coming sessions of those services. They stay booked.' })
   booked!: BookedLater[];
 
-  @ApiPropertyOptional({ enum: REQUEST_MOVES, nullable: true, description: 'Where the AAC request goes with “didn’t attend”. null: it doesn’t move.' })
+  @ApiPropertyOptional({ enum: REQUEST_MOVES, nullable: true, description: 'For correcting an ATTENDED record: where its AAC request goes with “didn’t attend”. null: it doesn’t move. On a first record it is always null, also when saving “didn’t attend” sends a booked request back to waiting.' })
   requestIfMissed!: RequestMove | null;
 
   @ApiProperty({ description: 'The AAC request goes to done with “attended”.' })

@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { aacChip } from '../aac/aac.service.js';
 import { OFFICE_ROLES, type Principal } from '../common/access.js';
 import { ProblemException } from '../common/problem.js';
-import { After, type Idempotency, type Written, fromDatabase, idempotentWrite } from '../booking/booking.service.js';
+import { After, type Idempotency, type Written, fromDatabase, idempotentWrite, notStarted, paymentNeeded } from '../booking/booking.service.js';
 import { ACCESS_LOG } from '../booking/booking.sql.js';
 import { AppDb } from '../db/app-db.js';
 import { type Queryable } from '../db/pool.js';
@@ -254,14 +254,15 @@ export class ClientsService {
         }
         const all = await this.choices(c, clientId);
         if ([...want].some((id) => !all.some((s) => s.booking_type_id === id))) {
-          throw new ProblemException(400, 'validation_failed', 'That service isn’t on the list.', [{ field: 'bookingTypeIds', code: 'unknownService' }]);
+          return new After(new ProblemException(400, 'validation_failed', 'That service isn’t on the list.', [{ field: 'bookingTypeIds', code: 'unknownService' }]));
+        }
+        // Every choice is checked before the first write: a refusal commits, so it must leave only its access-log row.
+        if (all.some((s) => want.has(s.booking_type_id) && !s.open && !s.step_done)) {
+          return new After(new ProblemException(409, 'step_not_done', 'The service that comes first isn’t done yet.'));
         }
         for (const s of all) {
           const on = want.has(s.booking_type_id);
           if (on && !s.open) {
-            if (!s.step_done) {
-              throw new ProblemException(409, 'step_not_done', 'The service that comes first isn’t done yet.');
-            }
             // Why it was opened: a step the office marked by hand belongs to a client from before the site (§5.5).
             await c.query(SQL.SERVICE_OPEN, [clientId, s.booking_type_id, s.step_by_staff ? 'existing_client' : 'after_initial_assessment']);
           } else if (!on && s.open) {
@@ -405,7 +406,7 @@ export class ClientsService {
     const office = OFFICE_ROLES.includes(principal.role);
     return this.read(principal, reqId, async (c): Promise<SessionRecord | After> => {
       const r = await this.recordRow(c, appointmentId, clientId);
-      await this.logRecord(c, r, appointmentId);
+      await this.logRecord(c, r, appointmentId, office);
       if (!r) {
         return new After(notFound());
       }
@@ -413,14 +414,14 @@ export class ClientsService {
     });
   }
 
-  private async logRecord(c: Queryable, r: RecordRow | null, appointmentId: string): Promise<void> {
-    await c.query(ACCESS_LOG, ['view', 'appointment', r?.client_id ?? null, appointmentId, null, r ? 'allowed' : 'denied']);
+  private async logRecord(c: Queryable, r: RecordRow | null, appointmentId: string, office: boolean): Promise<void> {
+    await c.query(ACCESS_LOG, ['view', 'appointment', r?.client_id ?? null, appointmentId, null, r ? 'allowed' : office ? 'not_found' : 'denied']);
   }
 
   /**
    * Records a session, or corrects the record: attendance and number together (ADR 0053). 409 `session_changed`: moved
    * or cancelled since the page read it. 409 `already_recorded`: recorded or corrected since. 409 `nothing_changed`.
-   * From the database: 409 `session_not_started` (LF045), 409 `payment_needed` (LF031). No email is queued (0036).
+   * Also decided by the database: 409 `session_not_started` (LF045), 409 `payment_needed` (LF031). No email is queued (0036).
    */
   save(
     principal: Principal,
@@ -440,7 +441,7 @@ export class ClientsService {
       async (c) => {
         await c.query(SQL.LOCK_SESSION, [appointmentId]);
         const r = await this.recordRow(c, appointmentId, clientId);
-        await this.logRecord(c, r, appointmentId);
+        await this.logRecord(c, r, appointmentId, office);
         if (!r) {
           return new After(notFound());
         }
@@ -455,18 +456,26 @@ export class ClientsService {
           return new After(changed());
         }
         if (body.sessionNumber !== null && r.program_length === null) {
-          throw new ProblemException(400, 'validation_failed', 'This service has no session numbers.', [
-            { field: 'sessionNumber', code: 'noProgram' },
-          ]);
+          return new After(
+            new ProblemException(400, 'validation_failed', 'This service has no session numbers.', [{ field: 'sessionNumber', code: 'noProgram' }]),
+          );
         }
         if (r.status === (body.attended ? 'attended' : 'no_show') && r.session_number === body.sessionNumber) {
           return new After(new ProblemException(409, 'nothing_changed', 'Nothing is different yet.'));
+        }
+        // Asked here first, so the refused look stays in the access log; the database still has the last word (0005, 0036).
+        if (r.status === 'pending' && r.payment_required) {
+          return new After(paymentNeeded());
+        }
+        if (!r.started) {
+          return new After(notStarted());
         }
         await c.query(SQL.SAVE_RECORD, [r.seat_id, body.attended, body.sessionNumber]);
         return { id: appointmentId, value: await this.sheet(c, (await this.recordRow(c, appointmentId, clientId))!, office) };
       },
       async (c, id) => {
         const r = await this.recordRow(c, id, clientId);
+        await this.logRecord(c, r, id, office);
         return r ? this.sheet(c, r, office) : null;
       },
     );
