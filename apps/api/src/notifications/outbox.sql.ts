@@ -163,7 +163,11 @@ export const BOOKING_BEFORE_SEND = `
          b.name AS service, (extract(epoch FROM b.cancel_window) / 60)::int AS notice_minutes,
          g.full_name, g.contact_email, g.user_id IS NOT NULL AS has_login,
          u.email AS account_email, u.role::text AS account_role, u.status::text AS account_status,
-         s.email_includes_meeting_link AS link_setting
+         s.email_includes_meeting_link AS link_setting,
+         -- E67a (0025): the cancelled screening's request waits again. Only the columns the worker is granted; an
+         -- AAC Screening has one seat (max_clients 1), so the appointment names the request.
+         EXISTS (SELECT 1 FROM lfh.aac_screening_request q
+                 WHERE q.previous_appointment_id = a.id AND q.status IN ('submitted', 'under_review')) AS aac_rebook
   FROM lfh.notification n
   JOIN lfh.appointment a ON a.id = n.appointment_id
   JOIN lfh.appointment_participant p ON p.id = n.participant_id AND p.appointment_id = n.appointment_id
@@ -198,13 +202,14 @@ export const BOOKING_RETRY_OR_FAIL = `
   RETURNING n.status::text AS status`;
 
 /**
- * What one child link email needs, read just before its send (migration 0020; booking-emails spec §6.7, §6.8): the
+ * What one child link email, or closed AAC request email (0025), needs, read just before its send (migration 0020; booking-emails spec §6.7, §6.8): the
  * parent's account, nothing about the child or the answer (the worker can't read either). $1 = the outbox row, $2 =
  * minutes a row is worked on. A link that ended before its email went out has its row cancelled by the database.
  */
 export const LINK_BEFORE_SEND = `
   SELECT n.payload IS NOT NULL AS has_payload,
-         (n.link_id IS NOT NULL AND n.recipient_guardian_id IS NOT NULL AND n.recipient_user_id IS NULL) AS link_row,
+         (CASE n.kind WHEN 'screening_update' THEN n.screening_request_id IS NOT NULL ELSE n.link_id IS NOT NULL END
+          AND n.recipient_guardian_id IS NOT NULL AND n.recipient_user_id IS NULL) AS link_row,
          (n.created_at + make_interval(mins => $2::int) <= now()) AS expired,
          g.full_name, u.email AS account_email, u.role::text AS account_role, u.status::text AS account_status
   FROM lfh.notification n

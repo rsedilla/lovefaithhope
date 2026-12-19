@@ -36,7 +36,7 @@ export function check(name: string, test: (value: unknown) => boolean, options?:
 }
 
 const IsCalendarDate = (): PropertyDecorator => check('isCalendarDate', isCalendarDate);
-const IsInstant = (): PropertyDecorator => check('isInstant', isInstant);
+export const IsInstant = (): PropertyDecorator => check('isInstant', isInstant);
 export const IsId = (): PropertyDecorator => check('isId', (v) => typeof v === 'string' && UUID.test(v));
 
 export const trim = ({ value }: { value: unknown }): unknown => (typeof value === 'string' ? value.trim() : value);
@@ -568,6 +568,9 @@ export class PortalAppointmentDetail extends PortalAppointment {
 
   @ApiProperty({ type: [PortalSeatDetail], description: 'The family’s own seat only (§4.6).' })
   declare seats: PortalSeatDetail[];
+
+  @ApiProperty({ description: 'Made from an AAC screening request the family still sees (AR-80, AR-81).' })
+  fromAacRequest!: boolean;
 }
 
 export class PortalAppointments {

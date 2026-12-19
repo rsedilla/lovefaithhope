@@ -63,6 +63,11 @@ export interface BookingFacts {
   readonly linkSettingOn: boolean;
   /** From lfh.meeting_link_for_notification() at send time; null when it gave none. Never stored. */
   readonly zoomLink: string | null;
+  /**
+   * A cancelled AAC Screening whose request went back to waiting (E67a; ADR 0052 O9). Read from the request's ID,
+   * status and earlier appointment only (DM 1.7). Left out = false.
+   */
+  readonly aacRebook?: boolean;
 }
 
 export interface BookingSite {
@@ -395,9 +400,20 @@ function cancelled(f: BookingFacts, to: string, site: BookingSite): OutgoingMail
     // E68: client_erased, class_below_minimum, or any reason not listed. Neutral: says nothing about why.
     lead = para('This session is cancelled.');
   }
-  const next: Block[] = f.hasAccount
-    ? [{ t: 'portal', lead: 'To book another time, open the portal or message us.', url: `${site.origin}/portal`, button: true }]
-    : [para("To book another time, reply to this email or message us. We'll help you find one.")];
+  const next: Block[] =
+    f.hasAccount && f.aacRebook === true
+      ? [
+          // E67a, in place of E67: the screening request waits again (no ID in the address).
+          para(
+            flagged(
+              'The clinic will call or message you to agree a new time for the screening. If you no longer need it, you can withdraw the request in your portal.',
+            ),
+          ),
+          { t: 'button', label: 'Open in portal', url: `${site.origin}/portal/children` },
+        ]
+      : f.hasAccount
+        ? [{ t: 'portal', lead: 'To book another time, open the portal or message us.', url: `${site.origin}/portal`, button: true }]
+        : [para("To book another time, reply to this email or message us. We'll help you find one.")];
   const blocks: Block[] = [
     greeting(f.guardianName),
     lead,

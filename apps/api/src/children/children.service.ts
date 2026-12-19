@@ -31,6 +31,7 @@ import type {
   RequestList,
 } from './children.dto.js';
 import * as SQL from './children.sql.js';
+import { AacService } from '../aac/aac.service.js';
 
 // "My children" for parents and child link requests for the clinic (PRD FR-21, FR-35; SKILL.md §3.22, §3.23; ADR
 // 0051, ADR 0023). Every method runs in one transaction as the signed-in actor (§4.11). Migration 0020 decides who may
@@ -161,7 +162,10 @@ function record(r: RecordRow): ChildRecord {
 
 @Injectable()
 export class ChildrenService {
-  constructor(private readonly db: AppDb) {}
+  constructor(
+    private readonly db: AppDb,
+    private readonly aac: AacService,
+  ) {}
 
   /** A read: one transaction; a refusal the function returns is thrown after the commit. */
   private async read<T>(principal: Principal, reqId: string, fn: (c: Queryable) => Promise<T | After>): Promise<T> {
@@ -185,6 +189,7 @@ export class ChildrenService {
       const state = (await c.query<{ account_linked: boolean; link_ended: boolean }>(SQL.PORTAL_STATE, [])).rows[0]!;
       const children = (await c.query<ChildRow>(SQL.PORTAL_CHILDREN, [])).rows;
       const refused = (await c.query<{ request_id: string; shown_name: string }>(SQL.PORTAL_REFUSED, [])).rows;
+      const aac = await this.aac.cards(c, children.map((r) => r.client_id));
       await c.query(ACCESS_LOG, ['list', 'client', null, null, null, 'allowed']);
       return {
         accountLinked: state.account_linked,
@@ -204,6 +209,8 @@ export class ChildrenService {
                 state: seatState(r.next.status, r.next.paymentRequired),
               }
             : null,
+          aac: aac.get(r.client_id)?.aac ?? null,
+          mayAskAac: aac.get(r.client_id)?.mayAsk ?? false,
         })),
         notApproved: refused.map((r) => ({ requestId: r.request_id, firstName: r.shown_name })),
         linkEnded: state.link_ended,

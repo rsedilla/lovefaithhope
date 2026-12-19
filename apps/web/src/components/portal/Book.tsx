@@ -433,6 +433,21 @@ export function BookStart() {
             </div>
           ) : null}
 
+          {/* AR-02 (design/aac-requests/spec.md): whenever a child is chosen, even with nothing to book. */}
+          {child && svc ? (
+            <p className="pb-aac" data-line="aac">
+              Asking about{' '}
+              <a className="pb-inline" href="/learn/what-is-aac" aria-label="AAC, what it means">
+                AAC
+              </a>
+              ?{' '}
+              <a className="pb-inline" href="/portal/aac/request?from=book">
+                Send an AAC screening request
+              </a>{' '}
+              instead. <Flag kind="clinic" note="wording (design/aac-requests/spec.md AR-02)" />
+            </p>
+          ) : null}
+
           {child && service ? (
             <fieldset className="field pb-group" aria-describedby={missing === 'mode' ? missingId : undefined}>
               <legend id="pb-mode" tabIndex={-1}>

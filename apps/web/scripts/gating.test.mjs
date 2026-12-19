@@ -23,7 +23,7 @@ describe('build gating (spec-option-b §3.1, PRD FR-06)', () => {
   });
   it('My children and the child link requests go with the portal and staff routes (ADR 0042, §3.1)', () => {
     const list = filesToRemove({ stories: true, production: true, accounts: false });
-    for (const page of ['portal/children', 'portal/children/add', 'portal/children/edit', 'portal/children/withdraw', 'staff/child-links']) {
+    for (const page of ['portal/children', 'portal/children/add', 'portal/children/edit', 'portal/children/withdraw', 'staff/child-links', 'portal/aac/request', 'portal/aac/withdraw', 'staff/aac', 'staff/aac/request', 'staff/aac/book']) {
       assert.ok(existsSync(new URL(`../src/app/${page}/page.tsx`, import.meta.url)), page);
       assert.ok(list.includes(page.split('/')[0]), `${page}: its folder is deleted from a build without accounts`);
       // The written-out comparison lets the bundler drop the screen's code too (src/lib/site.ts).

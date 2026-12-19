@@ -6778,6 +6778,1027 @@
           "staff"
         ]
       }
+    },
+    "/api/v1/portal/aac-requests/form": {
+      "get": {
+        "operationId": "PortalAacController_form",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AacForm"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "__Host-lfh_session": []
+          }
+        ],
+        "tags": [
+          "portal"
+        ]
+      }
+    },
+    "/api/v1/portal/aac-requests": {
+      "post": {
+        "operationId": "PortalAacController_create",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never does it twice.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AacRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AacSent"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "__Host-lfh_session": []
+          }
+        ],
+        "tags": [
+          "portal"
+        ]
+      }
+    },
+    "/api/v1/portal/aac-requests/{requestId}": {
+      "get": {
+        "operationId": "PortalAacController_one",
+        "parameters": [
+          {
+            "name": "requestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalAacRequest"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "__Host-lfh_session": []
+          }
+        ],
+        "tags": [
+          "portal"
+        ]
+      }
+    },
+    "/api/v1/portal/aac-requests/{requestId}/withdraw": {
+      "post": {
+        "operationId": "PortalAacController_withdraw",
+        "parameters": [
+          {
+            "name": "requestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never does it twice.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AacWithdrawDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AacDone"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "__Host-lfh_session": []
+          }
+        ],
+        "tags": [
+          "portal"
+        ]
+      }
+    },
+    "/api/v1/staff/aac-requests": {
+      "get": {
+        "operationId": "StaffAacController_list",
+        "parameters": [
+          {
+            "name": "list",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "waiting",
+                "booked",
+                "past"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffAacList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "__Host-lfh_session": []
+          }
+        ],
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/v1/staff/aac-requests/count": {
+      "get": {
+        "operationId": "StaffAacController_count",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AacWaitingCount"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "__Host-lfh_session": []
+          }
+        ],
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/v1/staff/aac-requests/{requestId}": {
+      "get": {
+        "operationId": "StaffAacController_one",
+        "parameters": [
+          {
+            "name": "requestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffAacRequest"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "__Host-lfh_session": []
+          }
+        ],
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/v1/staff/aac-requests/{requestId}/contacted": {
+      "post": {
+        "operationId": "StaffAacController_contacted",
+        "parameters": [
+          {
+            "name": "requestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never does it twice.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AacContactedDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AacDone"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "__Host-lfh_session": []
+          }
+        ],
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/v1/staff/aac-requests/{requestId}/close": {
+      "post": {
+        "operationId": "StaffAacController_close",
+        "parameters": [
+          {
+            "name": "requestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never does it twice.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AacCloseDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AacDone"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "__Host-lfh_session": []
+          }
+        ],
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/v1/staff/aac-requests/{requestId}/book": {
+      "post": {
+        "operationId": "StaffAacController_book",
+        "parameters": [
+          {
+            "name": "requestId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never does it twice.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AacBookDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AacBooked"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "__Host-lfh_session": []
+          }
+        ],
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/v1/staff/appointments/{appointmentId}/aac-request": {
+      "get": {
+        "operationId": "StaffAacAppointmentController_appointmentRequest",
+        "parameters": [
+          {
+            "name": "appointmentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppointmentAacRequest"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "__Host-lfh_session": []
+          }
+        ],
+        "tags": [
+          "staff"
+        ]
+      }
     }
   },
   "info": {
@@ -7810,6 +8831,10 @@
           "service": {
             "type": "string"
           },
+          "serviceCode": {
+            "type": "string",
+            "description": "The booking type’s fixed code, like `aac_screening`. The name can be edited; the code can’t."
+          },
           "mode": {
             "type": "string",
             "enum": [
@@ -7862,6 +8887,7 @@
           "start",
           "end",
           "service",
+          "serviceCode",
           "mode",
           "status",
           "confirmedSeats",
@@ -8823,6 +9849,10 @@
           "aheadMinutes": {
             "type": "number",
             "description": "How far ahead the service may be booked, in minutes from now (the window a move may use, §5.13)."
+          },
+          "fromAacRequest": {
+            "type": "boolean",
+            "description": "Made from an AAC screening request the family still sees (AR-80, AR-81)."
           }
         },
         "required": [
@@ -8838,7 +9868,8 @@
           "canChange",
           "noticeMinutes",
           "lengthMinutes",
-          "aheadMinutes"
+          "aheadMinutes",
+          "fromAacRequest"
         ]
       },
       "PortalOpenZoomDto": {
@@ -9727,6 +10758,157 @@
           "state"
         ]
       },
+      "AacPayment": {
+        "type": "object",
+        "properties": {
+          "needed": {
+            "type": "boolean",
+            "description": "The seat waits for an approved payment proof before it is confirmed (§5.23)."
+          },
+          "proofs": {
+            "type": "number",
+            "description": "Screenshots on this seat, clinic-added ones included (ADR 0047 Decision 6)."
+          },
+          "moreAllowed": {
+            "type": "number",
+            "description": "How many more the seat can take (§5.24)."
+          },
+          "latest": {
+            "nullable": true,
+            "description": "The newest screenshot: who added it and where it stands.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PortalLatestProof"
+              }
+            ]
+          },
+          "amountMismatch": {
+            "type": "boolean",
+            "description": "The newest is the family’s own and was not accepted because the amount didn’t match (AR-55d)."
+          }
+        },
+        "required": [
+          "needed",
+          "proofs",
+          "moreAllowed",
+          "latest",
+          "amountMismatch"
+        ]
+      },
+      "PortalAacScreening": {
+        "type": "object",
+        "properties": {
+          "appointmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "online",
+              "face_to_face"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "confirmed",
+              "waiting_for_payment",
+              "waiting_for_clinic",
+              "waitlisted",
+              "cancelled",
+              "attended",
+              "no_show"
+            ]
+          },
+          "payment": {
+            "nullable": true,
+            "description": "Null when the seat needs no payment and has none, or is another guardian’s.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AacPayment"
+              }
+            ]
+          }
+        },
+        "required": [
+          "appointmentId",
+          "start",
+          "end",
+          "mode",
+          "state",
+          "payment"
+        ]
+      },
+      "PortalAac": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "booked",
+              "done",
+              "closed"
+            ]
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Waiting or booked. For \"See what you sent\" and Withdraw."
+          },
+          "mine": {
+            "type": "boolean",
+            "description": "This account sent it: only then \"See what you sent\" and \"Withdraw request\" show."
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Waiting or booked: when it was sent (AR-51)."
+          },
+          "didNotGoAhead": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Waiting again: the start of the screening that didn’t go ahead (AR-52)."
+          },
+          "screening": {
+            "nullable": true,
+            "description": "Booked: the screening (AR-53 to AR-55e).",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PortalAacScreening"
+              }
+            ]
+          },
+          "adult": {
+            "type": "boolean",
+            "description": "The person is 18 or over today in Manila: another request can’t be sent here (AR-63, AR-70). No birth date on file = false."
+          }
+        },
+        "required": [
+          "state",
+          "requestId",
+          "mine",
+          "sentAt",
+          "didNotGoAhead",
+          "screening",
+          "adult"
+        ]
+      },
       "PortalChild": {
         "type": "object",
         "properties": {
@@ -9765,6 +10947,20 @@
                 "$ref": "#/components/schemas/NextSession"
               }
             ]
+          },
+          "aac": {
+            "nullable": true,
+            "description": "The AAC section of the card (design/aac-requests/spec.md §4). Null = none.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PortalAac"
+              }
+            ]
+          },
+          "mayAskAac": {
+            "type": "boolean",
+            "description": "The \"Ask for an AAC screening\" link shows (AR-01)."
           }
         },
         "required": [
@@ -9773,7 +10969,9 @@
           "initial",
           "link",
           "sentAt",
-          "nextSession"
+          "nextSession",
+          "aac",
+          "mayAskAac"
         ]
       },
       "RefusedChild": {
@@ -10446,6 +11644,930 @@
         },
         "required": [
           "phone"
+        ]
+      },
+      "AacFormChild": {
+        "type": "object",
+        "properties": {
+          "clientId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "firstName": {
+            "type": "string",
+            "description": "The nickname, or else the given name."
+          },
+          "initial": {
+            "type": "string"
+          },
+          "link": {
+            "type": "string",
+            "enum": [
+              "confirmed",
+              "pending"
+            ]
+          },
+          "mayAsk": {
+            "type": "boolean",
+            "description": "False = 18 or over (see `adult`), an open request, a done screening or a \"Closed\" still showing (AR-13)."
+          },
+          "adult": {
+            "type": "boolean",
+            "description": "18 or over today in Manila: no request in the portal, show the adult line (AR-14; SKILL.md §5.32). No birth date on file = false."
+          }
+        },
+        "required": [
+          "clientId",
+          "firstName",
+          "initial",
+          "link",
+          "mayAsk",
+          "adult"
+        ]
+      },
+      "AacContact": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "phone",
+          "email"
+        ]
+      },
+      "AacForm": {
+        "type": "object",
+        "properties": {
+          "children": {
+            "description": "The children on My children, linked first, then by name. A relationship of \"self\" is never listed (O3).",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AacFormChild"
+            }
+          },
+          "contact": {
+            "$ref": "#/components/schemas/AacContact"
+          }
+        },
+        "required": [
+          "children",
+          "contact"
+        ]
+      },
+      "AacRequestDto": {
+        "type": "object",
+        "properties": {
+          "clientId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A child the parent sees on My children, linked or waiting."
+          },
+          "communicationMethods": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 8,
+            "items": {
+              "type": "string",
+              "enum": [
+                "speech",
+                "sounds",
+                "gestures",
+                "pointing",
+                "pictures",
+                "device_or_app",
+                "writing",
+                "other"
+              ]
+            }
+          },
+          "usesAacTool": {
+            "type": "boolean"
+          },
+          "aacToolName": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 100,
+            "description": "Only with usesAacTool = true. Empty or null = none."
+          },
+          "preferredMode": {
+            "type": "string",
+            "enum": [
+              "online",
+              "face_to_face",
+              "either"
+            ]
+          },
+          "homeLanguages": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 6,
+            "items": {
+              "type": "string",
+              "enum": [
+                "fil",
+                "en",
+                "nan",
+                "ceb",
+                "bik",
+                "other"
+              ]
+            }
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500,
+            "description": "Empty or null = none."
+          }
+        },
+        "required": [
+          "clientId",
+          "communicationMethods",
+          "usesAacTool",
+          "preferredMode",
+          "homeLanguages"
+        ]
+      },
+      "AacSent": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "clientId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "requestId",
+          "clientId"
+        ]
+      },
+      "PortalAacRequest": {
+        "type": "object",
+        "properties": {
+          "communicationMethods": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "speech",
+                "sounds",
+                "gestures",
+                "pointing",
+                "pictures",
+                "device_or_app",
+                "writing",
+                "other"
+              ]
+            }
+          },
+          "usesAacTool": {
+            "type": "boolean"
+          },
+          "aacToolName": {
+            "type": "string",
+            "nullable": true
+          },
+          "preferredMode": {
+            "type": "string",
+            "enum": [
+              "online",
+              "face_to_face",
+              "either"
+            ]
+          },
+          "homeLanguages": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "fil",
+                "en",
+                "nan",
+                "ceb",
+                "bik",
+                "other",
+                "und"
+              ]
+            }
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "communicationMethods",
+          "usesAacTool",
+          "aacToolName",
+          "preferredMode",
+          "homeLanguages",
+          "note",
+          "requestId",
+          "sentAt"
+        ]
+      },
+      "AacWithdrawDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "AacDone": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "requestId"
+        ]
+      },
+      "AacScreening": {
+        "type": "object",
+        "properties": {
+          "appointmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "online",
+              "face_to_face"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "confirmed",
+              "waiting_for_payment",
+              "waiting_for_clinic",
+              "waitlisted",
+              "cancelled",
+              "attended",
+              "no_show"
+            ]
+          }
+        },
+        "required": [
+          "appointmentId",
+          "start",
+          "end",
+          "mode",
+          "state"
+        ]
+      },
+      "StaffAacRow": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "clientId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "childName": {
+            "type": "string",
+            "description": "The nickname, or else the given name."
+          },
+          "childInitial": {
+            "type": "string"
+          },
+          "ageYears": {
+            "type": "number",
+            "nullable": true,
+            "description": "Whole years today (Manila); null = no birth date."
+          },
+          "ageGroup": {
+            "type": "string",
+            "enum": [
+              "child",
+              "teen",
+              "adult"
+            ],
+            "description": "Worked out on the day it was sent."
+          },
+          "guardianId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "parentName": {
+            "type": "string"
+          },
+          "relationship": {
+            "type": "string",
+            "enum": [
+              "mother",
+              "father",
+              "grandparent",
+              "legal_guardian",
+              "other_relative",
+              "other",
+              "self"
+            ],
+            "nullable": true,
+            "description": "Of the parent’s link to the child, whatever its state."
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "preferredMode": {
+            "type": "string",
+            "enum": [
+              "online",
+              "face_to_face",
+              "either"
+            ]
+          },
+          "chip": {
+            "type": "string",
+            "enum": [
+              "new",
+              "contacted",
+              "again",
+              "booked",
+              "waiting_for_payment",
+              "done",
+              "closed"
+            ]
+          },
+          "previousScreening": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Waiting again: the screening that didn’t go ahead."
+          },
+          "childLinked": {
+            "type": "boolean",
+            "description": "The parent’s link to the child is confirmed: only then can the screening be booked (Decision 14)."
+          },
+          "parentSees": {
+            "type": "boolean",
+            "description": "False = the parent can’t see this request any more (AR-107)."
+          },
+          "screening": {
+            "nullable": true,
+            "description": "Booked or done.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AacScreening"
+              }
+            ]
+          },
+          "closedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "closeReason": {
+            "type": "string",
+            "enum": [
+              "family_asked",
+              "not_reached",
+              "duplicate",
+              "other"
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "requestId",
+          "clientId",
+          "childName",
+          "childInitial",
+          "ageYears",
+          "ageGroup",
+          "guardianId",
+          "parentName",
+          "relationship",
+          "sentAt",
+          "preferredMode",
+          "chip",
+          "previousScreening",
+          "childLinked",
+          "parentSees",
+          "screening",
+          "closedAt",
+          "closeReason"
+        ]
+      },
+      "StaffAacList": {
+        "type": "object",
+        "properties": {
+          "waiting": {
+            "type": "number",
+            "description": "Waiting requests, whichever list was asked for."
+          },
+          "requests": {
+            "description": "Waiting: oldest first. Booked: soonest screening first. Past: newest first. At most 200.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StaffAacRow"
+            }
+          }
+        },
+        "required": [
+          "waiting",
+          "requests"
+        ]
+      },
+      "AacWaitingCount": {
+        "type": "object",
+        "properties": {
+          "waiting": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "waiting"
+        ]
+      },
+      "AacAnswers": {
+        "type": "object",
+        "properties": {
+          "communicationMethods": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "speech",
+                "sounds",
+                "gestures",
+                "pointing",
+                "pictures",
+                "device_or_app",
+                "writing",
+                "other"
+              ]
+            }
+          },
+          "usesAacTool": {
+            "type": "boolean"
+          },
+          "aacToolName": {
+            "type": "string",
+            "nullable": true
+          },
+          "preferredMode": {
+            "type": "string",
+            "enum": [
+              "online",
+              "face_to_face",
+              "either"
+            ]
+          },
+          "homeLanguages": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "fil",
+                "en",
+                "nan",
+                "ceb",
+                "bik",
+                "other",
+                "und"
+              ]
+            }
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "communicationMethods",
+          "usesAacTool",
+          "aacToolName",
+          "preferredMode",
+          "homeLanguages",
+          "note"
+        ]
+      },
+      "AacConsentText": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "text"
+        ]
+      },
+      "AacBooking": {
+        "type": "object",
+        "properties": {
+          "bookingTypeId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The AAC Screening service, for the free times."
+          },
+          "online": {
+            "type": "boolean"
+          },
+          "faceToFace": {
+            "type": "boolean"
+          },
+          "minutesFaceToFace": {
+            "type": "number",
+            "description": "In minutes, face-to-face; null = not offered that way.",
+            "nullable": true
+          },
+          "minutesOnline": {
+            "type": "number",
+            "nullable": true
+          },
+          "needsPayment": {
+            "type": "boolean"
+          },
+          "consentOnFile": {
+            "type": "boolean",
+            "description": "An online consent in force at the current wording."
+          },
+          "consent": {
+            "nullable": true,
+            "description": "Null = online booking is closed (§5.20).",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AacConsentText"
+              }
+            ]
+          }
+        },
+        "required": [
+          "bookingTypeId",
+          "online",
+          "faceToFace",
+          "minutesFaceToFace",
+          "minutesOnline",
+          "needsPayment",
+          "consentOnFile",
+          "consent"
+        ]
+      },
+      "StaffAacRequest": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "clientId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "childName": {
+            "type": "string",
+            "description": "The nickname, or else the given name."
+          },
+          "childInitial": {
+            "type": "string"
+          },
+          "ageYears": {
+            "type": "number",
+            "nullable": true,
+            "description": "Whole years today (Manila); null = no birth date."
+          },
+          "ageGroup": {
+            "type": "string",
+            "enum": [
+              "child",
+              "teen",
+              "adult"
+            ],
+            "description": "Worked out on the day it was sent."
+          },
+          "guardianId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "parentName": {
+            "type": "string"
+          },
+          "relationship": {
+            "type": "string",
+            "enum": [
+              "mother",
+              "father",
+              "grandparent",
+              "legal_guardian",
+              "other_relative",
+              "other",
+              "self"
+            ],
+            "nullable": true,
+            "description": "Of the parent’s link to the child, whatever its state."
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "preferredMode": {
+            "type": "string",
+            "enum": [
+              "online",
+              "face_to_face",
+              "either"
+            ]
+          },
+          "chip": {
+            "type": "string",
+            "enum": [
+              "new",
+              "contacted",
+              "again",
+              "booked",
+              "waiting_for_payment",
+              "done",
+              "closed"
+            ]
+          },
+          "previousScreening": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Waiting again: the screening that didn’t go ahead."
+          },
+          "childLinked": {
+            "type": "boolean",
+            "description": "The parent’s link to the child is confirmed: only then can the screening be booked (Decision 14)."
+          },
+          "parentSees": {
+            "type": "boolean",
+            "description": "False = the parent can’t see this request any more (AR-107)."
+          },
+          "screening": {
+            "nullable": true,
+            "description": "Booked or done.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AacScreening"
+              }
+            ]
+          },
+          "closedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "closeReason": {
+            "type": "string",
+            "enum": [
+              "family_asked",
+              "not_reached",
+              "duplicate",
+              "other"
+            ],
+            "nullable": true
+          },
+          "version": {
+            "type": "number",
+            "minimum": 1,
+            "description": "Send it back with every action."
+          },
+          "answers": {
+            "$ref": "#/components/schemas/AacAnswers"
+          },
+          "email": {
+            "type": "string",
+            "description": "The account’s email. The phone is a separate, logged read."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "submitted",
+              "under_review",
+              "scheduled",
+              "completed",
+              "declined"
+            ]
+          },
+          "linkRequestId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Child not linked yet: the child link request to open (AR-125)."
+          },
+          "booking": {
+            "nullable": true,
+            "description": "Waiting and linked only. Null for a waiting, linked request = the AAC Screening service is switched off (AR-155).",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AacBooking"
+              }
+            ]
+          }
+        },
+        "required": [
+          "requestId",
+          "clientId",
+          "childName",
+          "childInitial",
+          "ageYears",
+          "ageGroup",
+          "guardianId",
+          "parentName",
+          "relationship",
+          "sentAt",
+          "preferredMode",
+          "chip",
+          "previousScreening",
+          "childLinked",
+          "parentSees",
+          "screening",
+          "closedAt",
+          "closeReason",
+          "version",
+          "answers",
+          "email",
+          "status",
+          "linkRequestId",
+          "booking"
+        ]
+      },
+      "AacContactedDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "minimum": 1,
+            "description": "The version the page was opened on. An older one answers 409 `request_answered`."
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
+      "AacCloseDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "minimum": 1,
+            "description": "The version the page was opened on. An older one answers 409 `request_answered`."
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "family_asked",
+              "not_reached",
+              "duplicate",
+              "other"
+            ],
+            "description": "ADR 0023. No free text. The family never sees it (§5.31)."
+          }
+        },
+        "required": [
+          "version",
+          "reason"
+        ]
+      },
+      "AacBookDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "minimum": 1,
+            "description": "The version the page was opened on. An older one answers 409 `request_answered`."
+          },
+          "therapistId": {
+            "type": "string",
+            "description": "`me` (default) for the signed-in account’s own calendar, or a therapist ID."
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "online",
+              "face_to_face"
+            ]
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "description": "ISO 8601 with offset (§11.1). The length is the AAC Screening’s."
+          },
+          "consentRecorded": {
+            "type": "boolean",
+            "description": "True = the staff member read the online-session consent to the parent, who agreed (§5.19)."
+          }
+        },
+        "required": [
+          "version",
+          "mode",
+          "start"
+        ]
+      },
+      "AacBooked": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "screening": {
+            "$ref": "#/components/schemas/AacScreening"
+          }
+        },
+        "required": [
+          "requestId",
+          "screening"
+        ]
+      },
+      "AppointmentAacRequest": {
+        "type": "object",
+        "properties": {
+          "communicationMethods": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "speech",
+                "sounds",
+                "gestures",
+                "pointing",
+                "pictures",
+                "device_or_app",
+                "writing",
+                "other"
+              ]
+            }
+          },
+          "usesAacTool": {
+            "type": "boolean"
+          },
+          "aacToolName": {
+            "type": "string",
+            "nullable": true
+          },
+          "homeLanguages": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "fil",
+                "en",
+                "nan",
+                "ceb",
+                "bik",
+                "other",
+                "und"
+              ]
+            }
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "communicationMethods",
+          "usesAacTool",
+          "aacToolName",
+          "homeLanguages",
+          "note"
         ]
       }
     }

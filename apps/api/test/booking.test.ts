@@ -590,6 +590,7 @@ describe('parent: booking the own child (PRD FR-23 to FR-27)', () => {
       'canChange',
       'changeUntil',
       'end',
+      'fromAacRequest',
       'id',
       'joinWindowMinutes',
       'lengthMinutes',

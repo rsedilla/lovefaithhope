@@ -34,6 +34,7 @@ import type {
   StaffServices,
 } from './booking.dto.js';
 import * as SQL from './booking.sql.js';
+import { FROM_AAC_REQUEST } from '../aac/aac.sql.js';
 
 // Booking for staff and parents (build plan Increment 3; PRD FR-23 to FR-27, FR-30, FR-30a). Every method runs
 // in one transaction as the signed-in actor (SKILL.md §4.11, §11.10). The database holds every booking rule
@@ -131,6 +132,8 @@ export function fromDatabase(error: unknown, role: Principal['role']): unknown {
       return new ProblemException(409, 'not_open_for_booking', 'This service can’t be booked online yet.');
     case 'LF031':
       return new ProblemException(409, 'payment_needed', 'This session waits for an approved payment proof.');
+    case 'LF044':
+      return new ProblemException(409, 'child_not_linked', 'Confirm the child link first, then book.');
     default:
       return error;
   }
@@ -571,7 +574,7 @@ export class BookingService {
     });
   }
 
-  private async staffAgain(c: Queryable, id: string): Promise<StaffAppointment | null> {
+  private async staffAgainIn(c: Queryable, id: string): Promise<StaffAppointment | null> {
     const a = await this.staffAppointmentIn(c, id);
     if (!a) {
       return null;
@@ -588,97 +591,106 @@ export class BookingService {
    * never set aside.
    */
   staffBook(principal: Principal, reqId: string, therapistId: string, body: StaffBookDto, idem: Idempotency): Promise<Written<StaffAppointment>> {
+    return this.write(principal, reqId, idem, 201, (c) => this.bookIn(c, principal, therapistId, body), (c, id) => this.staffAgain(c, id));
+  }
+
+  /**
+   * The work of staffBook() inside a transaction the caller holds, so another change can share it (the AAC screening
+   * request is booked with its appointment, or neither: design/aac-requests/spec.md §9.3).
+   */
+  async bookIn(
+    c: Queryable,
+    principal: Principal,
+    therapistId: string,
+    body: StaffBookDto,
+  ): Promise<{ id: string; value: StaffAppointment } | After> {
     const office = OFFICE_ROLES.includes(principal.role);
-    return this.write(
-      principal,
-      reqId,
-      idem,
-      201,
-      async (c) => {
-        const therapist = await this.therapist(c, therapistId);
-        const pair = therapist ? (await c.query<PairRow>(SQL.FAMILY_PAIR, [body.clientId, body.guardianId])).rows[0] : undefined;
-        if (!therapist || !pair) {
-          await c.query(SQL.ACCESS_LOG, ['view', 'client', body.clientId, null, body.guardianId, 'denied']);
-          return new After(therapist ? notFound() : this.noTherapist(therapistId));
-        }
-        if (body.exception && !office) {
-          throw new ProblemException(403, 'exception_office_only', 'Only the clinic office can book an exception.');
-        }
-        const type = (await c.query<TypeRow>(SQL.TYPE_FOR_BOOKING, [body.bookingTypeId, body.mode, therapist.id])).rows[0];
-        if (!type || !type.is_active || type.is_class || type.max_clients !== 1 || !type.delivered) {
-          throw new ProblemException(409, 'service_not_offered', 'This service can’t be booked here.');
-        }
-        if (!type.mode_ok) {
-          throw new ProblemException(409, 'mode_not_allowed', 'This service isn’t offered that way.');
-        }
-        const slot = (await c.query<{ ahead: boolean; end_at: Date }>(SQL.SLOT_FOR, [body.start, type.id, body.mode])).rows[0]!;
-        if (!slot.ahead) {
-          throw fieldProblem('start', 'in_the_past', 'Choose a time that hasn’t passed.');
-        }
+    const therapist = await this.therapist(c, therapistId);
+    const pair = therapist ? (await c.query<PairRow>(SQL.FAMILY_PAIR, [body.clientId, body.guardianId])).rows[0] : undefined;
+    if (!therapist || !pair) {
+      await c.query(SQL.ACCESS_LOG, ['view', 'client', body.clientId, null, body.guardianId, 'denied']);
+      return new After(therapist ? notFound() : this.noTherapist(therapistId));
+    }
+    if (body.exception && !office) {
+      throw new ProblemException(403, 'exception_office_only', 'Only the clinic office can book an exception.');
+    }
+    const type = (await c.query<TypeRow>(SQL.TYPE_FOR_BOOKING, [body.bookingTypeId, body.mode, therapist.id])).rows[0];
+    if (!type || !type.is_active || type.is_class || type.max_clients !== 1 || !type.delivered) {
+      throw new ProblemException(409, 'service_not_offered', 'This service can’t be booked here.');
+    }
+    if (!type.mode_ok) {
+      throw new ProblemException(409, 'mode_not_allowed', 'This service isn’t offered that way.');
+    }
+    const slot = (await c.query<{ ahead: boolean; end_at: Date }>(SQL.SLOT_FOR, [body.start, type.id, body.mode])).rows[0]!;
+    if (!slot.ahead) {
+      throw fieldProblem('start', 'in_the_past', 'Choose a time that hasn’t passed.');
+    }
 
-        let consentId: string | null = null;
-        if (body.mode === 'online') {
-          consentId = (await c.query<{ id: string }>(SQL.CONSENT_IN_FORCE, [pair.client_id, type.id])).rows[0]?.id ?? null;
-          if (!consentId) {
-            if (!(await this.consentText(c))) {
-              throw new ProblemException(409, 'online_closed', 'Online booking is closed until the consent wording is approved.');
-            }
-            if (body.consentRecorded !== true || !office) {
-              // Only the office can record a consent for a parent (row-level security, DM 4.5).
-              throw new ProblemException(409, 'consent_required', 'An online session needs the online-session consent first.', [
-                { field: 'consentRecorded', code: office ? 'required' : 'office_only' },
-              ]);
-            }
-            consentId =
-              (await c.query<{ id: string }>(SQL.CONSENT_INSERT, [pair.client_id, type.id, pair.guardian_id, 'recorded_by_staff'])).rows[0]?.id ??
-              (await c.query<{ id: string }>(SQL.CONSENT_IN_FORCE, [pair.client_id, type.id])).rows[0]?.id ??
-              null;
-          }
+    let consentId: string | null = null;
+    if (body.mode === 'online') {
+      consentId = (await c.query<{ id: string }>(SQL.CONSENT_IN_FORCE, [pair.client_id, type.id])).rows[0]?.id ?? null;
+      if (!consentId) {
+        if (!(await this.consentText(c))) {
+          throw new ProblemException(409, 'online_closed', 'Online booking is closed until the consent wording is approved.');
         }
-
-        const id = (await c.query<{ id: string }>(SQL.NEW_ID)).rows[0]!.id;
-        await this.insertAppointment(c, id, type.id, therapist.id, body.mode, body.start, slot.end_at);
-
-        // The seat. An overridable refusal names its rule; the office's exception adds exactly that rule and the
-        // insert runs again, so no rule is worked out in this code (§5.13). Without an exception the office still
-        // gets the whole list of unmet rules, and everything is rolled back.
-        const rules: ExceptionRule[] = [];
-        const reason = body.exception?.reason ?? 'clinic_decision';
-        for (;;) {
-          await c.query(SQL.SAVEPOINT);
-          try {
-            await c.query(SQL.SEAT_INSERT, [
-              id,
-              pair.client_id,
-              pair.guardian_id,
-              type.staff_seat_status,
-              consentId,
-              rules,
-              rules.length > 0 ? reason : null,
-            ]);
-            break;
-          } catch (error) {
-            const rule = RULE_OF[sqlState(error) ?? ''];
-            if (!rule || rules.includes(rule)) {
-              throw error;
-            }
-            if (!office) {
-              throw ruleNotMet([rule]);
-            }
-            await c.query(SQL.SAVEPOINT_BACK);
-            rules.push(rule);
-          }
+        if (body.consentRecorded !== true || !office) {
+          // Only the office can record a consent for a parent (row-level security, DM 4.5).
+          throw new ProblemException(409, 'consent_required', 'An online session needs the online-session consent first.', [
+            { field: 'consentRecorded', code: office ? 'required' : 'office_only' },
+          ]);
         }
-        if (rules.length > 0 && !body.exception) {
-          throw ruleNotMet(rules);
-        }
+        consentId =
+          (await c.query<{ id: string }>(SQL.CONSENT_INSERT, [pair.client_id, type.id, pair.guardian_id, 'recorded_by_staff'])).rows[0]?.id ??
+          (await c.query<{ id: string }>(SQL.CONSENT_IN_FORCE, [pair.client_id, type.id])).rows[0]?.id ??
+          null;
+      }
+    }
 
-        await c.query(SQL.ACCESS_LOG, ['view', 'appointment', pair.client_id, id, pair.guardian_id, 'allowed']);
-        const made = (await this.staffAppointmentIn(c, id))!;
-        return { id, value: staffAppointment(made, rules) };
-      },
-      (c, id) => this.staffAgain(c, id),
-    );
+    const id = (await c.query<{ id: string }>(SQL.NEW_ID)).rows[0]!.id;
+    await this.insertAppointment(c, id, type.id, therapist.id, body.mode, body.start, slot.end_at);
+
+    // The seat. An overridable refusal names its rule; the office's exception adds exactly that rule and the
+    // insert runs again, so no rule is worked out in this code (§5.13). Without an exception the office still
+    // gets the whole list of unmet rules, and everything is rolled back.
+    const rules: ExceptionRule[] = [];
+    const reason = body.exception?.reason ?? 'clinic_decision';
+    for (;;) {
+      await c.query(SQL.SAVEPOINT);
+      try {
+        await c.query(SQL.SEAT_INSERT, [
+          id,
+          pair.client_id,
+          pair.guardian_id,
+          type.staff_seat_status,
+          consentId,
+          rules,
+          rules.length > 0 ? reason : null,
+        ]);
+        break;
+      } catch (error) {
+        const rule = RULE_OF[sqlState(error) ?? ''];
+        if (!rule || rules.includes(rule)) {
+          throw error;
+        }
+        if (!office) {
+          throw ruleNotMet([rule]);
+        }
+        await c.query(SQL.SAVEPOINT_BACK);
+        rules.push(rule);
+      }
+    }
+    if (rules.length > 0 && !body.exception) {
+      throw ruleNotMet(rules);
+    }
+
+    await c.query(SQL.ACCESS_LOG, ['view', 'appointment', pair.client_id, id, pair.guardian_id, 'allowed']);
+    const made = (await this.staffAppointmentIn(c, id))!;
+    return { id, value: staffAppointment(made, rules) };
+  }
+
+  /** The answer to a booking made again with the same key. */
+  staffAgain(c: Queryable, id: string): Promise<StaffAppointment | null> {
+    return this.staffAgainIn(c, id);
   }
 
   /** Moves a session to a new start; the length, the mode and each seat's status stay (PRD FR-30). */
@@ -806,10 +818,35 @@ export class BookingService {
   }
 
   /**
-   * The detail of a session for its parent. Of the parent's own seat (its guardian is the actor) only: the
-   * screenshot count with staff-added ones (ADR 0047 Decision 6), the newest one's source and status, the
-   * reason only when the newest is the family's own rejected portal upload (Decision 5), and which booking
-   * emails were queued (migration 0018). Never an image, method, reference number or uploader (§5.26).
+   * Where the payment of the parent's own seat stands: the screenshot count with staff-added ones (ADR 0047
+   * Decision 6), the newest one's source and status, the reason only when the newest is the family's own rejected
+   * portal upload (Decision 5). Null when the seat needs none and has none, or isn't this parent's (migration 0018).
+   */
+  async seatPayment(c: Queryable, participantId: string, paymentRequired: boolean): Promise<PortalSeatDetail['payment']> {
+    const p = (
+      await c.query<{ proofs: number; latest_source: ProofSource | null; latest_status: ProofStatus | null }>(SQL.PARENT_SEAT_PROOFS, [participantId])
+    ).rows[0];
+    if (!p || (!paymentRequired && p.proofs === 0)) {
+      return null;
+    }
+    let rejectReason: RejectReason | null = null;
+    if (p.latest_source === 'portal' && p.latest_status === 'rejected') {
+      const own = (await c.query<{ status: string; reject_reason: RejectReason | null }>(SQL.OWN_LATEST_UPLOAD, [participantId])).rows[0];
+      rejectReason = own?.status === 'rejected' ? own.reject_reason : null;
+    }
+    return {
+      needed: paymentRequired,
+      proofs: p.proofs,
+      moreAllowed: Math.max(0, PROOFS_PER_SEAT - p.proofs),
+      latest: p.latest_source && p.latest_status ? { from: p.latest_source, status: p.latest_status } : null,
+      rejectReason,
+    };
+  }
+
+  /**
+   * The detail of a session for its parent. Of the parent's own seat (its guardian is the actor) only: its payment
+   * (seatPayment()), and which booking emails were queued (migration 0018). Never an image, method, reference
+   * number or uploader (§5.26).
    */
   private async portalDetail(c: Queryable, a: PortalAppointmentRow): Promise<PortalAppointmentDetail> {
     const seats: PortalSeatDetail[] = [];
@@ -817,23 +854,7 @@ export class BookingService {
       let payment: PortalSeatDetail['payment'] = null;
       let emailed: EmailKind[] = [];
       if (s.own) {
-        const p = (
-          await c.query<{ proofs: number; latest_source: ProofSource | null; latest_status: ProofStatus | null }>(SQL.PARENT_SEAT_PROOFS, [s.participantId])
-        ).rows[0];
-        if (p && (s.paymentRequired || p.proofs > 0)) {
-          let rejectReason: RejectReason | null = null;
-          if (p.latest_source === 'portal' && p.latest_status === 'rejected') {
-            const own = (await c.query<{ status: string; reject_reason: RejectReason | null }>(SQL.OWN_LATEST_UPLOAD, [s.participantId])).rows[0];
-            rejectReason = own?.status === 'rejected' ? own.reject_reason : null;
-          }
-          payment = {
-            needed: s.paymentRequired,
-            proofs: p.proofs,
-            moreAllowed: Math.max(0, PROOFS_PER_SEAT - p.proofs),
-            latest: p.latest_source && p.latest_status ? { from: p.latest_source, status: p.latest_status } : null,
-            rejectReason,
-          };
-        }
+        payment = await this.seatPayment(c, s.participantId, s.paymentRequired);
         emailed = (await c.query<{ kind: string }>(SQL.OWN_NOTICES, [s.participantId])).rows.map((r) => EMAIL_OF[r.kind]!).filter(Boolean);
       }
       seats.push({
@@ -855,6 +876,7 @@ export class BookingService {
       lengthMinutes: a.length_minutes,
       aheadMinutes: a.ahead_minutes,
       seats,
+      fromAacRequest: (await c.query<{ from_aac: boolean }>(FROM_AAC_REQUEST, [a.id])).rows[0]?.from_aac === true,
     };
   }
 

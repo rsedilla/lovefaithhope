@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
-# The real undo steps, 0024's to 0007's down sections, run once on this test's own clone (guardian finding 13).
+# The real undo steps, 0028's to 0007's down sections, run once on this test's own clone (guardian finding 13).
 # This is a test OF the undo, not a reset: the suite never resets with undo steps (ADR 0015). Checks:
+#   down 0028 -> nothing changes (validation only); down 0027 and 0026 -> screening_previous_appointment and
+#                screening_one_open are gone; down 0025 -> its rules, answers and helpers are gone and 0006's
+#                enqueue_screening() and 0020's withdraw_own_request() and anonymise_family() are back; every column, CHECK and row stays,
+#                and a parent still can't read the clinic's close reason (the narrower policies are kept on purpose);
 #   down 0024 -> link_live_pair is back (with the open-rows predicate), the CHECKs stay valid;
 #   down 0023 -> link_open_pair is gone; down 0022 and 0021 -> link_identity_checked_by and link_closed_by are gone,
 #                every row stays; down 0020 -> its callable functions, triggers and type are gone and 0003's
@@ -81,6 +85,46 @@ BYIDX="SELECT coalesce(string_agg(c.relname, ',' ORDER BY c.relname), '-') FROM 
 UNVALID="SELECT count(*) FROM pg_constraint WHERE conrelid IN ('lfh.guardian_client_link'::regclass, 'lfh.clinic_setting'::regclass) AND NOT convalidated"
 check "$(sql -c "$NEWFN")/$(sql -c "$PAIRS")/$(sql -c "$BYIDX")/$(sql -c "$UNVALID")" "15/link_open_pair/link_closed_by,link_identity_checked_by/0" \
       "before the undo: 0020's functions, 0021-0023's indexes (valid), 0024's validated CHECKs"
+# AAC screening requests (0025-0028): a request the clinic closed with a reason, to show the undo keeps it.
+sql -f - > /dev/null <<'SQL'
+\ir _actors.psql
+:as_parent_b
+INSERT INTO lfh.aac_screening_request (id, client_id, guardian_id, submitted_by_user_id, communication_methods, uses_aac_tool, preferred_mode, home_languages)
+VALUES ('00000000-0000-7000-8000-000000003003', test.cid('B1'), lfh.actor_guardian_id(), lfh.actor_id(), '{speech}', false, 'either', '{en}');
+:as_coordinator
+SELECT lfh.close_screening_request('00000000-0000-7000-8000-000000003003', 1, 'not_reached');
+SQL
+CLOSED="SELECT status || '/' || close_reason || '/' || (closed_at IS NOT NULL) || '/' || version FROM lfh.aac_screening_request WHERE id = '00000000-0000-7000-8000-000000003003'"
+parent_b_reasons() { sql -f - <<'SQL' | tail -1
+\ir _actors.psql
+:as_parent_b
+SELECT count(*) FROM lfh.aac_screening_request WHERE close_reason IS NOT NULL;
+SQL
+}
+AACFN="SELECT count(*) FROM pg_proc WHERE pronamespace = 'lfh'::regnamespace AND proname IN ('aac_may_ask', 'screening_insert_rules', 'screening_transition', 'screening_answers_fixed', 'screening_back_to_waiting', 'lock_screening_request', 'screening_may_book', 'schedule_screening', 'mark_screening_contacted', 'close_screening_request', 'withdraw_screening_request', 'guardian_sees_client', 'screening_seat')"
+AACIDX="SELECT coalesce(string_agg(c.relname, ',' ORDER BY c.relname), '-') FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid WHERE c.relname IN ('screening_one_open', 'screening_previous_appointment') AND i.indisvalid"
+AACCOLS="SELECT count(*) FROM pg_attribute WHERE attrelid = 'lfh.aac_screening_request'::regclass AND attname IN ('version', 'close_reason', 'closed_at', 'previous_appointment_id') AND NOT attisdropped"
+AACUNVALID="SELECT count(*) FROM pg_constraint WHERE conrelid IN ('lfh.aac_screening_request'::regclass, 'lfh.clinic_setting'::regclass) AND NOT convalidated"
+check "$(sql -c "$CLOSED")/$(parent_b_reasons)" "declined/not_reached/true/2/0" "before the undo: a closed AAC request, and the parent can't read its reason"
+check "$(sql -c "$AACFN")/$(sql -c "$AACIDX")/$(sql -c "$AACCOLS")/$(sql -c "$AACUNVALID")" "13/screening_one_open,screening_previous_appointment/4/0" \
+      "before the undo: 0025's functions, 0026-0027's indexes (valid), the four columns, 0028's validated CHECKs"
+before_snap=$(sql -c "$SNAP"); before_rows=$(sql -c "$ROWS")
+dm down > "$WORK/down28.out" 2>&1; rc=$?
+check "$rc/$(sql -c "$AACUNVALID")" "0/0" "0028 down runs; the CHECKs stay valid"
+dm down > "$WORK/down27.out" 2>&1; rc=$?
+check "$rc/$(sql -c "$AACIDX")" "0/screening_one_open" "0027 down runs: screening_previous_appointment is gone"
+dm down > "$WORK/down26.out" 2>&1; rc=$?
+check "$rc/$(sql -c "$AACIDX")" "0/-" "0026 down runs: screening_one_open is gone"
+dm down > "$WORK/down25.out" 2>&1; rc=$?
+check "$rc" 0 "0025 down runs"
+check "$(sql -c "$AACFN")/$(sql -c "$AACCOLS")" "0/4" "0025 down: its functions are gone, its four columns stay (history, §12.13)"
+check "$(sql -c "$CLOSED")/$(parent_b_reasons)" "declined/not_reached/true/2/0" "0025 down: the closed request is kept, and the parent still can't read the reason"
+check "$(sql -c "SELECT has_column_privilege('lfh_worker', 'lfh.aac_screening_request', 'previous_appointment_id', 'SELECT')")" "f" "0025 down: the worker's column grant is gone"
+check "$(sql -c "SELECT position('aac_screening_request' IN prosrc) FROM pg_proc WHERE oid = to_regprocedure('lfh.withdraw_own_request(uuid)')")" 0 "0025 down: 0020's withdraw_own_request() is back"
+# 0020's anonymise_family(), word for word: its text in the migration file against what the down left in the database.
+sql -c "SELECT prosrc FROM pg_proc WHERE oid = to_regprocedure('lfh.anonymise_family(uuid, uuid)')" | tr -d '\r' | grep -v '^$' > "$WORK/erase.db"
+awk '/^CREATE OR REPLACE FUNCTION lfh.anonymise_family/{f=1} f{print} f&&/^END \$\$;/{exit}' "$MIGRATIONS_DIR/0020_child_link_requests.sql" | tr -d '\r' | sed -e '1,2d' -e 's/^END \$\$;$/END /' | grep -v '^$' > "$WORK/erase.file"
+check "$(wc -l < "$WORK/erase.file" | awk '{print ($1 > 80)}')/$(diff "$WORK/erase.file" "$WORK/erase.db" > /dev/null && echo same)" "1/same" "0025 down: 0020's anonymise_family() is back, word for word"
 dm down > "$WORK/down24.out" 2>&1; rc=$?
 check "$rc" 0 "0024 down runs"
 check "$(sql -c "$PAIRS")" "link_live_pair,link_open_pair" "0024 down: link_live_pair is back, so one rule always stands"
@@ -180,8 +224,9 @@ check "$(sql -c "$TABLES")" "$before_tables" "0007 down: every table is still th
 check "$(sql -c "$ROWS")" "$before_rows" "0007 down: every row is still there"
 check "$(sql -c "SELECT has_table_privilege('lfh_backup', 'lfh.client', 'SELECT')")" "t" "0007 down: lfh_backup keeps its SELECT"
 dm up > "$WORK/up.out" 2>&1; rc=$?
-check "$rc" 0 "0007 to 0024 up run again after their downs"
-check "$(sql -c "$SNAP")" "$before_snap" "0007 to 0024 up again: policies, grants, functions and triggers exactly as before"
+check "$rc" 0 "0007 to 0028 up run again after their downs"
+check "$(sql -c "$SNAP")" "$before_snap" "0007 to 0028 up again: policies, grants, functions and triggers exactly as before"
+check "$(sql -c "$AACFN")/$(sql -c "$AACIDX")/$(sql -c "$AACUNVALID")" "13/screening_one_open,screening_previous_appointment/0" "0025 to 0028 up again: the functions, the indexes (valid), every CHECK validated"
 check "$(sql -c "$NEWFN")/$(sql -c "$PAIRS")/$(sql -c "$BYIDX")/$(sql -c "$UNVALID")" "15/link_open_pair/link_closed_by,link_identity_checked_by/0" \
       "0020 to 0024 up again: the functions, the indexes (valid) and every CHECK validated"
 check "$(sql -c "$REFUSED")/$(parent_reads)" "refused/other/true/0" "up again: the answered request is as it was"
@@ -192,7 +237,7 @@ check "$(sql -c "$TLINK")" "1/1" "0015 up again: its trigger and function"
 check "$(sql -c "$STAFF")/$(sql -c "$SRCDEF")" "2/1/1/none" "0016 up again: its policies and function, and the source column without a default"
 check "$(sql -c "SELECT count(*) FROM pg_constraint WHERE conrelid = 'lfh.notification'::regclass AND NOT convalidated")" 0 "0013 up again: every notification CHECK is validated"
 check "$(sql -c "SELECT count(*) FROM pg_index WHERE indexrelid = 'lfh.notification_recovery_once'::regclass AND indisvalid AND indisunique")" 1 "0011 up again: the unique index is valid"
-for v in 24 23 22 21 20 19 18 17 16 15 14 13 12 11 10; do dm down > "$WORK/down${v}b.out" 2>&1; done
+for v in 28 27 26 25 24 23 22 21 20 19 18 17 16 15 14 13 12 11 10; do dm down > "$WORK/down${v}b.out" 2>&1; done
 dm down > "$WORK/down9b.out" 2>&1
 dm down > "$WORK/down0b.out" 2>&1
 dm down > "$WORK/down1b.out" 2>&1

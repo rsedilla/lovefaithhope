@@ -1370,7 +1370,7 @@
   .pb-box .pb-actions { margin-top: 10px; }
   .pb-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 0; }
   .pb-actions .flag { flex-basis: 100%; }
-  .pb-inline { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; color: var(--link); text-decoration: underline; padding: 0 2px; }
+  .pb-inline { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; justify-content: center; font-weight: 600; color: var(--link); text-decoration: underline; padding: 0 2px; }
   .pb-inline:focus-visible { outline: 3px solid var(--focus-c); outline-offset: 2px; border-radius: 6px; }
   .pb-help { margin-top: 26px; font-size: 16px; max-width: 760px; }
   .pb-chips { display: flex; flex-wrap: wrap; gap: 10px; }
@@ -1535,4 +1535,70 @@
   @media (prefers-reduced-motion: reduce) {
     .pb-skel .skel { animation: none; }
   }
+}
+
+/* AAC screening requests (design/aac-requests/option-a/mock.css; spec §3, §4, §9). Colours from the brand tokens only;
+   status is icon plus word (SKILL.md §13.5, §13.6); every target at least 44 px, tiles 52 px (§13.4). */
+@layer components {
+  .aac-sec { border-top: 1px solid var(--line); padding-top: 14px; display: grid; gap: 10px; justify-items: start; min-width: 0; }
+  .aac-sec > * { max-width: 100%; }
+  .aac-sec p { margin: 0; }
+  .aac-sec h3 { font-size: 18px; }
+  .aac-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; width: 100%; }
+  .aac-small { font-size: 16px; }
+  .aac-track { list-style: none; margin: 0; padding: 0; display: grid; width: 100%; }
+  .aac-step { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 10px; align-items: start; padding: 6px 0; position: relative; }
+  .aac-step::before { content: ''; position: absolute; left: 13px; top: 30px; bottom: -6px; width: 2px; background: var(--line); }
+  .aac-step:last-child::before { display: none; }
+  .aac-step b { font-weight: 600; display: block; color: var(--head); }
+  .aac-step.aac-now b { font-weight: 700; }
+  .aac-step small { font-size: 16px; }
+  .aac-dot { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: var(--text-label); font-weight: 700; background: var(--surf); border: 2px solid var(--line); position: relative; z-index: 1; }
+  .aac-step.aac-now .aac-dot { background: var(--color-sage-700); border-color: var(--color-sage-700); color: var(--color-white); }
+  .aac-step.aac-done .aac-dot { background: var(--color-mist); border-color: var(--color-mist); }
+  .aac-dot .ic { width: 16px; height: 16px; }
+  .aac-note { white-space: pre-wrap; }
+  .aac-page { display: grid; gap: 20px; }
+  .aac-safety { background: var(--surf); border: 2px solid var(--color-navy); border-left-width: 8px; border-radius: var(--radius-md); padding: 14px 16px; display: grid; gap: 10px; color: var(--color-navy); }
+  .aac-safety p { display: flex; gap: 10px; align-items: flex-start; margin: 0; }
+  .aac-safety .ic { flex: none; width: 20px; height: 20px; margin-top: 2px; }
+  .aac-safety b { font-weight: 700; }
+  .aac-form { display: grid; gap: 26px; }
+  .aac-form fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+  .aac-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .aac-tile { position: relative; }
+  .aac-tile input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .aac-tile label { display: flex; align-items: center; gap: 10px; min-height: 52px; height: 100%; padding: 8px 12px; border: 1.5px solid var(--input-line); border-radius: var(--radius-md); background: var(--surf); font-weight: 500; line-height: 1.25; cursor: pointer; overflow-wrap: anywhere; }
+  .aac-tile label::before { content: ''; flex: none; width: 22px; height: 22px; border: 2px solid var(--input-line); background: var(--surf); border-radius: 6px; }
+  .aac-tile input[type='radio'] + label::before { border-radius: 50%; }
+  .aac-tile input:checked + label { border: 3px solid var(--color-sage-700); background: var(--surf2); }
+  .aac-tile input[type='checkbox']:checked + label::before { background: var(--color-sage-700) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center/16px no-repeat; border-color: var(--color-sage-700); }
+  .aac-tile input[type='radio']:checked + label::before { border-color: var(--color-sage-700); background: var(--color-sage-700); box-shadow: inset 0 0 0 4px var(--color-white); }
+  .aac-tile input:focus-visible + label { outline: 3px solid var(--focus-c); outline-offset: 3px; }
+  .aac-tile label small { display: block; font-size: var(--text-label); font-weight: 400; }
+  .aac-form fieldset[aria-invalid='true'] .aac-tile label { border: 2px solid var(--err); }
+  .aac-sub { margin-top: 12px; padding: 12px 14px; border-left: 4px solid var(--line); }
+  .aac-for { display: flex; gap: 12px; align-items: center; padding: 12px 14px; background: var(--surf); border: 1px solid var(--line); border-radius: var(--radius-md); }
+  .aac-for b { font-family: var(--font-head-800); font-weight: 800; font-size: 19px; }
+  .aac-contact { display: flex; gap: 12px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surf2); overflow-wrap: anywhere; }
+  .aac-contact .ic { flex: none; width: 22px; height: 22px; margin-top: 2px; }
+  .aac-contact > div { display: grid; gap: 2px; min-width: 0; }
+  .aac-chosen:empty { display: none; }
+  .aac-chosen { margin-top: 12px; }
+  .aac-row-note { display: flex; gap: 6px; align-items: flex-start; font-size: 16px; }
+  .aac-row-note .ic { flex: none; width: 18px; height: 18px; margin-top: 2px; }
+  .aac-book { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+  /* As many columns as fit, so "Another time" never breaks inside a word in the narrower card. */
+  .aac-book .bk-slots { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+  .aac-check { display: grid; gap: 14px; }
+  .aac-from { margin: 12px 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-md); }
+  .aac-from > summary { display: flex; align-items: center; min-height: 44px; font-weight: 600; cursor: pointer; }
+  .aac-from > summary:focus-visible { outline: 3px solid var(--focus-c); outline-offset: 2px; }
+  .pb-aac { margin: 0; }
+  @media (min-width: 900px) {
+    .aac-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .cl-rows.aac-rows > li { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.3fr) auto; }
+    .aac-book { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); }
+  }
+  @media (forced-colors: active) { .aac-tile label { border: 1px solid CanvasText; } }
 }

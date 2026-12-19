@@ -204,6 +204,7 @@ interface BookingNow {
   account_role: string | null;
   account_status: string | null;
   link_setting: boolean;
+  aac_rebook: boolean;
 }
 
 /** LINK_BEFORE_SEND: the parent's account only. */
@@ -431,6 +432,7 @@ export class OutboxWorker {
       noticeMinutes: now.notice_minutes,
       linkSettingOn: now.link_setting,
       zoomLink,
+      aacRebook: kind === 'appointment_cancelled' && now.aac_rebook,
     };
     const mail = bookingEmail(facts, to, { origin: this.publicOrigin, replyTo: this.replyTo }, new Date());
 

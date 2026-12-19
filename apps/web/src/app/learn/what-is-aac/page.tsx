@@ -4,6 +4,7 @@ import { Flag } from '@/components/Flag';
 import { Icon } from '@/components/Icon';
 import { SafetyBox } from '@/components/SafetyBox';
 import { pageMetadata } from '@/content/seo';
+import { ACCOUNTS_ON } from '@/lib/site';
 
 export const metadata = pageMetadata('/learn/what-is-aac');
 
@@ -91,9 +92,12 @@ export default function WhatIsAacPage() {
         <aside className="aside-card">
           <h2>Asking about AAC?</h2>
           <p className="muted">For children and adults, online or in Binondo.</p>
-          <Link className="btn btn-primary btn-block" href="/request?service=aac">
-            Request an AAC screening
-          </Link>
+          {/* AR-03, AR-04 (design/aac-requests/spec.md): with accounts on, through the portal's request page, which sends a
+              visitor with no session on to the public form; with accounts off that page doesn't exist, so straight there.
+              A plain link: the portal page is never prefetched (SKILL.md §9.7). */}
+          <a className="btn btn-primary btn-block" href={ACCOUNTS_ON ? '/portal/aac/request?from=aac-page' : '/request?service=aac'}>
+            Ask for an AAC screening
+          </a>
           <Link className="alt" href="/services/aac">
             About AAC Intervention
           </Link>

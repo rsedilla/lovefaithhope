@@ -31,6 +31,7 @@ import { StatusChip } from '../StatusChip';
 import { AppShell, ShellLoading } from '../account/AppShell';
 import { usePrivatePage } from '../account/PrivateGuard';
 import { leaveIfSignedOut, useQuery } from '../staff/ScheduleParts';
+import { AacResult, AacSection, takeAacDone } from './Aac';
 import { ChildForm, type Found, SendButton } from './ChildForm';
 import { BackLink, ContactButtons, HelpLine, Notice, useOnline, useTitle } from './parts';
 
@@ -180,11 +181,13 @@ export function ChildrenList() {
   const session = usePrivatePage('portal');
   useTitle('My children');
   const [result] = useState(() => done);
+  // AR-41, AR-72: the AAC request pages leave their message the same way.
+  const [aacResult] = useState(takeAacDone);
   useEffect(() => {
     done = null;
   }, []);
   const { load, retry } = useLoad(session ? 'list' : null, readChildren);
-  const title = useTitleFocus(!!session && !result);
+  const title = useTitleFocus(!!session && !result && !aacResult);
 
   if (!session) return <ShellLoading />;
   const data = load.state === 'ready' ? load.data : null;
@@ -202,6 +205,7 @@ export function ChildrenList() {
         {data?.accountLinked && !empty ? <AddLink /> : null}
       </div>
       {result ? <Result result={result} /> : null}
+      {aacResult ? <AacResult result={aacResult} /> : null}
       {load.state === 'loading' ? <Loading text="Loading your children." /> : null}
       {load.state === 'error' ? <ListError onRetry={retry} /> : null}
       {data && !data.accountLinked ? <NotLinked /> : null}
@@ -224,6 +228,7 @@ export function ChildrenList() {
                 <li className="card mc-card" key={c.clientId} data-child={c.clientId}>
                   <CardTop id={c.clientId} name={childLabel(c)} chip={c.link === 'confirmed' ? 'linked' : 'clinic'} />
                   {c.link === 'confirmed' ? <LinkedCard child={c} onGone={retry} /> : <WaitingCard child={c} />}
+                  <AacSection clientId={c.clientId} name={c.firstName} aac={c.aac} mayAsk={c.mayAskAac} nextId={c.nextSession?.appointmentId ?? null} />
                 </li>
               ))}
               {data.notApproved.map((r) => (
@@ -767,6 +772,7 @@ function Withdraw({ request }: { request: ChildDetails }) {
     done = { kind: 'withdrawn' };
     router.push(LIST);
   });
+  const aacOpen = useOpenAacRequest(request.clientId);
 
   function withdraw() {
     if (busy || !online) return;
@@ -791,6 +797,11 @@ function Withdraw({ request }: { request: ChildDetails }) {
             <p>
               The clinic won’t check it any more, and {name} will be off your list. You can add {name} again later. <Words />
             </p>
+            {aacOpen ? (
+              <p>
+                Your AAC screening request for {name} will be withdrawn too. <Words />
+              </p>
+            ) : null}
             {press ? (
               <Notice kind="alert" title="We couldn’t tell if the request was withdrawn" focusKey={press.n}>
                 <p>
@@ -825,4 +836,26 @@ function Withdraw({ request }: { request: ChildDetails }) {
       </div>
     </>
   );
+}
+
+/**
+ * MC-70 (design/aac-requests/spec.md §11 item 2): whether the child has an open AAC screening request, which the
+ * withdraw takes with it (ADR 0052 Decision 13). Read from the list answer; no answer shows no line.
+ */
+function useOpenAacRequest(clientId: string): boolean {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    let on = true;
+    void api
+      .GET('/api/v1/portal/children')
+      .then(({ data }) => {
+        const aac = data?.children.find((c) => c.clientId === clientId)?.aac;
+        if (on) setOpen(aac?.state === 'waiting' || aac?.state === 'booked');
+      })
+      .catch(() => undefined);
+    return () => {
+      on = false;
+    };
+  }, [clientId]);
+  return open;
 }

@@ -48,6 +48,7 @@ import { Icon, type IconName } from '../Icon';
 import { type ChipKind, StatusChip } from '../StatusChip';
 import { AppShell, ShellLoading } from '../account/AppShell';
 import { usePrivatePage } from '../account/PrivateGuard';
+import { FromScreeningRequest } from './Aac';
 import { LinkForm } from './LinkForm';
 import {
   Dialog,
@@ -70,6 +71,8 @@ import {
 // the API at the moment of the click (§7.4, §7.8). Nothing is cached or stored on the device (§9.9).
 
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
+/** The code of the AAC Screening service. Its name can be edited, so nothing here depends on it. */
+const AAC_SCREENING = 'aac_screening';
 const VIEWS: readonly CalendarView[] = ['day', 'week', 'month'];
 const VIEW_LABEL: Record<CalendarView, string> = { day: 'Day', week: 'Week', month: 'Month' };
 const DOW = [
@@ -725,6 +728,9 @@ function SessionDialog({
 
       <Seats title={live.length === 1 ? 'Seat' : 'Seats'} seats={live} />
       <Seats title="Not in this session" seats={a.otherSeats} />
+      {/* AR-170: the answers of the AAC request this screening was booked from. Chosen by the
+          service's code, never its name; the API answers "not found" for any other session anyway. */}
+      {a.serviceCode === AAC_SCREENING ? <FromScreeningRequest appointmentId={a.id} /> : null}
 
       {waitingPay.length > 0 && !cancelled ? (
         <div className="warn-box">

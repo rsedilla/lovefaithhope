@@ -27,7 +27,7 @@ The kinds below are the ones the database already queues for a family's single-c
 - The worker can tell the two variants apart: it has `SELECT (payment_required)` on `appointment_participant` (DM 4.6, F17 grant).
 - Payment-proof events (upload, approve, reject) queue **no** email of their own (DM 1.9, `WAITING §16.32`). Approving sends the ordinary **Confirmed** email because it confirms the seat (§5.25); that email carries a "we received your payment" line (E43). A **rejected** proof sends nothing today: open question O3.
 
-**Not written here** (not reachable in Launch 2, §5.30, or not booking emails): `seat_confirmed`, `seat_waitlisted`, `seat_offered`, `class_confirmed`, `class_cancelled`, `screening_update`, the code emails, staff notices, and push text (§8.11). If `seat_confirmed` is ever sent, it reuses the Confirmed text **without** the Zoom block, because `meeting_link_for_notification()` refuses that kind (DM 4.7).
+**Not written here** (not reachable in Launch 2, §5.30, or not booking emails): `seat_confirmed`, `seat_waitlisted`, `seat_offered`, `class_confirmed`, `class_cancelled`, the code emails, staff notices, and push text (§8.11). If `seat_confirmed` is ever sent, it reuses the Confirmed text **without** the Zoom block, because `meeting_link_for_notification()` refuses that kind (DM 4.7).
 
 ---
 
@@ -290,6 +290,7 @@ The lead depends on `appointment.cancellation_reason` (worker has SELECT, DM 4.6
 | **E66** | Payment, only if the seat has `payment_required` | `If you already paid for this session, please message us about your payment. Refunds are handled by the clinic.` | `NEEDS CLINIC APPROVAL` (refund policy; parent-booking C5). The worker can't read payments (§5.29), so it can't tell if one was sent: the line says "if". |
 | **E68** | Lead, `client_erased`, `class_below_minimum` or any reason not listed above | `This session is cancelled.` (neutral: says nothing about why) | — |
 | **E67** | Next step | With account: `To book another time, open the portal or message us.` + E11 button labelled **Open in portal** (portal home). No account: `To book another time, reply to this email or message us. We'll help you find one.` | — |
+| **E67a** | Next step, in place of E67, only for an appointment made from an AAC screening request (the worker reads only the request's ID and status, DM 1.7). The request goes back to waiting (ADR 0052 O9; `design/aac-requests/spec.md` AR-E3) | `The clinic will call or message you to agree a new time for the screening. If you no longer need it, you can withdraw the request in your portal.` + E11 button labelled **Open in portal**, to `https://{site}/portal/children` (plain text: `Open in portal: {url}`). No ID in the address | `NEEDS CLINIC APPROVAL`; OPEN `SKILL.md` §16.87 (clinic Q79) |
 
 Every cancellation is emailed, whatever the reason (§8.1). Order: E1, E62/E63/E64/E68, E65, E66, E67, E12, E15, E16, E17. No E13 / E14.
 
@@ -341,6 +342,20 @@ Order: E1, E92, E93, E12, E15, E16, E84.
 
 - Not sent when a request is withdrawn, or closed as a duplicate (that parent gets 6.7).
 - The outbox row holds no reason and no answer in words (§8.8).
+- **Also used, word for word, for `screening_update`** when the clinic closes an AAC screening request (ADR 0052 O11; `SKILL.md` §5.31, §5.32; `design/aac-requests/spec.md` AR-E1). Same order. Not sent when the parent withdrew the screening request, nor when the parent can no longer see the child (a child link not approved, withdrawn, closed as a duplicate, or ended; `design/aac-requests/spec.md` AR-107). No reason and no child's name. `NEEDS CLINIC APPROVAL`.
+
+### 6.9 New AAC screening request, to the clinic (new kind, the developer names it)
+
+ADR 0052 O11; `design/aac-requests/spec.md` AR-E4. A staff email. **Queued, not sent** until the clinic owner answers `SKILL.md` §16.85 (the same rule as the child-request email). No family name, child's name or form answers anywhere in it.
+
+| ID | Part | Text | Flag |
+|---|---|---|---|
+| **E100** | Subject | `New AAC screening request - {clinic_short_name}` | `NEEDS CLINIC APPROVAL` |
+| **E101** | Preview | `Open the staff area to read it.` | `NEEDS CLINIC APPROVAL` |
+| **E102** | Lead | `A family sent an AAC screening request. Open the staff area to read it, then call or message the family.` | `NEEDS CLINIC APPROVAL` |
+| **E103** | Button | `Open AAC requests`, to `https://{site}/staff/aac` (plain text: `Open AAC requests: {url}`). No ID in the address | `NEEDS CLINIC APPROVAL` |
+
+Order: greeting `Hello,`, E102, E103, then `{clinic_name}`. No E12, E15, E16 or E17 (it goes to the clinic, not a family).
 
 ---
 
@@ -416,7 +431,7 @@ Order: E1, E92, E93, E12, E15, E16, E84.
 
 ## 10. String index
 
-E1–E17 shared · E20–E28 waiting for payment · E30–E33 waiting for the clinic · E40–E46 confirmed · E50–E58 changed · E60–E68 cancelled · E70–E75 reminder · E80–E84 child linked (§6.7) · E90–E93 request not approved (§6.8).
+E1–E17 shared · E20–E28 waiting for payment · E30–E33 waiting for the clinic · E40–E46 confirmed · E50–E58 changed · E60–E68 cancelled · E70–E75 reminder · E80–E84 child linked (§6.7) · E90–E93 request not approved, also AAC request closed (§6.8) · E67a cancelled AAC screening (§6.5) · E100–E103 new AAC request, to the clinic (§6.9).
 
 ## Change history
 | Date | Change | By |
@@ -427,3 +442,5 @@ E1–E17 shared · E20–E28 waiting for payment · E30–E33 waiting for the cl
 | 2026-12-17 | O3 narrowed to screenshots sent in the portal, citing `SKILL.md` §16.82; staff-added ones settled by §5.25 | UI/UX & Content Designer |
 | 2026-12-17 | E7 (and with it E56a and C7) also waits for the SLP: `NEEDS SLP APPROVAL`, `SKILL.md` §16.83. Wording unchanged | UI/UX & Content Designer |
 | 2026-12-17 | §6.7 "child linked" and §6.8 "request not approved" added (ADR 0051): account emails, not booking emails, kept here with the shared strings | UI/UX & Content Designer |
+| 2026-12-18 | ADR 0052 (`design/aac-requests/spec.md` AR-E1, AR-E3, AR-E4): §6.8 also serves `screening_update` (removed from §1's "Not written here"); E67a for a cancelled AAC screening; §6.9 the clinic's new-request email, queued until §16.85 | UI/UX & Content Designer |
+| 2026-12-19 | §6.8: "closed as a duplicate" added to when `screening_update` is not sent, as in `design/aac-requests/spec.md` AR-107. No email text changed | UI/UX & Content Designer |

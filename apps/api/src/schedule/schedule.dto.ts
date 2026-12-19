@@ -365,6 +365,9 @@ export class CalendarAppointment {
   @ApiProperty()
   service!: string;
 
+  @ApiProperty({ description: 'The booking type’s fixed code, like `aac_screening`. The name can be edited; the code can’t.' })
+  serviceCode!: string;
+
   @ApiProperty({ enum: SESSION_MODES })
   mode!: SessionMode;
 

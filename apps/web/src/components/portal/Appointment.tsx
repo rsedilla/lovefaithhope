@@ -1292,6 +1292,12 @@ export function CancelPage() {
                       {seat.payment?.needed ? 'If you already paid, please message the clinic about your payment.' : 'Nothing else is needed from you.'}{' '}
                       <Flag kind="clinic" note="wording" />
                     </p>
+                    {a.fromAacRequest ? (
+                      <p>
+                        Your AAC screening request goes back to the clinic, and they will call or message you to agree a new time.{' '}
+                        <Flag kind="clinic" note="wording, AR-81" /> <Flag kind="open" note="§16.87 (clinic Q79)" />
+                      </p>
+                    ) : null}
                   </Notice>
                   <p className="pb-actions">
                     <a className="btn btn-primary" href="/portal/book">
@@ -1403,6 +1409,13 @@ export function CancelPage() {
                     </p>
                     <SeeAppointment id={a.id} />
                   </Notice>
+                ) : null}
+                {a.fromAacRequest ? (
+                  <p>
+                    Your AAC screening request goes back to the clinic, and they will call or message you to agree a new time. If you no longer need the
+                    screening, you can withdraw the request on {possessive(name)} card. <Flag kind="clinic" note="wording, AR-80" />{' '}
+                    <Flag kind="open" note="§16.87 (clinic Q79)" />
+                  </p>
                 ) : null}
                 <p>Cancelling frees this time for another family. To come back later, you book a new time.</p>
                 <p>
