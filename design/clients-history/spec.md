@@ -67,7 +67,7 @@ Order on a phone: name, Book a session, Upcoming, Past, Family, What the family 
 
 Opens from To record, the client page, and "Record this session" in the calendar's session details. The last one carries the AR-171 line of `../aac-requests/spec.md`.
 
-1. **When.** From the **start time** (decided 2026-12-19, ADR 0053, `SKILL.md` §5.33). The database and the API don't check this yet (§9, item 1). "To record" lists a session only once it has **ended**, so the list stays calm. Before the start, session details show no Record button.
+1. **When.** From the **start time** (decided 2026-12-19, ADR 0053, `SKILL.md` §5.33). The database and the API enforce it (§9, item 1). "To record" lists a session only once it has **ended**, so the list stays calm. Before the start, session details show no Record button.
 2. **Did {child} attend?** Nothing is chosen at first. Both answers look the same.
 3. **Session number.** Only for a service with a program length (§5.28). Hidden for the Initial Assessment and AAC Screening, which have none.
    - Suggested: the last recorded number for this client and this service, plus one. No earlier number: 1.
@@ -96,7 +96,7 @@ Details she must be told when they apply:
 
 ## 7. What the family can book (decided 2026-12-19, ADR 0053)
 
-Recording the assessment is **not enough** for a family to book. Speech Therapy and Parent Coaching also need a "this client may book it" record in the database (`client_eligibility`; `clinical/booking-rules.md` §2 item 4). The table, its rules and its log exist. No page or API writes it, so today no family could book the next step themselves.
+Recording the assessment is **not enough** for a family to book. Speech Therapy and Parent Coaching also need a "this client may book it" record in the database (`client_eligibility`; `clinical/booking-rules.md` §2 item 4). The table, its rules and its log exist. "Choose services" is the first page that writes it.
 
 - The card lists the services that need this choice, each "Open to book" or "Not open". "Choose services" opens a dialog with one tick box each.
 - Before the assessment is done, the card says what comes next and has no button.
@@ -110,7 +110,7 @@ Curly quotes as written. C = `NEEDS CLINIC APPROVAL`, S = `NEEDS SLP APPROVAL`, 
 
 Who decides (`SKILL.md` §16.88): what counts as done and which service it opens is the SLP's, so those lines carry S, for the AAC Screening too (clinic Q84, Q85). What happens to a request, a booking or an email is the clinic's, so those lines carry C. CH-50 to CH-55 and CH-75 to CH-78 are lists: the flag after each sentence is that sentence's own.
 
-"Office" is an admin or coordinator. A therapist can't approve a payment (§5.25), book an exception, book from an AAC request (§5.32) or choose what a family can book (§5.33), so a therapist who isn't office staff sees CH-65 and CH-81 to CH-85 instead.
+"Office" is an admin or coordinator. A therapist can't approve a payment (§5.25), book an exception, book from an AAC request (§5.32) or choose what a family can book (§5.33), so a therapist who isn't office staff sees CH-65, CH-81 to CH-85 and CH-87 instead, and CH-86 as well.
 
 | ID | Where | Text | Tag |
 |---|---|---|---|
@@ -164,7 +164,7 @@ Who decides (`SKILL.md` §16.88): what counts as done and which service it opens
 | CH-52 | Also, one line for each listed session that isn’t confirmed | Unpaid: {date} is still waiting for payment. It can’t be confirmed while this is missing. Cancel it, or book it again with an exception. / Waiting for the clinic, no payment needed: {date} isn’t confirmed yet. It can’t be confirmed while this is missing. Cancel it, or book it again with an exception. | S |
 | CH-53 | Assessment, on | The Initial Assessment counts as done for {child}. You can then choose what {child}’s family can book. | S |
 | CH-54 | AAC, off | The screening no longer counts as done for {child}. **S** / Only when its request is in Done and goes back to Waiting (else CH-76 to CH-78): {child}’s screening request goes back to Waiting in AAC screening, so you can book a new time. **C** / AAC Intervention can’t be booked until a screening is attended. **S** / Only when later sessions are booked: Booked sessions stay: {list}. Cancel them yourself if needed. **C** | S, C |
-| CH-55 | AAC, on | The screening counts as done for {child}. **S** / Only when a request moves: {child}’s screening request moves to Done. **C** / Only when a newer screening is booked for that request: A new screening you already booked stays: cancel it if it isn’t needed. **C** / AAC Intervention can then be booked. **S** | S, C |
+| CH-55 | AAC, on | The screening counts as done for {child}. **S** / Only when a request moves: {child}’s screening request moves to Done. **C** / Only when a newer screening is booked for that request: A new screening already booked stays: cancel it if it isn’t needed. **C** / AAC Intervention can then be booked. **S** | S, C |
 | CH-56 | Changed | **Changed: {child} attended** or **Changed: {child} didn’t attend** {date, time}, session {n} of {length}. No email was sent. Number only: **Changed: session {n}** | – |
 | CH-57 | Nothing changed | Nothing is different yet. Change something, or close. | – |
 | CH-58 | Saving | Saving… | – |
@@ -186,7 +186,7 @@ Who decides (`SKILL.md` §16.88): what counts as done and which service it opens
 | CH-74 | Account made | **{Parent} now has a portal account** {Parent} changes the email in the account. Nothing was changed just now. | – |
 | CH-75 | Effects, off, when the step still counts. Replaces the "no longer counts" and "can’t be booked" lines of CH-51 and CH-54, the booked list and CH-52 | The {Initial Assessment or screening} still counts as done for {child}: another one was attended, or the clinic marked it as done. | S |
 | CH-76 | Effects, AAC off: another screening was attended | {child}’s screening request stays in Done, with the other screening that was attended. | C |
-| CH-77 | Effects, AAC off: a new screening is already booked | {child}’s screening request goes back to Booked, with the new screening you already booked. | C |
+| CH-77 | Effects, AAC off: a new screening is already booked | {child}’s screening request goes back to Booked, with the new screening already booked. | C |
 | CH-78 | Effects, AAC off: the request is withdrawn | {child}’s screening request leaves the AAC screening page, because there is a newer request or the parent’s data was erased. | C |
 | CH-79 | Saved, only the number changed, and it is now empty | **Changed: no session number** {date, time}. No email was sent. | – |
 | CH-80 | AAC card, screening not done and no request to show | The screening isn’t done yet. | S, with the card (CH-24) |
@@ -195,10 +195,12 @@ Who decides (`SKILL.md` §16.88): what counts as done and which service it opens
 | CH-83 | CH-52, therapist | Cancel it, or ask the clinic office to book it again with an exception. (last sentence; the rest as CH-52) | S |
 | CH-84 | CH-53, therapist | The clinic office can then choose what {child}’s family can book. (second sentence; the rest as CH-53) | S |
 | CH-85 | CH-54, therapist | {child}’s screening request goes back to Waiting in AAC screening, so the clinic office can book a new time. (request sentence; the rest as CH-54) | C |
+| CH-86 | Effects, off, therapist, when the step stops counting | Sessions with other therapists are not listed here. (after the booked list, or alone when it is empty) |  |
+| CH-87 | CH-24 and CH-48, therapist | The clinic office books the first session. (in place of "You book the first session." and "and you book the first session") | S |
 
 ## 9. What each screen reads and writes
 
-None of these endpoints exist today. Names are suggestions; the contract is the Chief AI's. All of them are staff only, behind the second sign-in step, and a therapist sees only their own clients and sessions (CLAUDE.md cases 5 and 10).
+This was the list for the build. The endpoints as built are in `architecture/api-contracts.md`. All of them are staff only, behind the second sign-in step, and a therapist sees only their own clients and sessions (CLAUDE.md cases 5 and 10).
 
 | Screen | Reads | Writes |
 |---|---|---|

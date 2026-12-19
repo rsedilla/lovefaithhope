@@ -108,7 +108,7 @@ The old lines said the button shows "here", which is not true on that page.
 | 1 | Cancelled (appointment or seat) | Not in the list | No zone. As built. |
 | 2 | Face-to-face | No zone | Address and "Get directions", as built |
 | 3 | Ended: the end has passed, or the appointment is completed | Was confirmed: JZ-14, until the list is read again. Never confirmed: no zone. | Was confirmed: JZ-14 on the day it ended, then no zone. Never confirmed: no zone. |
-| 4 | The seat **or** the appointment is not confirmed | JZ-03 | JZ-03. Leave it out when "What happens next" shows, because that list already says it (PP-04). "Upload payment proof" stays the main button. |
+| 4 | The seat **or** the appointment is not confirmed (a seat recorded "Attended" or "Didn't attend" while the session runs counts as confirmed, `SKILL.md` §7.4) | JZ-03 | JZ-03. Leave it out when "What happens next" shows, because that list already says it (PP-04). "Upload payment proof" stays the main button. |
 | 5 | Confirmed, before the window | JZ-01 or JZ-02 | The same |
 | 6 | Window open, and a tap has a result | §5 | §5 |
 | 7 | Window open, started | JZ-05 + button | The same |

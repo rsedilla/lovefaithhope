@@ -183,7 +183,7 @@ ADR 0053; `SKILL.md` §5.33. Every answer is `Cache-Control: no-store`. "Key" me
 | `GET /staff/guardians/:guardianId/contact` | Office | The phone, and the email on file of a parent without an account, through `lfh.guardian_contact()` | 200; 400; 404 |
 | `PUT /staff/guardians/:guardianId/email` (key) | Office | Changes the email on file while the parent has no account (ADR 0025), and clears its "not delivered" mark | 200; 400 (field `email`: `same`); 404; 409 `has_account` |
 | `GET /staff/session-history?clientId=&month=` | Staff | Sessions to record and one month (`YYYY-MM`) of recorded ones, for everyone or one client. With no `month`, the newest month that has any | 200; 400; 404 |
-| `GET /staff/appointments/:appointmentId/clients/:clientId/record` | Staff | One client's record of one session: its `version`, the suggested session number, and `effects`, what saving would change | 200; 400; 404; 409 `session_changed` |
+| `GET /staff/appointments/:appointmentId/clients/:clientId/record` | Staff | One client's record of one session: its `version`, the suggested session number, and `effects`, what correcting it would change (`requestIfMissed` is only for a record that says attended; on a first record it is null) | 200; 400; 404; 409 `session_changed` |
 | `PUT /staff/appointments/:appointmentId/clients/:clientId/record` (key) | Staff | Records or corrects attendance and the session number together. Takes `attended`, `sessionNumber` (or null) and `version`. The completed step and the AAC request change in the same transaction | 200; 400 (field `sessionNumber`: `noProgram`); 404; 409 `session_not_started`, `payment_needed`, `session_changed`, `already_recorded`, `nothing_changed` |
 
 ## Error codes
