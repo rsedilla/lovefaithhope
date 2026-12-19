@@ -30,7 +30,7 @@ describe('precache list', () => {
   });
 
   it('fails when a private URL is in the list (§9.7)', () => {
-    for (const bad of ['/api/v1/health', '/portal', '/portal/appointment', '/portal/children', '/portal/children/add.html', '/staff/child-links', '/portal/aac/request', '/portal/aac/withdraw.html', '/staff/aac', '/staff/aac/book', '/staff/today', '/account', '/sign-in', '/sign-in/code', '/sign-up.html', '/sign-up/confirm', '/forgot-password']) {
+    for (const bad of ['/api/v1/health', '/portal', '/portal/appointment', '/portal/children', '/portal/children/add.html', '/staff/child-links', '/portal/aac/request', '/portal/aac/withdraw.html', '/staff/aac', '/staff/aac/book', '/staff/clients', '/staff/clients/client.html', '/staff/history', '/staff/today', '/account', '/sign-in', '/sign-in/code', '/sign-up.html', '/sign-up/confirm', '/forgot-password']) {
       assert.throws(() => assertNoPrivateUrls(['/', bad]), /Private URLs/, bad);
     }
     assert.doesNotThrow(() => assertNoPrivateUrls(['/', '/services', '/apiary-guide', '/staffing-news']));

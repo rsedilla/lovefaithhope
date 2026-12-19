@@ -1284,6 +1284,118 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/staff/clients/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["StaffClientsController_search"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/clients/{clientId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["StaffClientsController_client"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/clients/{clientId}/services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["StaffClientsController_services"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/guardians/{guardianId}/contact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["StaffClientsController_contact"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/guardians/{guardianId}/email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["StaffClientsController_email"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/session-history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["StaffClientsController_history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/appointments/{appointmentId}/clients/{clientId}/record": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["StaffClientsController_record"];
+        put: operations["StaffClientsController_save"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1605,6 +1717,11 @@ export interface components {
              * @description The seat (appointment participant) ID, sent to the office only (coordinator, admin), which uses it to add a payment screenshot (ADR 0047). A therapist never gets it (SKILL.md §4.4).
              */
             id?: string;
+            /**
+             * Format: uuid
+             * @description The client, for their page and their record; null when not visible to the reader.
+             */
+            clientId?: string | null;
             /** @description First name, or null when the client is not visible to the reader. */
             firstName?: string | null;
             /** @enum {string} */
@@ -2809,11 +2926,269 @@ export interface components {
             screening: components["schemas"]["AacScreening"];
         };
         AppointmentAacRequest: {
+            /**
+             * Format: uuid
+             * @description For the link to the request. Office only (SKILL.md §4.2).
+             */
+            requestId?: string | null;
             communicationMethods: ("speech" | "sounds" | "gestures" | "pointing" | "pictures" | "device_or_app" | "writing" | "other")[];
             usesAacTool: boolean;
             aacToolName: string | null;
             homeLanguages: ("fil" | "en" | "nan" | "ceb" | "bik" | "other" | "und")[];
             note: string | null;
+        };
+        ClientSearchDto: {
+            /** @enum {string} */
+            list: "active" | "inactive";
+            /** @description Part of the client’s or a parent’s name. Empty = everyone. In the body, so it is in no address and no log. */
+            q?: string;
+            /**
+             * @description How many cards are already shown.
+             * @default 0
+             */
+            skip: number;
+        };
+        ClientPerson: {
+            name: string;
+            /** @enum {string} */
+            relationship: "mother" | "father" | "grandparent" | "legal_guardian" | "other_relative" | "other" | "self";
+        };
+        LastRecorded: {
+            service: string;
+            sessionNumber?: number | null;
+            programLength?: number | null;
+        };
+        ClientCard: {
+            /** Format: uuid */
+            clientId: string;
+            firstName: string;
+            initial: string;
+            ageYears?: number | null;
+            /** @description People with a confirmed link. */
+            people: components["schemas"]["ClientPerson"][];
+            /** @description The newest recorded session with a number, else the newest recorded one. */
+            last?: components["schemas"]["LastRecorded"] | null;
+            next?: components["schemas"]["NextSession"] | null;
+        };
+        ClientCards: {
+            /** @description How many clients match. */
+            total: number;
+            clients: components["schemas"]["ClientCard"][];
+        };
+        FamilyMember: {
+            name: string;
+            /** @enum {string} */
+            relationship: "mother" | "father" | "grandparent" | "legal_guardian" | "other_relative" | "other" | "self";
+            /** Format: uuid */
+            guardianId: string;
+            hasAccount: boolean;
+            /** @description The portal account’s email. Office only; null without an account. */
+            accountEmail?: string | null;
+        };
+        ClientSession: {
+            /** Format: uuid */
+            appointmentId: string;
+            /** Format: uuid */
+            clientId: string;
+            firstName: string;
+            /** @description First letter of the family name. */
+            initial: string;
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+            service: string;
+            /** @description The booking type’s fixed code. */
+            serviceCode: string;
+            /** @enum {string} */
+            mode: "online" | "face_to_face";
+            /** @enum {string} */
+            state: "confirmed" | "waiting_for_payment" | "waiting_for_clinic" | "waitlisted" | "cancelled" | "attended" | "no_show";
+            sessionNumber?: number | null;
+            /** @description Sessions in the program, or null for a service without one. */
+            programLength?: number | null;
+            /** @description Started, not recorded, and not waiting for a payment. */
+            canRecord: boolean;
+            /** @description Can be moved or cancelled: no seat of the session is recorded (SKILL.md §5.33). */
+            canChange: boolean;
+            /**
+             * Format: uuid
+             * @description The seat, for adding a payment screenshot. Office only, and only while it waits for payment (§4.4).
+             */
+            seatId?: string;
+            /** @description A payment screenshot waits for review. Office only. */
+            proofWaiting?: boolean;
+        };
+        ServiceChoice: {
+            /** Format: uuid */
+            bookingTypeId: string;
+            name: string;
+            /** @description The family may book it (an eligibility record in force). */
+            open: boolean;
+            /** @description The service that must be done first is done. */
+            stepDone: boolean;
+        };
+        ClientAac: {
+            screeningDone: boolean;
+            /**
+             * Format: uuid
+             * @description The newest request, for the link. Office only.
+             */
+            requestId?: string | null;
+            /** @enum {string|null} */
+            chip?: "new" | "contacted" | "again" | "booked" | "waiting_for_payment" | "done" | "closed" | null;
+        };
+        ClientProfile: {
+            /** Format: uuid */
+            clientId: string;
+            firstName: string;
+            initial: string;
+            ageYears?: number | null;
+            /** Format: date */
+            dateOfBirth?: string | null;
+            /** @enum {string} */
+            status: "active" | "inactive";
+            /** @description No phone, and no email of a parent without an account: see the contact read. */
+            family: components["schemas"]["FamilyMember"][];
+            /** @description Not over and not recorded, soonest first. */
+            upcoming: components["schemas"]["ClientSession"][];
+            /** @description Over but not recorded first, then the 3 newest recorded. */
+            past: components["schemas"]["ClientSession"][];
+            pastTotal: number;
+            last?: components["schemas"]["LastRecorded"] | null;
+            /** @description Services the clinic opens for the family. null: a client on the AAC path only. */
+            services?: components["schemas"]["ServiceChoice"][] | null;
+            aac?: components["schemas"]["ClientAac"] | null;
+            /** @description This account may open and end services, and see contact details: office only. */
+            office: boolean;
+        };
+        ChooseServicesDto: {
+            /** @description Every service open to the family after this save. One left out is ended; its history stays. */
+            bookingTypeIds: string[];
+        };
+        FamilyContact: {
+            phone?: string | null;
+            /** @description The email on file of a parent without an account; null with one. */
+            email?: string | null;
+            hasAccount: boolean;
+        };
+        ContactEmailDto: {
+            /** Format: email */
+            email: string;
+        };
+        ContactEmailSaved: {
+            /** Format: uuid */
+            guardianId: string;
+        };
+        ClientName: {
+            /** Format: uuid */
+            clientId: string;
+            firstName: string;
+            initial: string;
+        };
+        SessionHistory: {
+            client?: components["schemas"]["ClientName"] | null;
+            /** @description Sessions that are over or recorded; cancelled ones are not counted. */
+            pastTotal: number;
+            /** @description Over and not recorded, newest first. Empty when a month is asked for. */
+            toRecord: components["schemas"]["ClientSession"][];
+            /** @description The month of `sessions`, like 2027-01. null: nothing recorded yet. */
+            month?: string | null;
+            /** @description Recorded sessions of that month, newest first. */
+            sessions: components["schemas"]["ClientSession"][];
+            /** @description The next older month with a recorded session. */
+            olderMonth?: string | null;
+        };
+        UsedNumber: {
+            number: number;
+            /** Format: date-time */
+            start: string;
+        };
+        RecordProgram: {
+            length: number;
+            /** @description The number on the newest recorded session of this client and service. */
+            lastRecorded?: number | null;
+            /** @description One more than the last recorded; 1 when there is none. NEEDS SLP APPROVAL (SKILL.md §16.46). */
+            suggested: number;
+            /** @description Numbers already on this client’s other sessions of this service. */
+            used: components["schemas"]["UsedNumber"][];
+        };
+        BookedLater: {
+            /** Format: date-time */
+            start: string;
+            service: string;
+            /** @enum {string} */
+            state: "confirmed" | "waiting_for_payment" | "waiting_for_clinic" | "waitlisted" | "cancelled" | "attended" | "no_show";
+        };
+        RecordEffects: {
+            /** @description This service counts as done for the client now. */
+            stepDone: boolean;
+            /** @description It would still count as done if this session weren’t attended. */
+            stepStays: boolean;
+            /** @description Services that need this one first. */
+            services: string[];
+            /** @description The client’s coming sessions of those services. They stay booked. */
+            booked: components["schemas"]["BookedLater"][];
+            /**
+             * @description For correcting an ATTENDED record: where its AAC request goes with “didn’t attend”. null: it doesn’t move. On a first record it is always null, also when saving “didn’t attend” sends a booked request back to waiting.
+             * @enum {string|null}
+             */
+            requestIfMissed?: "waiting" | "booked" | "done" | "ended" | null;
+            /** @description The AAC request goes to done with “attended”. */
+            requestIfAttended: boolean;
+            /** @description A newer AAC screening is booked for that request. It stays booked. */
+            newScreeningBooked: boolean;
+        };
+        SessionRecord: {
+            /** Format: uuid */
+            appointmentId: string;
+            /** Format: uuid */
+            clientId: string;
+            firstName: string;
+            /** @description First letter of the family name. */
+            initial: string;
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+            service: string;
+            /** @description The booking type’s fixed code. */
+            serviceCode: string;
+            /** @enum {string} */
+            mode: "online" | "face_to_face";
+            /** @enum {string} */
+            state: "confirmed" | "waiting_for_payment" | "waiting_for_clinic" | "waitlisted" | "cancelled" | "attended" | "no_show";
+            sessionNumber?: number | null;
+            /** @description Sessions in the program, or null for a service without one. */
+            programLength?: number | null;
+            /** @description Started, not recorded, and not waiting for a payment. */
+            canRecord: boolean;
+            /** @description Can be moved or cancelled: no seat of the session is recorded (SKILL.md §5.33). */
+            canChange: boolean;
+            /**
+             * Format: uuid
+             * @description The seat, for adding a payment screenshot. Office only, and only while it waits for payment (§4.4).
+             */
+            seatId?: string;
+            /** @description A payment screenshot waits for review. Office only. */
+            proofWaiting?: boolean;
+            /** @description Send it back with the save. */
+            version: string;
+            /** @description Who recorded it. Staff only; a parent is never told (§4.22). */
+            recordedBy?: string | null;
+            /** Format: date-time */
+            recordedAt?: string | null;
+            /** @description null: a service without a program length has no session number. */
+            program?: components["schemas"]["RecordProgram"] | null;
+            effects: components["schemas"]["RecordEffects"];
+        };
+        RecordDto: {
+            /** @description true = attended, false = didn’t attend. */
+            attended: boolean;
+            /** @description Only for a service with a program length (SKILL.md §5.28). null = none. */
+            sessionNumber: number | null;
+            /** @description The `version` of the record the person was looking at. */
+            version: string;
         };
     };
     responses: never;
@@ -5006,6 +5381,8 @@ export interface operations {
             query?: {
                 /** @description Part of a parent’s or a client’s name. Empty = the first families by name. */
                 q?: string;
+                /** @description Only this client’s families, the one with a portal account first. */
+                clientId?: string;
             };
             header?: never;
             path?: never;
@@ -8632,6 +9009,571 @@ export interface operations {
             };
             /** @description Problem Details (RFC 9457) */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    StaffClientsController_search: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClientSearchDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientCards"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    StaffClientsController_client: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                clientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientProfile"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    StaffClientsController_services: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never does it twice. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                clientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChooseServicesDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientProfile"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    StaffClientsController_contact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                guardianId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FamilyContact"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    StaffClientsController_email: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never does it twice. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                guardianId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContactEmailDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactEmailSaved"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    StaffClientsController_history: {
+        parameters: {
+            query?: {
+                /** @description One client’s sessions only. */
+                clientId?: string;
+                /** @description A month, clinic time. Left out: the newest month with a recorded session. */
+                month?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionHistory"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    StaffClientsController_record: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appointmentId: string;
+                clientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionRecord"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    StaffClientsController_save: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never does it twice. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                appointmentId: string;
+                clientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionRecord"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

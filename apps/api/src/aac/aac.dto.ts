@@ -451,6 +451,9 @@ export class AacBooked extends AacDone {
 
 /** AR-170: the answers a therapist reads on their own screening. No contact details. */
 export class AppointmentAacRequest {
+  @ApiPropertyOptional({ type: String, format: 'uuid', nullable: true, description: 'For the link to the request. Office only (SKILL.md §4.2).' })
+  requestId!: string | null;
+
   @ApiProperty({ enum: COMMUNICATION_METHODS, isArray: true })
   communicationMethods!: CommunicationMethod[];
 

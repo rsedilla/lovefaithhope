@@ -97,7 +97,7 @@ export async function session(f: Family, child: string, o: SessionOptions): Prom
   return id;
 }
 
-export function setSeat(appointmentId: string, status: 'confirmed' | 'cancelled'): void {
+export function setSeat(appointmentId: string, status: 'confirmed' | 'cancelled' | 'attended' | 'no_show'): void {
   sql(
     `UPDATE lfh.appointment_participant SET status = :'s'::lfh.participant_status, cancelled_at = CASE WHEN :'s' = 'cancelled' THEN now() END
      WHERE appointment_id = :'a';`,

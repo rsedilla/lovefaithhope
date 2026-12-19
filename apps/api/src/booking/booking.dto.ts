@@ -73,6 +73,11 @@ export class FamiliesQuery {
   @IsString()
   @MaxLength(80)
   q?: string;
+
+  @ApiPropertyOptional({ format: 'uuid', description: 'Only this client’s families, the one with a portal account first.' })
+  @IsOptional()
+  @IsId()
+  clientId?: string;
 }
 
 export class ServicesQuery {

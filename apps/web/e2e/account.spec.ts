@@ -193,10 +193,13 @@ test('02 second step, then the staff shell with Menu A and an empty Today; sign-
     const aac = side.getByRole('link', { name: /^AAC screening/ });
     await expect(aac).toBeVisible();
     await expect(aac).toHaveAttribute('href', '/staff/aac');
-    await side.getByRole('link', { name: 'Clients', exact: true }).click();
-    await page.waitForURL('**/staff/soon?page=clients');
-    await expect(page.locator('h1')).toHaveText('Clients');
-    await expect(side.getByRole('link', { name: 'Clients', exact: true })).toHaveAttribute('aria-current', 'page');
+    // Clients and Session history have their own screens since ADR 0053.
+    await expect(side.getByRole('link', { name: 'Clients', exact: true })).toHaveAttribute('href', '/staff/clients');
+    await expect(side.getByRole('link', { name: 'Session history', exact: true })).toHaveAttribute('href', '/staff/history');
+    await side.getByRole('link', { name: 'Booking requests', exact: true }).click();
+    await page.waitForURL('**/staff/soon?page=breq');
+    await expect(page.locator('h1')).toHaveText('Booking requests');
+    await expect(side.getByRole('link', { name: 'Booking requests', exact: true })).toHaveAttribute('aria-current', 'page');
     await expectNoAxeViolations(page);
     await shot(page, info, '04b-staff-coming-soon', true, SHOTS);
     await side.getByRole('link', { name: 'Today', exact: true }).click();

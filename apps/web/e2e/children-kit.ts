@@ -150,7 +150,7 @@ export async function fillChild(page: Page, c: { given: string; family: string; 
 // ---- checks ----
 
 /** Every visible control in main is at least 44 x 44 px, links in a sentence too (SKILL.md §13.4; spec §5). */
-async function expectTargets(page: Page, name: string): Promise<void> {
+export async function expectTargets(page: Page, name: string): Promise<void> {
   const small = await page.evaluate(() => {
     const out: string[] = [];
     for (const el of document.querySelectorAll<HTMLElement>('main a, main button, main summary, main input:not([type=radio]):not([type=checkbox]), main select, main .radio label, main .aac-tile label, main .cl-why label, main .cl-tick')) {
@@ -163,7 +163,7 @@ async function expectTargets(page: Page, name: string): Promise<void> {
   expect(small, `${name}: targets under 44 px`).toEqual([]);
 }
 
-async function expectFits(page: Page, name: string): Promise<void> {
+export async function expectFits(page: Page, name: string): Promise<void> {
   const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(over, `${name}: scrolls sideways by ${over}px`).toBeLessThanOrEqual(0);
 }

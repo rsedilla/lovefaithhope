@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>LFH clients and session history mockup</title>
+<!-- Staff area: Clients and Session history (replaces staff-dashboard screens 41-45 and 53). Mockup only:
+     every name, date, number and address is made up. Words and rules: design/clients-history/spec.md. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600&family=Nunito:wght@800;900&display=swap">
+<style>
+:root{--navy:#315166;--sage7:#4a6463;--sage:#647e7d;--pink:#9a5f22;--peach:#e9ba84;--mist:#c7d8da;--cream:#fbf7f2;--white:#fff;--focus:var(--navy)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;font:400 16px/1.55 Lexend,system-ui,sans-serif;color:var(--navy);background:var(--cream);overflow-wrap:break-word}
+h1,h2,h3,p,ul,dl,dd,fieldset{margin:0}
+h1{font:900 32px/1.08 Nunito,system-ui,sans-serif;letter-spacing:-.02em}
+h2{font:800 22px/1.2 Nunito,system-ui,sans-serif}h3{font:800 18px/1.3 Nunito,system-ui,sans-serif}
+b{font-weight:600}button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ic{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mock{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:10px 16px;background:var(--white);border-bottom:2px dashed var(--pink)}
+.mock select{min-height:44px;max-width:100%;font:inherit;color:inherit;padding:0 10px;border:1.5px solid var(--sage);border-radius:12px;background:var(--white)}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:var(--sage7);color:var(--white);--focus:var(--peach)}
+.logo{display:inline-flex;gap:12px;align-items:center;min-height:44px;color:var(--white);text-decoration:none}
+.mk{width:44px;height:44px;border-radius:12px;background:var(--cream);color:var(--sage);display:grid;place-items:center}
+.logo b{display:block;font:900 19px/1.1 Nunito,sans-serif}.logo small{display:block;font-size:14px}
+.mbtn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;background:none;border:2px solid var(--white);color:var(--white);font-weight:600}
+.side{display:none;background:var(--sage7);color:var(--white);padding:22px 14px;flex-direction:column;gap:4px;--focus:var(--peach)}
+.side .logo{padding:4px 10px 16px}
+.nav{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 14px;border-radius:999px;color:var(--white);text-decoration:none;font-weight:500}
+.nav span{margin-left:auto}.nav[aria-current]{background:var(--cream);color:var(--navy);font-weight:600}
+.me{margin-top:24px;padding:16px 14px 0;border-top:1px solid rgba(255,255,255,.25)}
+main{padding:20px 16px 40px;min-width:0}
+.head{margin:4px 0 18px;display:grid;gap:8px}.sub{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+.stack,.two{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);align-content:start}
+.card{background:var(--white);border:1px solid var(--mist);border-radius:22px;padding:20px 18px;box-shadow:0 12px 32px rgba(49,81,102,.08);display:grid;gap:12px;grid-template-columns:minmax(0,1fr);align-content:start}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;line-height:1.5;border-radius:999px;padding:3px 12px 3px 9px;background:var(--mist);justify-self:start}.chip .ic{width:16px;height:16px}.chip.a{background:var(--peach)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:8px 22px;border-radius:999px;font-weight:600;font-size:17px;line-height:1.25;text-decoration:none;border:2px solid var(--sage7);cursor:pointer;text-align:center;background:var(--white);color:var(--sage7)}
+.pri{background:var(--sage7);color:var(--white)}.pri:hover{background:var(--navy)}.sm{min-height:44px;font-size:16px;padding:6px 18px}
+.btn[aria-disabled=true]{background:var(--cream);color:var(--navy);border-color:var(--mist);cursor:not-allowed}
+.lnk{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0;font-weight:600;color:var(--sage7);text-decoration:underline;text-underline-offset:3px;background:none;border:0;cursor:pointer;text-align:left;justify-self:start}
+.acts{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center}
+.lnk{min-width:44px}.flag{display:inline-block;justify-self:start;font-size:14px;font-weight:700;color:var(--pink);background:var(--white);border:1px dashed currentColor;border-radius:6px;padding:0 6px;line-height:1.6}
+.box{display:flex;gap:12px;align-items:flex-start;border-radius:16px;padding:14px 16px;background:var(--cream);border:1px solid var(--mist)}
+.box>div{min-width:0;display:grid;gap:6px;justify-items:start}.box>.ic{margin-top:2px}.box b{font-size:17px}.box ul{padding-left:20px;display:grid;gap:6px}
+.al{background:var(--white);border:2px solid var(--pink)}.al>.ic{color:var(--pink)}.ok{background:var(--white);border:1.5px solid var(--sage7)}
+.eb{font-size:14px;font-weight:600;color:var(--pink)}
+.grid{list-style:none;padding:0;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.grid .card{gap:6px}.grid h2{margin-bottom:2px}
+.rows{list-style:none;padding:0;display:grid}.rows>li{display:grid;gap:6px;padding:14px 0;border-top:1px solid var(--mist);justify-items:start}.rows>li:first-child{border-top:0;padding-top:0}.rows>li:last-child{padding-bottom:0}
+.tags{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.rad{display:flex;gap:12px;align-items:center;min-height:56px;padding:8px 14px;cursor:pointer;border:1.5px solid var(--sage);border-radius:16px;font-weight:500}.rad+.rad{margin-top:10px}.rad:has(:checked){border:2px solid var(--sage7);background:var(--cream)}
+.rad input{width:26px;height:26px;margin:0;accent-color:var(--sage7);flex:none}.rad .ic{color:var(--sage7)}
+.err{display:flex;gap:8px;font-weight:600;color:var(--pink);margin:6px 0}.err .ic{width:18px;height:18px;margin-top:3px}
+fieldset{border:0;padding:0;min-width:0}legend{font-weight:600;padding:0;margin-bottom:8px}
+label b{display:block}
+.in{width:100%;min-height:52px;padding:10px 14px;border:1.5px solid var(--sage);border-radius:16px;background:var(--white)}.in[aria-invalid]{border:2px solid var(--pink)}.num{width:110px}
+.search{display:grid;gap:6px;max-width:460px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}.tabs a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;border:1.5px solid var(--sage);color:var(--navy);font-weight:600;text-decoration:none;background:var(--white)}.tabs [aria-current]{background:var(--navy);border-color:var(--navy);color:var(--white)}
+.sk{height:16px;border-radius:8px;background:var(--mist);opacity:.6}.sk.h{height:28px;width:55%}
+.spin{width:20px;height:20px;border-radius:50%;border:3px solid var(--mist);border-top-color:var(--sage7);animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(1turn)}}
+.code{font:600 28px/1.3 Lexend,monospace;letter-spacing:.12em}
+dialog{border:0;padding:22px 20px 24px;width:100%;max-width:100vw;max-height:92vh;overflow:auto;margin:auto 0 0;border-radius:24px 24px 0 0;background:var(--white);color:var(--navy)}
+dialog::backdrop{background:rgba(49,81,102,.55)}dialog form{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.dh{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.x{width:44px;height:44px;flex:none;border-radius:50%;border:1.5px solid var(--sage);background:var(--white);display:grid;place-items:center;cursor:pointer}
+.da{display:grid;gap:10px}
+.hd{display:grid;gap:14px;justify-items:start}
+@media (min-width:900px){
+ .shell{display:grid;grid-template-columns:264px minmax(0,1fr);min-height:900px}.top{display:none}.side{display:flex}
+ main{padding:32px 44px 56px;max-width:1240px}h1{font-size:40px}.card{border-radius:28px;padding:26px}
+ .hd{display:flex;justify-content:space-between;gap:20px;align-items:start}.hd .btn{flex:none}
+ .two{grid-template-columns:minmax(0,1fr) 370px;gap:24px;align-items:start}.nar{max-width:760px}
+ .grid{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+ .hist>li{grid-template-columns:200px minmax(0,1fr) minmax(0,220px) 150px;gap:16px;align-items:center}.hist>li>:last-child{justify-self:end}
+ dialog{margin:auto;max-width:580px;border-radius:28px;padding:30px}.da{display:flex;flex-wrap:wrap}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div id="bar" class="mock"></div><div id="app"></div>
+<script>
+(function MOCK() {
+const P={back:'<path d="M15 6l-6 6 6 6"/>',menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',home:'<path d="M3.5 10.5L12 4l8.5 6.5V20a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1z"/>',cal:'<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',check:'<circle cx="12" cy="12" r="9.5"/><path d="M7.5 12.5l3 3 6-6.5"/>',cross:'<circle cx="12" cy="12" r="9.5"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',clock:'<circle cx="12" cy="12" r="9.5"/><path d="M12 7v5l3.5 2"/>',info:'<circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5v.1"/>',alert:'<path d="M12 3l10 18H2zM12 10v5M12 18v.1"/>',link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1"/>',users:'<circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5a6 6 0 0 1 12 0M15.5 5.5a3.2 3.2 0 0 1 0 6.2M17.5 14a6 6 0 0 1 3.5 5.5"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M4 7l8 6 8-6"/>',phone:'<path d="M6.6 3h3l1.5 4.5-2.2 1.4a11 11 0 0 0 6.2 6.2l1.4-2.2L21 14.4v3a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.2 2 2 0 0 1 6.6 3z"/>',wallet:'<rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M16 14.5h2"/>'};
+const ic=(n)=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+const fl=(t)=>`<span class="flag">${t}</span>`,CL=fl('NEEDS CLINIC APPROVAL'),SL=fl('NEEDS SLP APPROVAL');
+const chip=(i,t,a)=>`<span class="chip${a?' a':''}">${ic(i)}${t}</span>`;
+const YES=chip('check','Attended'),NO=chip('cross','Didn’t attend'),PAY=chip('wallet','Waiting for payment',1);
+const box=(c,i,t,p,x='',role='')=>`<div class="box ${c}"${role?` role="${role}" tabindex="-1" data-focus`:''}>${ic(i)}<div><b>${t}</b>${p?`<p>${p}</p>`:''}${x}</div></div>`;
+const go=(to,t,c='lnk',l='')=>`<button class="${c}" data-go="${to}"${l?` aria-label="${l}"`:''}>${t}</button>`;
+const ext=(t,l='',c='lnk')=>`<a class="${c}" href="#0"${l?` aria-label="${l}"`:''}>${t}</a>`;
+const h1=(t)=>`<h1 tabindex="-1" data-h>${t}</h1>`;
+const skel=(t)=>`<p role="status"><span class="sr">${t}</span></p>`;
+const SC={clients:'Clients: active',inactive:'Clients: inactive',inactive0:'Clients: none inactive',nomatch:'Clients: no match',clients0:'Clients: none yet',cload:'Clients: loading',cerr:'Clients: could not load',
+client:'Client page: in a program',contact:'Client page: contact shown',code:'Client page: invite code made',emailok:'Client page: email saved',cnew:'Client page: no sessions yet',caac:'Client page: AAC, adult',clload:'Client page: loading',clerr:'Client page: could not load',clnone:'Client page: not found',services:'Client page: choose services',servok:'Client page: services saved',
+email:'Edit email',email0:'Edit email: none on file',emailbad:'Edit email: not valid',emailsave:'Edit email: saving',emailunsure:'Edit email: not sure it saved',emailacct:'Edit email: parent now has an account',
+history:'Session history',saved:'Session history: just saved',savedia:'Session history: assessment saved',changed:'Session history: just changed',norec:'Session history: nothing to record',hist0:'Session history: none yet',hload:'Session history: loading',herr:'Session history: could not load',one:'One client’s sessions',panel:'Calendar: session details (AAC)',panelok:'Calendar: session details, recorded',
+rec:'Record: program session',recno:'Record: didn’t attend',recempty:'Record: no choice yet',recnum:'Record: number not valid',recdup:'Record: number already used',recsave:'Record: saving',recunsure:'Record: not sure it saved',recmean:'Record: recorded meanwhile',recoff:'Record: offline',reclast:'Record: past the program length',recia:'Record: Initial Assessment',recaac:'Record: AAC Screening',
+cor:'Change: program session',coria:'Change: assessment, to didn’t attend',coriaon:'Change: assessment, to attended',coraac:'Change: AAC Screening, to didn’t attend',coraacon:'Change: AAC Screening, to attended'};
+const root=document.getElementById('app');let cur='clients',opener='';
+/* ---------- Clients ---------- */
+function clients(s){
+ const ina=s.startsWith('inactive');
+ const card=(id,n,a,eb,fam,next,c='')=>`<li class="card"><p class="eb">${eb}</p><h2>${n}</h2><p>${a} years old</p><p>${fam}</p><p>Next: ${next}</p>${c}${go(id,'Open','lnk',`Open ${n}`)}</li>`;
+ let b;
+ if(s==='cload')b=skel('Loading clients.')+`<div class="grid" aria-hidden="true">${'<div class="card"><div class="sk h"></div><div class="sk"></div><div class="sk"></div></div>'.repeat(3)}</div>`;
+ else if(s==='cerr')b=box('al','alert','Clients didn’t load','Nothing was changed. Check the connection, then try again.',go('clients','Try again','btn pri sm'),'alert');
+ else if(s==='clients0')b=box('','users','No clients yet','Families appear here after their first booking.',ext('Book a session','','btn pri sm'));
+ else if(s==='inactive0')b=box('','users','No inactive clients','Clients who are no longer coming will show here.',fl('OPEN SKILL.md §16.72: who marks a client inactive'));
+ else if(s==='nomatch')b=box('','info','No clients match “Marisol”','Check the spelling, or search a parent’s name. This looks in active clients only.',`<div class="acts">${go('clients','Clear the search','btn sm')}${go('inactive0','Look in inactive')}</div>`,'status');
+ else if(ina)b=`<p>Clients who are no longer coming. Their sessions are kept. ${fl('OPEN SKILL.md §16.72')}</p><ul class="grid">${card('client','Nico T.',8,'Session 24 of 24','Parent: Alma T.','nothing booked')}</ul>`;
+ else b=`<ul class="grid">${card('cnew','Bea A.',4,'No sessions yet','Parent: Joy A.','Fri 15 Jan, 1:00 PM',PAY)}${card('caac','Ben R.',71,'Last: AAC Screening','Family: Nilo R.','nothing booked')}${card('client','Ella B.',6,'Session 8 of 24','Parent: Grace B.','Mon 18 Jan, 9:00 AM')}${card('client','Kai L.',5,'Session 3 of 24','Parents: Rina L., Jun L.','Tue 19 Jan, 4:00 PM')}${card('client','Lia G.',4,'No sessions yet','Parent: Ana G.','nothing booked')}${card('client','Mia P.',7,'Session 12 of 24','Parent: Carla P.','Wed 20 Jan, 9:00 AM')}${card('client','Noah D.',6,'No sessions yet','Parent: Cora D.','nothing booked')}${card('client','Paolo F.',5,'Session 6 of 24','Parents: Dani F., Rey F.','Thu 14 Jan, 3:00 PM')}</ul>${ext('Show more')}`;
+ const srch=s==='clients0'?'':`<div class="search"><label for="q"><b>Search by name</b></label><input class="in" id="q" type="search" autocomplete="off" aria-describedby="qh" value="${s==='nomatch'?'Marisol':''}"><p id="qh">The client’s name or a parent’s name.</p></div><nav class="tabs" aria-label="Clients"><a href="#0" data-go="clients"${ina?'':' aria-current="page"'}>Active</a><a href="#0" data-go="inactive"${ina?' aria-current="page"':''}>Inactive</a></nav>`;
+ return `<div class="head"><div class="hd">${h1('Clients')}</div></div><div class="stack">${srch}${b}</div>`;
+}
+/* ---------- One client ---------- */
+const bk=go('clients',ic('back')+'All clients');
+function client(s){
+ if(s==='clload')return bk+skel('Loading the client.')+`<div class="card nar" aria-hidden="true"><div class="sk h"></div><div class="sk"></div><div class="sk"></div></div>`;
+ if(s==='clerr')return bk+`<div class="head">${h1('Client')}</div><div class="nar">${box('al','alert','This client didn’t load','Nothing was changed. Check the connection, then try again.',go('client','Try again','btn pri sm'),'alert')}</div>`;
+ if(s==='clnone')return bk+`<div class="head">${h1('Client not found')}</div><div class="nar">${box('','info','That record isn’t in your files','The link may be old. Look for the client by name.',go('clients','All clients','btn pri sm'))}</div>`;
+ const nw=s==='cnew',aac=s==='caac';
+ const n=nw?'Bea':aac?'Ben':'Paolo',full=nw?'Bea A.':aac?'Ben R.':'Paolo F.';
+ const up=(d,sv,st,x)=>`<li><b>${d}</b><span>${sv}</span>${st}<div class="acts">${x}</div></li>`;
+ const mv=(d)=>ext('Open in calendar',`Open ${d} in the calendar`)+ext('Move',`Move ${d}`)+ext('Cancel',`Cancel ${d}`);
+ const upcoming=nw?`<ul class="rows">${up('Fri 15 Jan 2027, 1:00 PM','Initial Assessment, face-to-face',PAY,ext('Add payment screenshot')+mv('Fri 15 Jan'))}</ul>`:aac?'<p>Nothing booked.</p>':`<ul class="rows">${up('Thu 14 Jan 2027, 3:00 PM','Speech Therapy, online','',mv('Thu 14 Jan'))}${up('Thu 21 Jan 2027, 3:00 PM','Speech Therapy, online','',mv('Thu 21 Jan'))}</ul>`;
+ const past=(d,sv,num,st,to)=>`<li><b>${d}</b><span>${sv}</span><div class="tags">${num?`<span>Session ${num}</span>`:''}${st}</div>${go(to,'Change','lnk',`Change the record of ${d}`)}</li>`;
+ const recent=nw?'<p>No sessions yet. They show here after the first one is recorded.</p>':aac?`<ul class="rows">${past('Tue 5 Jan 2027, 11:00 AM','AAC Screening, face-to-face','',YES,'coraac')}</ul>`:`<ul class="rows">${past('Thu 7 Jan 2027, 3:00 PM','Speech Therapy, online','6 of 24',YES,'cor')}${past('Thu 17 Dec 2026, 3:00 PM','Speech Therapy, online','5 of 24',NO,'cor')}${past('Thu 10 Dec 2026, 3:00 PM','Speech Therapy, online','4 of 24',YES,'cor')}</ul>${go('one','See all 7 sessions')}`;
+ const shown=s==='contact',code=s==='code',eok=s==='emailok';
+ const acct=(nm,rel,em)=>`<li><h3>${nm}</h3><p>${rel}. Has a portal account: ${em}</p>${ext(ic('phone')+'Show phone number',`Show ${nm}’s phone number`)}</li>`;
+ const noacct=`<li><h3>Rey F.</h3><p>Father. No portal account yet.</p>${shown?`<p tabindex="-1" data-focus><b>0900 000 0000</b><br><b>rey.f@example.invalid</b></p>`:go('contact',ic('phone')+'Show phone and email','lnk','Show Rey’s phone and email')}${code?box('ok','check','Invite code for Rey','Shown once. Copy it now.',`<p class="code">K7M2-QX9D</p><p>It works for 72 hours, with 5 tries. Rey signs up with the email on file. ${CL}</p>`,'status'):`<div class="acts">${go('code','Create an invite code','lnk','Create an invite code for Rey')}${go('email','Edit email','lnk','Edit Rey’s email')}</div>`}</li>`;
+ const family=`<section class="card"><h2>Family</h2><ul class="rows">${nw?acct('Joy A.','Mother','joy.a@example.invalid'):aac?acct('Nilo R.','Other relative','nilo.r@example.invalid'):acct('Dani F.','Mother','dani.f@example.invalid')+noacct}</ul><p>Opening a number or an email is recorded.</p></section>`;
+ const sv=(t,on)=>`<li><b>${t}</b>${on?chip('check','Open to book'):chip('info','Not open')}</li>`;
+ const serv=nw?`<section class="card"><h2>What the family can book</h2><p>After the Initial Assessment is recorded as attended, choose here what Bea’s family can book.</p>${SL}</section>`:aac?`<section class="card"><h2>AAC</h2>${chip('check','Screening done')}<p>AAC Intervention can be booked. You book the first session.</p>${ext('Open the screening request')}${SL}</section>`:`<section class="card"><h2>What the family can book</h2>${s==='servok'?box('ok','check','Saved','Paolo’s family can now book Speech Therapy and Parent Coaching. No email was sent.','','status'):''}<ul class="rows">${sv('Speech Therapy',1)}${sv('Parent Coaching Program',s==='servok')}</ul>${go('services','Choose services','btn sm')}${SL}</section>`;
+ return `${bk}<div class="head"><div class="hd"><div class="stack" style="gap:8px">${h1(full)}<p>${nw?'4 years old, born 20 Sep 2022':aac?'71 years old, born 3 Mar 1955':'5 years old, born 2 Jun 2021'}. Active client.</p></div>${ext('Book a session','','btn pri')}</div></div>
+ <div class="stack">${eok?box('ok','check','Rey’s email is saved','An invite code made before works only with the new email.','','status'):''}<div class="two"><div class="stack"><section class="card"><h2>Upcoming sessions</h2>${upcoming}</section><section class="card"><h2>Past sessions</h2>${nw||aac?'':`<p>Last recorded: session 6 of 24, Speech Therapy. ${SL}</p>`}${recent}</section></div>
+ <div class="stack">${family}${serv}${box('','info','No notes are kept here','Only sessions and dates. Keep therapy notes where you keep them today. The site logs each time this page is opened.',fl('OPEN SKILL.md §16.49'))}</div></div></div>`;
+}
+/* ---------- Session history ---------- */
+const hr=(d,n,sv,num,st,to,lab='Change')=>`<li><b>${d}</b><span>${n?`<b>${n}</b><br>`:''}${sv}</span><div class="tags">${num?`<span>Session ${num}</span>`:''}${st}</div>${go(to,lab,lab==='Record'?'btn pri sm':'lnk',`${lab==='Record'?'Record':'Change the record of'} ${n||''} ${d}`)}</li>`;
+function history(s){
+ const head=`<div class="head">${h1('Session history')}<p>Record each session here. Newest first.</p></div>`;
+ if(s==='hload')return head+skel('Loading sessions.')+`<div class="card" aria-hidden="true"><div class="sk h"></div><div class="sk"></div><div class="sk"></div></div>`;
+ if(s==='herr')return head+box('al','alert','Session history didn’t load','Nothing was changed. Check the connection, then try again.',go('history','Try again','btn pri sm'),'alert');
+ if(s==='hist0')return head+box('','cal','No past sessions yet','After a session ends, it shows here for you to record.',ext('Open my calendar','','btn sm'));
+ const ok=s==='saved'?box('ok','check','Saved: Mia attended','Wed 13 Jan, 9:00 AM, session 13 of 24. No email was sent.',go('cor','Change this record'),'status'):s==='savedia'?box('ok','check','Saved: Noah attended','The Initial Assessment is done. Next, choose what Noah’s family can book. No email was sent.',go('client','Choose for Noah','btn pri sm'),'status'):s==='changed'?box('ok','check','Changed: Paolo didn’t attend','Thu 7 Jan, 3:00 PM, session 6 of 24. No email was sent.',go('cor','Change this record'),'status'):'';
+ const unpaid=`<li><b>Mon 11 Jan, 1:00 PM</b><span><b>Lia G.</b><br>Initial Assessment, online</span><div>${PAY}<p style="margin-top:6px">Can’t be recorded until you approve the payment.</p></div><div class="acts">${ext('Add payment screenshot','Add payment screenshot for Lia G.')}${ext('Cancel session','Cancel Lia G., Mon 11 Jan')}</div></li>`;
+ const todo=`<section class="card"><h2>To record</h2>${s==='norec'?'<p>Nothing to record. Every past session is done.</p>':`<ul class="rows hist">${s==='saved'?'':hr('Today, 9:00 AM','Mia P.','Speech Therapy, face-to-face','','','rec','Record')}${hr('Tue 12 Jan, 4:00 PM','Kai L.','Speech Therapy, online','','','rec','Record')}${s==='savedia'?'':hr('Tue 12 Jan, 2:00 PM','Noah D.','Initial Assessment, online','','','recia','Record')}${unpaid}</ul><p>Nothing is cancelled automatically. ${fl('OPEN SKILL.md §16.58')}</p>`}</section>`;
+ const m=s==='changed'?NO:YES;
+ return head+`<div class="stack">${ok}${todo}<section class="card"><h2>January 2027</h2><ul class="rows hist">${s==='saved'?hr('Wed 13 Jan, 9:00 AM','Mia P.','Speech Therapy, face-to-face','13 of 24',YES,'cor'):''}${s==='savedia'?hr('Tue 12 Jan, 2:00 PM','Noah D.','Initial Assessment, online','',YES,'coria'):''}${hr('Mon 11 Jan, 9:00 AM','Ella B.','Speech Therapy, face-to-face','8 of 24',YES,'cor')}${hr('Thu 7 Jan, 3:00 PM','Paolo F.','Speech Therapy, online','6 of 24',m,'cor')}${hr('Wed 6 Jan, 9:00 AM','Mia P.','Speech Therapy, face-to-face','12 of 24',YES,'cor')}${hr('Tue 5 Jan, 4:00 PM','Kai L.','Speech Therapy, online','3 of 24',NO,'cor')}${hr('Tue 5 Jan, 11:00 AM','Ben R.','AAC Screening, face-to-face','',YES,'coraac')}</ul></section><div>${ext('Show December 2026','','btn')}</div><p>Cancelled sessions are not listed.</p></div>`;
+}
+function one(){
+ return `${go('client',ic('back')+'Paolo’s page')}<div class="head">${h1('Paolo F.: all sessions')}<div class="sub"><span>7 past sessions</span>${go('history','See every client')}</div></div><div class="stack"><section class="card"><h2>January 2027</h2><ul class="rows hist">${hr('Thu 7 Jan, 3:00 PM','','Speech Therapy, online','6 of 24',YES,'cor')}</ul></section><section class="card"><h2>December 2026</h2><ul class="rows hist">${hr('Thu 17 Dec, 3:00 PM','','Speech Therapy, online','5 of 24',NO,'cor')}${hr('Thu 10 Dec, 3:00 PM','','Speech Therapy, online','4 of 24',YES,'cor')}${hr('Thu 3 Dec, 3:00 PM','','Speech Therapy, online','3 of 24',YES,'cor')}</ul></section><section class="card"><h2>November 2026</h2><ul class="rows hist">${hr('Thu 26 Nov, 3:00 PM','','Speech Therapy, online','2 of 24',YES,'cor')}${hr('Thu 19 Nov, 3:00 PM','','Speech Therapy, online','1 of 24',YES,'cor')}${hr('Thu 12 Nov, 3:00 PM','','Initial Assessment, online','',YES,'coria')}</ul></section></div>`;
+}
+/* ---------- Dialogs ---------- */
+const dlg=(t,b)=>`<dialog aria-labelledby="dt"><form method="dialog" novalidate><div class="dh"><h2 id="dt" tabindex="-1">${t}</h2><button type="button" class="x" data-close aria-label="Close">${ic('x')}</button></div>${b}</form></dialog>`;
+const acts=(busy,t,to,off)=>`<div class="da"><button type="button" class="btn pri" data-save="${to}"${busy||off?' aria-disabled="true"':''}>${busy?'<span class="spin" aria-hidden="true"></span>Saving…':t}</button><button type="button" class="btn" data-close>Close</button></div>${busy?'<span class="sr" role="status">Saving.</span>':''}`;
+const what=(items)=>`<div class="box" aria-live="polite">${ic('info')}<div><b>What this changes</b><ul>${items.map((i)=>`<li>${i}</li>`).join('')}</ul></div></div>`;
+const MAIL='No email is sent. The change log keeps your name and the old record.';
+function record(s){
+ const R={recia:['Noah','Noah D.','Tue 12 Jan 2027, 2:00 PM','Initial Assessment, online'],recaac:['Yna','Yna S.','Wed 13 Jan 2027, 10:00 AM','AAC Screening, face-to-face'],reclast:['Nico','Nico T.','Tue 12 Jan 2027, 5:00 PM','Speech Therapy, online'],cor:['Paolo','Paolo F.','Thu 7 Jan 2027, 3:00 PM','Speech Therapy, online'],coria:['Paolo','Paolo F.','Thu 12 Nov 2026, 3:00 PM','Initial Assessment, online'],coraac:['Ben','Ben R.','Tue 5 Jan 2027, 11:00 AM','AAC Screening, face-to-face']};
+ R.coriaon=R.coria;R.coraacon=R.coraac;
+ const [n,full,w,sv]=R[s]||['Mia','Mia P.','Wed 13 Jan 2027, 9:00 AM','Speech Therapy, face-to-face'];
+ const c=s.startsWith('cor'),prog=!/ia|aac/.test(s),nochoice=['recempty'].includes(s);
+ const v=['recno','cor','coria','coraac'].includes(s)?'n':['rec','recempty','recia','recaac'].includes(s)?'':'y';
+ const busy=s==='recsave',num=s==='recdup'?12:s==='recnum'?'0':s==='cor'?6:s==='reclast'?25:13;
+ const rad=(k,i,t)=>`<label class="rad"><input type="radio" name="att" value="${k}"${v===k?' checked':''}${nochoice?' aria-describedby="ae"':''}>${ic(i)}${t}</label>`;
+ let body=`<p><b>${full}</b><br>${w}<br>${sv}</p>`;
+ if(s==='recmean')return dlg('Record a session',body+box('al','info','This session is already recorded','It was saved a moment ago, maybe in another tab: Attended, session 13 of 24. Nothing was changed just now.','','alert')+`<div class="da">${go('cor','Change the record','btn pri')}<button type="button" class="btn" data-close>Close</button></div>`);
+ if(c)body+=`<p>Now: <b>${['coriaon','coraacon'].includes(s)?'Didn’t attend':'Attended'}</b>${s==='cor'?', session 6 of 24':''}. Recorded by Liza T. (sample), ${w.slice(0,-9).replace(/,$/,'')}.</p>`;
+ if(s==='recunsure')body+=box('al','alert','We couldn’t tell if it was saved','Check the connection, then try again. It won’t be saved twice.','','alert');
+ if(s==='recoff')body+=box('al','alert','You’re offline','Nothing is saved yet. Keep this open, and save when you’re back online.','','alert');
+ body+=`<fieldset><legend>Did ${n} attend?</legend>${nochoice?`<p class="err" id="ae">${ic('alert')}<span>Choose Attended or Didn’t attend.</span></p>`:''}${rad('y','check','Attended')}${rad('n','cross','Didn’t attend')}</fieldset>`;
+ if(prog)body+=`<div><label for="num"><b>Session number</b></label>${s==='recnum'?`<p class="err" id="ne">${ic('alert')}<span>Use a whole number, 1 or higher. Or leave it empty.</span></p>`:''}<div class="tags"><input class="in num" id="num" inputmode="numeric" autocomplete="off" value="${num}" aria-describedby="nh${s==='recnum'?' ne':''}"${s==='recnum'?' aria-invalid="true"':''}><span>of 24</span></div><p id="nh">${c?'Other sessions keep their numbers.':`Suggested: one more than the last recorded (${num===25?24:12}). Change it, or leave it empty.`} ${SL}</p></div>`;
+ if(s==='recdup')body+=box('','info','Mia already has a session 12','Wed 6 Jan 2027. You can still save it if that’s right.','','status');
+ if(s==='reclast')body+=box('','info','This is past session 24','What happens after the last session isn’t decided yet. You can still record it.',fl('OPEN SKILL.md §16.46'));
+ if(s==='recia')body+=box('','info','Marking it attended completes the Initial Assessment',`You can then choose what ${n}’s family can book. No result is recorded.`,SL);
+ if(s==='recaac')body+=box('','info','Marking it attended completes the screening',`AAC Intervention can then be booked for ${n}. No result is recorded.`,CL);
+ if(s==='recno')body+=`<p>A missed session keeps the number here. Whether it counts as one of the 24 isn’t decided yet. ${SL}</p>`;
+ if(s==='cor')body+=what(['Only this record changes.',MAIL]);
+ if(s==='coria')body+=what(['Paolo’s Initial Assessment no longer counts as done.','Speech Therapy and Parent Coaching can’t be booked until one is attended, unless you make an exception.','Booked sessions stay: Thu 14 Jan and Thu 21 Jan, 3:00 PM. Cancel them yourself if needed.',MAIL])+SL;
+ if(s==='coriaon')body+=what(['The Initial Assessment counts as done for Paolo.','You can then choose what Paolo’s family can book.',MAIL])+SL;
+ if(s==='coraac')body+=what(['The screening no longer counts as done for Ben.','Ben’s screening request goes back to Waiting in AAC screening, so you can book a new time.','AAC Intervention can’t be booked until a screening is attended. Sessions already booked stay.',MAIL])+CL;
+ if(s==='coraacon')body+=what(['The screening counts as done for Ben.','Ben’s screening request moves to Done. A new screening you already booked stays: cancel it if it isn’t needed.','AAC Intervention can then be booked.',MAIL])+CL;
+ return dlg(c?'Change this record':'Record a session',body+acts(busy,c?'Save the change':s==='recunsure'?'Try again':'Save',c?'changed':s==='recia'?'savedia':'saved',s==='recoff'));
+}
+function email(s){
+ if(s==='emailacct')return dlg('Edit Rey’s email',box('al','info','Rey now has a portal account','Rey changes the email in the account. Nothing was changed just now.','','alert')+`<div class="da"><button type="button" class="btn pri" data-close>Close</button></div>`);
+ const busy=s==='emailsave',bad=s==='emailbad',v=bad?'rey.f@example':['emailsave','emailunsure'].includes(s)?'rey.new@example.invalid':'';
+ return dlg('Edit Rey’s email',`<p>Email on file: <b>${s==='email0'?'none':'rey.f@example.invalid'}</b></p>${s==='emailunsure'?box('al','alert','We couldn’t tell if it was saved','Check the connection, then try again.','','alert'):''}<div><label for="em"><b>New email</b></label>${bad?`<p class="err" id="ee">${ic('alert')}<span>Enter a full email address, like name@example.com.</span></p>`:''}<input class="in" id="em" type="email" inputmode="email" autocomplete="off" value="${v}"${bad?' aria-invalid="true" aria-describedby="ee"':''}></div><p>Booking emails for this family go to the new address. If you already gave Rey an invite code, Rey must sign up with the new email. ${CL}</p><p>The change log keeps your name and the time.</p>${acts(busy,s==='emailunsure'?'Try again':'Save email','emailok')}`);
+}
+function services(){
+ const t=(x,on)=>`<label class="rad"><input type="checkbox"${on?' checked':''}>${x}</label>`;
+ return dlg('What can Paolo’s family book?',`<fieldset><legend>Tick the services that are open to them.</legend>${t('Speech Therapy',1)}${t('Parent Coaching Program',1)}</fieldset><p>They can then book these from their account. If you untick one, sessions already booked stay. No email is sent.</p><p>${SL}</p>${acts(0,'Save','servok')}`);
+}
+function panel(s){
+ if(s==='panelok')return dlg('Yna S.',`<p>Wed 13 Jan 2027, 10:00 to 11:00 AM<br>AAC Screening, face-to-face</p>${box('ok','check','Saved: Yna attended','The screening is done. AAC Intervention can now be booked, and you book the first session. No email was sent.','','status')}<p>${YES}</p><div class="da">${ext('Book a session','Book a session for Yna','btn pri')}${go('coraac','Change this record','btn')}</div><div class="acts">${ext('Open the screening request')}${go('client','Open Yna’s page')}</div>`);
+ return dlg('Yna S.',`<p>Wed 13 Jan 2027, 10:00 to 11:00 AM<br>AAC Screening, face-to-face</p><p>${chip('check','Confirmed')}</p>${box('','info','Marking it attended completes the screening','AAC Intervention can then be booked for Yna. No result is recorded.',CL)}<div class="da">${go('recaac','Record this session','btn pri')}${ext('Move','Move this session','btn')}${ext('Cancel session','','btn')}</div><div class="acts">${ext('Open the screening request')}${go('client','Open Yna’s page')}</div>`);
+}
+/* ---------- Shell ---------- */
+function draw(s,move){
+ const old=root.querySelector('dialog');if(old&&old.open)old.close();cur=s;
+ const D=/^(rec|cor)/.test(s)?record:/^email(?!ok)/.test(s)?email:s==='services'?services:s.startsWith('panel')?panel:null;
+ const pg=D?(D===record?(s==='coria'||s==='coriaon'?'one':s==='coraac'||s==='coraacon'?'caac':s==='recaac'?'panelbg':'history'):s.startsWith('panel')?'panelbg':'client'):s;
+ if(!D)opener=s;
+ const onH=['history','saved','savedia','changed','norec','hist0','hload','herr','one'].includes(pg);
+ const main=pg==='panelbg'?`<div class="head">${h1('Wednesday 13 January 2027')}<p>My calendar. This page is not redrawn here.</p></div><div class="card"><h2>10:00 AM</h2><p>Yna S., AAC Screening</p></div>`:pg==='one'?one():onH?history(pg):/^(clients|inactive|nomatch|cload|cerr)/.test(pg)?clients(pg):client(pg);
+ const logo=`<a class="logo" href="#0"><span class="mk">${ic('home')}</span><span><b>Love Faith Hope</b><small>Staff</small></span></a>`;
+ const here=pg==='panelbg'?'My calendar':onH?'Session history':'Clients';
+ const nav=[['home','Today'],['cal','My calendar'],['clock','Booking requests',3],['info','AAC screening',2],['check','Payment proofs',4],['link','Child links',2],['mail','Emails not sent',3],['users','Clients'],['clock','Session history'],['cal','Availability']].map(([i,t,c])=>`<a class="nav" href="#0"${t===here?' aria-current="page"':''}${t==='Clients'?' data-go="clients"':t==='Session history'?' data-go="history"':''}>${ic(i)}${t}${c?`<span>${c}<span class="sr"> waiting</span></span>`:''}</a>`).join('');
+ root.innerHTML=`<div class="shell"><header class="top">${logo}<button class="mbtn">${ic('menu')}Menu</button></header><nav class="side" aria-label="Staff menu">${logo}${nav}<div class="me">Signed in as <b>Liza T. (sample)</b><br>Clinic owner and therapist</div></nav><main>${main}</main></div>${D?D(s):''}`;
+ const sel=document.getElementById('st');if(sel)sel.value=s;
+ const d=root.querySelector('dialog');
+ if(d){d.addEventListener('cancel',(e)=>{e.preventDefault();draw(opener||pg,true);});d.showModal();(d.querySelector('[data-focus]')||d.querySelector('[aria-invalid]')||(s==='recempty'?d.querySelector('[name=att]'):null)||d.querySelector('#dt')).focus();}
+ else if(move){const f=root.querySelector('[data-focus]')||root.querySelector('[data-h]');if(f)f.focus();}
+}
+root.onclick=(e)=>{const t=e.target.closest('a,button');if(!t)return;if(t.matches('[href="#0"]'))e.preventDefault();const d=t.dataset;
+ if(d.go)draw(d.go,true);
+ else if('close' in d)draw(opener||'clients',true);
+ else if(d.save){if(t.getAttribute('aria-disabled'))return;
+  if(/^rec|^cor/.test(cur)&&!root.querySelector('[name=att]:checked'))return draw('recempty');
+  const em=root.querySelector('#em');if(em&&!/^\S+@\S+\.\S+$/.test(em.value))return draw('emailbad');
+  t.setAttribute('aria-disabled','true');t.innerHTML='<span class="spin" aria-hidden="true"></span>Saving…';setTimeout(()=>draw(cur==='recaac'?'panelok':d.save,true),700);}};
+root.onchange=(e)=>{if(e.target.name==='att'){const on=e.target.value==='y';if(cur.startsWith('coria'))draw(on?'coriaon':'coria');else if(cur.startsWith('coraac'))draw(on?'coraacon':'coraac');}};
+const bar=document.getElementById('bar');
+bar.innerHTML=`<b>Mockup. All names are made up.</b><label>Screen and state <select id="st">${Object.entries(SC).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label>`;
+bar.onchange=(e)=>draw(e.target.value);
+draw('clients');
+window.SCREENS=Object.keys(SC);
+window.shot=(s,move)=>{bar.style.display='none';draw(s,move);scrollTo(0,0);return document.documentElement.scrollHeight;};
+})();
+</script>
+</body>
+</html>

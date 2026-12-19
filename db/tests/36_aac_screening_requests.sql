@@ -26,6 +26,16 @@ CREATE FUNCTION test.screening(p_appt uuid, p_weeks integer, p_hour integer, p_c
           test.slot(p_weeks, p_hour), lfh.actor_id());
   INSERT INTO lfh.appointment_participant (appointment_id, client_id, guardian_id, status, booked_by_user_id)
   VALUES (p_appt, p_client, p_guardian, 'confirmed', lfh.actor_id()) $$;
+-- The session's time passes (tests only: no trigger runs), so it can be recorded (§5.33, LF045 since 0036).
+CREATE FUNCTION test.ago(p_appt uuid, p_hours_ago numeric) RETURNS void LANGUAGE plpgsql AS $$
+DECLARE
+  v_slot tstzrange := tstzrange(now() - p_hours_ago * interval '1 hour', now() - p_hours_ago * interval '1 hour' + interval '1 hour');
+BEGIN
+  SET LOCAL session_replication_role = replica;
+  UPDATE lfh.appointment SET slot = v_slot WHERE id = p_appt;
+  UPDATE lfh.appointment_participant SET slot = v_slot WHERE appointment_id = p_appt;
+  SET LOCAL session_replication_role = origin;
+END $$;
 -- A child a parent adds and asks the clinic to link (0020), with a chosen relationship and birth date.
 CREATE FUNCTION test.ask(p_client uuid, p_dob date, p_rel text, p_parent text) RETURNS void LANGUAGE sql AS $$
   INSERT INTO lfh.client (id, given_name, family_name, date_of_birth, created_by_user_id)
@@ -191,6 +201,8 @@ SELECT test.throws($$SELECT id FROM lfh.aac_screening_request$$, '42501', 'case 
 :as_coordinator
 SELECT test.lives(format($$SELECT test.screening(%L, 7, 9, test.cid('A1'), test.gid('parent.a@example.invalid'))$$, :ap2), 'the office books A1 again');
 SELECT test.is(lfh.schedule_screening(test.q(test.cid('A1')), 3, :ap2)::text, 'done', 'and links the request');
+:as_super
+SELECT test.ago(:ap2, 30);
 :as_therapist_2
 SELECT test.lives(format($$UPDATE lfh.appointment_participant SET status = 'no_show' WHERE appointment_id = %L$$, :ap2), 'Therapist 2 records "did not attend"');
 :as_super
@@ -199,6 +211,8 @@ SELECT test.is((SELECT status::text || '/' || (previous_appointment_id = :ap2::u
 :as_coordinator
 SELECT test.lives(format($$SELECT test.screening(%L, 8, 9, test.cid('A1'), test.gid('parent.a@example.invalid'))$$, :ap3), 'the office books A1 a third time');
 SELECT test.is(lfh.schedule_screening(test.q(test.cid('A1')), 5, :ap3)::text, 'done', 'and links the request');
+:as_super
+SELECT test.ago(:ap3, 28);
 :as_therapist_2
 SELECT test.lives(format($$UPDATE lfh.appointment_participant SET status = 'attended' WHERE appointment_id = %L$$, :ap3), 'Therapist 2 marks it attended');
 :as_super
@@ -412,6 +426,8 @@ SELECT test.ok((SELECT p.guardian_id <> g.gid FROM lfh.appointment_participant p
 :as_parent_a2
 SELECT test.is(lfh.aac_may_ask(:n2), true, 'Decision 15: the other linked parent can now ask');
 SELECT test.lives(format($$SELECT test.send(%L)$$, :n2), 'Decision 15: and the request is sent');
+:as_super
+SELECT test.ago(:bp1, 26), test.ago(:bp4, 24);
 :as_therapist_2
 SELECT test.lives(format($$UPDATE lfh.appointment_participant SET status = 'attended' WHERE appointment_id = %L$$, :bp1),
                   'after the erasure, shared child: the therapist marks the screening attended');

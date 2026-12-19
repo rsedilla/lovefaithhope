@@ -212,7 +212,7 @@ export const BOOKED = `
  * own screening (row-level security, 0025). No contact details. $1 = appointment.
  */
 export const APPOINTMENT_REQUEST = `
-  SELECT q.client_id, q.communication_methods::text[] AS communication_methods, q.uses_aac_tool, q.aac_tool_name,
+  SELECT q.id, q.client_id, q.communication_methods::text[] AS communication_methods, q.uses_aac_tool, q.aac_tool_name,
          q.home_languages, q.note
   FROM lfh.aac_screening_request q
   JOIN lfh.appointment a ON a.id = q.screening_appointment_id

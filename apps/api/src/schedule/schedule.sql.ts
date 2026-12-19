@@ -163,6 +163,7 @@ export const CALENDAR_APPOINTMENTS = `
          EXISTS (SELECT 1 FROM lfh.meeting_link m WHERE m.appointment_id = a.id) AS own_link,
          coalesce((SELECT jsonb_agg(jsonb_build_object(
                              'id', p.id,
+                             'clientId', (SELECT c.id FROM lfh.client c WHERE c.id = p.client_id),
                              'firstName', (SELECT coalesce(c.preferred_name, c.given_name)
                                            FROM lfh.client c WHERE c.id = p.client_id),
                              'status', p.status::text,

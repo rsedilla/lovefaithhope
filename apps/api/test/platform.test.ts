@@ -117,6 +117,7 @@ describe('OpenAPI contract (§11.7)', () => {
       '/api/v1/staff/appointments/{appointmentId}',
       '/api/v1/staff/appointments/{appointmentId}/aac-request',
       '/api/v1/staff/appointments/{appointmentId}/cancel',
+      '/api/v1/staff/appointments/{appointmentId}/clients/{clientId}/record',
       '/api/v1/staff/appointments/{appointmentId}/move',
       '/api/v1/staff/appointments/{appointmentId}/zoom-link',
       '/api/v1/staff/appointments/{appointmentId}/zoom-link/open',
@@ -129,6 +130,11 @@ describe('OpenAPI contract (§11.7)', () => {
       '/api/v1/staff/child-links/{requestId}/records',
       '/api/v1/staff/child-links/{requestId}/records/{clientId}',
       '/api/v1/staff/child-links/{requestId}/refuse',
+      '/api/v1/staff/clients/search',
+      '/api/v1/staff/clients/{clientId}',
+      '/api/v1/staff/clients/{clientId}/services',
+      '/api/v1/staff/guardians/{guardianId}/contact',
+      '/api/v1/staff/guardians/{guardianId}/email',
       '/api/v1/staff/guardians/{guardianId}/invite',
       '/api/v1/staff/guardians/{guardianId}/phone',
       '/api/v1/staff/payments/no-proof',
@@ -139,6 +145,7 @@ describe('OpenAPI contract (§11.7)', () => {
       '/api/v1/staff/payments/{paymentId}/reject',
       '/api/v1/staff/seats/{participantId}/payment',
       '/api/v1/staff/seats/{participantId}/payment-proofs',
+      '/api/v1/staff/session-history',
       '/api/v1/staff/therapists',
       '/api/v1/staff/therapists/{therapistId}/appointments',
       '/api/v1/staff/therapists/{therapistId}/calendar',
@@ -181,6 +188,14 @@ describe('OpenAPI contract (§11.7)', () => {
       '/api/v1/staff/child-links/{requestId}/refuse',
     ]) {
       const key = doc.paths[path]?.post?.parameters?.find((p) => 'name' in p && p.name === 'Idempotency-Key');
+      assert.ok(key && 'required' in key && key.required === true, path);
+    }
+    for (const path of [
+      '/api/v1/staff/appointments/{appointmentId}/clients/{clientId}/record',
+      '/api/v1/staff/clients/{clientId}/services',
+      '/api/v1/staff/guardians/{guardianId}/email',
+    ]) {
+      const key = doc.paths[path]?.put?.parameters?.find((p) => 'name' in p && p.name === 'Idempotency-Key');
       assert.ok(key && 'required' in key && key.required === true, path);
     }
   });

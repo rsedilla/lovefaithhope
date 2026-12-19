@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { type ChangeEvent, type FormEvent, type RefObject, useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '@/api/client';
 import { problemOf } from '@/lib/auth';
-import { type ReadAgain, isWaiting, joinSeat, joinSession, zoneView } from '@/lib/join';
+import { type ReadAgain, isWaiting, joinSeat, joinSession, seatUntilEnd, zoneView } from '@/lib/join';
 import {
   CANCEL_BOX,
   MOVE_BOX,
@@ -288,13 +288,14 @@ export function AppointmentPage() {
       <JoinLive line={live} />
       <Frame load={load} onRetry={reload}>
         {(a, at) => {
-          const seat = seatOf(a);
+          const own = seatOf(a);
           const name = nameOf(a);
-          const chip = chipOf(seat.state);
-          const pay = payState(seat);
           // The end is checked with the clock; a tap still waiting for its answer is finished first (spec §6).
           const tap = taps.tapOf(a.id);
-          const over = sessionOver(a, seat, isWaiting(tap) ? at : now);
+          const over = sessionOver(a, own, isWaiting(tap) ? at : now);
+          const seat = over ? own : seatUntilEnd(own);
+          const pay = payState(seat);
+          const chip = chipOf(seat.state);
           const change = over ? 'over' : changeState(a, seat, at);
           const s = joinSession(a, joinSeat(a.seats));
           const view = zoneView(s, now, tap, { page: 'appointment', nextStepsShown: pay === 'checking_own' || pay === 'checking_clinic' });

@@ -4,7 +4,7 @@ import { Icon, type IconName } from './Icon';
 // (SKILL.md §1.7, §13.5–13.6). Two neutral tokens only: "attention" (peach) for something that needs an action,
 // "info" (mist) for everything else. No red or green.
 
-export type ChipKind = 'payment' | 'clinic' | 'linked' | 'online' | 'f2f' | 'cancelled' | 'confirmed' | 'waitlisted' | 'attended' | 'noshow' | 'refused' | 'you' | 'match' | 'same' | 'different';
+export type ChipKind = 'payment' | 'clinic' | 'linked' | 'online' | 'f2f' | 'cancelled' | 'confirmed' | 'waitlisted' | 'attended' | 'noshow' | 'refused' | 'you' | 'match' | 'same' | 'different' | 'open' | 'notopen' | 'screened';
 
 const CHIPS: Record<ChipKind, { icon: IconName; label: string; tone: 'a' | 'i' }> = {
   payment: { icon: 'wallet', label: 'Waiting for payment', tone: 'a' },
@@ -23,6 +23,10 @@ const CHIPS: Record<ChipKind, { icon: IconName; label: string; tone: 'a' | 'i' }
   match: { icon: 'alert', label: 'Possible match', tone: 'a' },
   same: { icon: 'check', label: 'Same', tone: 'i' },
   different: { icon: 'info', label: 'Different', tone: 'i' },
+  // What a family can book, and the AAC card (CH-20, CH-24).
+  open: { icon: 'check', label: 'Open to book', tone: 'i' },
+  notopen: { icon: 'info', label: 'Not open', tone: 'i' },
+  screened: { icon: 'check', label: 'Screening done', tone: 'i' },
 };
 
 export function StatusChip({ kind }: { kind: ChipKind }) {

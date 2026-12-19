@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { Principal } from '../common/access.js';
+import { OFFICE_ROLES, type Principal } from '../common/access.js';
 import { ProblemException } from '../common/problem.js';
 import { After, BookingService, type Idempotency, type Written, fromDatabase, idempotentWrite } from '../booking/booking.service.js';
 import { ACCESS_LOG, NEW_ID } from '../booking/booking.sql.js';
@@ -126,20 +126,24 @@ interface OfficeRow {
   close_reason: CloseReason | null;
 }
 
-function chip(r: OfficeRow): AacChip {
-  switch (r.status) {
+/** The request's status word. `again`: an earlier screening didn't go ahead; `unpaid`: the booked one waits for payment. */
+export function aacChip(status: OfficeRow['status'], again: boolean, unpaid: boolean): AacChip {
+  switch (status) {
     case 'submitted':
-      return r.previous_screening ? 'again' : 'new';
+      return again ? 'again' : 'new';
     case 'under_review':
-      return r.previous_screening ? 'again' : 'contacted';
+      return again ? 'again' : 'contacted';
     case 'scheduled':
-      return r.screening?.status === 'pending' && r.screening.paymentRequired ? 'waiting_for_payment' : 'booked';
+      return unpaid ? 'waiting_for_payment' : 'booked';
     case 'completed':
       return 'done';
     default:
       return 'closed';
   }
 }
+
+const chip = (r: OfficeRow): AacChip =>
+  aacChip(r.status, r.previous_screening !== null, r.screening?.status === 'pending' && r.screening.paymentRequired);
 
 const row = (r: OfficeRow): StaffAacRow => ({
   requestId: r.request_id,
@@ -520,12 +524,13 @@ export class AacService {
 
   appointmentRequest(principal: Principal, reqId: string, appointmentId: string): Promise<AppointmentAacRequest> {
     return this.read(principal, reqId, async (c): Promise<AppointmentAacRequest | After> => {
-      const r = (await c.query<AnswerRow & { client_id: string }>(SQL.APPOINTMENT_REQUEST, [appointmentId])).rows[0];
+      const r = (await c.query<AnswerRow & { id: string; client_id: string }>(SQL.APPOINTMENT_REQUEST, [appointmentId])).rows[0];
       await c.query(ACCESS_LOG, ['view', 'screening', r?.client_id ?? null, appointmentId, null, r ? 'allowed' : 'not_found']);
       if (!r) {
         return new After(notFound());
       }
       return {
+        requestId: OFFICE_ROLES.includes(principal.role) ? r.id : null,
         communicationMethods: r.communication_methods,
         usesAacTool: r.uses_aac_tool,
         aacToolName: r.aac_tool_name,
