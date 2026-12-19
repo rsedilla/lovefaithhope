@@ -124,6 +124,8 @@ export function refusalText(code: string | undefined, detail: string | undefined
       return 'This client already has a session at that time. Choose another time.';
     case 'appointment_closed':
       return 'This session is over or cancelled, so it can’t be changed.';
+    case 'session_recorded':
+      return 'This session is already recorded, so it can’t be moved or cancelled. If the record is wrong, change the record.';
     case 'not_found':
       return 'We couldn’t find that. It may have been changed a moment ago.';
     case 'try_again':

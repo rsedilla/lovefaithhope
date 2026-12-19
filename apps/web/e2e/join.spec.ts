@@ -147,6 +147,23 @@ for (const where of PAGES) {
       expect(unexpected(problems)).toEqual([]);
     });
 
+    for (const seat of ['attended', 'no_show'] as const) test(`recorded ${seat} while it runs: the page keeps Join and its chip, and the real link opens (case 3)`, async ({ page, context }) => {
+      const problems = watchConsole(page);
+      const f = await family(['Mika']);
+      const id = await session(f, 'Mika', { start: '-20 minutes' });
+      setSeat(id, seat);
+      await signInParent(page, f.email);
+      await openPage(page, where, id);
+      await expectSolid(page, ['Join on Zoom']);
+      await expect(page.locator('.pb-chips-row').first()).toContainText('Confirmed');
+      const popup = context.waitForEvent('page');
+      await join(page).click();
+      await (await popup).waitForURL('https://example.invalid/**');
+      await expect(zone(page)).toContainText('Zoom should be open now.');
+      expect(joinLog(f.userId)).toBe('allowed');
+      expect(unexpected(problems)).toEqual([]);
+    });
+
     test('time passing: the day before, the same day, the opening, the start, the end (JZ-02, 01, 04, 05, 14)', async ({ page }, info) => {
       const problems = watchConsole(page);
       const { id } = await oneAt(page, where, '23:59', -1);

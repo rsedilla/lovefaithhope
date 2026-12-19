@@ -1601,4 +1601,47 @@
     .aac-book { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); }
   }
   @media (forced-colors: active) { .aac-tile label { border: 1px solid CanvasText; } }
+
+  /* Clients and Session history (design/clients-history/spec.md) */
+  .ch-search { max-width: 460px; margin-bottom: 16px; }
+  .ch-cards { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+  .ch-cards > li { display: grid; gap: 6px; align-content: start; justify-items: start; }
+  .ch-cards p { margin: 0; }
+  .ch-cards h2 { font-family: var(--font-head-800); font-weight: 800; font-size: 22px; letter-spacing: -0.01em; line-height: 1.2; }
+  .ch-eyebrow { font-size: var(--text-label); font-weight: 600; color: var(--err); }
+  .ch-load .skel-wrap { max-width: none; }
+  .ch-load .skel { background: var(--line); }
+  .ch-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
+  .ch-list > li { display: grid; gap: 6px; justify-items: start; padding: 14px 0; border-top: 1px solid var(--line); min-width: 0; }
+  .ch-list > li:first-child { border-top: 0; padding-top: 0; }
+  .ch-list > li:last-child { padding-bottom: 0; }
+  .ch-list b { font-weight: 600; color: var(--head); }
+  .ch-list h3 { font-size: 18px; margin: 0; }
+  .ch-what { display: grid; min-width: 0; }
+  .ch-state { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; }
+  .ch-state p { flex-basis: 100%; }
+  .ch-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; }
+  .ch-acts .link-btn, .ch-cards .link-btn, .ch-list .link-btn { padding: 0; min-width: 44px; }
+  .ch-contact { display: grid; gap: 6px; justify-items: start; min-width: 0; width: 100%; }
+  .ch-shown { display: grid; gap: 2px; }
+  .ch-shown:focus-visible, .ch-box:focus-visible, #ch-book-h:focus-visible, .ch-list ~ h2:focus-visible, .cl-card h2:focus-visible { outline: 3px solid var(--focus-c); outline-offset: 3px; border-radius: 6px; }
+  .alert-box.ch-box { margin: 0; }
+  .ch-box p { margin: 6px 0 0; }
+  .ch-code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 24px; font-weight: 700; letter-spacing: 0.08em; color: var(--head); }
+  .ch-who { display: grid; gap: 2px; margin-bottom: 16px; }
+  .ch-who b { font-weight: 600; color: var(--head); }
+  .ch-did { border: 0; margin: 0; padding: 0; min-width: 0; }
+  .ch-num { display: flex; align-items: center; gap: 12px; }
+  .ch-num .input { width: 110px; }
+  .ch-notes { display: grid; gap: 10px; }
+  .ch-notes:empty { display: none; }
+  .ch-effects ul { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 6px; }
+  .ch-ticks { display: grid; gap: 10px; }
+  .dlg .ch-box + .dlg-actions { margin-top: 18px; }
+  @media (min-width: 900px) {
+    .ch-cards { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+    .ch-hist > li { grid-template-columns: 200px minmax(0, 1fr) minmax(0, 220px) 150px; gap: 16px; align-items: center; }
+    /* The action stays in the last column when a row has no number or chip. */
+    .ch-hist > li > .ch-acts { grid-column: 4; justify-self: end; justify-content: flex-end; text-align: right; }
+  }
 }

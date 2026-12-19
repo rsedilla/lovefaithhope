@@ -3,6 +3,7 @@
 import { type KeyboardEvent, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { api } from '@/api/client';
 import { problemOf } from '@/lib/auth';
+import { possessive } from '@/lib/booking';
 import {
   type AppointmentLink,
   type CalendarAppointment,
@@ -49,6 +50,7 @@ import { type ChipKind, StatusChip } from '../StatusChip';
 import { AppShell, ShellLoading } from '../account/AppShell';
 import { usePrivatePage } from '../account/PrivateGuard';
 import { FromScreeningRequest } from './Aac';
+import { RecordDialog, type SavedRecord, SavedBox } from './RecordSession';
 import { LinkForm } from './LinkForm';
 import {
   Dialog,
@@ -111,6 +113,8 @@ export function StaffCalendar() {
   const [failed, setFailed] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
   const [selected, setSelected] = useState<Selected>(null);
+  const [recorded, setRecorded] = useState<SavedRecord | null>(null);
+  const [again, setAgain] = useState(false);
   const titleRef = useRef<HTMLHeadingElement>(null);
 
   const viewParam = query?.get('view');
@@ -155,6 +159,7 @@ export function StaffCalendar() {
 
   const go = (values: { view?: CalendarView; date?: string }) => {
     setSelected(null);
+    setRecorded(null);
     setQuery({ view: values.view ?? view, date: values.date ?? date });
   };
   const step = (dir: 1 | -1) => go({ date: view === 'day' ? addDays(date, dir) : view === 'week' ? addDays(date, 7 * dir) : addMonths(date, dir) });
@@ -165,6 +170,13 @@ export function StaffCalendar() {
 
   const title = view === 'day' ? `${shortDay(date)}${date === today ? ', today' : ''}` : view === 'week' ? weekTitle(date) : monthTitle(date);
   const unit = view === 'day' ? 'day' : view;
+  const office = session.role === 'coordinator' || session.role === 'admin';
+  const onRecorded = (saved: SavedRecord) => {
+    setSelected(null);
+    setAgain(false);
+    setRecorded(saved);
+    refresh();
+  };
   const selectedSession = selected?.kind === 'session' && current ? current.appointments.find((a) => a.id === selected.id) : undefined;
 
   return (
@@ -180,6 +192,7 @@ export function StaffCalendar() {
         <NotATherapist text="A calendar belongs to a therapist. This account is not set up as a therapist, so there is no calendar to show here." />
       ) : (
         <>
+          {recorded ? <SavedBox saved={recorded} office={office} onChange={() => setAgain(true)} /> : null}
           <div className="cal-bar">
             <div className="cal-move">
               <button className="btn btn-ghost btn-sm" type="button" onClick={() => go({ date: manilaToday() })}>
@@ -242,7 +255,25 @@ export function StaffCalendar() {
       )}
 
       {selectedSession && therapistId ? (
-        <SessionDialog appointment={selectedSession} office={session.role === 'coordinator' || session.role === 'admin'} onClose={() => setSelected(null)} onChanged={refresh} />
+        <SessionDialog
+          appointment={selectedSession}
+          office={office}
+          now={current?.now ?? null}
+          onClose={() => setSelected(null)}
+          onChanged={refresh}
+          onRecorded={onRecorded}
+        />
+      ) : null}
+      {again && recorded ? (
+        <RecordDialog
+          office={office}
+          seed={recorded.after}
+          onClose={(stale) => {
+            setAgain(false);
+            if (stale) refresh();
+          }}
+          onSaved={onRecorded}
+        />
       ) : null}
       {selected?.kind === 'block' ? <BlockDialog block={selected.block} onClose={() => setSelected(null)} /> : null}
     </AppShell>
@@ -652,16 +683,23 @@ function Seats({ title, seats }: { title: string; seats: readonly CalendarSeat[]
 function SessionDialog({
   appointment: a,
   office,
+  now,
   onClose,
   onChanged,
+  onRecorded,
 }: {
   appointment: CalendarAppointment;
+  /** The API's clock when the calendar was read. */
+  now: string | null;
   /** A coordinator or admin: may add a family's payment screenshot (ADR 0047; the API decides). */
   office: boolean;
   onClose: () => void;
   onChanged: () => void;
+  onRecorded: (saved: SavedRecord) => void;
 }) {
-  const [pane, setPane] = useState<'details' | 'link'>('details');
+  const [pane, setPane] = useState<'details' | 'link' | { record: CalendarSeat & { clientId: string } }>('details');
+  // From its start time (§5.33); the API and the database check it again.
+  const [started] = useState(() => Math.max(Date.now(), now ? new Date(now).getTime() : 0) >= new Date(a.start).getTime());
   const [note, setNote] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const day = dateOf(a.start);
@@ -699,6 +737,25 @@ function SessionDialog({
       />
     );
   }
+
+  if (typeof pane === 'object') {
+    const s = pane.record;
+    return (
+      <RecordDialog
+        office={office}
+        seed={{ appointmentId: a.id, clientId: s.clientId, firstName: s.firstName ?? 'This client', initial: '', start: a.start, service: a.service, mode: a.mode, state: s.state }}
+        onClose={(stale) => {
+          setPane('details');
+          if (stale) onChanged();
+        }}
+        onSaved={onRecorded}
+      />
+    );
+  }
+
+  const seats = live.filter((s): s is CalendarSeat & { clientId: string } => typeof s.clientId === 'string');
+  const hasRecord = live.some((s) => s.state === 'attended' || s.state === 'no_show');
+  const toRecord = cancelled || !started ? [] : seats.filter((s) => s.state !== 'waiting_for_payment');
 
   return (
     <Dialog title={a.service} onClose={onClose}>
@@ -786,7 +843,16 @@ function SessionDialog({
         </div>
       ) : null}
       <div className="dlg-actions">
-        {cancelled || a.status === 'completed' ? null : (
+        {toRecord.map((s) => {
+          const done = s.state === 'attended' || s.state === 'no_show';
+          return (
+            <button key={s.clientId} className={`btn ${done ? 'btn-ghost' : 'btn-primary'}`} type="button" onClick={() => setPane({ record: s })}>
+              {done ? 'Change this record' : 'Record this session'}
+              {live.length > 1 ? ` for ${s.firstName}` : ''}
+            </button>
+          );
+        })}
+        {cancelled || a.status === 'completed' || hasRecord ? null : (
           <>
             <a className="btn btn-tonal" href={`/staff/move?id=${a.id}`}>
               Move
@@ -800,6 +866,15 @@ function SessionDialog({
           Close
         </button>
       </div>
+      {seats.length > 0 ? (
+        <p className="ch-acts">
+          {seats.map((s) => (
+            <a key={s.clientId} className="link-btn" href={`/staff/clients/client?id=${s.clientId}`}>
+              Open {possessive(s.firstName ?? 'the client')} page
+            </a>
+          ))}
+        </p>
+      ) : null}
     </Dialog>
   );
 }

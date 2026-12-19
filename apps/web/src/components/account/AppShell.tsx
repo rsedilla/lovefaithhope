@@ -41,8 +41,8 @@ export const STAFF_MENU: readonly MenuItem[] = [
   { id: 'proofs', icon: 'wallet', label: 'Payment proofs', href: '/staff/payments' },
   { id: 'links', icon: 'link', label: 'Child links', href: '/staff/child-links' },
   { id: 'emails', icon: 'mail', label: 'Emails not sent', href: '/staff/soon?page=emails' },
-  { id: 'clients', icon: 'users', label: 'Clients', href: '/staff/soon?page=clients' },
-  { id: 'hist', icon: 'hist', label: 'Session history', href: '/staff/soon?page=hist' },
+  { id: 'clients', icon: 'users', label: 'Clients', href: '/staff/clients' },
+  { id: 'hist', icon: 'hist', label: 'Session history', href: '/staff/history' },
   { id: 'avail', icon: 'sun', label: 'Availability', href: '/staff/availability' },
 ];
 

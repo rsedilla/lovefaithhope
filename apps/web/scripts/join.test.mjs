@@ -17,6 +17,7 @@ import {
   nextChange,
   openNow,
   opensAt,
+  seatUntilEnd,
   zoneView,
 } from '../src/lib/join.ts';
 import { changeState, sessionOver } from '../src/lib/parent-booking.ts';
@@ -108,7 +109,22 @@ describe('which state shows (spec §4)', () => {
     assert.equal(joinLine('before', wide, at('09:00:00')).strong, 'You can join from 2:20 PM.');
     assert.equal(joinState(s({ joinWindowMinutes: 0 }), at('14:59:59'), first), 'before');
   });
-  it('a seat staff closed before the end has no button', () => both(s({ seat: 'attended' }), at('15:30:00'), 'none'));
+  it('recorded while it runs, either way: the same as a confirmed seat until the end (ADR 0053 Decision 9)', () => {
+    for (const seat of ['attended', 'no_show']) {
+      const recorded = s({ seat });
+      both(recorded, at('15:30:00'), 'started');
+      assert.ok(joinOpen(recorded, at('15:59:59')));
+      assert.ok(!joinOpen(recorded, at('16:00:00')));
+      both(recorded, at('16:00:00'), 'ended');
+      assert.equal(joinSeat([{ state: 'waiting_for_payment' }, { state: seat }]).state, seat);
+      assert.deepEqual(seatUntilEnd({ state: seat, own: true }), { state: 'confirmed', own: true });
+      assert.equal(fingerprint(recorded), fingerprint(base), 'a record alone is no "this session changed"');
+    }
+    for (const state of ['waiting_for_payment', 'waiting_for_clinic', 'cancelled']) {
+      assert.deepEqual(seatUntilEnd({ state }), { state });
+      assert.ok(!joinOpen(s({ seat: state }), at('15:30:00')), state);
+    }
+  });
 });
 
 describe('the words (spec §3)', () => {

@@ -196,7 +196,7 @@ Who decides (`SKILL.md` §16.88): what counts as done and which service it opens
 | CH-84 | CH-53, therapist | The clinic office can then choose what {child}’s family can book. (second sentence; the rest as CH-53) | S |
 | CH-85 | CH-54, therapist | {child}’s screening request goes back to Waiting in AAC screening, so the clinic office can book a new time. (request sentence; the rest as CH-54) | C |
 | CH-86 | Effects, off, therapist, when the step stops counting | Sessions with other therapists are not listed here. (after the booked list, or alone when it is empty) |  |
-| CH-87 | CH-24 and CH-48, therapist | The clinic office books the first session. (in place of "You book the first session." and "and you book the first session") | S |
+| CH-87 | CH-24 and CH-48, therapist | The clinic office books the first session. (in place of "You book the first session." and "and you book the first session"; CH-48 then has no [Book a session]) | S |
 
 ## 9. What each screen reads and writes
 

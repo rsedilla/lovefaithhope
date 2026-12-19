@@ -5,6 +5,7 @@ import { refusalOf as bookingRefusal } from '../src/lib/parent-booking.ts';
 import { refusalOf as uploadRefusal } from '../src/lib/payments.ts';
 import { officeAnswer, parentAnswer } from '../src/lib/children.ts';
 import { officeAnswer as aacOffice, parentAnswer as aacParent } from '../src/lib/aac.ts';
+import { saveAnswer } from '../src/lib/clients.ts';
 
 // Every Problem code the booking, move, cancel and proof-upload routes can answer with, against the web's mapping.
 // A definite refusal (a 4xx with a code) means nothing was saved, so it must never end in the "we couldn't tell,
@@ -60,6 +61,8 @@ const BOOKING = {
   '409 contact_clinic': 'not_open',
   '409 first_session_by_clinic': 'not_open',
   '409 payment_needed': 'not_open',
+  '409 session_not_started': 'not_open', // recording a session only
+  '409 session_recorded': 'not_open', // staff only: a parent hears appointment_closed
   '409 child_not_linked': 'not_open', // booking an AAC screening from its request only
   '409 appointment_full': 'not_open',
   '409 appointment_closed': 'not_open',
@@ -142,6 +145,27 @@ const OFFICE_AAC = {
   '409 online_closed': 'online_closed',
 };
 
+// Recording a session and correcting it (design/clients-history/spec.md CH-45, CH-57 to CH-63).
+const RECORD = {
+  ...REFUSED,
+  '400 validation_failed': 'number',
+  '400 idempotency_key_required': 'refused',
+  '403 forbidden': 'forbidden',
+  '403 origin_not_allowed': 'forbidden',
+  '404 not_found': 'changed', // the session, or the client's seat in it, is gone
+  '409 session_changed': 'changed',
+  '409 already_recorded': 'recorded',
+  '409 nothing_changed': 'same',
+  '409 session_not_started': 'too_early',
+  '409 payment_needed': 'unpaid',
+  '409 session_recorded': 'refused', // move and cancel only
+  '409 request_in_progress': 'unsure',
+  '422 idempotency_key_reused': 'refused',
+  '409 step_not_done': 'refused', // choosing services only
+  '409 has_account': 'refused', // the family's email only
+  '503 try_again': 'unsure',
+};
+
 const split = (pair) => [Number(pair.slice(0, 3)), pair.slice(4)];
 
 describe('every Problem code of the booking and proof routes has a screen state', () => {
@@ -170,6 +194,10 @@ describe('every Problem code of the booking and proof routes has a screen state'
     for (const c of shared) assert.ok(c in PARENT_AAC && c in OFFICE_AAC, `aac: no screen state decided for "${c}"`);
     for (const [pair, state] of Object.entries(PARENT_AAC)) assert.equal(aacParent(...split(pair)), state, `parent ${pair}`);
     for (const [pair, state] of Object.entries(OFFICE_AAC)) assert.equal(aacOffice(...split(pair)), state, `office ${pair}`);
+  });
+  it('recording a session: every code of the clients service has a state', () => {
+    for (const c of [...codesIn('clients/clients.service.ts'), ...shared]) assert.ok(c in RECORD, `clients: no screen state decided for "${c}"`);
+    for (const [pair, state] of Object.entries(RECORD)) assert.equal(saveAnswer(...split(pair)), state, pair);
   });
   it('a definite refusal never falls through to the "couldn’t tell" text, not even a code the web doesn’t know', () => {
     const all = new Set([...Object.keys(BOOKING), ...Object.keys(UPLOAD), '400 something_new', '403 something_new', '409 something_new']);
