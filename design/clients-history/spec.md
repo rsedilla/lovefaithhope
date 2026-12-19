@@ -1,6 +1,6 @@
 # Clients and Session history: spec
 
-Status: **drawn 2026-12-19, waiting for the project owner's answers (§10).** The directions were chosen on 2026-12-08 (O10, O15, O16, O17) and 2026-12-09 (Option B look). Launch 2, staff only. This replaces screens 41 to 45 and 53 of `../staff-dashboard/notes.md`; screen 46 stays a record of the option not chosen.
+Status: **ready to build (2026-12-19).** The project owner decided the three questions in §10 (ADR 0053, `SKILL.md` §5.33). Wording tagged C or S still waits for the clinic or the SLP (§14) and doesn't ship as approved. The directions were chosen on 2026-12-08 (O10, O15, O16, O17) and 2026-12-09 (Option B look). Launch 2, staff only. This replaces screens 41 to 45 and 53 of `../staff-dashboard/notes.md`; screen 46 stays a record of the option not chosen.
 
 - Mockup: `mockup.html`. Open it and use the "Screen and state" list (52 states). All names are made up (`SKILL.md` §1.3).
 - Captures: `screens/`, 390×844 and 1366×900. Pages are captured at full length, dialogs at the screen size.
@@ -49,7 +49,7 @@ Order on a phone: name, Book a session, Upcoming, Past, Family, What the family 
 - **Upcoming:** every coming session, soonest first. Actions: Open in calendar, Move, Cancel. Waiting for payment adds "Add payment screenshot", or "Review the payment" when one was already sent.
 - **Past:** the 3 newest, then "See all N sessions" when there are more. A past session not recorded yet comes first, with the Record button.
 - **Family:** each linked person, their relationship, and whether they have a portal account. The phone, and the email of a parent with no account, show only after a "Show" button, which is a logged read. With an account: no Edit email and no invite code.
-- **What the family can book:** see §7 and owner question 2. A client on the AAC path sees the AAC card instead, with a link to the request. A client on both paths sees both cards.
+- **What the family can book:** see §7. A client on the AAC path sees the AAC card instead, with a link to the request. A client on both paths sees both cards.
 - No notes, diagnosis or concern (§10.10, §16.49). Opening the page writes one access-log row (§10.5).
 
 ## 4. Session history
@@ -67,7 +67,7 @@ Order on a phone: name, Book a session, Upcoming, Past, Family, What the family 
 
 Opens from To record, the client page, and "Record this session" in the calendar's session details. The last one carries the AR-171 line of `../aac-requests/spec.md`.
 
-1. **When.** No rule exists today: the rule book, the data model, the database and the API have no time check. Drawn as recommended in owner question 1: from the **start time**. "To record" lists a session only once it has **ended**, so the list stays calm. Before the start, session details show no Record button.
+1. **When.** From the **start time** (decided 2026-12-19, ADR 0053, `SKILL.md` §5.33). The database and the API don't check this yet (§9, item 1). "To record" lists a session only once it has **ended**, so the list stays calm. Before the start, session details show no Record button.
 2. **Did {child} attend?** Nothing is chosen at first. Both answers look the same.
 3. **Session number.** Only for a service with a program length (§5.28). Hidden for the Initial Assessment and AAC Screening, which have none.
    - Suggested: the last recorded number for this client and this service, plus one. No earlier number: 1.
@@ -80,7 +80,7 @@ Opens from To record, the client page, and "Record this session" in the calendar
 
 ## 6. Changing a wrong record
 
-"Change" is on every recorded session, with no time limit. It opens the same dialog with the current answer chosen, who recorded it and when. Once she picks something different, "What this changes" appears and follows her choice. There is no "back to not recorded": if the session should not exist, she sets "Didn't attend", because a recorded session can't be moved or cancelled (§9, item 7).
+"Change" is on every recorded session, with no time limit until the clinic answers Q83. It opens the same dialog with the current answer chosen, who recorded it and when. Once she picks something different, "What this changes" appears and follows her choice. There is no "back to not recorded": if the session should not exist, she sets "Didn't attend", because a recorded session can't be moved or cancelled (§9, item 7).
 
 | Record | To "Didn't attend" | To "Attended" |
 |---|---|---|
@@ -93,7 +93,7 @@ Details she must be told when they apply:
 - What the family may book (§7) isn't changed by a correction. It has no effect until the assessment is done again.
 - A request that was closed or withdrawn stays closed or withdrawn.
 
-## 7. What the family can book (recommended, owner question 2)
+## 7. What the family can book (decided 2026-12-19, ADR 0053)
 
 Recording the assessment is **not enough** for a family to book. Speech Therapy and Parent Coaching also need a "this client may book it" record in the database (`client_eligibility`; `clinical/booking-rules.md` §2 item 4). The table, its rules and its log exist. No page or API writes it, so today no family could book the next step themselves.
 
@@ -101,7 +101,7 @@ Recording the assessment is **not enough** for a family to book. Speech Therapy 
 - Before the assessment is done, the card says what comes next and has no button.
 - Unticking ends the permission and keeps the history. Booked sessions stay; CH-52 applies to one still waiting for payment.
 - AAC Intervention isn't in the list: the attended screening opens it, and the clinic books the first session.
-- Whether this step is right is the SLP's decision: `NEEDS SLP APPROVAL`.
+- The clinic owner chooses, on this page. The SLP still approves the step: `NEEDS SLP APPROVAL` (`SKILL.md` §16.88, clinic Q84).
 
 ## 8. Words
 
@@ -167,7 +167,7 @@ Curly quotes as written. C = `NEEDS CLINIC APPROVAL`, S = `NEEDS SLP APPROVAL`, 
 | CH-60 | Meanwhile | **This session is already recorded** It was saved a moment ago, maybe in another tab: {attendance}, session {n}. Nothing was changed just now. [Change the record] [Close] | – |
 | CH-61 | Meanwhile | **This session changed** It was moved or cancelled a moment ago. Nothing was recorded. [Close] | – |
 | CH-62 | Offline | **You’re offline** Nothing is saved yet. Keep this open, and save when you’re back online. | – |
-| CH-63 | Too early | This session hasn’t started yet. You can record it from {time}. | –, owner question 1 |
+| CH-63 | Too early | This session hasn’t started yet. You can record it from {time}. | –, ADR 0053 |
 | CH-64 | Session details | [Record this session] / [Change this record] / Open {child}’s page / Open the screening request | – |
 | CH-70 | Email | **Edit {parent}’s email** Email on file: {email} / none. **New email** [Save email] [Close] | – |
 | CH-71 | Email | Booking emails for this family go to the new address. If you already gave {parent} an invite code, {parent} must sign up with the new email. The change log keeps your name and the time. | C |
@@ -191,7 +191,7 @@ None of these endpoints exist today. Names are suggestions; the contract is the 
 
 **Database and API work needed. It doesn't do this today:**
 
-1. **Time check.** Refuse attendance before the session starts (owner question 1), in the database, with its own code.
+1. **Time check.** Refuse attendance before the session starts (ADR 0053, `SKILL.md` §5.33), in the database, with its own code.
 2. **Undoing a completed step.** An attended assessment or screening writes `client_step_done`. Nothing takes it back when the record becomes "Didn't attend", so the family would still count as having done it. It needs a way to end a step that keeps the old row (§4.20), leaves a `marked_by_staff` step alone, and checks whether another attended session still supports it. `rule_prerequisite_done` must ignore an ended step. The table's one-row-per-service rule must allow doing it again.
 3. **AAC request.** Today a Done request can't go back, and a Waiting one can't go to Done. A correction needs both moves, with the links to the old screening restored or cleared (`../aac-requests/spec.md` item 9). Closed and withdrawn requests don't move.
 4. **One transaction** for attendance, number, step and request: all or nothing.
@@ -200,25 +200,27 @@ None of these endpoints exist today. Names are suggestions; the contract is the 
 7. **A recorded session can't be moved or cancelled.** Nothing sets the appointment to `completed`, so Move and Cancel still work on it, and cancelling leaves an attended seat on a cancelled appointment. Block both in the database and hide the buttons. With several seats (kept for later, §5.30), block once any seat is recorded.
 8. **An unconfirmed session that was recorded:** the seat changes but the appointment stays `pending`. Set it right without sending a "confirmed" email, and check that no reminder goes out.
 9. **`contact_email`:** an endpoint that works only while the parent has no account, writes the change log, and clears the undelivered-email flag (ADR 0025).
-10. **`client_eligibility`:** endpoints to open and end a service, if owner question 2 is yes. The table exists.
+10. **`client_eligibility`:** endpoints to open and end a service (ADR 0053). The table exists.
 11. **`/staff/book?client=`** chooses the family and the client first.
 12. **Tests:** through the API, therapist 2 and a parent get "not found" for another's client, history and record; a parent can't record. Against the database: unpaid seat, too early, undo of a step, both request moves, move and cancel of a recorded session.
 
 ## 10. Questions
 
-**Project owner**
-1. **When may a session be recorded?** (a) From its start time; the To record list shows it once it ends. (b) Only after it ends. **Recommended: (a)**, so she can record a family who didn't come, or a session that ends early, before the next one starts.
-2. **Choosing what a family can book.** (a) On the client's page, with a reminder after the assessment is recorded. (b) The site opens every service automatically once the assessment is attended. (c) The clinic books everything. **Recommended: (a)**: it follows the draft booking rules, leaves the decision with the therapist, and the database is ready. (b) also needs a rule change. The SLP approves the step either way.
-3. **Correcting an assessment or screening to "Didn't attend" when later sessions are booked.** (a) Allow it, list the booked sessions and leave them. (b) Refuse until they are cancelled. **Recommended: (a)**: nothing is cancelled behind her back, and the record can always be made right.
+**Project owner: all decided 2026-12-19** (ADR 0053, `SKILL.md` §5.33)
+1. **When a session may be recorded:** from its start time. "To record" lists it once it ends. Not chosen: only after it ends.
+2. **What a family can book:** the clinic owner chooses on the client's page, with a reminder after the assessment is recorded. Not chosen: the site opens every service automatically, or the clinic books everything.
+3. **Correcting an assessment or screening to "Didn't attend" when later sessions are booked:** allowed. The booked sessions are listed and stay booked. Not chosen: refuse until they are cancelled.
 
-**Clinic owner** (proposed for `clinic-questions.md`; the Chief AI numbers them)
-1. May you correct an attendance record at any time, however old? Until you decide, yes; the change log keeps the old one.
+Still open below (`SKILL.md` §16.88 for Q83 to Q85); numbers are from `clinic-questions.md`.
+
+**Clinic owner**
+1. **Q83.** May you correct an attendance record at any time, however old? Until you decide, yes; the change log keeps the old one.
 2. Please check the AAC and email lines tagged C. Q16 (missed sessions), Q41 (unpaid seats) and Q58 (inactive clients) are still open and show on these screens.
 
 **Licensed SLP**
 1. Session number (Q40, S11 to S16): does a missed session use one of the 24? Does each service count on its own? What happens after the last one? The draft: each service counts on its own, the number is suggested, and you can change it.
-2. After the Initial Assessment, do you choose which services the family can book, as in `clinical/booking-rules.md` §2?
-3. Does one attended AAC Screening open AAC Intervention (§16.29)?
+2. **Q84.** After the Initial Assessment, do you choose which services the family can book, as in `clinical/booking-rules.md` §2?
+3. **Q85.** Does one attended AAC Screening open AAC Intervention (§16.29)?
 
 ## 11. States, focus and keyboard
 
