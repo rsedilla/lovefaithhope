@@ -86,13 +86,13 @@ All are **Staff** routes under `/staff`. `:therapistId` is `me` or a therapist's
 
 | Route | Access | Does | Answers |
 |---|---|---|---|
-| `GET /staff/booking/families?q=` | Staff | Families on record with a confirmed link, by search | 200 |
+| `GET /staff/booking/families?q=` | Staff | Families on record with a confirmed link, by search. `clientId` instead picks one client ("Book a session" on the client page) | 200 |
 | `GET /staff/therapists/:therapistId/clients/:clientId/services?guardianId=` | Staff | The services this client can be booked for, and whether each meets the rules | 200; 404 `not_found`, `not_on_calendar` |
 | `GET /staff/therapists/:therapistId/free-slots?bookingTypeId&mode&from&to` | Staff | Free times for a service and mode | 200; 404 |
 | `POST /staff/therapists/:therapistId/appointments` | Staff | Books for a family (§5.19). Online needs the consent recorded | 201; codes below |
 | `GET /staff/appointments/:appointmentId` | Staff | One session, for Move and Cancel | 200; 404 |
-| `POST /staff/appointments/:appointmentId/move` | Staff | Changes the time only | 200; 404; 409 `slot_taken`, `child_already_booked`, `appointment_closed` |
-| `POST /staff/appointments/:appointmentId/cancel` | Staff | Cancels, with a reason from the list | 200; 404; 409 `appointment_closed` |
+| `POST /staff/appointments/:appointmentId/move` | Staff | Changes the time only | 200; 404; 409 `slot_taken`, `child_already_booked`, `appointment_closed`, `session_recorded` |
+| `POST /staff/appointments/:appointmentId/cancel` | Staff | Cancels, with a reason from the list | 200; 404; 409 `appointment_closed`, `session_recorded` |
 | `POST /staff/guardians/:guardianId/invite` | Office | A one-time invite code for a family with no portal account (§3.21) | 201; 403; 409 `invite_not_possible` |
 | `GET /portal/clients/:clientId/services` | Parent | The services the parent can book for this client | 200; 404 |
 | `GET /portal/booking/slots?clientId&bookingTypeId&mode&from&to` | Parent | Free times inside the booking window | 200; 404 |
@@ -170,6 +170,21 @@ ADR 0052; `SKILL.md` §5.32. Every answer is `Cache-Control: no-store`. "Key" me
 | `POST /staff/aac-requests/:requestId/close` (key) | Office | Closes with a reason from the fixed list (`family_asked`, `not_reached`, `duplicate`, `other`) and queues the nameless update email (§8.9, §8.10). Takes `version` | 200; 400; 404; 409 `request_withdrawn`, `request_answered` |
 | `POST /staff/aac-requests/:requestId/book` (key) | Office | Books the screening appointment and moves the request to booked in one transaction. Takes `version`, mode, start and consent. Only for a child whose link is confirmed | 201; 400; 404; 409 `request_withdrawn`, `request_answered`, `child_not_linked`, and the booking codes |
 | `GET /staff/appointments/:appointmentId/aac-request` | Staff; a therapist only for their own screening appointment | What the family sent, for the screening. Writes an access-log row | 200; 404 |
+
+## Routes (Launch 2: Clients and Session history)
+
+ADR 0053; `SKILL.md` §5.33. Every answer is `Cache-Control: no-store`. "Key" means an `Idempotency-Key` is required (§11.5). Office means coordinator or admin (§4.23). A therapist reaches only their own sessions and caseload; anything else answers 404 (§4.2, §4.4, case 5). The database decides when a session can be recorded and what a correction does (migration 0036). Every look writes an access-log row, refused ones too, with no search word, email or phone in it (§10.5, §10.8). Nothing here queues an email.
+
+| Route | Access | What it does | Answers |
+|---|---|---|---|
+| `POST /staff/clients/search` | Staff | A page of 8 clients in name order. Body: `list` (`active`, `inactive`), `q`, `skip`. A POST so the typed name is in no address or log; it changes nothing | 200; 400 |
+| `GET /staff/clients/:clientId` | Staff | One client: age, family, upcoming and past sessions, what the family can book, the AAC state. No phone, and no email of a parent without an account | 200; 400; 404 |
+| `PUT /staff/clients/:clientId/services` (key) | Office | Sets the whole list of services the family can book (`bookingTypeIds`). Opening one needs the service before it done; ending one never does, and booked sessions stay | 200; 400 (field `bookingTypeIds`: `unknownService`); 404; 409 `step_not_done` |
+| `GET /staff/guardians/:guardianId/contact` | Office | The phone, and the email on file of a parent without an account, through `lfh.guardian_contact()` | 200; 400; 404 |
+| `PUT /staff/guardians/:guardianId/email` (key) | Office | Changes the email on file while the parent has no account (ADR 0025), and clears its "not delivered" mark | 200; 400 (field `email`: `same`); 404; 409 `has_account` |
+| `GET /staff/session-history?clientId=&month=` | Staff | Sessions to record and one month (`YYYY-MM`) of recorded ones, for everyone or one client. With no `month`, the newest month that has any | 200; 400; 404 |
+| `GET /staff/appointments/:appointmentId/clients/:clientId/record` | Staff | One client's record of one session: its `version`, the suggested session number, and `effects`, what saving would change | 200; 400; 404; 409 `session_changed` |
+| `PUT /staff/appointments/:appointmentId/clients/:clientId/record` (key) | Staff | Records or corrects attendance and the session number together. Takes `attended`, `sessionNumber` (or null) and `version`. The completed step and the AAC request change in the same transaction | 200; 400 (field `sessionNumber`: `noProgram`); 404; 409 `session_not_started`, `payment_needed`, `session_changed`, `already_recorded`, `nothing_changed` |
 
 ## Error codes
 
@@ -255,6 +270,18 @@ Field codes inside `validation_failed`: `not_https`, `too_long`, `not_a_link` (l
 | 409 | `seat_not_confirmed` | Approve: the seat could not be confirmed, so the proof was not approved. Nothing was changed. Where the seat's own rule is known, the booking code is given instead (for example `appointment_full`, `child_already_booked`, `consent_required`) |
 | 429 | `too_many_uploads` | More than 30 uploads in an hour from this account. `Retry-After` gives the wait in seconds |
 | 503 | `try_again` | The database refused after one retry (deadlock) |
+
+### Clients and Session history
+| Status | `code` | Meaning |
+|---|---|---|
+| 409 | `session_not_started` | The session's start time has not come yet (`LF045`) |
+| 409 | `payment_needed` | The seat waits for an approved payment proof, so it can't be recorded (§5.23) |
+| 409 | `session_changed` | The session was moved or cancelled since the page read it |
+| 409 | `already_recorded` | Someone recorded or corrected it since the page read it. Nothing was saved |
+| 409 | `nothing_changed` | The record already says this |
+| 409 | `session_recorded` | Staff: a recorded session can't be moved or cancelled, only corrected (`LF046`). A parent gets `appointment_closed` |
+| 409 | `step_not_done` | The service that comes first isn't done, so this one can't be opened to the family |
+| 409 | `has_account` | The parent has a portal account and changes the email there (§3.17) |
 
 ### My children and child link requests
 | Status | `code` | Meaning |

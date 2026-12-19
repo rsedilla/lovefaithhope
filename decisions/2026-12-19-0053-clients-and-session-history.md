@@ -21,13 +21,13 @@
 3. A wrong record can be corrected. When an Initial Assessment or AAC Screening is corrected to "Didn't attend", it no longer counts as done. The page first lists the later booked sessions; they stay booked, and the clinic cancels any that shouldn't go ahead.
 4. A correction can be made at any time, however old, until the clinic decides (question 83). The change log keeps the old record. No email is sent for a record or a correction.
 5. The undo keeps the old "step done" row (§4.20), leaves a step marked by hand alone, and doesn't apply while another attended session supports the step.
-6. Correcting an AAC Screening corrects its request too: from done back to waiting, or from waiting to done (ADR 0052 follow-up). Closed and withdrawn requests don't move.
+6. Correcting an AAC Screening corrects its request too: from done back to waiting, or from waiting to done (ADR 0052 follow-up). Closed and withdrawn requests don't move. When a done screening is corrected to "Didn't attend", the request stays done if another screening was attended; ends as withdrawn if the child has another open request or the parent's data was erased; goes to booked if a newer screening is already booked; otherwise it waits again.
 7. A recorded session can't be moved or cancelled. It is corrected instead.
 8. Attendance, session number, step and request are saved together or not at all. If the record changed meanwhile, the save is refused and the page shows the newer one.
 
 ## Consequences
 - **Good:** a missed session can be recorded before the next one starts; families can book their next service themselves; a recording mistake can be put right.
-- **Bad / accepted:** if the clinic owner forgets to choose services, the family can't book online until she does (the reminder is there for that). A later session can stay booked with no completed assessment if she doesn't act on the list.
+- **Bad / accepted:** if the clinic owner forgets to choose services, the family can't book online until she does (the reminder is there for that). A later session can stay booked with no completed assessment if she doesn't act on the list. A therapist sees only their own sessions (§4.2), so the session number suggested to them can be too low when another therapist also saw the client; they can change it, and the clinic owner sees every number.
 
 ## Cost
 ₱0. No new service or library.
@@ -35,6 +35,7 @@
 ## Follow-ups / open questions
 - `SKILL.md` §16.88 and `clinic-questions.md` items 83 to 85. Still open and shown on these pages: §16.46 (session numbers), §16.49 (notes), §16.58 (unpaid seats), §16.72 (inactive clients).
 - No page adds a new family, although ADR 0046 has the clinic book new families first. It needs its own design and build.
+- The older family search on the booking page (`GET /staff/booking/families?q=`) still puts the typed name in the address. The new client search uses a POST. Move the older one to the same way in the next change.
 
 ## Sources
 - `design/clients-history/spec.md`; `clinical/booking-rules.md` §2; `db/data-model.md` §1.4, §1.6, §1.7.

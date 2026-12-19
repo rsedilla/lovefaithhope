@@ -86,12 +86,13 @@ Opens from To record, the client page, and "Record this session" in the calendar
 |---|---|---|
 | Program session, or its number | Only this record. Other numbers stay | Only this record. Other numbers stay |
 | Initial Assessment | No longer counts as done, unless another attended one exists. Services that need it first can't be booked, except with an exception (§5.17). Booked sessions stay and are listed | Counts as done. She can then choose what the family can book |
-| AAC Screening | No longer counts as done. The request goes from Done back to Waiting, marked "didn't go ahead" (AR-52). AAC Intervention can't be booked. Booked sessions stay | Counts as done. The request goes to Done (AR-56). A new screening already booked stays; she cancels it if it isn't needed |
+| AAC Screening | No longer counts as done. The request goes from Done back to Waiting, marked "didn't go ahead" (AR-52). AAC Intervention can't be booked. Booked sessions stay and are listed | Counts as done. The request goes to Done (AR-56). A new screening already booked stays; she cancels it if it isn't needed |
 
 Details she must be told when they apply:
 - A booked session still waiting for payment can't be confirmed after the undo, because the database checks the step again when a seat is confirmed: CH-52.
 - What the family may book (§7) isn't changed by a correction. It has no effect until the assessment is done again.
 - A request that was closed or withdrawn stays closed or withdrawn.
+- A Done request doesn't always go back to Waiting. If another screening was attended, it stays in Done (CH-76). If a new screening is already booked, it goes to Booked (CH-77). If the child has a newer request, or the parent's data was erased, it is withdrawn and leaves the AAC screening page (CH-78).
 
 ## 7. What the family can book (decided 2026-12-19, ADR 0053)
 
@@ -106,6 +107,10 @@ Recording the assessment is **not enough** for a family to book. Speech Therapy 
 ## 8. Words
 
 Curly quotes as written. C = `NEEDS CLINIC APPROVAL`, S = `NEEDS SLP APPROVAL`, – = plain screen text. {child} is the preferred or first name. Numbers, dates, lengths and service names are data. "Last", "No sessions yet", "Nothing booked" and the other card lines are in §2.
+
+Who decides (`SKILL.md` §16.88): what counts as done and which service it opens is the SLP's, so those lines carry S, for the AAC Screening too (clinic Q84, Q85). What happens to a request, a booking or an email is the clinic's, so those lines carry C. CH-50 to CH-55 and CH-75 to CH-78 are lists: the flag after each sentence is that sentence's own.
+
+"Office" is an admin or coordinator. A therapist can't approve a payment (§5.25), book an exception, book from an AAC request (§5.32) or choose what a family can book (§5.33), so a therapist who isn't office staff sees CH-65 and CH-81 to CH-85 instead.
 
 | ID | Where | Text | Tag |
 |---|---|---|---|
@@ -136,7 +141,7 @@ Curly quotes as written. C = `NEEDS CLINIC APPROVAL`, S = `NEEDS SLP APPROVAL`, 
 | CH-25 | Notes | **No notes are kept here** Only sessions and dates. Keep therapy notes where you keep them today. The site logs each time this page is opened. | C, §16.49 |
 | CH-30 | History | **Session history** Record each session here. Newest first. | – |
 | CH-31 | To record | **To record** / [Record] / Nothing to record. Every past session is done. | – |
-| CH-32 | Unpaid | Waiting for payment. Can’t be recorded until you approve the payment. Add payment screenshot / Cancel session | – |
+| CH-32 | Unpaid, office (therapist: CH-65) | Waiting for payment. Can’t be recorded until you approve the payment. Add payment screenshot / Cancel session | – |
 | CH-33 | Under the list | Nothing is cancelled automatically. | C, §16.58 |
 | CH-34 | Empty | **No past sessions yet** After a session ends, it shows here for you to record. [Open my calendar] | – |
 | CH-35 | Foot | Show {month year} / Cancelled sessions are not listed. | – |
@@ -146,20 +151,20 @@ Curly quotes as written. C = `NEEDS CLINIC APPROVAL`, S = `NEEDS SLP APPROVAL`, 
 | CH-39 | Same number | **{child} already has a session {n}** {date}. You can still save it if that’s right. | S |
 | CH-40 | Past the length | **This is past session {length}** What happens after the last session isn’t decided yet. You can still record it. | S, §16.46 |
 | CH-41 | Assessment | **Marking it attended completes the Initial Assessment** You can then choose what {child}’s family can book. No result is recorded. | S, §5.5 |
-| CH-42 | AAC | **Marking it attended completes the screening** AAC Intervention can then be booked for {child}. No result is recorded. (AR-171) | C |
+| CH-42 | AAC | **Marking it attended completes the screening** AAC Intervention can then be booked for {child}. No result is recorded. (AR-171) | S, Q85 |
 | CH-43 | Missed | A missed session keeps the number here. Whether it counts as one of the {length} isn’t decided yet. | S, S16 |
 | CH-44 | No choice | Choose Attended or Didn’t attend. | – |
 | CH-45 | Bad number | Use a whole number, 1 or higher. Or leave it empty. | – |
 | CH-46 | Saved | **Saved: {child} attended** or **Saved: {child} didn’t attend** {date, time}, session {n} of {length}. No email was sent. / Change this record | – |
 | CH-47 | Saved, assessment | **Saved: {child} attended** The Initial Assessment is done. Next, choose what {child}’s family can book. No email was sent. [Choose for {child}] | S |
-| CH-48 | Saved, AAC | **Saved: {child} attended** The screening is done. AAC Intervention can now be booked, and you book the first session. No email was sent. [Book a session] | C |
+| CH-48 | Saved, AAC | **Saved: {child} attended** The screening is done. AAC Intervention can now be booked, and you book the first session. No email was sent. [Book a session] | S, Q85 |
 | CH-49 | Change | **Change this record** Now: {attendance}, session {n} of {length}. Recorded by {name}, {date}. Other sessions keep their numbers. [Save the change] [Close] | – |
 | CH-50 | Effects, all | **What this changes** Only this record changes. (program sessions) / No email is sent. The change log keeps your name and the old record. | – |
-| CH-51 | Assessment, off | {child}’s Initial Assessment no longer counts as done. {Services} can’t be booked until one is attended, unless you make an exception. Booked sessions stay: {list}. Cancel them yourself if needed. | S |
-| CH-52 | Also, unpaid | {date} is still waiting for payment. It can’t be confirmed while this is missing. Cancel it, or book it again with an exception. | S |
+| CH-51 | Assessment, off | {child}’s Initial Assessment no longer counts as done. **S** / {Services} can’t be booked until one is attended, unless you make an exception. **S** / Only when later sessions are booked: Booked sessions stay: {list}. Cancel them yourself if needed. **C** | S, C |
+| CH-52 | Also, one line for each listed session that isn’t confirmed | Unpaid: {date} is still waiting for payment. It can’t be confirmed while this is missing. Cancel it, or book it again with an exception. / Waiting for the clinic, no payment needed: {date} isn’t confirmed yet. It can’t be confirmed while this is missing. Cancel it, or book it again with an exception. | S |
 | CH-53 | Assessment, on | The Initial Assessment counts as done for {child}. You can then choose what {child}’s family can book. | S |
-| CH-54 | AAC, off | The screening no longer counts as done for {child}. {child}’s screening request goes back to Waiting in AAC screening, so you can book a new time. AAC Intervention can’t be booked until a screening is attended. Sessions already booked stay. | C |
-| CH-55 | AAC, on | The screening counts as done for {child}. {child}’s screening request moves to Done. A new screening you already booked stays: cancel it if it isn’t needed. AAC Intervention can then be booked. | C |
+| CH-54 | AAC, off | The screening no longer counts as done for {child}. **S** / Only when its request is in Done and goes back to Waiting (else CH-76 to CH-78): {child}’s screening request goes back to Waiting in AAC screening, so you can book a new time. **C** / AAC Intervention can’t be booked until a screening is attended. **S** / Only when later sessions are booked: Booked sessions stay: {list}. Cancel them yourself if needed. **C** | S, C |
+| CH-55 | AAC, on | The screening counts as done for {child}. **S** / Only when a request moves: {child}’s screening request moves to Done. **C** / Only when a newer screening is booked for that request: A new screening you already booked stays: cancel it if it isn’t needed. **C** / AAC Intervention can then be booked. **S** | S, C |
 | CH-56 | Changed | **Changed: {child} attended** or **Changed: {child} didn’t attend** {date, time}, session {n} of {length}. No email was sent. Number only: **Changed: session {n}** | – |
 | CH-57 | Nothing changed | Nothing is different yet. Change something, or close. | – |
 | CH-58 | Saving | Saving… | – |
@@ -169,11 +174,27 @@ Curly quotes as written. C = `NEEDS CLINIC APPROVAL`, S = `NEEDS SLP APPROVAL`, 
 | CH-62 | Offline | **You’re offline** Nothing is saved yet. Keep this open, and save when you’re back online. | – |
 | CH-63 | Too early | This session hasn’t started yet. You can record it from {time}. | –, ADR 0053 |
 | CH-64 | Session details | [Record this session] / [Change this record] / Open {child}’s page / Open the screening request | – |
+| CH-65 | Unpaid, therapist: on the session’s row, and in the record dialog under the title **Waiting for payment** | Can’t be recorded until the clinic office approves the payment. | – |
+| CH-66 | Move or Cancel opened for a recorded session | **This session can’t be moved** / **This session can’t be cancelled** It is already recorded. If the record is wrong, change the record. | – |
+| CH-67 | A save that was refused for another reason | **It wasn’t saved** Record dialog: Nothing was changed. Close this, open the session again and try once more. / Email and services dialogs: Nothing was changed. Close this, then open it again. | – |
+| CH-68 | Part of a page or a dialog not loaded | **The session didn’t load** (record dialog) / **The email didn’t load** (email dialog) / That month didn’t load. (Show {month}) / The next clients didn’t load. (Show more). Each is followed by: Nothing was changed. Check the connection, then try again. | – |
+| CH-69 | Choose services, when the assessment was corrected meanwhile | **The assessment no longer counts as done** It was changed a moment ago. Nothing was saved. Close this to see the latest. | – |
 | CH-70 | Email | **Edit {parent}’s email** Email on file: {email} / none. **New email** [Save email] [Close] | – |
 | CH-71 | Email | Booking emails for this family go to the new address. If you already gave {parent} an invite code, {parent} must sign up with the new email. The change log keeps your name and the time. | C |
 | CH-72 | Email error | Enter a full email address, like name@example.com. / This is already the email on file. | – |
 | CH-73 | Email saved | **{Parent}’s email is saved** An invite code made before works only with the new email. | C |
 | CH-74 | Account made | **{Parent} now has a portal account** {Parent} changes the email in the account. Nothing was changed just now. | – |
+| CH-75 | Effects, off, when the step still counts. Replaces the "no longer counts" and "can’t be booked" lines of CH-51 and CH-54, the booked list and CH-52 | The {Initial Assessment or screening} still counts as done for {child}: another one was attended, or the clinic marked it as done. | S |
+| CH-76 | Effects, AAC off: another screening was attended | {child}’s screening request stays in Done, with the other screening that was attended. | C |
+| CH-77 | Effects, AAC off: a new screening is already booked | {child}’s screening request goes back to Booked, with the new screening you already booked. | C |
+| CH-78 | Effects, AAC off: the request is withdrawn | {child}’s screening request leaves the AAC screening page, because there is a newer request or the parent’s data was erased. | C |
+| CH-79 | Saved, only the number changed, and it is now empty | **Changed: no session number** {date, time}. No email was sent. | – |
+| CH-80 | AAC card, screening not done and no request to show | The screening isn’t done yet. | S, with the card (CH-24) |
+| CH-81 | CH-41, therapist | The clinic office can then choose what {child}’s family can book. (second sentence; the rest as CH-41) | S |
+| CH-82 | CH-51, therapist | {Services} can’t be booked until one is attended, unless the clinic office makes an exception. (second sentence; the rest as CH-51) | S |
+| CH-83 | CH-52, therapist | Cancel it, or ask the clinic office to book it again with an exception. (last sentence; the rest as CH-52) | S |
+| CH-84 | CH-53, therapist | The clinic office can then choose what {child}’s family can book. (second sentence; the rest as CH-53) | S |
+| CH-85 | CH-54, therapist | {child}’s screening request goes back to Waiting in AAC screening, so the clinic office can book a new time. (request sentence; the rest as CH-54) | C |
 
 ## 9. What each screen reads and writes
 
@@ -229,7 +250,7 @@ Still open below (`SKILL.md` §16.88 for Q83 to Q85); numbers are from `clinic-q
 | Loading | Grey shapes, "Loading clients." announced | "Loading the client." | "Loading sessions." | Open at once with the name and time; Save is off until the version loads |
 | Empty | CH-04, CH-07 | CH-12, CH-15 | CH-31, CH-34 | – |
 | No match, not found | CH-05 | CH-09 | CH-09 for a wrong client | – |
-| Error | CH-08 | CH-08 | CH-08 | CH-44, CH-45, CH-72 at the field |
+| Error | CH-08, CH-68 | CH-08 | CH-08, CH-68 | CH-44, CH-45, CH-72 at the field; CH-67, CH-68, CH-69 |
 | Saving, saved | – | CH-23, CH-73 | CH-46 to 48, CH-56 | CH-58, then closes |
 | Changed meanwhile | – | Reloads after a save | Reloads after a save | CH-60, CH-61, CH-74 |
 | Not sure | – | – | – | CH-59; answers stay |

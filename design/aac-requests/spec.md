@@ -303,7 +303,7 @@ No separate screen in Launch 2 (one account, §4.23). On the session panel and t
 | ID | When | Final wording | Tag |
 |---|---|---|---|
 | AR-170 | Section, open at first | **From the screening request.** Communicates by · Uses a board, app or device (and which) · Languages at home · Anything else. No contact details here | C |
-| AR-171 | Recording the session | The usual attendance choice (Attended · Did not attend) and [Save]. Line: "Marking it attended completes the screening. AAC Intervention can then be booked for {child}. No result is recorded." | C |
+| AR-171 | Recording the session | The usual attendance choice (Attended · Did not attend) and [Save]. Line: "Marking it attended completes the screening. AAC Intervention can then be booked for {child}. No result is recorded." | S |
 
 - **Permissions (§4.2):** a therapist role sees the request answers only for their own screening appointment (DM 4.5 row `aac_screening_request`); never the list, the phone, or another therapist's screenings. Opening the section is logged.
 - Attended sets the request to `completed` (§5.21, no outcome stored). "Did not attend": section 11 item 1.
