@@ -155,7 +155,8 @@ const AGE_MONTHS = `
              + extract(month FROM age((now() AT TIME ZONE 'Asia/Manila')::date, c.date_of_birth)))::int END`;
 
 /**
- * Families the actor may book for, with their confirmed-linked clients. $1 = lowercased search text or ''.
+ * Families the actor may book for, with their confirmed-linked clients. $1 = lowercased search text or '', $2 = only
+ * this client's families (then the one with an account comes first), or NULL.
  * lfh.can_see_client() keeps a therapist to the caseload (§4.2); row-level security checks it again. No email
  * or phone is read (§1.1).
  */
@@ -176,11 +177,11 @@ export const FAMILIES = `
     AND EXISTS (SELECT 1 FROM lfh.guardian_client_link l
                 JOIN lfh.client c ON c.id = l.client_id
                 WHERE l.guardian_id = g.id AND l.status = 'confirmed' AND c.status = 'active' AND c.anonymised_at IS NULL
-                  AND lfh.can_see_client(c.id)
+                  AND lfh.can_see_client(c.id) AND ($2::uuid IS NULL OR c.id = $2::uuid)
                   AND ($1 = '' OR position($1 IN lower(g.full_name)) > 0
                        OR position($1 IN lower(c.given_name || ' ' || c.family_name)) > 0
                        OR position($1 IN lower(coalesce(c.preferred_name, ''))) > 0))
-  ORDER BY g.full_name, g.id
+  ORDER BY $2::uuid IS NOT NULL AND g.user_id IS NULL, g.full_name, g.id
   LIMIT 20`;
 
 /** $1 = client, $2 = guardian: the pair, if the actor sees the client and the link is confirmed. */
@@ -228,7 +229,7 @@ export const STAFF_APPOINTMENT = `
   SELECT a.id, lower(a.slot) AS start_at, upper(a.slot) AS end_at, a.mode::text AS mode, a.status::text AS status,
          a.therapist_id, a.booking_type_id, a.room_id, b.name AS service, r.name AS room,
          b.rules_approved_at IS NOT NULL AS rules_approved,
-         a.status NOT IN ('cancelled', 'completed') AS can_change,
+         a.status NOT IN ('cancelled', 'completed') AND NOT x.recorded AS can_change, x.recorded,
          coalesce((SELECT jsonb_agg(jsonb_build_object(
                              'clientId', p.client_id,
                              'firstName', (SELECT coalesce(c.preferred_name, c.given_name) FROM lfh.client c WHERE c.id = p.client_id),
@@ -242,6 +243,8 @@ export const STAFF_APPOINTMENT = `
   FROM lfh.appointment a
   JOIN lfh.booking_type b ON b.id = a.booking_type_id
   LEFT JOIN lfh.room r ON r.id = a.room_id
+  CROSS JOIN LATERAL (SELECT EXISTS (SELECT 1 FROM lfh.appointment_participant p  -- a recorded seat: §5.33
+                                     WHERE p.appointment_id = a.id AND p.status IN ('attended', 'no_show')) AS recorded) x
   WHERE a.id = $1::uuid AND (lfh.is_office() OR a.therapist_id = lfh.actor_therapist_id())`;
 
 /** $1 = appointment, $2 = new start, $3 = room (face-to-face only). The length stays; the database raises the revision (§8.4). */

@@ -2802,6 +2802,16 @@
               "maxLength": 80,
               "type": "string"
             }
+          },
+          {
+            "name": "clientId",
+            "required": false,
+            "in": "query",
+            "description": "Only this client’s families, the one with a portal account first.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -7799,6 +7809,791 @@
           "staff"
         ]
       }
+    },
+    "/api/v1/staff/clients/search": {
+      "post": {
+        "operationId": "StaffClientsController_search",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClientSearchDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientCards"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "__Host-lfh_session": []
+          }
+        ],
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/v1/staff/clients/{clientId}": {
+      "get": {
+        "operationId": "StaffClientsController_client",
+        "parameters": [
+          {
+            "name": "clientId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientProfile"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "__Host-lfh_session": []
+          }
+        ],
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/v1/staff/clients/{clientId}/services": {
+      "put": {
+        "operationId": "StaffClientsController_services",
+        "parameters": [
+          {
+            "name": "clientId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never does it twice.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChooseServicesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientProfile"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "__Host-lfh_session": []
+          }
+        ],
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/v1/staff/guardians/{guardianId}/contact": {
+      "get": {
+        "operationId": "StaffClientsController_contact",
+        "parameters": [
+          {
+            "name": "guardianId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FamilyContact"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "__Host-lfh_session": []
+          }
+        ],
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/v1/staff/guardians/{guardianId}/email": {
+      "put": {
+        "operationId": "StaffClientsController_email",
+        "parameters": [
+          {
+            "name": "guardianId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never does it twice.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContactEmailDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactEmailSaved"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "__Host-lfh_session": []
+          }
+        ],
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/v1/staff/session-history": {
+      "get": {
+        "operationId": "StaffClientsController_history",
+        "parameters": [
+          {
+            "name": "clientId",
+            "required": false,
+            "in": "query",
+            "description": "One client’s sessions only.",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "month",
+            "required": false,
+            "in": "query",
+            "description": "A month, clinic time. Left out: the newest month with a recorded session.",
+            "schema": {
+              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionHistory"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "__Host-lfh_session": []
+          }
+        ],
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/v1/staff/appointments/{appointmentId}/clients/{clientId}/record": {
+      "get": {
+        "operationId": "StaffClientsController_record",
+        "parameters": [
+          {
+            "name": "appointmentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "clientId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "__Host-lfh_session": []
+          }
+        ],
+        "tags": [
+          "staff"
+        ]
+      },
+      "put": {
+        "operationId": "StaffClientsController_save",
+        "parameters": [
+          {
+            "name": "appointmentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "clientId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never does it twice.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "__Host-lfh_session": []
+          }
+        ],
+        "tags": [
+          "staff"
+        ]
+      }
     }
   },
   "info": {
@@ -8790,6 +9585,12 @@
             "type": "string",
             "format": "uuid",
             "description": "The seat (appointment participant) ID, sent to the office only (coordinator, admin), which uses it to add a payment screenshot (ADR 0047). A therapist never gets it (SKILL.md §4.4)."
+          },
+          "clientId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The client, for their page and their record; null when not visible to the reader."
           },
           "firstName": {
             "type": "string",
@@ -12519,6 +13320,12 @@
       "AppointmentAacRequest": {
         "type": "object",
         "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "For the link to the request. Office only (SKILL.md §4.2)."
+          },
           "communicationMethods": {
             "type": "array",
             "items": {
@@ -12568,6 +13375,833 @@
           "aacToolName",
           "homeLanguages",
           "note"
+        ]
+      },
+      "ClientSearchDto": {
+        "type": "object",
+        "properties": {
+          "list": {
+            "type": "string",
+            "enum": [
+              "active",
+              "inactive"
+            ]
+          },
+          "q": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Part of the client’s or a parent’s name. Empty = everyone. In the body, so it is in no address and no log."
+          },
+          "skip": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10000,
+            "default": 0,
+            "description": "How many cards are already shown."
+          }
+        },
+        "required": [
+          "list"
+        ]
+      },
+      "ClientPerson": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "relationship": {
+            "type": "string",
+            "enum": [
+              "mother",
+              "father",
+              "grandparent",
+              "legal_guardian",
+              "other_relative",
+              "other",
+              "self"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "relationship"
+        ]
+      },
+      "LastRecorded": {
+        "type": "object",
+        "properties": {
+          "service": {
+            "type": "string"
+          },
+          "sessionNumber": {
+            "type": "number",
+            "nullable": true
+          },
+          "programLength": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "service"
+        ]
+      },
+      "ClientCard": {
+        "type": "object",
+        "properties": {
+          "clientId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "firstName": {
+            "type": "string"
+          },
+          "initial": {
+            "type": "string"
+          },
+          "ageYears": {
+            "type": "number",
+            "nullable": true
+          },
+          "people": {
+            "description": "People with a confirmed link.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClientPerson"
+            }
+          },
+          "last": {
+            "nullable": true,
+            "description": "The newest recorded session with a number, else the newest recorded one.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LastRecorded"
+              }
+            ]
+          },
+          "next": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NextSession"
+              }
+            ]
+          }
+        },
+        "required": [
+          "clientId",
+          "firstName",
+          "initial",
+          "people"
+        ]
+      },
+      "ClientCards": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number",
+            "description": "How many clients match."
+          },
+          "clients": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClientCard"
+            }
+          }
+        },
+        "required": [
+          "total",
+          "clients"
+        ]
+      },
+      "FamilyMember": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "relationship": {
+            "type": "string",
+            "enum": [
+              "mother",
+              "father",
+              "grandparent",
+              "legal_guardian",
+              "other_relative",
+              "other",
+              "self"
+            ]
+          },
+          "guardianId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "hasAccount": {
+            "type": "boolean"
+          },
+          "accountEmail": {
+            "type": "string",
+            "nullable": true,
+            "description": "The portal account’s email. Office only; null without an account."
+          }
+        },
+        "required": [
+          "name",
+          "relationship",
+          "guardianId",
+          "hasAccount"
+        ]
+      },
+      "ClientSession": {
+        "type": "object",
+        "properties": {
+          "appointmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "clientId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "firstName": {
+            "type": "string"
+          },
+          "initial": {
+            "type": "string",
+            "description": "First letter of the family name."
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "service": {
+            "type": "string"
+          },
+          "serviceCode": {
+            "type": "string",
+            "description": "The booking type’s fixed code."
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "online",
+              "face_to_face"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "confirmed",
+              "waiting_for_payment",
+              "waiting_for_clinic",
+              "waitlisted",
+              "cancelled",
+              "attended",
+              "no_show"
+            ]
+          },
+          "sessionNumber": {
+            "type": "number",
+            "nullable": true
+          },
+          "programLength": {
+            "type": "number",
+            "nullable": true,
+            "description": "Sessions in the program, or null for a service without one."
+          },
+          "canRecord": {
+            "type": "boolean",
+            "description": "Started, not recorded, and not waiting for a payment."
+          },
+          "canChange": {
+            "type": "boolean",
+            "description": "Can be moved or cancelled: no seat of the session is recorded (SKILL.md §5.33)."
+          },
+          "seatId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The seat, for adding a payment screenshot. Office only, and only while it waits for payment (§4.4)."
+          },
+          "proofWaiting": {
+            "type": "boolean",
+            "description": "A payment screenshot waits for review. Office only."
+          }
+        },
+        "required": [
+          "appointmentId",
+          "clientId",
+          "firstName",
+          "initial",
+          "start",
+          "end",
+          "service",
+          "serviceCode",
+          "mode",
+          "state",
+          "canRecord",
+          "canChange"
+        ]
+      },
+      "ServiceChoice": {
+        "type": "object",
+        "properties": {
+          "bookingTypeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "open": {
+            "type": "boolean",
+            "description": "The family may book it (an eligibility record in force)."
+          },
+          "stepDone": {
+            "type": "boolean",
+            "description": "The service that must be done first is done."
+          }
+        },
+        "required": [
+          "bookingTypeId",
+          "name",
+          "open",
+          "stepDone"
+        ]
+      },
+      "ClientAac": {
+        "type": "object",
+        "properties": {
+          "screeningDone": {
+            "type": "boolean"
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The newest request, for the link. Office only."
+          },
+          "chip": {
+            "type": "string",
+            "enum": [
+              "new",
+              "contacted",
+              "again",
+              "booked",
+              "waiting_for_payment",
+              "done",
+              "closed"
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "screeningDone"
+        ]
+      },
+      "ClientProfile": {
+        "type": "object",
+        "properties": {
+          "clientId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "firstName": {
+            "type": "string"
+          },
+          "initial": {
+            "type": "string"
+          },
+          "ageYears": {
+            "type": "number",
+            "nullable": true
+          },
+          "dateOfBirth": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "inactive"
+            ]
+          },
+          "family": {
+            "description": "No phone, and no email of a parent without an account: see the contact read.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FamilyMember"
+            }
+          },
+          "upcoming": {
+            "description": "Not over and not recorded, soonest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClientSession"
+            }
+          },
+          "past": {
+            "description": "Over but not recorded first, then the 3 newest recorded.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClientSession"
+            }
+          },
+          "pastTotal": {
+            "type": "number"
+          },
+          "last": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LastRecorded"
+              }
+            ]
+          },
+          "services": {
+            "nullable": true,
+            "description": "Services the clinic opens for the family. null: a client on the AAC path only.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ServiceChoice"
+            }
+          },
+          "aac": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ClientAac"
+              }
+            ]
+          },
+          "office": {
+            "type": "boolean",
+            "description": "This account may open and end services, and see contact details: office only."
+          }
+        },
+        "required": [
+          "clientId",
+          "firstName",
+          "initial",
+          "status",
+          "family",
+          "upcoming",
+          "past",
+          "pastTotal",
+          "office"
+        ]
+      },
+      "ChooseServicesDto": {
+        "type": "object",
+        "properties": {
+          "bookingTypeIds": {
+            "description": "Every service open to the family after this save. One left out is ended; its history stays.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "bookingTypeIds"
+        ]
+      },
+      "FamilyContact": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "nullable": true,
+            "description": "The email on file of a parent without an account; null with one."
+          },
+          "hasAccount": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "hasAccount"
+        ]
+      },
+      "ContactEmailDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 254
+          }
+        },
+        "required": [
+          "email"
+        ]
+      },
+      "ContactEmailSaved": {
+        "type": "object",
+        "properties": {
+          "guardianId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "guardianId"
+        ]
+      },
+      "ClientName": {
+        "type": "object",
+        "properties": {
+          "clientId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "firstName": {
+            "type": "string"
+          },
+          "initial": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "clientId",
+          "firstName",
+          "initial"
+        ]
+      },
+      "SessionHistory": {
+        "type": "object",
+        "properties": {
+          "client": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ClientName"
+              }
+            ]
+          },
+          "pastTotal": {
+            "type": "number",
+            "description": "Sessions that are over or recorded; cancelled ones are not counted."
+          },
+          "toRecord": {
+            "description": "Over and not recorded, newest first. Empty when a month is asked for.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClientSession"
+            }
+          },
+          "month": {
+            "type": "string",
+            "nullable": true,
+            "description": "The month of `sessions`, like 2027-01. null: nothing recorded yet."
+          },
+          "sessions": {
+            "description": "Recorded sessions of that month, newest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClientSession"
+            }
+          },
+          "olderMonth": {
+            "type": "string",
+            "nullable": true,
+            "description": "The next older month with a recorded session."
+          }
+        },
+        "required": [
+          "pastTotal",
+          "toRecord",
+          "sessions"
+        ]
+      },
+      "UsedNumber": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "number"
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "number",
+          "start"
+        ]
+      },
+      "RecordProgram": {
+        "type": "object",
+        "properties": {
+          "length": {
+            "type": "number"
+          },
+          "lastRecorded": {
+            "type": "number",
+            "nullable": true,
+            "description": "The number on the newest recorded session of this client and service."
+          },
+          "suggested": {
+            "type": "number",
+            "description": "One more than the last recorded; 1 when there is none. NEEDS SLP APPROVAL (SKILL.md §16.46)."
+          },
+          "used": {
+            "description": "Numbers already on this client’s other sessions of this service.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UsedNumber"
+            }
+          }
+        },
+        "required": [
+          "length",
+          "suggested",
+          "used"
+        ]
+      },
+      "BookedLater": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "service": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "confirmed",
+              "waiting_for_payment",
+              "waiting_for_clinic",
+              "waitlisted",
+              "cancelled",
+              "attended",
+              "no_show"
+            ]
+          }
+        },
+        "required": [
+          "start",
+          "service",
+          "state"
+        ]
+      },
+      "RecordEffects": {
+        "type": "object",
+        "properties": {
+          "stepDone": {
+            "type": "boolean",
+            "description": "This service counts as done for the client now."
+          },
+          "stepStays": {
+            "type": "boolean",
+            "description": "It would still count as done if this session weren’t attended."
+          },
+          "services": {
+            "description": "Services that need this one first.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "booked": {
+            "description": "The client’s coming sessions of those services. They stay booked.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BookedLater"
+            }
+          },
+          "requestIfMissed": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "booked",
+              "done",
+              "ended"
+            ],
+            "nullable": true,
+            "description": "Where the AAC request goes with “didn’t attend”. null: it doesn’t move."
+          },
+          "requestIfAttended": {
+            "type": "boolean",
+            "description": "The AAC request goes to done with “attended”."
+          },
+          "newScreeningBooked": {
+            "type": "boolean",
+            "description": "A newer AAC screening is booked for that request. It stays booked."
+          }
+        },
+        "required": [
+          "stepDone",
+          "stepStays",
+          "services",
+          "booked",
+          "requestIfAttended",
+          "newScreeningBooked"
+        ]
+      },
+      "SessionRecord": {
+        "type": "object",
+        "properties": {
+          "appointmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "clientId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "firstName": {
+            "type": "string"
+          },
+          "initial": {
+            "type": "string",
+            "description": "First letter of the family name."
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "service": {
+            "type": "string"
+          },
+          "serviceCode": {
+            "type": "string",
+            "description": "The booking type’s fixed code."
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "online",
+              "face_to_face"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "confirmed",
+              "waiting_for_payment",
+              "waiting_for_clinic",
+              "waitlisted",
+              "cancelled",
+              "attended",
+              "no_show"
+            ]
+          },
+          "sessionNumber": {
+            "type": "number",
+            "nullable": true
+          },
+          "programLength": {
+            "type": "number",
+            "nullable": true,
+            "description": "Sessions in the program, or null for a service without one."
+          },
+          "canRecord": {
+            "type": "boolean",
+            "description": "Started, not recorded, and not waiting for a payment."
+          },
+          "canChange": {
+            "type": "boolean",
+            "description": "Can be moved or cancelled: no seat of the session is recorded (SKILL.md §5.33)."
+          },
+          "seatId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The seat, for adding a payment screenshot. Office only, and only while it waits for payment (§4.4)."
+          },
+          "proofWaiting": {
+            "type": "boolean",
+            "description": "A payment screenshot waits for review. Office only."
+          },
+          "version": {
+            "type": "string",
+            "description": "Send it back with the save."
+          },
+          "recordedBy": {
+            "type": "string",
+            "nullable": true,
+            "description": "Who recorded it. Staff only; a parent is never told (§4.22)."
+          },
+          "recordedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "program": {
+            "nullable": true,
+            "description": "null: a service without a program length has no session number.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RecordProgram"
+              }
+            ]
+          },
+          "effects": {
+            "$ref": "#/components/schemas/RecordEffects"
+          }
+        },
+        "required": [
+          "appointmentId",
+          "clientId",
+          "firstName",
+          "initial",
+          "start",
+          "end",
+          "service",
+          "serviceCode",
+          "mode",
+          "state",
+          "canRecord",
+          "canChange",
+          "version",
+          "effects"
+        ]
+      },
+      "RecordDto": {
+        "type": "object",
+        "properties": {
+          "attended": {
+            "type": "boolean",
+            "description": "true = attended, false = didn’t attend."
+          },
+          "sessionNumber": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 999,
+            "description": "Only for a service with a program length (SKILL.md §5.28). null = none."
+          },
+          "version": {
+            "type": "string",
+            "description": "The `version` of the record the person was looking at."
+          }
+        },
+        "required": [
+          "attended",
+          "sessionNumber",
+          "version"
         ]
       }
     }

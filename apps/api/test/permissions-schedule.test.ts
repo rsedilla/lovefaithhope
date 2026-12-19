@@ -266,7 +266,7 @@ describe('case 5: Therapist 2 never reaches Therapist 1’s schedule, links or c
     assert.ok(mine, 'the therapist still sees their own appointment');
     const seatId = (await owner.query<{ id: string }>('SELECT id FROM lfh.appointment_participant WHERE appointment_id = $1', [appt.id])).rows[0]!.id;
     // No seat ID for a therapist, not even of a seat it can't open (otherSeats); the office gets it (ADR 0047).
-    assert.deepEqual(mine.otherSeats, [{ firstName: null, state: 'cancelled' }]);
+    assert.deepEqual(mine.otherSeats, [{ clientId: null, firstName: null, state: 'cancelled' }]);
     assert.ok(!JSON.stringify(r.body).includes('Child'));
     assert.ok(!JSON.stringify(r.body).includes(seatId), 'the seat ID is nowhere in the therapist’s answer');
     const forOffice = await office.get(`/staff/therapists/${t2.therapistId}/calendar?view=day&date=${date}`);

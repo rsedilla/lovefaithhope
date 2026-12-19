@@ -84,6 +84,15 @@ function nextHour(): string {
   hourNo += 1;
   return at(manilaDate(44 + Math.floor(n / 9)), `${String(8 + (n % 9)).padStart(2, '0')}:00`);
 }
+/** A session's time passes, so it can be recorded (§5.33): each one on its own hour in the past. */
+let endedNo = 0;
+async function ended(appointmentId: string): Promise<void> {
+  endedNo += 1;
+  await owner.query(
+    "UPDATE lfh.appointment SET slot = tstzrange(now() - make_interval(hours => $2), now() - make_interval(hours => $2) + interval '1 hour') WHERE id = $1",
+    [appointmentId, 24 + endedNo * 2],
+  );
+}
 const book = (b: Browser, requestId: string, over: Json = {}, k?: string) =>
   send(b, `/staff/aac-requests/${requestId}/book`, { version: 1, mode: 'online', consentRecorded: true, start: nextHour(), ...over }, k);
 const close = (b: Browser, requestId: string, over: Json = {}) => send(b, `/staff/aac-requests/${requestId}/close`, { version: 1, reason: 'not_reached', ...over });
@@ -479,6 +488,7 @@ describe('a screening that doesn’t go ahead, and a done one (O9, spec §11 ite
     assert.ok(!m.text.includes('To book another time'), 'E67a in place of E67');
     // Booked again, then missed: back to waiting too.
     const again = (((await book(office, x, { version: 3 })).body as Json).screening as Json).appointmentId as string;
+    await ended(again);
     await owner.query("UPDATE lfh.appointment_participant SET status = 'no_show' WHERE appointment_id = $1", [again]);
     assert.equal(await statusOf(x), 'under_review');
   });
@@ -528,6 +538,7 @@ describe('a screening that doesn’t go ahead, and a done one (O9, spec §11 ite
     const p = await parent();
     const x = await sent(p);
     const appointmentId = (((await book(office, x, { start: at(manilaDate(1), '06:00') })).body as Json).screening as Json).appointmentId as string;
+    await ended(appointmentId);
     await owner.query("UPDATE lfh.appointment_participant SET status = 'attended' WHERE appointment_id = $1", [appointmentId]);
     assert.equal(await statusOf(x), 'completed');
     const c = await card(p);
@@ -691,14 +702,15 @@ describe('cases 5, 9, 10 and 11: who may call what', () => {
     const appointmentId = ((r.body as Json).screening as Json).appointmentId as string;
     const own = await therapist.get(`/staff/appointments/${appointmentId}/aac-request`);
     assert.deepEqual(own.body, {
-      communicationMethods: ['pointing', 'pictures'], usesAacTool: true, aacToolName: `Board ${MARK}`, homeLanguages: ['fil', 'en'], note: `Good days are Tuesdays ${MARK}`,
+      requestId: null, communicationMethods: ['pointing', 'pictures'], usesAacTool: true, aacToolName: `Board ${MARK}`, homeLanguages: ['fil', 'en'], note: `Good days are Tuesdays ${MARK}`,
     });
     assert.ok(!JSON.stringify(own.body).includes('@'), 'no contact details');
     const notOwn = await otherTherapist.get(`/staff/appointments/${appointmentId}/aac-request`);
     const unknown = await otherTherapist.get(`/staff/appointments/${randomUUID()}/aac-request`);
     assert.deepEqual([notOwn.status, notOwn.body], [unknown.status, unknown.body]);
     assert.equal(notOwn.status, 404);
-    assert.equal((await office.get(`/staff/appointments/${appointmentId}/aac-request`)).status, 200);
+    const asOffice = await office.get(`/staff/appointments/${appointmentId}/aac-request`);
+    assert.deepEqual([asOffice.status, typeof (asOffice.body as Json).requestId], [200, 'string'], 'the office gets the link to the request; a therapist doesn’t');
     const logged = await owner.query("SELECT outcome::text FROM audit.access_log WHERE resource = 'screening' AND appointment_id = $1 ORDER BY occurred_at", [appointmentId]);
     assert.deepEqual(logged.rows.map((l) => l.outcome), ['allowed', 'not_found', 'allowed']);
   });

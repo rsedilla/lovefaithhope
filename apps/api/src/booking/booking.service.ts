@@ -52,6 +52,9 @@ const slotTaken = (): ProblemException =>
   new ProblemException(409, 'slot_taken', 'Just taken, please choose another time.');
 const closed = (): ProblemException => new ProblemException(409, 'appointment_closed', 'This session is over or cancelled.');
 
+const recorded = (): ProblemException =>
+  new ProblemException(409, 'session_recorded', 'This session is recorded, so it can’t be moved or cancelled.');
+
 function fieldProblem(field: string, code: string, detail: string): ProblemException {
   return new ProblemException(400, 'validation_failed', detail, [{ field, code }]);
 }
@@ -132,6 +135,11 @@ export function fromDatabase(error: unknown, role: Principal['role']): unknown {
       return new ProblemException(409, 'not_open_for_booking', 'This service can’t be booked online yet.');
     case 'LF031':
       return new ProblemException(409, 'payment_needed', 'This session waits for an approved payment proof.');
+    case 'LF045':
+      return new ProblemException(409, 'session_not_started', 'This session hasn’t started yet.');
+    case 'LF046':
+      // A recorded session is corrected, never moved or cancelled (§5.33). A parent hears that it is over.
+      return parent ? closed() : recorded();
     case 'LF044':
       return new ProblemException(409, 'child_not_linked', 'Confirm the child link first, then book.');
     default:
@@ -220,6 +228,7 @@ interface StaffAppointmentRow {
   room: string | null;
   rules_approved: boolean;
   can_change: boolean;
+  recorded: boolean;
   seats: {
     clientId: string;
     firstName: string | null;
@@ -464,11 +473,15 @@ export class BookingService {
 
   // ---- staff: choosing ----
 
-  /** Families the actor may book for (§4.2): all for the office, the caseload for a therapist. */
-  families(principal: Principal, reqId: string, q: string): Promise<FamilyChoice[]> {
+  /**
+   * Families the actor may book for (§4.2): all for the office, the caseload for a therapist. With a client, only that
+   * client's families, the one with a portal account first (/staff/book?client=, design/clients-history/spec.md §1).
+   */
+  families(principal: Principal, reqId: string, q: string, clientId: string | null): Promise<FamilyChoice[]> {
     return this.read(principal, reqId, async (c) => {
       const r = await c.query<{ id: string; full_name: string; has_account: boolean; clients: ClientChoice[] | null }>(SQL.FAMILIES, [
         q.toLowerCase(),
+        clientId,
       ]);
       // The answer names children: one access-log row per read (§10.5).
       await c.query(SQL.ACCESS_LOG, ['list', 'client', null, null, null, 'allowed']);
@@ -706,7 +719,7 @@ export class BookingService {
           return a;
         }
         if (!a.can_change) {
-          throw closed();
+          throw a.recorded ? recorded() : closed();
         }
         const slot = (await c.query<{ ahead: boolean; end_at: Date }>(SQL.SLOT_FOR, [start, a.booking_type_id, a.mode])).rows[0]!;
         if (!slot.ahead) {
@@ -755,7 +768,7 @@ export class BookingService {
           return a;
         }
         if (!a.can_change) {
-          throw closed();
+          throw a.recorded ? recorded() : closed();
         }
         await c.query(SQL.STAFF_CANCEL, [a.id, reason]);
         return { id: a.id, value: staffAppointment((await this.staffAppointmentIn(c, a.id))!) };

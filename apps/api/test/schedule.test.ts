@@ -531,7 +531,8 @@ describe('the calendar (PRD FR-34)', () => {
     assert.equal(second!.room, 'Room 1');
     assert.equal(second!.status, 'confirmed');
     // The therapist's own calendar carries no seat ID (the office's does, for adding a payment screenshot).
-    assert.deepEqual(second!.confirmedSeats, [{ firstName: 'Child', state: 'confirmed' }]);
+    const b1 = (await owner.query<{ id: string }>("SELECT id FROM lfh.client WHERE family_name = 'B1'")).rows[0]!.id;
+    assert.deepEqual(second!.confirmedSeats, [{ clientId: b1, firstName: 'Child', state: 'confirmed' }]);
     assert.equal('id' in first!.unconfirmedSeats[0], false);
     assert.deepEqual(second!.unconfirmedSeats, []);
   });

@@ -75,7 +75,7 @@ export class StaffBookingController {
     @CurrentPrincipal() principal: Principal,
     @Res({ passthrough: true }) res: Response,
   ): Promise<FamilyChoices> {
-    return { families: await this.booking.families(principal, reqIdOf(res), query.q ?? '') };
+    return { families: await this.booking.families(principal, reqIdOf(res), query.q ?? '', query.clientId ?? null) };
   }
 
   /** The services one client can be booked into with this therapist, and the consent wording in force. */
