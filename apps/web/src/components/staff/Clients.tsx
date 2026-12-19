@@ -15,6 +15,7 @@ import {
   cardLine,
   isRecorded,
   looksLikeEmail,
+  beforeAssessmentLine,
   nameOf,
   numberText,
   peopleLines,
@@ -978,7 +979,7 @@ function BookCard({ c, onChoose }: { c: ClientProfile; onChoose: () => void }) {
           ) : null}
         </>
       ) : (
-        <p>After the Initial Assessment is recorded as attended, choose here what {possessive(c.firstName)} family can book.</p>
+        <p>{beforeAssessmentLine(c.firstName, c.office)}</p>
       )}
       <p>
         <Flag kind="slp" note="§16.88" />

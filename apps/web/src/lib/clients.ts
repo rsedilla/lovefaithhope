@@ -23,7 +23,7 @@ export const AAC_SCREENING = 'aac_screening';
 export const isRecorded = (s: Pick<ClientSession, 'state'>): boolean => s.state === 'attended' || s.state === 'no_show';
 
 export function nameOf(c: { firstName: string; initial: string }): string {
-  return `${c.firstName} ${c.initial}.`;
+  return c.initial ? `${c.firstName} ${c.initial}.` : c.firstName; // the calendar doesn't know the initial
 }
 
 /** "Thu 14 Jan 2027, 3:00 PM" */
@@ -91,6 +91,11 @@ export function unpaidLine(office: boolean): string {
 /** CH-41, CH-81, CH-53, CH-84: only the office chooses what a family can book (§5.33). */
 export function chooseLine(child: string, office: boolean): string {
   return `${office ? 'You' : 'The clinic office'} can then choose what ${possessive(child)} family can book.`;
+}
+
+/** CH-21, CH-88: before the assessment is recorded. Only the office chooses (§5.33). */
+export function beforeAssessmentLine(child: string, office: boolean): string {
+  return `After the Initial Assessment is recorded as attended, ${office ? 'choose here' : 'the clinic office can choose'} what ${possessive(child)} family can book.`;
 }
 
 /** CH-24, CH-87: AAC card, screening done. A therapist can't book from an AAC request (§5.32). */

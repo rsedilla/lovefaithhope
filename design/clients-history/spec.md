@@ -110,7 +110,7 @@ Curly quotes as written. C = `NEEDS CLINIC APPROVAL`, S = `NEEDS SLP APPROVAL`, 
 
 Who decides (`SKILL.md` §16.88): what counts as done and which service it opens is the SLP's, so those lines carry S, for the AAC Screening too (clinic Q84, Q85). What happens to a request, a booking or an email is the clinic's, so those lines carry C. CH-50 to CH-55 and CH-75 to CH-78 are lists: the flag after each sentence is that sentence's own.
 
-"Office" is an admin or coordinator. A therapist can't approve a payment (§5.25), book an exception, book from an AAC request (§5.32) or choose what a family can book (§5.33), so a therapist who isn't office staff sees CH-65, CH-81 to CH-85 and CH-87 instead, and CH-86 as well.
+"Office" is an admin or coordinator. A therapist can't approve a payment (§5.25), book an exception, book from an AAC request (§5.32) or choose what a family can book (§5.33), so a therapist who isn't office staff sees CH-65, CH-81 to CH-85, CH-87 and CH-88 instead, and CH-86 as well.
 
 | ID | Where | Text | Tag |
 |---|---|---|---|
@@ -195,8 +195,9 @@ Who decides (`SKILL.md` §16.88): what counts as done and which service it opens
 | CH-83 | CH-52, therapist | Cancel it, or ask the clinic office to book it again with an exception. (last sentence; the rest as CH-52) | S |
 | CH-84 | CH-53, therapist | The clinic office can then choose what {child}’s family can book. (second sentence; the rest as CH-53) | S |
 | CH-85 | CH-54, therapist | {child}’s screening request goes back to Waiting in AAC screening, so the clinic office can book a new time. (request sentence; the rest as CH-54) | C |
-| CH-86 | Effects, off, therapist, when the step stops counting | Sessions with other therapists are not listed here. (after the booked list, or alone when it is empty) |  |
+| CH-86 | Effects, off, therapist, when the step stops counting | Sessions with other therapists are not listed here. (after the booked list, or alone when it is empty) | – |
 | CH-87 | CH-24 and CH-48, therapist | The clinic office books the first session. (in place of "You book the first session." and "and you book the first session"; CH-48 then has no [Book a session]) | S |
+| CH-88 | CH-21, therapist | After the Initial Assessment is recorded as attended, the clinic office can choose what {child}’s family can book. | S |
 
 ## 9. What each screen reads and writes
 
@@ -212,7 +213,7 @@ This was the list for the build. The endpoints as built are in `architecture/api
 | Edit email | Email on file (logged) | New `contact_email` |
 | Choose services | Services needing the choice, current state | Insert or end `client_eligibility` rows |
 
-**Database and API work needed. It doesn't do this today:**
+**What the build had to add (done: migrations 0029 to 0036, ADR 0053). Each item describes the site before the build:**
 
 1. **Time check.** Refuse attendance before the session starts (ADR 0053, `SKILL.md` §5.33), in the database, with its own code.
 2. **Undoing a completed step.** An attended assessment or screening writes `client_step_done`. Nothing takes it back when the record becomes "Didn't attend", so the family would still count as having done it. It needs a way to end a step that keeps the old row (§4.20), leaves a `marked_by_staff` step alone, and checks whether another attended session still supports it. `rule_prerequisite_done` must ignore an ended step. The table's one-row-per-service rule must allow doing it again.

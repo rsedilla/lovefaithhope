@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {
   aacCardLine,
   aacDoneLine,
+  beforeAssessmentLine,
+  nameOf,
   cardLine,
   chooseLine,
   correctionEffects,
@@ -174,6 +176,13 @@ describe('What this changes (spec §6, §8)', () => {
       assert.deepEqual(flags(on, true, office), ['slp', 'clinic', 'clinic', 'slp', null]);
     }
     assert.deepEqual(texts(aac({ state: 'no_show' }), true), ['The screening counts as done for Paolo.', 'AAC Intervention can then be booked.', KEPT]);
+  });
+  it('CH-21 and CH-88: who chooses after the assessment', () => {
+    assert.equal(beforeAssessmentLine('Noah', true), 'After the Initial Assessment is recorded as attended, choose here what Noah’s family can book.');
+    assert.equal(beforeAssessmentLine('Noah', false), 'After the Initial Assessment is recorded as attended, the clinic office can choose what Noah’s family can book.');
+  });
+  it('a name without its initial has no stray full stop', () => {
+    assert.deepEqual([nameOf({ firstName: 'Ben', initial: 'H' }), nameOf({ firstName: 'Ben', initial: '' })], ['Ben H.', 'Ben']);
   });
   it('CH-24, CH-48 and CH-87: who books the first AAC session', () => {
     assert.equal(aacCardLine(true), 'AAC Intervention can be booked. You book the first session.');

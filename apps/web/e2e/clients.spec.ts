@@ -669,6 +669,7 @@ test('case 5: a therapist sees their own client without contact details or choic
   const s = session(t, f, 'Kim', { start: hoursAgo(3), code: 'initial_assessment' });
   session(other, f, 'Sol', { start: hoursAgo(3), code: 'initial_assessment' });
   await open(page, f, 'Kim');
+  await expect(card(page, 'What the family can book')).toContainText('the clinic office can choose what Kim’s family can book.'); // CH-88
   await page.getByRole('button', { name: /^Record Kim H\./ }).click();
   await yes(page).check();
   await expect(page.getByRole('dialog')).toContainText('The clinic office can then choose what Kim’s family can book.'); // CH-81
