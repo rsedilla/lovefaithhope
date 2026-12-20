@@ -54,7 +54,7 @@ import { LoadError, Skeleton, leaveIfSignedOut, useQuery } from './ScheduleParts
 // "Add a family", another child of a contact, and another contact of a client (design/add-family/spec.md, Option A; ADR
 // 0054; SKILL.md §5.34, §3.22). Office only: the API refuses everyone else, this page only says so. One page, one
 // request: everything is saved or nothing. What she types is in this page's memory and the request's body only, never in
-// the address, storage, the offline cache, the console or a log (§9.9, §9.10). The address holds IDs.
+// the address, storage, the offline cache, the console or a log (§1.6, §9.9, §10.8). The address holds IDs (§2.4).
 
 const CLIENTS = '/staff/clients';
 const clientHref = (id: string): string => `${CLIENTS}/client?id=${id}`;
@@ -567,7 +567,7 @@ function AddFamily({ known }: { known: Known }) {
 }
 
 function boxOf(e: FamilyError): string {
-  if (e.group === 'relationship') return e.id === 'AF-47' ? 'af-rel-self' : `af-rel-${RELATIONSHIPS[0]!.id}`;
+  if (e.group === 'relationship') return e.id === 'AF-47' || e.id === 'AF-128' ? 'af-rel-self' : `af-rel-${RELATIONSHIPS[0]!.id}`;
   return `af-${e.part ?? e.group}`;
 }
 

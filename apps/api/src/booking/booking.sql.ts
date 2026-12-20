@@ -240,7 +240,7 @@ export const STAFF_APPOINTMENT = `
                              'guardianId', p.guardian_id,
                              'guardianName', (SELECT g.full_name FROM lfh.guardian g WHERE g.id = p.guardian_id),
                              'guardianHasAccount', (SELECT g.user_id IS NOT NULL FROM lfh.guardian g WHERE g.id = p.guardian_id),
-                             'guardianHasEmail', coalesce(lfh.guardian_has_email(p.guardian_id), false))
+                             'guardianHasEmail', lfh.guardian_has_email(p.guardian_id))
                            ORDER BY p.created_at, p.id)
                    FROM lfh.appointment_participant p WHERE p.appointment_id = a.id), '[]'::jsonb) AS seats
   FROM lfh.appointment a

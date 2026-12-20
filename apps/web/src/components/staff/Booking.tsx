@@ -1068,7 +1068,7 @@ function Booked({ appointment: a, office, onAnother }: { appointment: StaffAppoi
           </button>
         </p>
       </Banner>
-      {seat && !seat.guardianHasEmail ? (
+      {seat?.guardianHasEmail === false ? (
         <NoEmailBox title={`${contact} has no email on file`} office={office} clientId={seat.clientId} guardianId={seat.guardianId}>
           Tell the family yourself: the day and time{seat.state === 'waiting_for_payment' ? ', and how to pay' : ''}. For an online session, send the Zoom
           link yourself, after the booking is confirmed.
@@ -1096,7 +1096,7 @@ function Booked({ appointment: a, office, onAnother }: { appointment: StaffAppoi
                   <p>
                     <b>What to tell the family. </b>
                     “Sign up on our website with this code. Then you can see your booking in the portal.”{' '}
-                    {seat.guardianHasEmail ? '' : `${contact} can sign up with any email and this code. `}
+                    {seat.guardianHasEmail !== false ? '' : `${contact} can sign up with any email and this code. `}
                     <Flag kind="clinic" note="wording" />
                   </p>
                 </div>
@@ -1154,13 +1154,22 @@ function sessionOwner(a: StaffAppointment): string {
   return names.length > 0 ? `${possessive(listWords(names))} session` : 'this session';
 }
 
-/** AF-105, AF-108: one line for each contact the site can't email. */
-function Unreached({ names, children }: { names: readonly string[]; children: string }) {
-  return names.map((n) => (
-    <p key={n}>
-      {n} has no email on file. {children} <Flag kind="clinic" note="wording" />
-    </p>
-  ));
+/** AF-105, AF-108: one line for each contact the site can't email; AF-129 when the API doesn't say. */
+function Unreached({ to, children }: { to: ReturnType<typeof byEmail>; children: string }) {
+  return (
+    <>
+      {to.unreached.map((n) => (
+        <p key={n}>
+          {n} has no email on file. {children} <Flag kind="clinic" note="wording" />
+        </p>
+      ))}
+      {to.unknown ? (
+        <p>
+          You can’t see whether an email reaches this family. Ask the clinic office to tell them. <Flag kind="clinic" note="wording" />
+        </p>
+      ) : null}
+    </>
+  );
 }
 const TELL_TIME = 'Tell the family the new time yourself.';
 const TELL = 'Tell the family yourself.';
@@ -1253,7 +1262,7 @@ export function StaffMove() {
             {to.reached.length > 0 ? (
               <p>The status stays as it was. An email with the new time is on its way to {listWords(to.reached)}. Old reminders are cancelled.</p>
             ) : null}
-            <Unreached names={to.unreached}>{TELL_TIME}</Unreached>
+            <Unreached to={to}>{TELL_TIME}</Unreached>
             <p className="row-actions">
               <a className="link-btn" href={calendarHref(moved.start)}>
                 See it in my calendar
@@ -1349,7 +1358,7 @@ function MoveForm({ a, onMoved }: { a: StaffAppointment; onMoved: (a: StaffAppoi
           <Icon name="mail" />
           <div>
             {to.reached.length > 0 ? <p>{getEmail(to.reached)} with the new time. Old reminders are cancelled. The status stays as it is.</p> : null}
-            <Unreached names={to.unreached}>{TELL_TIME}</Unreached>
+            <Unreached to={to}>{TELL_TIME}</Unreached>
           </div>
         </div>
         <div className="bk-actions row">
@@ -1391,7 +1400,7 @@ export function StaffCancel() {
                 the reason.
               </p>
             ) : null}
-            <Unreached names={to.unreached}>{TELL}</Unreached>
+            <Unreached to={to}>{TELL}</Unreached>
             <p className="row-actions">
               <a className="link-btn" href={calendarHref(cancelled.start)}>
                 Back to my calendar
@@ -1461,7 +1470,7 @@ function CancelForm({ a, onCancelled }: { a: StaffAppointment; onCancelled: (a: 
                 {getEmail(to.reached)} about the cancellation. It doesn’t give the reason. <Flag kind="clinic" note="email wording" />
               </p>
             ) : null}
-            <Unreached names={to.unreached}>{TELL}</Unreached>
+            <Unreached to={to}>{TELL}</Unreached>
           </div>
         </div>
         <div className="info-box">

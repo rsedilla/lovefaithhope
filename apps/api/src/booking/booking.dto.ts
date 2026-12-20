@@ -358,8 +358,12 @@ export class StaffSeat {
   @ApiProperty()
   guardianHasAccount!: boolean;
 
-  @ApiProperty({ description: 'As `hasEmail` of a family: the page says whether an email is on its way.' })
-  guardianHasEmail!: boolean;
+  @ApiProperty({
+    type: Boolean,
+    nullable: true,
+    description: 'As `hasEmail` of a family: the page says whether an email is on its way. Null for a therapist who no longer sees the contact.',
+  })
+  guardianHasEmail!: boolean | null;
 }
 
 export const APPOINTMENT_STATUSES = ['pending', 'tentative', 'confirmed', 'cancelled', 'completed'] as const;

@@ -33,6 +33,7 @@ export function CheckParent({
   onTick: (on: boolean) => void;
 }) {
   const first = firstOf(contact.name);
+  const self = relationship === 'self'; // AF-131, AF-132: an adult who is their own contact
   return (
     <>
       <div className="info-box">
@@ -42,7 +43,7 @@ export function CheckParent({
           <p>Use a number you already have on record, not one given to you now.</p>
           <ShowNumber guardianId={contact.id} name={first} />
           <p>
-            <strong>Not sure? Don’t add the child.</strong> A mistake shows the child’s name and sessions to the wrong person.
+            <strong>{self ? 'Not sure? Don’t save this yet.' : 'Not sure? Don’t add the child.'}</strong> A mistake shows the {self ? 'client' : 'child'}’s name and sessions to the wrong person.
           </p>
           <p>
             <Flag kind="clinic" note="wording" /> <Flag kind="open" note="§16.84: how the clinic checks" />
@@ -63,7 +64,7 @@ export function CheckParent({
       </label>
       <p>We keep your name, the time, and that you confirmed this.</p>
       <p>
-        {first} will see the child in {first}’s account, and can book. No email is sent. <Flag kind="clinic" note="wording" />
+        {first} will see {self ? 'these sessions' : 'the child'} in {first}’s account, and can book. No email is sent. <Flag kind="clinic" note="wording" />
       </p>
     </>
   );

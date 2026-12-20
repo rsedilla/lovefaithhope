@@ -1,11 +1,13 @@
 -- migrate:up
 -- 0037 add a family and correct its details (ADR 0054; SKILL.md §3.17, §3.22, §4.16, §5.34, §10.5).
 --
---   1. link_guard(): nobody links a parent with an account without the identity check, a new child included.
+--   1. link_guard(): nobody links a parent with an account without the identity check, a new child included; and an
+--      adult is their own contact only on a contact record with their own name.
 --   2. guardian_guard(): the office can't change the name, phone or email of a contact with an account.
 --   3. family_matches(): likely matches for details that aren't saved yet. Coordinator or admin only.
 --   4. add_family(): the contact, the client and their confirmed link together or not at all. It refuses a match the
---      caller did not say is someone else, and records the identity check for a contact with an account.
+--      caller did not say is someone else, and an own contact with another name; it records the identity check for a
+--      contact with an account.
 --   5. correct_client(), correct_contact(): corrections at the version the person was looking at.
 --   6. sessions_outside_age(): coming sessions the age rule doesn't allow at the birth date on file.
 --   7. guardian_has_email(): whether a booking email can reach a contact; yes or no, never the address.
@@ -61,6 +63,14 @@ BEGIN
   -- transaction, with no check (SKILL.md §3.22; ADR 0054 Decision 4). A family without an account: as before (§3.20).
   IF TG_OP = 'INSERT' AND EXISTS (SELECT 1 FROM lfh.guardian g WHERE g.id = NEW.guardian_id AND g.user_id IS NOT NULL) THEN
     RAISE EXCEPTION 'a parent with an account is linked only with the identity check' USING ERRCODE = 'LF018';
+  END IF;
+  -- 0037: 'self' is one person: the contact record has the client's name (§5.34; ADR 0054 Decision 11), as add_family()
+  -- checks. Two people who share a phone or an email stay two people. No login may update a link's relationship (0007).
+  IF TG_OP = 'INSERT' AND NEW.relationship = 'self' AND NOT EXISTS (
+       SELECT 1 FROM lfh.guardian g JOIN lfh.client c ON c.id = NEW.client_id
+       WHERE g.id = NEW.guardian_id
+         AND lfh.child_name_key(g.full_name, '') = lfh.child_name_key(left(c.given_name || ' ' || c.family_name, 160), '')) THEN
+    RAISE EXCEPTION 'an own contact has the client''s name' USING ERRCODE = 'LF018';
   END IF;
   IF TG_OP = 'UPDATE' AND (NEW.guardian_id IS DISTINCT FROM OLD.guardian_id OR NEW.client_id IS DISTINCT FROM OLD.client_id
                            OR NEW.requested_by_user_id IS DISTINCT FROM OLD.requested_by_user_id) THEN
@@ -166,7 +176,8 @@ GRANT EXECUTE ON FUNCTION lfh.family_matches(text, text, date, text, text) TO lf
 -- else the new client's. An adult who is their own contact ('self') gives no contact name: it is the client's.
 -- p_different: the matches the person saw and judged to be someone else, of any kind. Answers, with nothing saved unless
 -- `done`: not_found, request_needed (a held child for a parent with an account needs that parent's request, §3.22),
--- check_required, already_linked, not_adult, match_found. No email and no invite: the office is the one who asked, so
+-- check_required, already_linked, not_adult, match_found, not_same_person ('self' on a contact on record with another
+-- name, compared as family_matches() compares names; ADR 0054 Decision 11). No email and no invite: the office is the one who asked, so
 -- enqueue_link() (0020) queues nothing.
 CREATE OR REPLACE FUNCTION lfh.add_family(
   p_guardian_id uuid, p_contact_name text, p_email text, p_phone text,
@@ -178,6 +189,7 @@ DECLARE
   v_guardian uuid := p_guardian_id;
   v_client   uuid := p_client_id;
   v_account  boolean := false;
+  v_held     text;
   v_given    text := p_given_name;
   v_family   text := p_family_name;
   v_dob      date := p_date_of_birth;
@@ -196,7 +208,7 @@ BEGIN
     PERFORM pg_advisory_xact_lock(hashtextextended('lfh.phone:' || p_phone, 0));
   ELSE
     -- Locked, so an invite used at the same moment (consume_invite()) comes first or after.
-    SELECT g.user_id IS NOT NULL INTO v_account FROM lfh.guardian g
+    SELECT g.user_id IS NOT NULL, g.full_name INTO v_account, v_held FROM lfh.guardian g
     WHERE g.id = p_guardian_id AND g.anonymised_at IS NULL FOR UPDATE;
     IF NOT FOUND THEN
       answer := 'not_found';
@@ -217,6 +229,8 @@ BEGIN
     END IF;
   END IF;
   answer := CASE
+    WHEN p_relationship = 'self' AND p_guardian_id IS NOT NULL
+         AND lfh.child_name_key(v_held, '') <> lfh.child_name_key(left(v_given || ' ' || v_family, 160), '') THEN 'not_same_person'
     WHEN v_account AND p_client_id IS NOT NULL THEN 'request_needed'
     WHEN v_account AND p_identity_checked IS NOT TRUE THEN 'check_required'
     WHEN p_relationship = 'self' AND extract(year FROM age((now() AT TIME ZONE 'Asia/Manila')::date, v_dob)) < 18 THEN 'not_adult'
@@ -337,8 +351,9 @@ $$;
 REVOKE ALL ON FUNCTION lfh.sessions_outside_age(uuid) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION lfh.sessions_outside_age(uuid) TO lfh_app;
 
--- Staff only, for a contact the actor works with: true when the worker would find an address (familyAddress() in the
--- API): the account's, unless it was erased, else the one on file. NULL = not yours to know. No address leaves it.
+-- Staff only: true when the worker would find an address (familyAddress() in the API): the account's, unless it was
+-- erased, else the one on file. A therapist gets an answer only for the contacts row-level security shows them (0007):
+-- a confirmed link to a client they see. NULL = not yours to know. No address leaves it.
 CREATE OR REPLACE FUNCTION lfh.guardian_has_email(p_guardian_id uuid) RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, lfh, pg_temp AS $$
   SELECT coalesce(u.status <> 'erased', false) OR g.contact_email IS NOT NULL
@@ -346,17 +361,15 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, lfh, pg_temp 
   WHERE g.id = p_guardian_id
     AND (lfh.is_office()
          OR (lfh.actor_role() = 'therapist'
-             AND (EXISTS (SELECT 1 FROM lfh.guardian_client_link l
-                          WHERE l.guardian_id = g.id AND l.status = 'confirmed' AND lfh.can_see_client(l.client_id))
-                  OR EXISTS (SELECT 1 FROM lfh.appointment_participant p JOIN lfh.appointment a ON a.id = p.appointment_id
-                             WHERE p.guardian_id = g.id AND a.therapist_id = lfh.actor_therapist_id()))))
+             AND EXISTS (SELECT 1 FROM lfh.guardian_client_link l
+                         WHERE l.guardian_id = g.id AND l.status = 'confirmed' AND lfh.can_see_client(l.client_id))))
 $$;
 REVOKE ALL ON FUNCTION lfh.guardian_has_email(uuid) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION lfh.guardian_has_email(uuid) TO lfh_app;
 
 -- migrate:down
 -- Removes the seven new functions. Kept on purpose: the two stricter guards, because the earlier ones would let a child
--- be linked to a parent's account without the identity check, or the office change an account holder's details; and
+-- be linked to a parent's account without the identity check or a person be another's own contact, or the office change an account holder's details; and
 -- every family saved and every correction (§12.13). Every earlier API release works with them. Roll the API back first:
 -- this release calls the functions.
 DROP FUNCTION lfh.guardian_has_email(uuid);

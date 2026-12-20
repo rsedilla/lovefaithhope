@@ -151,6 +151,7 @@ describe('what is missing, top to bottom', () => {
   it('the API’s errors in the same words; an unknown one gives none', () => {
     const of = (field, code, f = typed()) => F.familyErrorsFromApi([{ field, code }], f, 'family').map((e) => e.id);
     assert.deepEqual(of('relationship', 'adultOnly'), ['AF-47']);
+    assert.deepEqual(of('relationship', 'notSamePerson'), ['AF-128']);
     assert.deepEqual(of('email', 'isEmail'), ['AF-43']);
     assert.deepEqual(of('email', 'emailOrPhone', typed({ noEmail: true })), ['AF-44']);
     assert.deepEqual(of('phone', 'phone'), ['AF-44']);
@@ -226,6 +227,26 @@ describe('matches (spec §3)', () => {
     assert.equal(F.familyCheckText('Joy Abad', 'Migo', 'mother'), 'I checked who Joy Abad is, and that Joy is Migo’s mother.');
     assert.equal(F.familyCheckText('Joy Abad', '', 'mother'), 'I checked who Joy Abad is, and that Joy is this child’s mother.');
     assert.equal(F.familyCheckText('Joy Abad', 'Migo', 'other'), 'I checked who Joy Abad is, and that Joy may act for Migo.');
+    assert.equal(F.familyCheckText('Ben Ramos', 'Ben', 'self'), 'I checked who Ben Ramos is, and that Ben is the client.');
+  });
+  it('the button, and the error of an unticked check: AF-130 and AF-133 for an own contact', () => {
+    assert.equal(F.addToText('Joy Abad', false, 'Migo', 'mother'), 'Add Migo to Joy’s family');
+    assert.equal(F.addToText('Joy Abad', true, 'Migo', 'other'), 'Add Migo to Joy’s account');
+    assert.equal(F.addToText('Ben Ramos', false, 'Ben', 'self'), 'Save with Ben’s contact record');
+    assert.equal(F.addToText('Ben Ramos', true, 'Ben', 'self'), 'Save with Ben’s account');
+    assert.equal(F.notTickedText('mother'), F.NOT_TICKED.text);
+    assert.equal(F.notTickedText('self'), 'Tick the box once you have checked. If you haven’t, don’t save this yet.');
+  });
+  it('who a contact on record will be saved as (AF-127)', () => {
+    assert.equal(F.savedAsText('Joy Abad', 'Migo', 'mother'), 'Joy will be saved as Migo’s mother.');
+    assert.equal(F.savedAsText('Joy Abad', 'Migo', 'other'), 'Joy will be saved as someone else who may act for Migo.');
+    assert.equal(F.savedAsText('Ben Ramos', 'Ben', 'self'), 'Ben will be saved as the client’s own contact.');
+  });
+  it('an own contact on record has the client’s name; for anyone else the name doesn’t matter (§5.34)', () => {
+    const self = typed({ relationship: 'self', contact: '', given: 'Ben', family: 'Ramos' });
+    assert.equal(F.canBeOwnContact(self, { name: ' ben  RAMOS' }), true);
+    assert.equal(F.canBeOwnContact(self, { name: 'Joy Abad' }), false);
+    assert.equal(F.canBeOwnContact({ ...self, relationship: 'mother' }, { name: 'Joy Abad' }), true);
   });
 });
 

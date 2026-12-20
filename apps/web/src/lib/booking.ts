@@ -63,12 +63,13 @@ export function modeWord(mode: SessionMode): string {
 
 /**
  * The contacts of a session who get its emails, and those with no email on file, by first name, each once (add-family
- * spec §10.1). Seats cancelled before are left out.
+ * spec §10.1). Seats cancelled before are left out. `unknown`: the API doesn't say, because a therapist no longer sees
+ * the contact of a session (the link has ended).
  */
-export function byEmail(seats: readonly Pick<StaffSeat, 'state' | 'guardianName' | 'guardianHasEmail'>[]): { reached: string[]; unreached: string[] } {
+export function byEmail(seats: readonly Pick<StaffSeat, 'state' | 'guardianName' | 'guardianHasEmail'>[]): { reached: string[]; unreached: string[]; unknown: boolean } {
   const live = seats.filter((s) => s.state !== 'cancelled');
   const names = (has: boolean) => [...new Set(live.filter((s) => s.guardianHasEmail === has).map((s) => firstWord(s.guardianName)))];
-  return { reached: names(true), unreached: names(false) };
+  return { reached: names(true), unreached: names(false), unknown: live.some((s) => s.guardianHasEmail === null) };
 }
 
 /** "Ana gets an email", "Ana and Ben get an email". */

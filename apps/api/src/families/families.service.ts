@@ -245,6 +245,8 @@ export class FamiliesService {
         return conflict('request_needed', 'This parent has a portal account. They add the child in My children first.');
       case 'already_linked':
         return conflict('already_linked', 'This contact is already linked to that client.');
+      case 'not_same_person': // an own contact on record has the client's name (§5.34)
+        return new After(invalid([{ field: 'relationship', code: 'notSamePerson' }]));
       case 'not_adult':
         return new After(invalid([{ field: 'relationship', code: 'adultOnly' }]));
       default:

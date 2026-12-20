@@ -113,6 +113,32 @@ SELECT test.is((SELECT count(*) FROM lfh.notification), :q0::bigint, 'no email o
 SELECT test.is((SELECT count(*) FROM lfh.link_invite), :i0::bigint, 'and no invite');
 
 -- =========================================================================================================
+-- 4a. An adult who is their own contact, on a contact on record: only with the same name (§5.34, Decision 11)
+-- =========================================================================================================
+:as_coordinator
+SELECT test.is(test.add(name => 'Sigrid Eigen', phone => '+639170000021', given => 'Kid', family => 'Eigen', dob => '2019-04-05'), 'done', 'fixture: a contact whose name a client will share');
+SELECT test.is(test.add(name => 'Sohn Altmann', phone => '+639170000022', given => 'Alt', family => 'Altmann', dob => '1980-01-01', rel => 'other_relative'), 'done', 'fixture: an adult client on record');
+SELECT test.counts() AS n, test.g_row('Sigrid Eigen') AS sig, test.link_of('Eigen') AS siglink \gset
+SELECT test.is(test.add(guardian => test.g('Sigrid Eigen'), given => 'Bruno', family => 'Eigen', dob => '1990-01-01', rel => 'self'), 'not_same_person', 'a new client on a contact with another name -> not_same_person');
+SELECT test.is(test.add(guardian => test.g('Sigrid Eigen'), client => test.cid('Altmann'), rel => 'self'), 'not_same_person', 'a held client: the same');
+SELECT test.is(test.add(guardian => test.gid('parent.b@example.invalid'), given => 'Bruno', family => 'Eigen', dob => '1990-01-01', rel => 'self', checked => true), 'not_same_person',
+               'a contact with an account: the check doesn''t help');
+SELECT test.is(test.add(guardian => test.gid('parent.b@example.invalid'), client => test.cid('Altmann'), rel => 'self', checked => true), 'not_same_person', 'nor for a held client');
+SELECT test.throws_seq(ARRAY[
+  $$INSERT INTO lfh.client (id, given_name, family_name, date_of_birth, created_by_user_id) VALUES ('00000000-0000-7000-8000-000000004003', 'Bruno', 'Eigen', date '1990-01-01', test.uid('coordinator@example.invalid'))$$,
+  $$INSERT INTO lfh.guardian_client_link (guardian_id, client_id, relationship, status, requested_by_user_id, confirmed_by_user_id, confirmed_at)
+    VALUES (test.g('Sigrid Eigen'), '00000000-0000-7000-8000-000000004003', 'self', 'confirmed', test.uid('coordinator@example.invalid'), test.uid('coordinator@example.invalid'), now())$$],
+  'LF018', 'round the function: a direct own-contact link with another name -> LF018');
+SELECT test.throws(format('UPDATE lfh.guardian_client_link SET relationship = %L WHERE guardian_id = %L', 'self', test.g('Sohn Altmann')), '42501', 'nor by changing a link -> 42501');
+SELECT test.is(concat_ws('/', test.counts(), test.g_row('Sigrid Eigen'), test.link_of('Eigen')), concat_ws('/', :'n', :'sig', :'siglink'),
+               'nothing was saved, and the other person''s record and link are unchanged');
+SELECT test.is(test.add(guardian => test.g('Sigrid Eigen'), given => ' sigrid', family => 'EIGEN ', dob => '1990-01-01', rel => 'self'), 'done', 'the same name, whatever the capitals and spaces: saved');
+SELECT split_part(full_name, ' ', 1) AS bg, substr(full_name, strpos(full_name, ' ') + 1) AS bf FROM lfh.guardian WHERE id = test.gid('parent.b@example.invalid') \gset
+SELECT test.is(test.add(guardian => test.gid('parent.b@example.invalid'), given => :'bg', family => :'bf', dob => '1990-01-01', rel => 'self'), 'check_required',
+               'the same name as an account holder still needs the check');
+SELECT test.is(test.add(guardian => test.gid('parent.b@example.invalid'), given => :'bg', family => :'bf', dob => '1990-01-01', rel => 'self', checked => true), 'done', 'and is saved with it');
+
+-- =========================================================================================================
 -- 5. Who may (cases 1, 5, 8 and 10)
 -- =========================================================================================================
 SELECT test.counts() AS n \gset
@@ -170,8 +196,9 @@ SELECT test.lives($$UPDATE lfh.guardian SET mobile_phone = '+639170000013' WHERE
 -- =========================================================================================================
 :as_super
 UPDATE lfh.booking_type SET min_age_months = 36, max_age_months = 120, requires_payment = false WHERE code = 'speech_therapy';
--- A session p_days from now for B1, in its own hour. p_override: booked as an age exception.
-CREATE FUNCTION test.sess(p_n integer, p_days integer, p_status text, p_override boolean DEFAULT false, p_pay boolean DEFAULT false) RETURNS uuid LANGUAGE plpgsql AS $$
+-- A session p_days from now, for B1 unless another is named, in its own hour. p_override: booked as an age exception.
+CREATE FUNCTION test.sess(p_n integer, p_days integer, p_status text, p_override boolean DEFAULT false, p_pay boolean DEFAULT false,
+                          p_client uuid DEFAULT test.cid('B1'), p_guardian uuid DEFAULT test.gid('parent.b@example.invalid')) RETURNS uuid LANGUAGE plpgsql AS $$
 DECLARE
   v_a uuid;
   v_p uuid;
@@ -184,7 +211,7 @@ BEGIN
           CASE WHEN p_status = 'cancelled' THEN now() END, CASE WHEN p_status = 'cancelled' THEN 'other' END::lfh.cancellation_reason)
   RETURNING id INTO v_a;
   INSERT INTO lfh.appointment_participant (appointment_id, client_id, guardian_id, status, booked_by_user_id, slot, payment_required, override_rules, rule_override_reason, cancelled_at)
-  SELECT v_a, test.cid('B1'), test.gid('parent.b@example.invalid'), p_status::lfh.participant_status, test.uid('coordinator@example.invalid'), a.slot, p_pay,
+  SELECT v_a, p_client, p_guardian, p_status::lfh.participant_status, test.uid('coordinator@example.invalid'), a.slot, p_pay,
          CASE WHEN p_override THEN '{age}' ELSE '{}' END::lfh.override_rule[], CASE WHEN p_override THEN (enum_range(NULL::lfh.rule_override_reason))[1] END,
          CASE WHEN p_status = 'cancelled' THEN now() END
   FROM lfh.appointment a WHERE a.id = v_a
@@ -217,8 +244,27 @@ SELECT test.is((SELECT p.status::text || '/' || y.status::text FROM lfh.payment 
                'pending/submitted', 'and the proof still waits');
 
 -- =========================================================================================================
+-- 7a. guardian_has_email() tells a therapist no more than row-level security shows them (case 5)
+-- =========================================================================================================
+:as_super
+SELECT test.g('Kontakt Share') AS ks, test.g('Kontakt Mail') AS km, test.g('Kontakt Phone') AS kp,
+       test.sess(7, 45, 'cancelled', false, false, test.cid('Neu'), test.g('Kontakt Share')) AS s7,
+       test.sess(8, 46, 'confirmed', false, false, test.cid('Mailonly'), test.g('Kontakt Mail')) AS s8,
+       test.sess(9, 47, 'confirmed', false, false, test.cid('Phoneonly'), test.g('Kontakt Phone')) AS s9 \gset
+:as_therapist_1
+SELECT test.is(lfh.guardian_has_email(:'ks'), NULL, 'case 5: only a cancelled seat, the therapist learns nothing');
+SELECT test.is(lfh.guardian_has_email(:'km') || '/' || lfh.guardian_has_email(:'kp'), 'true/false', 'positive control: a live seat, yes and no');
+SELECT test.is((SELECT count(*) FROM lfh.guardian WHERE id IN (:'ks', :'km', :'kp')), 2::bigint, 'the same contacts row-level security shows');
+:as_super
+UPDATE lfh.guardian_client_link SET status = 'revoked', revoked_by_user_id = test.uid('coordinator@example.invalid'), revoked_at = now(), revoke_reason = 'other' WHERE guardian_id = :'km';
+:as_therapist_1
+SELECT test.is(lfh.guardian_has_email(:'km'), NULL, 'case 5: a live seat whose link has ended, nothing either');
+:as_coordinator
+SELECT test.is(lfh.guardian_has_email(:'ks') || '/' || lfh.guardian_has_email(:'km'), 'true/true', 'the office still gets an answer for both');
+
+-- =========================================================================================================
 -- 8. The change log (§10.6, §10.8, case 14): who and which field, never a value
 -- =========================================================================================================
 :as_super
 SELECT test.ok((SELECT count(*) FROM audit.change_log c WHERE c.table_name = 'guardian' AND c.actor_user_id = test.uid('coordinator@example.invalid')) >= 8, 'adding and correcting are in the change log');
-SELECT test.is((SELECT count(*) FROM audit.change_log c WHERE c::text ~* 'kontakt|@example\.test|\+63917|2019-04-05|Selbst|Konto'), 0::bigint, 'with no name, email, phone or birth date');
+SELECT test.is((SELECT count(*) FROM audit.change_log c WHERE c::text ~* 'kontakt|sigrid|altmann|@example\.test|\+63917|2019-04-05|Selbst|Konto'), 0::bigint, 'with no name, email, phone or birth date');

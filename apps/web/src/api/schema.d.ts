@@ -1990,8 +1990,8 @@ export interface components {
             guardianId: string;
             guardianName?: string | null;
             guardianHasAccount: boolean;
-            /** @description As `hasEmail` of a family: the page says whether an email is on its way. */
-            guardianHasEmail: boolean;
+            /** @description As `hasEmail` of a family: the page says whether an email is on its way. Null for a therapist who no longer sees the contact. */
+            guardianHasEmail: boolean | null;
         };
         StaffAppointment: {
             /** Format: uuid */

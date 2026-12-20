@@ -16,7 +16,7 @@ Status: **ready to build (2026-12-21).** The project owner chose Option A (ADR 0
 | Add another parent or guardian | `/staff/clients/new?client=` | Client's page, end of Family | Save |
 | Edit name and birth date; Edit name and phone | Dialogs, no address | Client's page | Save |
 
-- The address holds IDs only. For another child, `from` is the ID of the client's page she came from. Typed names, emails, phones and search words never go in the address, storage or a log (§9.9, §9.10).
+- The address holds IDs only. For another child, `from` is the ID of the client's page she came from. Typed names, emails, phones and search words never go in the address (§2.4), storage (§9.9) or a log (§10.8).
 - The search words are **not** carried over to the new page. Every page change here is a full load, so carrying them would need the address or storage.
 - Match screens are states of the same page, not new addresses. The browser's Back button there leaves the page, so it shows the leaving question (§8). "Back to what you typed" returns to the filled form.
 
@@ -100,6 +100,10 @@ Same email (on file, or the account's) or same phone. The table marks which one 
 
 **Already linked to each other, and the name is the same too:** no question. She goes on with that client and contact.
 
+**An adult who is their own contact** (`SKILL.md` §5.34, ADR 0054 Decision 11): when the contact on record has a different name, there is no "Add" button, no check and no "stay as they are" line, only "This is a different person". The same where AF-34 would show. With the same name, the table above applies, with the words AF-130 to AF-133 in place of the child wording. If the contact was renamed while the match screen is open: AF-128.
+
+**Before a contact on record is used,** AF-127 stands above the "Add" button and says who they will be saved as. It is on the contact match screen only. When a contact on record is added to a client found as a match, the comparison table shows the relationship instead.
+
 **AF-34 without "This is a different person"** appears only after the API refused the save because that parent's own request is needed (`request_needed`).
 
 ### 3.3 Rules for the build
@@ -122,7 +126,7 @@ Same email (on file, or the account's) or same phone. The table marks which one 
 The same check as the direct link (`../staff-dashboard/child-links-spec.md` CL-46 to CL-49), in a "Check the parent" card. It appears on "Add another child" for that contact, and on the match screen.
 
 1. The box AF-50 says to use a number already on record. "Show {contact}'s number" is a logged read. The number shows in the everyday form (0917 …); with none, or when it doesn't load: AF-119.
-2. The tick box AF-51 names the parent, the child and the relationship. For "Someone else", and before a relationship is chosen: AF-52 ("may act for"). For an adult who is their own contact: AF-113.
+2. The tick box AF-51 names the parent, the child and the relationship. For "Someone else", and before a relationship is chosen: AF-52 ("may act for"). For an adult who is their own contact: AF-113, with AF-131 to AF-133 in place of the child wording.
 3. **Never ticked in advance.** Cleared when the relationship, the child's name or the birth date changes.
 4. Save without the tick: AF-53. The database refuses it too.
 5. AF-54 says what is kept; AF-55 what the parent will see. No email goes out.
@@ -199,6 +203,7 @@ A marked place stands between the last card and the buttons: AF-30, `NEEDS COUNS
 | 863 | The general payment note beside the form, for every other case | AF-111: the family or the clinic can add the screenshot (`SKILL.md` §5.24, ADR 0046 Decision 3). For a therapist AF-122, because only the office adds it for a family and approves it (§5.25) |
 | 1093, 1188 | Moved; Move form | With email AF-104 and AF-106, without AF-105 |
 | 1225, 1289 | Cancelled; Cancel form | With email AF-107 and AF-109, without AF-108 |
+| 1093, 1188, 1225, 1289 | Move and Cancel, a therapist who no longer sees the contact | AF-129. The API answers "unknown", never "no email" |
 
 - **Say "An email is on its way", never "sent".** The page can't know that it arrived.
 - With several families in one session, use the line for each: one may have an email and another not.
@@ -271,6 +276,9 @@ Curly quotes as written. – = plain screen text, C = `NEEDS CLINIC APPROVAL`, S
 | AF-115 | List row, waiting request | {child full name} / Born {date}. Asked for by {full name}, {relationship}. Waiting in Child links. | – |
 | AF-116 | List row, contact | {contact full name} / Has a portal account. Or: No portal account yet. Then: Client: {child} {initial}. Or: Clients: {child} {initial}., {child} {initial}. | – |
 | AF-117 | Child list, under “None of these is the child” | You’ll have clients with the same name and birth date. The site can’t join them later. / [Save as a new client]. Contact list: the texts and button of AF-38 and AF-39 | C |
+| AF-127 | Above the “Add” button, contact on record | {contact} will be saved as {child}’s {relationship}. Someone else: {contact} will be saved as someone else who may act for {child}. Own contact: {contact} will be saved as the client’s own contact. | C |
+| AF-128 | Own contact, renamed while the match screen is open | The contact on record has a different name from the client. Save again to compare them. | C |
+| AF-130 | Button, own contact with the same name | No account: [Save with {contact}’s contact record]. With an account: [Save with {contact}’s account] | C |
 | AF-120 | Table, row names and values | Detail / Client, Birth date, Contact, Email, Phone / None / Inactive client. A person: {full name}, {relationship}; own contact: {full name}, the client | – |
 
 ### Errors
@@ -293,7 +301,10 @@ Curly quotes as written. – = plain screen text, C = `NEEDS CLINIC APPROVAL`, S
 | AF-50 | Box | Check who {contact} is first / Use a number you already have on record, not one given to you now. / [Show {contact}’s number] / Not sure? Don’t add the child. A mistake shows the child’s name and sessions to the wrong person. | C, O §16.84 |
 | AF-51 | Tick box | I checked who {contact full name} is, and that {contact} is {child}’s {relationship}. Before a name is typed: …is this child’s {relationship}. | C, O §16.84 |
 | AF-52 | Tick box, Someone else, or no relationship chosen yet | I checked who {contact full name} is, and that {contact} may act for {child}. Before a name is typed: …may act for this child. | C, O §16.84 |
-| AF-113 | Tick box, own contact | I checked who {contact full name} is. | C, O §16.84 |
+| AF-113 | Tick box, own contact | I checked who {contact full name} is, and that {contact} is the client. | C, O §16.84 |
+| AF-131 | Box, own contact (instead of the last part of AF-50) | Not sure? Don’t save this yet. A mistake shows the client’s name and sessions to the wrong person. | C |
+| AF-132 | Under the tick, own contact (instead of AF-55) | {contact} will see these sessions in {contact}’s account, and can book. No email is sent. | C |
+| AF-133 | Not ticked, own contact (instead of AF-53) | Tick the box once you have checked. If you haven’t, don’t save this yet. | C |
 | AF-119 | Show number | No number on file. / The number didn’t load. Try again. | – |
 | AF-53 | Not ticked | Tick the box once you have checked. If you haven’t, don’t add the child yet. | C |
 | AF-54 | Under the tick | We keep your name, the time, and that you confirmed this. | C |
@@ -361,6 +372,7 @@ Curly quotes as written. – = plain screen text, C = `NEEDS CLINIC APPROVAL`, S
 | AF-107 | Cancelled | An email about this is on its way to {contact}. It doesn’t give the reason. The change log records that you cancelled it, with the reason. | – |
 | AF-108 | Cancelled; Cancel form, no email | {contact} has no email on file. Tell the family yourself. | C |
 | AF-109 | Cancel form | {contact} gets an email about the cancellation. It doesn’t give the reason. | – |
+| AF-129 | Move and Cancel, therapist who no longer sees the contact | You can’t see whether an email reaches this family. Ask the clinic office to tell them. | C |
 | AF-110 | Invite panel, no email | {contact} can sign up with any email and this code. | C |
 | AF-111 | Payment note beside the form | If the service needs payment, the session waits until a payment screenshot is added and you approve it. The family can add it in the portal, or you can add it for them. There is no way to confirm it without that. | C |
 | AF-122 | AF-111 for a therapist | If the service needs payment, the session waits until a payment screenshot is added and the clinic office approves it. The family can add it in the portal, or the office can add it for them. There is no way to confirm it without that. | C |
@@ -373,7 +385,7 @@ Every call is for a coordinator or admin only; the API refuses a therapist and a
 
 | Screen | Needs |
 |---|---|
-| Add a family, save | One request with all details, the matches answered "different", and whether the check was ticked. It doesn't need to know which button was pressed. Answers: saved (client and contact IDs); or the matches; or "needs the parent's request"; or "needs the check"; or "already linked"; or "under 18". Same key, one family |
+| Add a family, save | One request with all details, the matches answered "different", and whether the check was ticked. It doesn't need to know which button was pressed. Answers: saved (client and contact IDs); or the matches; or "needs the parent's request"; or "needs the check"; or "already linked"; or "under 18". Same key, one family. The API and the database refuse an own-contact link to a contact with another name (ADR 0054 Decision 11) |
 | Match screen | Per match: what kind, the names, birth date, relationship, whether the email or phone is the same, whether there is an account, whether it is already linked. Never the email or phone itself. The API logs what it shows |
 | Another child | The contact's name, whether there is an account, whether there is an email. No address, no number |
 | Another contact | The client's name, age, and whether the client is an adult and their own contact |

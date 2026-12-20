@@ -10,13 +10,16 @@ import {
   type MatchedClient,
   type MatchedContact,
   type NextMatch,
-  NOT_TICKED,
+  addToText,
   birthYmd,
+  canBeOwnContact,
   cleanEmail,
   cleanText,
   differentContactText,
   everydayPhone,
+  notTickedText,
   personLine,
+  savedAsText,
   storedPhone,
   typedChild,
   typedContact,
@@ -249,7 +252,7 @@ export function MatchScreen(p: MatchProps) {
   }
   const c = next.items.find((x) => x.id === compared);
   if (!c) return <ContactList {...p} items={next.items} onCompare={setCompared} />;
-  if (p.client && c.hasAccount && !c.alreadyLinked) {
+  if (p.client && c.hasAccount && !c.alreadyLinked && canBeOwnContact(p.form, c)) {
     return (
       <ContactHeld {...p} client={p.client} contact={c.name} back={toList} onUse={() => p.onUse(p.client!, null)}>
         <DifferentPerson {...p} c={c} />
@@ -425,9 +428,9 @@ function ContactMatch({ c, back, ...p }: MatchProps & Back & { c: MatchedContact
   const contact = firstOf(c.name);
   const child = p.client?.first ?? cleanText(p.form.given);
   const needsTick = c.hasAccount && !ticked && (missed || p.askCheck);
-  // Someone else, already in this client's family, with the same phone or email: there is nobody to add here, with or
-  // without an account, so no check either.
-  const linked = p.client !== null && c.alreadyLinked;
+  // Nobody to add here, with or without an account, so no check either: someone else with the same phone or email who
+  // is already in this client's family, or who can't be the client's own contact because the name is another (§5.34).
+  const nobody = (p.client !== null && c.alreadyLinked) || !canBeOwnContact(p.form, c);
   useEffect(() => {
     if (p.askCheck) document.getElementById(CHECK_BOX)?.focus();
   }, [p.askCheck]);
@@ -443,19 +446,19 @@ function ContactMatch({ c, back, ...p }: MatchProps & Back & { c: MatchedContact
 
   return (
     <Frame
-      title={c.hasAccount && !linked ? `${contact} has a portal account` : `${firstOf(typedContact(p.form))} may already be in your records`}
+      title={c.hasAccount && !nobody ? `${contact} has a portal account` : `${firstOf(typedContact(p.form))} may already be in your records`}
       lead={COMPARE}
       back={back}
       shared={p}
     >
       <Compare rows={contactRows(p.form, c, p.client)} />
-      {linked ? null : c.hasAccount ? (
+      {nobody ? null : c.hasAccount ? (
         <CheckParent
           contact={c}
           child={child}
           relationship={p.form.relationship}
           ticked={ticked}
-          error={needsTick ? NOT_TICKED.text : null}
+          error={needsTick ? notTickedText(p.form.relationship) : null}
           onTick={(on) => {
             setTicked(on);
             setMissed(false);
@@ -466,9 +469,14 @@ function ContactMatch({ c, back, ...p }: MatchProps & Back & { c: MatchedContact
           The email and phone on record stay as they are. <C />
         </p>
       )}
+      {nobody ? null : (
+        <p>
+          {savedAsText(c.name, child, p.form.relationship)} <C />
+        </p>
+      )}
       <Foot online={p.online} toClient={p.toClient}>
-        {linked ? null : (
-          <SaveButton act="contact" label={`Add ${child} to ${possessive(contact)} ${c.hasAccount ? 'account' : 'family'}`} busy={p.busy} online={p.online} onPress={add} />
+        {nobody ? null : (
+          <SaveButton act="contact" label={addToText(c.name, c.hasAccount, child, p.form.relationship)} busy={p.busy} online={p.online} onPress={add} />
         )}
         {c.hasAccount || p.busy
           ? null

@@ -10666,7 +10666,8 @@
           },
           "guardianHasEmail": {
             "type": "boolean",
-            "description": "As `hasEmail` of a family: the page says whether an email is on its way."
+            "nullable": true,
+            "description": "As `hasEmail` of a family: the page says whether an email is on its way. Null for a therapist who no longer sees the contact."
           }
         },
         "required": [

@@ -243,7 +243,7 @@ interface StaffAppointmentRow {
     guardianId: string;
     guardianName: string | null;
     guardianHasAccount: boolean | null;
-    guardianHasEmail: boolean;
+    guardianHasEmail: boolean | null;
   }[];
 }
 

@@ -44,8 +44,12 @@ describe('booking words', () => {
     assert.deepEqual(byEmail([seat('Ana Halimbawa', true), seat('Ben Halimbawa', false), seat('Ana Halimbawa', true), seat('Cora Halimbawa', true, 'cancelled')]), {
       reached: ['Ana'],
       unreached: ['Ben'],
+      unknown: false,
     });
-    assert.deepEqual(byEmail([]), { reached: [], unreached: [] });
+    assert.deepEqual(byEmail([]), { reached: [], unreached: [], unknown: false });
+    // A therapist who no longer sees the contact: neither yes nor no; a cancelled seat says nothing.
+    assert.deepEqual(byEmail([seat(null, null)]), { reached: [], unreached: [], unknown: true });
+    assert.deepEqual(byEmail([seat(null, null, 'cancelled')]), { reached: [], unreached: [], unknown: false });
     assert.equal(getEmail(['Ana']), 'Ana gets an email');
     assert.equal(getEmail(['Ana', 'Ben']), 'Ana and Ben get an email');
   });

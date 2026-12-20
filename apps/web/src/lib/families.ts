@@ -196,6 +196,9 @@ export function ageLine(f: Dated, today = manilaToday()): string {
 
 const tooYoung: FamilyError = { id: 'AF-47', group: 'relationship', text: 'This client is under 18. Choose a parent or guardian as the contact.' };
 
+/** The contact on record has another name than the client: two people (SKILL.md §5.34). The pages don't offer it. */
+const otherName: FamilyError = { id: 'AF-128', group: 'relationship', text: 'The contact on record has a different name from the client. Save again to compare them.' };
+
 /** AF-53: the check on a parent with an account is not ticked. */
 export const NOT_TICKED: FamilyError = { id: 'AF-53', group: 'check', text: 'Tick the box once you have checked. If you haven’t, don’t add the child yet.' };
 
@@ -242,7 +245,7 @@ function fromApi(field: string, code: string, f: FamilyForm, a: Asking): FamilyE
   if (name) return code === 'maxLength' ? nameError(name, 'x'.repeat(MAX[name] + 1)) : code === 'minLength' || code === 'required' ? nameError(name, '') : null;
   if (field === 'email') return code !== 'emailOrPhone' ? badEmail : f.noEmail ? phoneError('', REACH) : noEmailTyped(a);
   if (field === 'phone') return badPhone;
-  if (field === 'relationship') return code === 'adultOnly' ? tooYoung : null;
+  if (field === 'relationship') return code === 'adultOnly' ? tooYoung : code === 'notSamePerson' ? otherName : null;
   if (field !== 'dateOfBirth') return null;
   return code === 'realDate' ? notReal(f) : code === 'notTooEarly' ? badYear : code === 'notAfterToday' ? future : null;
 }
@@ -333,14 +336,36 @@ export function personLine(name: string, r: FamilyRelationship): string {
   return `${name}, ${r === 'self' ? 'the client' : relationshipWord(r)}`;
 }
 
-/** AF-51 and AF-52: what she confirms by ticking. `child` is empty until a name is typed. */
+/** An adult is their own contact only on a record with the client's name; the database refuses any other (§5.34). */
+export const canBeOwnContact = (f: FamilyForm, c: Pick<MatchedContact, 'name'>): boolean => f.relationship !== 'self' || sameText(c.name, typedChild(f));
+
+/** AF-127: who a contact on record will be to the client, said before she adds them. */
+export function savedAsText(contact: string, child: string, r: FamilyRelationship | ''): string {
+  const start = `${firstOf(contact)} will be saved as`;
+  if (r === 'self') return `${start} the client’s own contact.`;
+  if (r === 'other' || r === '') return `${start} someone else who may act for ${child}.`;
+  return `${start} ${possessive(child)} ${relationshipWord(r)}.`;
+}
+
+/** AF-51, AF-52 and AF-113: what she confirms by ticking. `child` is empty until a name is typed. */
 export function familyCheckText(contact: string, child: string, r: FamilyRelationship | ''): string {
   const first = firstOf(contact);
   const start = `I checked who ${contact} is`;
-  if (r === 'self') return `${start}.`;
+  if (r === 'self') return `${start}, and that ${first} is the client.`;
   if (r === 'other' || r === '') return `${start}, and that ${first} may act for ${child || 'this child'}.`;
   return `${start}, and that ${first} is ${child ? possessive(child) : 'this child’s'} ${relationshipWord(r)}.`;
 }
+
+/** The button on a contact on record; AF-130 for an adult who is their own contact. */
+export function addToText(contact: string, hasAccount: boolean, child: string, r: FamilyRelationship | ''): string {
+  const whose = possessive(firstOf(contact));
+  if (r === 'self') return `Save with ${whose} ${hasAccount ? 'account' : 'contact record'}`;
+  return `Add ${child} to ${whose} ${hasAccount ? 'account' : 'family'}`;
+}
+
+/** AF-53; AF-133 for an adult who is their own contact. */
+export const notTickedText = (r: FamilyRelationship | ''): string =>
+  r === 'self' ? 'Tick the box once you have checked. If you haven’t, don’t save this yet.' : NOT_TICKED.text;
 
 /** AF-38, AF-39: what a second contact with the same email or phone means. */
 export function differentContactText(c: Pick<MatchedContact, 'name' | 'hasAccount' | 'sameEmail'>): string {

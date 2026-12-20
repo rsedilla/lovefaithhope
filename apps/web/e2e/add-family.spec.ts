@@ -100,7 +100,7 @@ const familyRow = (fam: string): string =>
     { f: fam },
   );
 
-/** Every address the page asked for: nothing typed may be in one (SKILL.md §9.10). */
+/** Every address the page asked for: nothing typed may be in one (SKILL.md §2.4, §10.8). */
 function watchAddresses(page: Page): string[] {
   const seen: string[] = [];
   page.on('request', (r) => seen.push(decodeURIComponent(r.url())));
@@ -577,6 +577,7 @@ test('the contact is on record already: no account, the same phone only, and an 
   await expect(page.getByText('The email and phone on record stay as they are.')).toBeVisible();
   await page.getByText('This is a different person', { exact: true }).click();
   await expect(page.getByText('Two people can share one email. Booking emails for both will go to it.')).toBeVisible();
+  await expect(page.getByText('Grace will be saved as Sam’s mother.')).toBeVisible();
   await shoot(page, info, '30-match-contact');
   await page.getByRole('button', { name: 'Add Sam to Grace’s family' }).click();
   await page.waitForURL(new RegExp(`/staff/book\\?client=[0-9a-f-]+&guardian=${held.guardianId}$`));
@@ -616,12 +617,90 @@ test('the contact is on record already: no account, the same phone only, and an 
   expect(countClients(p.family)).toBe(0);
   await page.getByText('This is a different person', { exact: true }).click();
   await expect(page.getByText('This email already belongs to Rosa’s account. The new contact can’t use it to sign up later.')).toBeVisible();
+  await expect(page.getByText('Rosa will be saved as Ida’s grandparent.')).toBeVisible();
   await shoot(page, info, '31-match-account-not-ticked');
   await tick.check();
   await page.getByRole('button', { name: 'Add Ida to Rosa’s account' }).click();
   await expect(status(page, 'Rosa and Ida are saved')).toBeFocused();
   expect(familyRow(p.family)).toContain('|grandparent|confirmed');
   expect(problems).toEqual([]);
+});
+
+test('an own contact who shares a phone or email with someone on record: only the same name is the same person', async ({ page }, info) => {
+  await staff(page);
+  const fam = surname();
+  const held = heldFamily({ given: 'Kay', family: fam, born: yearsAgo(6) }, `Joy ${fam}`, null);
+  const tel = mobile();
+  sql(`UPDATE lfh.guardian SET mobile_phone = :'p' WHERE id = :'g';`, { p: tel.stored, g: held.guardianId });
+  const p = await parent('Joana');
+  const others = () =>
+    sql(
+      `SELECT string_agg(concat_ws('|', g.id, g.user_id, g.full_name, g.contact_email, g.mobile_phone, g.updated_at, l.id, l.client_id, l.relationship, l.status), ',' ORDER BY g.id, l.id)
+       FROM lfh.guardian g LEFT JOIN lfh.guardian_client_link l ON l.guardian_id = g.id WHERE g.id IN (:'a', :'b');`,
+      { a: held.guardianId, b: p.guardianId },
+    );
+  const before = others();
+  const born: [string, string, string] = ['2', 'March', '1990'];
+  const start = async (t: Typed) => {
+    await page.goto('/staff/clients/new?from=clients');
+    await page.getByRole('radio', { name: 'No one else. The client is an adult and is the contact.' }).check();
+    await fill(page, { born, ...t });
+    await only(page).click();
+  };
+  const nobodyToAdd = async () => {
+    await expect(h1(page)).toHaveText('Ben may already be in your records');
+    await expect(page.getByRole('button', { name: /^(Add|Save with) / })).toHaveCount(0);
+    await expect(page.getByRole('checkbox')).toHaveCount(0);
+    await expect(page.locator('main')).not.toContainText(/stay as they are|will be saved as|has a portal account/);
+    await page.getByText('This is a different person', { exact: true }).click();
+  };
+
+  // Joy's phone, no account: Ben can't be added as Joy. He is saved as himself.
+  await start({ email: mailOf('ben'), phone: tel.typed, given: 'Ben', family: fam });
+  await nobodyToAdd();
+  await shoot(page, info, '56-own-contact-other-name');
+  expect(countContacts(`Ben ${fam}`)).toBe(0);
+  await page.getByRole('button', { name: 'Save as a new contact' }).click();
+  await expect(status(page, 'Ben is saved')).toBeFocused();
+  expect(countContacts(`Ben ${fam}`)).toBe(1);
+
+  // Joana's email, with an account: the same.
+  const fam2 = surname();
+  await start({ email: p.email, given: 'Ben', family: fam2 });
+  await nobodyToAdd();
+  await page.getByRole('button', { name: 'Save as a new contact' }).click();
+  await expect(status(page, 'Ben is saved')).toBeFocused();
+  expect(sql(`SELECT (user_id IS NULL)::text FROM lfh.guardian WHERE full_name = :'n';`, { n: `Ben ${fam2}` })).toBe('true');
+  expect(others()).toBe(before);
+
+  // With an account and the same name: the tick says what is checked (AF-113).
+  sql(`UPDATE lfh.guardian SET contact_email = 'y@example.invalid' WHERE full_name = :'n';`, { n: `Ben ${fam2}` }); // else two people match
+  await start({ email: p.email, given: 'Joana', family: p.family });
+  await expect(page.getByRole('checkbox', { name: `I checked who Joana ${p.family} is, and that Joana is the client.` })).not.toBeChecked();
+  await expect(page.getByText('Joana will be saved as the client’s own contact.')).toBeVisible();
+  await expect(page.getByText('Not sure? Don’t save this yet. A mistake shows the client’s name and sessions to the wrong person.')).toBeVisible();
+  await expect(page.getByText('Joana will see these sessions in Joana’s account, and can book. No email is sent.')).toBeVisible();
+  await shoot(page, info, '58-own-contact-account');
+  await page.getByRole('button', { name: 'Save with Joana’s account' }).click();
+  await expect(page.locator('#af-check-err')).toHaveText('Tick the box once you have checked. If you haven’t, don’t save this yet.');
+  expect(countClients(p.family)).toBe(0);
+
+  // Joy herself starts sessions, with the phone on record: the same person.
+  sql(`UPDATE lfh.guardian SET mobile_phone = NULL, contact_email = 'x@example.invalid' WHERE full_name = :'n';`, { n: `Ben ${fam}` });
+  await start({ email: mailOf('joy'), phone: tel.typed, given: 'Joy', family: fam });
+  await expect(page.getByText('Joy will be saved as the client’s own contact.')).toBeVisible();
+  await shoot(page, info, '57-own-contact-same-name');
+
+  // Renamed on another screen a moment ago: the database refuses, the page says so, and she compares again.
+  const rename = (n: string) => sql(`UPDATE lfh.guardian SET full_name = :'n' WHERE id = :'g';`, { n: `${n} ${fam}`, g: held.guardianId });
+  rename('Joyce');
+  await page.getByRole('button', { name: 'Save with Joy’s contact record' }).click();
+  await expect(page.locator('.err-summary')).toContainText('The contact on record has a different name from the client. Save again to compare them.');
+  rename('Joy');
+  await only(page).click();
+  await page.getByRole('button', { name: 'Save with Joy’s contact record' }).click();
+  await expect(status(page, 'Joy is saved')).toBeFocused();
+  expect(countContacts(`Joy ${fam}`)).toBe(1);
 });
 
 test('a child on record and a parent with an account: that parent has to ask first', async ({ page, context }, info) => {

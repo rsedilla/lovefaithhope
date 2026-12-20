@@ -193,6 +193,39 @@ describe('adding a family (ADR 0054)', () => {
     assert.equal((await contact(saved.guardianId)).name, `${f.givenName} ${f.familyName}`);
   });
 
+  it('an adult is their own contact on a record only with the same name; anyone else is refused and nothing changes (§5.34)', async () => {
+    const held = newFamily();
+    const first = await added(held);
+    const account = await makeFamily(owner);
+    const adult = newFamily({ dateOfBirth: '1990-02-03' });
+    const client = await added({ ...adult, relationship: 'other_relative' });
+    const person = { givenName: 'Own', familyName: adult.familyName, dateOfBirth: '1990-02-04' };
+    const theirs = async (): Promise<unknown> =>
+      (
+        await owner.query(
+          `SELECT g.id, g.user_id, g.full_name, g.contact_email, g.mobile_phone, g.updated_at, l.id AS link, l.client_id, l.relationship, l.status
+           FROM lfh.guardian g LEFT JOIN lfh.guardian_client_link l ON l.guardian_id = g.id WHERE g.id = ANY ($1::uuid[]) ORDER BY g.id, l.id`,
+          [[first.guardianId, account.guardianId]],
+        )
+      ).rows;
+    const before = [await counts(), await theirs()];
+    for (const guardianId of [first.guardianId, account.guardianId]) {
+      for (const who of [person, { clientId: client.clientId }]) {
+        for (const identityChecked of [false, true]) {
+          const r = await send(office, '/staff/families', { guardianId, relationship: 'self', identityChecked, ...who });
+          assert.deepEqual([codeOf(r), errorsOf(r)], ['400 validation_failed', [{ field: 'relationship', code: 'notSamePerson' }]]);
+          assert.ok(!JSON.stringify(r.body).includes(held.contactName), 'the answer names nobody');
+        }
+      }
+    }
+    assert.deepEqual([await counts(), await theirs()], before);
+    // The same name, whatever the capitals: the same person.
+    const [given, ...rest] = (held.contactName as string).split(' ');
+    const own = await added({ guardianId: first.guardianId, relationship: 'self', givenName: given!.toUpperCase(), familyName: rest.join(' '), dateOfBirth: '1990-02-04' });
+    assert.equal(own.guardianId, first.guardianId);
+    assert.equal((await profile(own.clientId)).family[0].relationship, 'self');
+  });
+
   it('another child for a contact on record, another parent for a client on record, and a pair linked already', async () => {
     const f = newFamily();
     const first = await added(f);
@@ -424,6 +457,32 @@ describe('booking says whether an email can go out (design §10.1)', () => {
         assert.ok(!JSON.stringify(r.body).includes('@'));
       }
     }
+  });
+});
+
+describe('a therapist learns about an email only while they see the contact (case 5)', () => {
+  it('case 5: moving says yes; after cancelling the only session, or once the link has ended, null', async () => {
+    const made: { guardianId: string; id: string; start: string }[] = [];
+    for (const day of [22, 23]) {
+      const saved = await added(newFamily({ dateOfBirth: `${Number(manilaDate().slice(0, 4)) - 5}-01-01` }));
+      const start = at(manilaDate(day), '09:00');
+      const booked = await send(office, `/staff/therapists/${therapistStaff.therapistId}/appointments`, {
+        clientId: saved.clientId, guardianId: saved.guardianId, bookingTypeId: plain.id, mode: 'face_to_face', start,
+      });
+      assert.equal(booked.status, 201, JSON.stringify(booked.body));
+      made.push({ guardianId: saved.guardianId, id: (booked.body as Json).id, start });
+    }
+    const [one, two] = [made[0]!, made[1]!];
+    const has = (r: Answer): unknown => {
+      assert.ok(r.status < 300, JSON.stringify(r.body));
+      return (r.body as Json).seats[0].guardianHasEmail;
+    };
+    assert.equal(has(await send(therapist, `/staff/appointments/${one.id}/move`, { start: one.start.replace('T09', 'T11') })), true);
+    assert.equal(has(await send(therapist, `/staff/appointments/${one.id}/cancel`, { reason: 'other' })), null);
+    assert.equal(has(await therapist.get(`/staff/appointments/${one.id}`)), null);
+    assert.equal(has(await office.get(`/staff/appointments/${one.id}`)), true, 'the office still knows');
+    await owner.query("UPDATE lfh.guardian_client_link SET status = 'revoked', revoked_by_user_id = $2, revoked_at = now(), revoke_reason = 'other' WHERE guardian_id = $1", [two.guardianId, boss.id]);
+    assert.equal(has(await therapist.get(`/staff/appointments/${two.id}`)), null, 'a live seat whose link has ended');
   });
 });
 
