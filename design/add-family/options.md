@@ -4,7 +4,7 @@ Options round, 2026-12-21. Nothing here is approved or built. Mockup: `mockup.ht
 
 **The job:** the clinic owner, on her phone just after a call or chat, records a new family and books their first session. The family needs no account (ADR 0046, PRD FR-30).
 
-**Recommendation: Option A, one page.**
+**Recommendation: Option A, one page.** Chosen by the project owner on 2026-12-21, with the recommended answers to the other four questions (ADR 0054). Build from `spec.md`; this file is the record of the options.
 
 ---
 
