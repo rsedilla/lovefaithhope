@@ -179,6 +179,10 @@ export class ClientsService {
         age_years: number | null;
         date_of_birth: string | null;
         status: 'active' | 'inactive';
+        given_name: string;
+        family_name: string;
+        preferred_name: string | null;
+        version: string;
         last: LastRecorded | null;
       }>(SQL.CLIENT, [clientId])
     ).rows[0];
@@ -187,12 +191,17 @@ export class ClientsService {
       return new After(notFound());
     }
     const family = (
-      await c.query<{ guardian_id: string; name: string; relationship: FamilyRelationship; has_account: boolean; account_email: string | null }>(
-        SQL.FAMILY,
-        [clientId],
-      )
+      await c.query<{
+        guardian_id: string;
+        name: string;
+        relationship: FamilyRelationship;
+        has_account: boolean;
+        account_email: string | null;
+        has_email: boolean;
+        version: string | null;
+      }>(SQL.FAMILY, [clientId])
     ).rows;
-    const upcoming = (await c.query<SessionRow>(SQL.UPCOMING, [clientId])).rows;
+    const upcoming = (await c.query<SessionRow & { outside_age: boolean }>(SQL.UPCOMING, [clientId])).rows;
     const past = (await c.query<SessionRow>(SQL.CLIENT_PAST, [clientId])).rows;
     const pastTotal = (await c.query<{ total: number }>(SQL.PAST_COUNT, [clientId])).rows[0]!.total;
     const paths = (
@@ -211,14 +220,17 @@ export class ClientsService {
       ageYears: r.age_years,
       dateOfBirth: r.date_of_birth,
       status: r.status,
+      onFile: office ? { givenName: r.given_name, familyName: r.family_name, nickname: r.preferred_name, version: r.version } : null,
       family: family.map((g) => ({
         guardianId: g.guardian_id,
         name: g.name,
         relationship: g.relationship,
         hasAccount: g.has_account,
         accountEmail: g.account_email,
+        hasEmail: g.has_email,
+        version: g.version,
       })),
-      upcoming: upcoming.map((s) => session(s, office)),
+      upcoming: upcoming.map((s) => ({ ...session(s, office), ...(office ? { outsideAge: s.outside_age } : {}) })),
       past: past.map((s) => session(s, office)),
       pastTotal,
       last: r.last,
@@ -284,9 +296,15 @@ export class ClientsService {
   /** Phone, and the email of a parent with no account. lfh.guardian_contact() checks the role and logs every look. */
   contact(principal: Principal, reqId: string, guardianId: string): Promise<FamilyContact> {
     return this.read(principal, reqId, async (c): Promise<FamilyContact | After> => {
-      const r = (await c.query<{ mobile_phone: string | null; contact_email: string | null; has_account: boolean }>(SQL.CONTACT, [guardianId]))
-        .rows[0];
-      return r ? { phone: r.mobile_phone, email: r.contact_email, hasAccount: r.has_account } : new After(notFound());
+      const r = (
+        await c.query<{ mobile_phone: string | null; contact_email: string | null; has_account: boolean; name: string; version: string }>(
+          SQL.CONTACT,
+          [guardianId],
+        )
+      ).rows[0];
+      return r
+        ? { name: r.name, version: r.version, phone: r.mobile_phone, email: r.contact_email, hasAccount: r.has_account }
+        : new After(notFound());
     });
   }
 

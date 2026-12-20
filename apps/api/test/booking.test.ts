@@ -87,6 +87,7 @@ describe('staff: choosing a family, a service and a time', () => {
       guardianId: f.guardianId,
       name: f.guardianName,
       hasAccount: true,
+      hasEmail: true,
       clients: [{ clientId: f.clientId, firstName: f.firstName, familyName: f.familyName, ageMonths: 48 }],
     });
     const text = JSON.stringify(r.body);
@@ -176,7 +177,7 @@ describe('staff: booking for a family (SKILL.md §5.19; PRD FR-30)', () => {
     assert.ok(['Room 1', 'Room 2'].includes(b.room));
     assert.deepEqual(b.exceptions, []);
     assert.deepEqual(b.seats, [
-      { clientId: f.clientId, firstName: f.firstName, state: 'confirmed', guardianId: f.guardianId, guardianName: f.guardianName, guardianHasAccount: true },
+      { clientId: f.clientId, firstName: f.firstName, state: 'confirmed', guardianId: f.guardianId, guardianName: f.guardianName, guardianHasAccount: true, guardianHasEmail: true },
     ]);
     const row = (await appointmentRow(owner, b.id))!;
     assert.equal(row.created_by_user_id, admin.id);

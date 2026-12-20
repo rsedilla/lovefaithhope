@@ -80,6 +80,9 @@ export class FamiliesQuery {
   clientId?: string;
 }
 
+/** The same words in a body, so they are in no address and no log (SKILL.md §10.8; ADR 0054). */
+export class FamiliesSearchDto extends FamiliesQuery {}
+
 export class ServicesQuery {
   @ApiProperty({ format: 'uuid', description: 'The parent or guardian the booking is for; must have a confirmed link to the client.' })
   @IsId()
@@ -253,6 +256,9 @@ export class FamilyChoice {
   @ApiProperty({ description: 'True when the parent has a portal account.' })
   hasAccount!: boolean;
 
+  @ApiProperty({ description: 'A booking email can reach this contact: an account’s, or the one on file (ADR 0054). Never the address.' })
+  hasEmail!: boolean;
+
   @ApiProperty({ type: [ClientChoice], description: 'Clients with a confirmed link to this parent.' })
   clients!: ClientChoice[];
 }
@@ -350,6 +356,9 @@ export class StaffSeat {
 
   @ApiProperty()
   guardianHasAccount!: boolean;
+
+  @ApiProperty({ description: 'As `hasEmail` of a family: the page says whether an email is on its way.' })
+  guardianHasEmail!: boolean;
 }
 
 export const APPOINTMENT_STATUSES = ['pending', 'tentative', 'confirmed', 'cancelled', 'completed'] as const;

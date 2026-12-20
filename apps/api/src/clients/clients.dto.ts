@@ -148,6 +148,11 @@ export class ClientSession {
 
   @ApiPropertyOptional({ description: 'A payment screenshot waits for review. Office only.' })
   proofWaiting?: boolean;
+
+  @ApiPropertyOptional({
+    description: 'The client’s age that day is outside the service’s ages, and no age exception was booked (ADR 0054). Office only, upcoming sessions of a client’s page.',
+  })
+  outsideAge?: boolean;
 }
 
 export class ClientPerson {
@@ -217,6 +222,12 @@ export class FamilyMember extends ClientPerson {
 
   @ApiPropertyOptional({ type: String, nullable: true, description: 'The portal account’s email. Office only; null without an account.' })
   accountEmail!: string | null;
+
+  @ApiProperty({ description: 'A booking email can reach this contact: an account’s, or the one on file (ADR 0054). Never the address.' })
+  hasEmail!: boolean;
+
+  @ApiPropertyOptional({ type: String, nullable: true, description: 'For a correction of the name or phone. Office only.' })
+  version!: string | null;
 }
 
 export class ServiceChoice {
@@ -244,6 +255,21 @@ export class ClientAac {
   chip!: AacChip | null;
 }
 
+/** What a correction starts from (ADR 0054 Decision 5). */
+export class ClientOnFile {
+  @ApiProperty()
+  givenName!: string;
+
+  @ApiProperty()
+  familyName!: string;
+
+  @ApiPropertyOptional({ type: String, nullable: true, description: 'Shown instead of the first name when there is one. Not corrected here.' })
+  nickname!: string | null;
+
+  @ApiProperty({ description: 'Send it back with a correction.' })
+  version!: string;
+}
+
 export class ClientProfile {
   @ApiProperty({ format: 'uuid' })
   clientId!: string;
@@ -262,6 +288,9 @@ export class ClientProfile {
 
   @ApiProperty({ enum: CLIENT_LISTS })
   status!: ClientList;
+
+  @ApiPropertyOptional({ type: ClientOnFile, nullable: true, description: 'The full name on file. Office only; null for a therapist.' })
+  onFile!: ClientOnFile | null;
 
   @ApiProperty({ type: [FamilyMember], description: 'No phone, and no email of a parent without an account: see the contact read.' })
   family!: FamilyMember[];
@@ -397,6 +426,12 @@ export class SessionRecord extends ClientSession {
 }
 
 export class FamilyContact {
+  @ApiProperty()
+  name!: string;
+
+  @ApiProperty({ description: 'Send it back with a correction of the name or phone.' })
+  version!: string;
+
   @ApiPropertyOptional({ type: String, nullable: true })
   phone!: string | null;
 

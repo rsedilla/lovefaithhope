@@ -42,14 +42,14 @@ export function isUnder18(v: unknown, today = manilaToday()): boolean {
   return !realDate(v) || `${Number(v.slice(0, 4)) + ADULT_AGE}${v.slice(4)}` > today || !notAfterToday(v);
 }
 
-const IsRealDate = (): PropertyDecorator => check('realDate', realDate);
-const NotTooEarly = (): PropertyDecorator => check('notTooEarly', notTooEarly);
-const NotAfterToday = (): PropertyDecorator => check('notAfterToday', notAfterToday);
+export const IsRealDate = (): PropertyDecorator => check('realDate', realDate);
+export const NotTooEarly = (): PropertyDecorator => check('notTooEarly', notTooEarly);
+export const NotAfterToday = (): PropertyDecorator => check('notAfterToday', notAfterToday);
 const Under18 = (): PropertyDecorator => check('under18', (v) => !notTooEarly(v) || isUnder18(v));
 /** Any letters, hyphens or apostrophes are fine (no pattern check); only control characters can't be stored. */
-const PlainText = (): PropertyDecorator => check('plainText', (v) => typeof v !== 'string' || !/\p{Cc}/u.test(v));
+export const PlainText = (): PropertyDecorator => check('plainText', (v) => typeof v !== 'string' || !/\p{Cc}/u.test(v));
 
-const emptyToNull = ({ value }: { value: unknown }): unknown => {
+export const emptyToNull = ({ value }: { value: unknown }): unknown => {
   const v = typeof value === 'string' ? value.trim() : value;
   return v === '' ? null : v;
 };

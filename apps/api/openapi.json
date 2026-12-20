@@ -2789,8 +2789,76 @@
         ]
       }
     },
+    "/api/v1/staff/booking/families/search": {
+      "post": {
+        "operationId": "StaffBookingController_searchFamilies",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FamiliesSearchDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FamilyChoices"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "__Host-lfh_session": []
+          }
+        ],
+        "tags": [
+          "staff"
+        ]
+      }
+    },
     "/api/v1/staff/booking/families": {
       "get": {
+        "deprecated": true,
+        "description": "Replaced by POST /staff/booking/families/search.",
         "operationId": "StaffBookingController_families",
         "parameters": [
           {
@@ -2861,6 +2929,7 @@
             "__Host-lfh_session": []
           }
         ],
+        "summary": "",
         "tags": [
           "staff"
         ]
@@ -8152,6 +8221,130 @@
         "tags": [
           "staff"
         ]
+      },
+      "put": {
+        "operationId": "StaffFamiliesController_contact",
+        "parameters": [
+          {
+            "name": "guardianId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never does it twice.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectContactDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactCorrected"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "__Host-lfh_session": []
+          }
+        ],
+        "tags": [
+          "staff"
+        ]
       }
     },
     "/api/v1/staff/guardians/{guardianId}/email": {
@@ -8510,6 +8703,325 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SessionRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "__Host-lfh_session": []
+          }
+        ],
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/v1/staff/families/matches": {
+      "post": {
+        "operationId": "StaffFamiliesController_matches",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FamilyMatchesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FamilyMatches"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "__Host-lfh_session": []
+          }
+        ],
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/v1/staff/families": {
+      "post": {
+        "operationId": "StaffFamiliesController_add",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never does it twice.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddFamilyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Stopped by a match; nothing saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddFamilyAnswer"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddFamilyAnswer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "__Host-lfh_session": []
+          }
+        ],
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/v1/staff/clients/{clientId}/details": {
+      "put": {
+        "operationId": "StaffFamiliesController_client",
+        "parameters": [
+          {
+            "name": "clientId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never does it twice.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectClientDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientCorrected"
                 }
               }
             }
@@ -9899,6 +10411,21 @@
           "linked"
         ]
       },
+      "FamiliesSearchDto": {
+        "type": "object",
+        "properties": {
+          "q": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Part of a parent’s or a client’s name. Empty = the first families by name."
+          },
+          "clientId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Only this client’s families, the one with a portal account first."
+          }
+        }
+      },
       "ClientChoice": {
         "type": "object",
         "properties": {
@@ -9938,6 +10465,10 @@
             "type": "boolean",
             "description": "True when the parent has a portal account."
           },
+          "hasEmail": {
+            "type": "boolean",
+            "description": "A booking email can reach this contact: an account’s, or the one on file (ADR 0054). Never the address."
+          },
           "clients": {
             "description": "Clients with a confirmed link to this parent.",
             "type": "array",
@@ -9950,6 +10481,7 @@
           "guardianId",
           "name",
           "hasAccount",
+          "hasEmail",
           "clients"
         ]
       },
@@ -10206,13 +10738,18 @@
           },
           "guardianHasAccount": {
             "type": "boolean"
+          },
+          "guardianHasEmail": {
+            "type": "boolean",
+            "description": "As `hasEmail` of a family: the page says whether an email is on its way."
           }
         },
         "required": [
           "clientId",
           "state",
           "guardianId",
-          "guardianHasAccount"
+          "guardianHasAccount",
+          "guardianHasEmail"
         ]
       },
       "StaffAppointment": {
@@ -13517,6 +14054,31 @@
           "clients"
         ]
       },
+      "ClientOnFile": {
+        "type": "object",
+        "properties": {
+          "givenName": {
+            "type": "string"
+          },
+          "familyName": {
+            "type": "string"
+          },
+          "nickname": {
+            "type": "string",
+            "nullable": true,
+            "description": "Shown instead of the first name when there is one. Not corrected here."
+          },
+          "version": {
+            "type": "string",
+            "description": "Send it back with a correction."
+          }
+        },
+        "required": [
+          "givenName",
+          "familyName",
+          "version"
+        ]
+      },
       "FamilyMember": {
         "type": "object",
         "properties": {
@@ -13546,13 +14108,23 @@
             "type": "string",
             "nullable": true,
             "description": "The portal account’s email. Office only; null without an account."
+          },
+          "hasEmail": {
+            "type": "boolean",
+            "description": "A booking email can reach this contact: an account’s, or the one on file (ADR 0054). Never the address."
+          },
+          "version": {
+            "type": "string",
+            "nullable": true,
+            "description": "For a correction of the name or phone. Office only."
           }
         },
         "required": [
           "name",
           "relationship",
           "guardianId",
-          "hasAccount"
+          "hasAccount",
+          "hasEmail"
         ]
       },
       "ClientSession": {
@@ -13632,6 +14204,10 @@
           "proofWaiting": {
             "type": "boolean",
             "description": "A payment screenshot waits for review. Office only."
+          },
+          "outsideAge": {
+            "type": "boolean",
+            "description": "The client’s age that day is outside the service’s ages, and no age exception was booked (ADR 0054). Office only, upcoming sessions of a client’s page."
           }
         },
         "required": [
@@ -13734,6 +14310,16 @@
               "inactive"
             ]
           },
+          "onFile": {
+            "nullable": true,
+            "description": "The full name on file. Office only; null for a therapist.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ClientOnFile"
+              }
+            ]
+          },
           "family": {
             "description": "No phone, and no email of a parent without an account: see the contact read.",
             "type": "array",
@@ -13819,6 +14405,13 @@
       "FamilyContact": {
         "type": "object",
         "properties": {
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string",
+            "description": "Send it back with a correction of the name or phone."
+          },
           "phone": {
             "type": "string",
             "nullable": true
@@ -13833,6 +14426,8 @@
           }
         },
         "required": [
+          "name",
+          "version",
           "hasAccount"
         ]
       },
@@ -14134,6 +14729,10 @@
             "type": "boolean",
             "description": "A payment screenshot waits for review. Office only."
           },
+          "outsideAge": {
+            "type": "boolean",
+            "description": "The client’s age that day is outside the service’s ages, and no age exception was booked (ADR 0054). Office only, upcoming sessions of a client’s page."
+          },
           "version": {
             "type": "string",
             "description": "Send it back with the save."
@@ -14202,6 +14801,540 @@
           "attended",
           "sessionNumber",
           "version"
+        ]
+      },
+      "FamilyMatchesDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "nullable": true,
+            "format": "email",
+            "maxLength": 254
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true,
+            "description": "International form, or a Philippine number with its leading 0, which is saved as +63. Spaces, dots, dashes and brackets are removed."
+          },
+          "givenName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "The client’s first name."
+          },
+          "familyName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "dateOfBirth": {
+            "type": "string",
+            "format": "date",
+            "description": "YYYY-MM-DD. Codes: realDate (not on the calendar), notTooEarly (before 1900), notAfterToday (after today in Manila)."
+          },
+          "guardianId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A contact on record: “Add another child”."
+          },
+          "clientId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A client on record: “Add another parent or guardian”."
+          }
+        }
+      },
+      "MatchedPerson": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "relationship": {
+            "type": "string",
+            "enum": [
+              "mother",
+              "father",
+              "grandparent",
+              "legal_guardian",
+              "other_relative",
+              "other",
+              "self"
+            ]
+          },
+          "guardianId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "hasAccount": {
+            "type": "boolean",
+            "description": "This contact has a portal account."
+          }
+        },
+        "required": [
+          "name",
+          "relationship",
+          "guardianId",
+          "hasAccount"
+        ]
+      },
+      "MatchedClient": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The client. Send it in `differentFrom` when it is someone else."
+          },
+          "givenName": {
+            "type": "string"
+          },
+          "familyName": {
+            "type": "string"
+          },
+          "dateOfBirth": {
+            "type": "string",
+            "format": "date"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "inactive"
+            ]
+          },
+          "alreadyLinked": {
+            "type": "boolean",
+            "description": "Already linked to the contact sent, or to a contact in this answer."
+          },
+          "people": {
+            "description": "People with a confirmed link.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MatchedPerson"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "givenName",
+          "familyName",
+          "dateOfBirth",
+          "status",
+          "alreadyLinked",
+          "people"
+        ]
+      },
+      "MatchedContactClient": {
+        "type": "object",
+        "properties": {
+          "clientId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "firstName": {
+            "type": "string"
+          },
+          "initial": {
+            "type": "string",
+            "description": "First letter of the family name."
+          },
+          "relationship": {
+            "type": "string",
+            "enum": [
+              "mother",
+              "father",
+              "grandparent",
+              "legal_guardian",
+              "other_relative",
+              "other",
+              "self"
+            ]
+          }
+        },
+        "required": [
+          "clientId",
+          "firstName",
+          "initial",
+          "relationship"
+        ]
+      },
+      "MatchedContact": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The guardian. Send it in `differentFrom` when it is someone else."
+          },
+          "name": {
+            "type": "string"
+          },
+          "hasAccount": {
+            "type": "boolean"
+          },
+          "sameEmail": {
+            "type": "boolean"
+          },
+          "samePhone": {
+            "type": "boolean"
+          },
+          "alreadyLinked": {
+            "type": "boolean",
+            "description": "Already linked to the client sent, or to a client in this answer."
+          },
+          "clients": {
+            "description": "Clients with a confirmed link to this contact.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MatchedContactClient"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "hasAccount",
+          "sameEmail",
+          "samePhone",
+          "alreadyLinked",
+          "clients"
+        ]
+      },
+      "MatchedRequest": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The request. Send it in `differentFrom` when it is another child."
+          },
+          "givenName": {
+            "type": "string"
+          },
+          "familyName": {
+            "type": "string"
+          },
+          "dateOfBirth": {
+            "type": "string",
+            "format": "date"
+          },
+          "parentName": {
+            "type": "string"
+          },
+          "relationship": {
+            "type": "string",
+            "enum": [
+              "mother",
+              "father",
+              "grandparent",
+              "legal_guardian",
+              "other_relative",
+              "other",
+              "self"
+            ]
+          },
+          "hasAccount": {
+            "type": "boolean",
+            "description": "Always true: only an account sends a request."
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "givenName",
+          "familyName",
+          "dateOfBirth",
+          "parentName",
+          "relationship",
+          "hasAccount",
+          "sentAt"
+        ]
+      },
+      "FamilyMatches": {
+        "type": "object",
+        "properties": {
+          "clients": {
+            "description": "Same full name and birth date.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MatchedClient"
+            }
+          },
+          "contacts": {
+            "description": "Same email or phone.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MatchedContact"
+            }
+          },
+          "requests": {
+            "description": "A waiting child request with the same full name and birth date.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MatchedRequest"
+            }
+          }
+        },
+        "required": [
+          "clients",
+          "contacts",
+          "requests"
+        ]
+      },
+      "AddFamilyDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "nullable": true,
+            "format": "email",
+            "maxLength": 254
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true,
+            "description": "International form, or a Philippine number with its leading 0, which is saved as +63. Spaces, dots, dashes and brackets are removed."
+          },
+          "givenName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "The client’s first name."
+          },
+          "familyName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "dateOfBirth": {
+            "type": "string",
+            "format": "date",
+            "description": "YYYY-MM-DD. Codes: realDate (not on the calendar), notTooEarly (before 1900), notAfterToday (after today in Manila)."
+          },
+          "guardianId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A contact on record: “Add another child”."
+          },
+          "clientId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A client on record: “Add another parent or guardian”."
+          },
+          "relationship": {
+            "type": "string",
+            "enum": [
+              "mother",
+              "father",
+              "grandparent",
+              "legal_guardian",
+              "other_relative",
+              "other",
+              "self"
+            ],
+            "description": "What the contact is to the client. `self`: an adult client who is their own contact."
+          },
+          "contactName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160,
+            "description": "A new contact’s full name. Leave it out for `self`: it is the client’s name."
+          },
+          "identityChecked": {
+            "type": "boolean",
+            "description": "The office confirms it checked who the parent is and their relationship to the child (SKILL.md §3.22). Needed, and recorded, only when the contact has a portal account; without it 409 `check_required`."
+          },
+          "differentFrom": {
+            "maxItems": 60,
+            "description": "The `id` of every match the person was shown and said is someone else. Any other match stops the save.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "relationship"
+        ]
+      },
+      "SavedFamily": {
+        "type": "object",
+        "properties": {
+          "guardianId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "clientId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "guardianId",
+          "clientId"
+        ]
+      },
+      "AddFamilyAnswer": {
+        "type": "object",
+        "properties": {
+          "saved": {
+            "nullable": true,
+            "description": "null: nothing was saved.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SavedFamily"
+              }
+            ]
+          },
+          "matches": {
+            "nullable": true,
+            "description": "Every match, the ones already judged different too. null when saved.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FamilyMatches"
+              }
+            ]
+          }
+        }
+      },
+      "CorrectClientDto": {
+        "type": "object",
+        "properties": {
+          "givenName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "familyName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "dateOfBirth": {
+            "type": "string",
+            "format": "date",
+            "description": "YYYY-MM-DD; the codes are those of a new client."
+          },
+          "version": {
+            "type": "string",
+            "description": "`onFile.version` of the client the person was looking at."
+          }
+        },
+        "required": [
+          "givenName",
+          "familyName",
+          "dateOfBirth",
+          "version"
+        ]
+      },
+      "SessionOutsideAge": {
+        "type": "object",
+        "properties": {
+          "appointmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "service": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "online",
+              "face_to_face"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "confirmed",
+              "waiting_for_payment",
+              "waiting_for_clinic",
+              "waitlisted",
+              "cancelled",
+              "attended",
+              "no_show"
+            ]
+          }
+        },
+        "required": [
+          "appointmentId",
+          "start",
+          "end",
+          "service",
+          "mode",
+          "state"
+        ]
+      },
+      "ClientCorrected": {
+        "type": "object",
+        "properties": {
+          "clientId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "outsideAge": {
+            "description": "Coming sessions the age rule doesn’t allow at the birth date now on file, soonest first. They stay booked (ADR 0054 Decision 10).",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SessionOutsideAge"
+            }
+          }
+        },
+        "required": [
+          "clientId",
+          "outsideAge"
+        ]
+      },
+      "CorrectContactDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true,
+            "description": "As for a new contact. Left out, empty or null = no phone; only when an email is on file."
+          },
+          "version": {
+            "type": "string",
+            "description": "The `version` of the contact the person was looking at."
+          }
+        },
+        "required": [
+          "name",
+          "version"
+        ]
+      },
+      "ContactCorrected": {
+        "type": "object",
+        "properties": {
+          "guardianId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "guardianId"
         ]
       }
     }

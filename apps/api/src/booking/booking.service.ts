@@ -242,6 +242,7 @@ interface StaffAppointmentRow {
     guardianId: string;
     guardianName: string | null;
     guardianHasAccount: boolean | null;
+    guardianHasEmail: boolean;
   }[];
 }
 
@@ -278,6 +279,7 @@ interface PairRow {
   guardian_id: string;
   guardian_name: string;
   has_account: boolean;
+  has_email: boolean;
 }
 
 interface ServiceRow {
@@ -308,6 +310,7 @@ function staffAppointment(a: StaffAppointmentRow, exceptions: ExceptionRule[] = 
       guardianId: s.guardianId,
       guardianName: s.guardianName,
       guardianHasAccount: s.guardianHasAccount === true,
+      guardianHasEmail: s.guardianHasEmail,
     })),
     exceptions,
   };
@@ -484,13 +487,13 @@ export class BookingService {
    */
   families(principal: Principal, reqId: string, q: string, clientId: string | null): Promise<FamilyChoice[]> {
     return this.read(principal, reqId, async (c) => {
-      const r = await c.query<{ id: string; full_name: string; has_account: boolean; clients: ClientChoice[] | null }>(SQL.FAMILIES, [
-        q.toLowerCase(),
-        clientId,
-      ]);
+      const r = await c.query<{ id: string; full_name: string; has_account: boolean; has_email: boolean; clients: ClientChoice[] | null }>(
+        SQL.FAMILIES,
+        [q.toLowerCase(), clientId],
+      );
       // The answer names children: one access-log row per read (§10.5).
       await c.query(SQL.ACCESS_LOG, ['list', 'client', null, null, null, 'allowed']);
-      return r.rows.map((g) => ({ guardianId: g.id, name: g.full_name, hasAccount: g.has_account, clients: g.clients ?? [] }));
+      return r.rows.map((g) => ({ guardianId: g.id, name: g.full_name, hasAccount: g.has_account, hasEmail: g.has_email, clients: g.clients ?? [] }));
     });
   }
 
@@ -516,7 +519,13 @@ export class BookingService {
       };
       return {
         client,
-        family: { guardianId: pair.guardian_id, name: pair.guardian_name, hasAccount: pair.has_account, clients: [client] },
+        family: {
+          guardianId: pair.guardian_id,
+          name: pair.guardian_name,
+          hasAccount: pair.has_account,
+          hasEmail: pair.has_email,
+          clients: [client],
+        },
         services: services.rows.map((s) => ({
           bookingTypeId: s.id,
           name: s.name,

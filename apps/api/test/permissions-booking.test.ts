@@ -547,6 +547,7 @@ describe('case 9: what a parent can never write (SKILL.md §5.15, §5.17, §11.6
 describe('case 10 and 11: every booking route is guarded (SKILL.md §3.13, §4.3)', () => {
   const STAFF = [
     'GET /staff/booking/families',
+    'POST /staff/booking/families/search',
     'GET /staff/therapists/:therapistId/clients/:clientId/services',
     'GET /staff/therapists/:therapistId/free-slots',
     'POST /staff/therapists/:therapistId/appointments',
@@ -593,6 +594,7 @@ describe('case 10 and 11: every booking route is guarded (SKILL.md §3.13, §4.3
     const day = manilaDate(6);
     const staffCalls: [string, string, unknown?][] = [
       ['GET', `/staff/booking/families?q=${famB.firstName}`],
+      ['POST', '/staff/booking/families/search', { q: famB.firstName }],
       ['GET', `/staff/therapists/${admin.therapistId}/clients/${famB.clientId}/services?guardianId=${famB.guardianId}`],
       ['GET', `/staff/therapists/${admin.therapistId}/free-slots?bookingTypeId=${plain.id}&mode=online&from=${day}&to=${day}`],
       ['POST', `/staff/therapists/${admin.therapistId}/appointments`, staffBody(famB, plain)],

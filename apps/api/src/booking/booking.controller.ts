@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Headers, HttpCode, Param, Post, Query, Res } from '@nestjs/common';
-import { ApiCookieAuth, ApiCreatedResponse, ApiHeader, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { ApiCookieAuth, ApiCreatedResponse, ApiHeader, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { OFFICE_ROLES, type Principal, Roles, STAFF_ROLES } from '../common/access.js';
 import { ApiProblems } from '../common/openapi.js';
@@ -10,6 +10,7 @@ import {
   ClientParams,
   DaysQuery,
   FamiliesQuery,
+  FamiliesSearchDto,
   FamilyChoices,
   GuardianParams,
   InviteCode,
@@ -66,8 +67,23 @@ export function answer<T>(res: Response, written: Written<T>): T {
 export class StaffBookingController {
   constructor(private readonly booking: BookingService) {}
 
-  /** Families the account may book for, with their clients. Search by a parent's or a client's name. */
+  /** Families the account may book for, with their clients. Search by a parent's or a client's name. Changes nothing. */
+  @Post('booking/families/search')
+  @HttpCode(200)
+  @ApiOkResponse({ type: FamilyChoices })
+  @ApiProblems(400, 401, 403)
+  async searchFamilies(
+    @Body() body: FamiliesSearchDto,
+    @CurrentPrincipal() principal: Principal,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<FamilyChoices> {
+    return { families: await this.booking.families(principal, reqIdOf(res), body.q ?? '', body.clientId ?? null) };
+  }
+
+  // TODO(feat/add-family): remove in this same branch, once the booking page uses the POST above (ADR 0054 Follow-ups).
+  // It puts the typed name in the address.
   @Get('booking/families')
+  @ApiOperation({ deprecated: true, description: 'Replaced by POST /staff/booking/families/search.' })
   @ApiOkResponse({ type: FamilyChoices })
   @ApiProblems(400, 401, 403)
   async families(

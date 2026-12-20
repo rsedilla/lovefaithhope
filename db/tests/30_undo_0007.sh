@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# The real undo steps, 0036's to 0007's down sections, run once on this test's own clone (guardian finding 13).
+# The real undo steps, 0037's to 0007's down sections, run once on this test's own clone (guardian finding 13).
 # This is a test OF the undo, not a reset: the suite never resets with undo steps (ADR 0015). Checks:
+#   down 0037 -> its seven functions are gone, the two stricter guards stay (kept on purpose), every row stays;
 #   down 0036 -> the record rules and functions are gone, 0025's screening_transition() and 0005's
 #                participant_status_sync() are back, and an ended step still doesn't count (kept on purpose);
 #   down 0035 to 0030 -> the indexes go one by one, with one unique rule for steps in force at every point;
@@ -125,6 +126,11 @@ A1STEP="SELECT (SELECT count(*) FROM lfh.client_step_done WHERE client_id = test
 check "$(sql -c "$RECFN")/$(sql -c "$STEPIDX")/$(sql -c "$RECCOLS")/$(sql -c "$A1STEP")" "8/participant_recorded_by,step_client,step_live,step_participant/3/2/false" \
       "before the undo: 0036's functions, 0030-0035's indexes, 0029's columns, and A1's ended steps don't count"
 before_snap=$(sql -c "$SNAP"); before_rows=$(sql -c "$ROWS")
+FAMFN="SELECT count(*) FROM pg_proc WHERE pronamespace = 'lfh'::regnamespace AND proname IN ('add_family', 'correct_client', 'correct_contact', 'family_matches', 'guardian_has_email', 'row_version', 'sessions_outside_age')"
+GUARDS="SELECT string_agg(proname, ',' ORDER BY proname) FROM pg_proc WHERE pronamespace = 'lfh'::regnamespace AND proname IN ('guardian_guard', 'link_guard') AND position('0037' IN prosrc) > 0"
+check "$(sql -c "$FAMFN")/$(sql -c "$GUARDS")" "7/guardian_guard,link_guard" "before the undo: 0037's functions and guards"
+dm down > "$WORK/down37.out" 2>&1; rc=$?
+check "$rc/$(sql -c "$FAMFN")/$(sql -c "$GUARDS")/$(sql -c "$TABLES")/$(sql -c "$ROWS")" "0/0/guardian_guard,link_guard/$before_tables/$before_rows" "0037 down runs: its functions are gone, the stricter guards, every table and row stay"
 dm down > "$WORK/down36.out" 2>&1; rc=$?
 check "$rc/$(sql -c "$RECFN")/$(sql -c "$A1STEP")" "0/0/2/false" "0036 down runs: its functions are gone, both step rows stay, and an ended step still doesn't count"
 # The functions it puts back, word for word: the text of the earlier migration against the database.
@@ -262,8 +268,9 @@ check "$(sql -c "$TABLES")" "$before_tables" "0007 down: every table is still th
 check "$(sql -c "$ROWS")" "$before_rows" "0007 down: every row is still there"
 check "$(sql -c "SELECT has_table_privilege('lfh_backup', 'lfh.client', 'SELECT')")" "t" "0007 down: lfh_backup keeps its SELECT"
 dm up > "$WORK/up.out" 2>&1; rc=$?
-check "$rc" 0 "0007 to 0036 up run again after their downs"
-check "$(sql -c "$SNAP")" "$before_snap" "0007 to 0036 up again: policies, grants, functions and triggers exactly as before"
+check "$rc" 0 "0007 to 0037 up run again after their downs"
+check "$(sql -c "$SNAP")" "$before_snap" "0007 to 0037 up again: policies, grants, functions and triggers exactly as before"
+check "$(sql -c "$FAMFN")/$(sql -c "$GUARDS")" "7/guardian_guard,link_guard" "0037 up again: its functions and guards"
 check "$(sql -c "$RECFN")/$(sql -c "$STEPIDX")/$(sql -c "$A1STEP")" "8/participant_recorded_by,step_client,step_live,step_participant/2/false" "0029 to 0036 up again: the functions and the indexes, and the ended steps still don't count"
 check "$(sql -c "$AACFN")/$(sql -c "$AACIDX")/$(sql -c "$AACUNVALID")" "13/screening_one_open,screening_previous_appointment/0" "0025 to 0028 up again: the functions, the indexes (valid), every CHECK validated"
 check "$(sql -c "$NEWFN")/$(sql -c "$PAIRS")/$(sql -c "$BYIDX")/$(sql -c "$UNVALID")" "15/link_open_pair/link_closed_by,link_identity_checked_by/0" \
@@ -276,7 +283,7 @@ check "$(sql -c "$TLINK")" "1/1" "0015 up again: its trigger and function"
 check "$(sql -c "$STAFF")/$(sql -c "$SRCDEF")" "2/1/1/none" "0016 up again: its policies and function, and the source column without a default"
 check "$(sql -c "SELECT count(*) FROM pg_constraint WHERE conrelid = 'lfh.notification'::regclass AND NOT convalidated")" 0 "0013 up again: every notification CHECK is validated"
 check "$(sql -c "SELECT count(*) FROM pg_index WHERE indexrelid = 'lfh.notification_recovery_once'::regclass AND indisvalid AND indisunique")" 1 "0011 up again: the unique index is valid"
-for v in 36 35 34 33 32 31 30 29 28 27 26 25 24 23 22 21 20 19 18 17 16 15 14 13 12 11 10; do dm down > "$WORK/down${v}b.out" 2>&1; done
+for v in 37 36 35 34 33 32 31 30 29 28 27 26 25 24 23 22 21 20 19 18 17 16 15 14 13 12 11 10; do dm down > "$WORK/down${v}b.out" 2>&1; done
 dm down > "$WORK/down9b.out" 2>&1
 dm down > "$WORK/down0b.out" 2>&1
 dm down > "$WORK/down1b.out" 2>&1
