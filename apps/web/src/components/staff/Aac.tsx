@@ -73,7 +73,7 @@ const CHIP_ICON: Record<AacChip, IconName> = {
   closed: 'info',
 };
 
-function Chip({ chip }: { chip: AacChip }) {
+export function AacStatusChip({ chip }: { chip: AacChip }) {
   return (
     <span className={`chip-status ${chip === 'waiting_for_payment' || chip === 'again' ? 'chip-a' : 'chip-i'}`}>
       <Icon name={CHIP_ICON[chip]} />
@@ -341,7 +341,7 @@ function Row({ r, tab }: { r: StaffAacRow; tab: Tab }) {
         ) : null}
       </span>
       <span className="cl-when">
-        <Chip chip={r.chip} />
+        <AacStatusChip chip={r.chip} />
         {tab === 'waiting' && r.chip === 'again' && r.previousScreening ? <small>Screening {shortDayYear(dateOf(r.previousScreening))}</small> : null}
         {tab === 'past' ? <span>{r.closedAt ? shortDayYear(dateOf(r.closedAt)) : r.screening ? shortDayYear(dateOf(r.screening.start)) : ''}</span> : null}
         {tab === 'past' && r.chip === 'closed' && r.closeReason ? <span>Reason: {closeReasonLabel(r.closeReason)}</span> : null}
@@ -585,7 +585,7 @@ function RequestBody({ r, onEnded, reload }: { r: StaffAacRequest; onEnded: (k: 
           </h1>
           <p>
             Sent {sent} by {parent}
-            {r.relationship ? ` (${relationshipWord(r.relationship)})` : ''} <Chip chip={chip} />
+            {r.relationship ? ` (${relationshipWord(r.relationship)})` : ''} <AacStatusChip chip={chip} />
           </p>
           <div aria-live="polite" className="sr">
             {marked ? 'Marked as contacted.' : ''}
@@ -1106,7 +1106,7 @@ function BookForm({ r, onEnded, onNotLinked }: { r: StaffAacRequest; onEnded: (k
 
 /** Shown on the session panel of an AAC Screening. The API answers only for the signed-in therapist's own screening. */
 export function FromScreeningRequest({ appointmentId }: { appointmentId: string }) {
-  const [got, setGot] = useState<{ id: string; data: Loaded<AnswersShown | 'none'> } | null>(null);
+  const [got, setGot] = useState<{ id: string; data: Loaded<(AnswersShown & { requestId?: string | null }) | 'none'> } | null>(null);
   useEffect(() => {
     let on = true;
     void api
@@ -1128,8 +1128,13 @@ export function FromScreeningRequest({ appointmentId }: { appointmentId: string 
       {data === 'loading' ? <Skeleton label="Loading the request." /> : null}
       {data === 'error' ? <p>The request didn’t load. Close this and open it again.</p> : null}
       {typeof data === 'object' ? <Answers a={data} /> : null}
+      {typeof data === 'object' && data.requestId ? (
+        <a className="link-btn" href={`/staff/aac/request?id=${data.requestId}`}>
+          Open the screening request
+        </a>
+      ) : null}
       <p className="hint">
-        Marking it attended completes the screening. No result is recorded. <C />
+        Marking it attended completes the screening. No result is recorded. <Flag kind="slp" />
       </p>
     </details>
   );

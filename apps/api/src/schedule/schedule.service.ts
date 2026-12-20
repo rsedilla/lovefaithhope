@@ -107,6 +107,7 @@ interface LinkRow {
 
 interface SeatRow {
   id: string;
+  clientId: string | null;
   firstName: string | null;
   status: 'pending' | 'confirmed' | 'waitlisted' | 'cancelled' | 'attended' | 'no_show';
   paymentRequired: boolean;
@@ -539,6 +540,7 @@ export class ScheduleService {
         // can't open, `otherSeats` included (§4.4; the office adds payment screenshots with them, ADR 0047).
         const seats: CalendarSeat[] = a.seats.map((s) => ({
           ...(office ? { id: s.id } : {}),
+          clientId: s.clientId,
           firstName: s.firstName,
           state: seatState(s.status, s.paymentRequired),
         }));

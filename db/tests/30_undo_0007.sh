@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
-# The real undo steps, 0028's to 0007's down sections, run once on this test's own clone (guardian finding 13).
+# The real undo steps, 0036's to 0007's down sections, run once on this test's own clone (guardian finding 13).
 # This is a test OF the undo, not a reset: the suite never resets with undo steps (ADR 0015). Checks:
+#   down 0036 -> the record rules and functions are gone, 0025's screening_transition() and 0005's
+#                participant_status_sync() are back, and an ended step still doesn't count (kept on purpose);
+#   down 0035 to 0030 -> the indexes go one by one, with one unique rule for steps in force at every point;
+#   down 0029 -> no change: the three columns and every row stay (§12.13);
 #   down 0028 -> nothing changes (validation only); down 0027 and 0026 -> screening_previous_appointment and
 #                screening_one_open are gone; down 0025 -> its rules, answers and helpers are gone and 0006's
 #                enqueue_screening() and 0020's withdraw_own_request() and anonymise_family() are back; every column, CHECK and row stays,
@@ -108,7 +112,41 @@ AACUNVALID="SELECT count(*) FROM pg_constraint WHERE conrelid IN ('lfh.aac_scree
 check "$(sql -c "$CLOSED")/$(parent_b_reasons)" "declined/not_reached/true/2/0" "before the undo: a closed AAC request, and the parent can't read its reason"
 check "$(sql -c "$AACFN")/$(sql -c "$AACIDX")/$(sql -c "$AACCOLS")/$(sql -c "$AACUNVALID")" "13/screening_one_open,screening_previous_appointment/4/0" \
       "before the undo: 0025's functions, 0026-0027's indexes (valid), the four columns, 0028's validated CHECKs"
+# Records (0029-0036): a step that was ended and done again, to show the undo keeps both rows and counts neither.
+sql -f - > /dev/null <<'SQL'
+UPDATE lfh.client_step_done SET ended_at = now() WHERE client_id = test.cid('A1');
+INSERT INTO lfh.client_step_done (client_id, booking_type_id, source, marked_by_user_id, ended_at)
+SELECT client_id, booking_type_id, source, marked_by_user_id, now() FROM lfh.client_step_done WHERE client_id = test.cid('A1');
+SQL
+RECFN="SELECT count(*) FROM pg_proc WHERE pronamespace = 'lfh'::regnamespace AND proname IN ('participant_record_rules', 'appointment_recorded_guard', 'attended_elsewhere', 'screening_after_missed', 'screening_reopened_by', 'screening_follow_record', 'record_effects', 'set_contact_email')"
+STEPIDX="SELECT string_agg(c.relname, ',' ORDER BY c.relname) FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid WHERE c.relname IN ('step_live', 'step_client', 'step_participant', 'step_client_type', 'step_participant_key', 'participant_recorded_by') AND i.indisvalid"
+RECCOLS="SELECT count(*) FROM pg_attribute WHERE attname IN ('recorded_at', 'recorded_by_user_id', 'ended_at') AND attrelid IN ('lfh.client_step_done'::regclass, 'lfh.appointment_participant'::regclass) AND NOT attisdropped"
+A1STEP="SELECT (SELECT count(*) FROM lfh.client_step_done WHERE client_id = test.cid('A1')) || '/' || lfh.rule_prerequisite_done(test.cid('A1'), test.btid('speech_therapy'))"
+check "$(sql -c "$RECFN")/$(sql -c "$STEPIDX")/$(sql -c "$RECCOLS")/$(sql -c "$A1STEP")" "8/participant_recorded_by,step_client,step_live,step_participant/3/2/false" \
+      "before the undo: 0036's functions, 0030-0035's indexes, 0029's columns, and A1's ended steps don't count"
 before_snap=$(sql -c "$SNAP"); before_rows=$(sql -c "$ROWS")
+dm down > "$WORK/down36.out" 2>&1; rc=$?
+check "$rc/$(sql -c "$RECFN")/$(sql -c "$A1STEP")" "0/0/2/false" "0036 down runs: its functions are gone, both step rows stay, and an ended step still doesn't count"
+# The functions it puts back, word for word: the text of the earlier migration against the database.
+for f in participant_status_sync:0005_appointments_payments appointment_seat_checks:0005_appointments_payments screening_transition:0025_aac_screening_requests join_link:0007_access; do
+  sql -c "SELECT prosrc FROM pg_proc WHERE oid = 'lfh.${f%%:*}'::regproc" | tr -d '\r' | grep -v '^$' > "$WORK/fn.db"
+  awk -v n="FUNCTION lfh.${f%%:*}(" 'index($0, n) && /^CREATE/ {f=1} f{print} f&&/^END \$\$;/{exit}' "$MIGRATIONS_DIR/${f##*:}.sql" | tr -d '\r' | sed -e '1,2d' -e 's/^END \$\$;$/END /' | grep -v '^$' > "$WORK/fn.file"
+  check "$(wc -l < "$WORK/fn.file" | awk '{print ($1 > 15)}')/$(diff "$WORK/fn.file" "$WORK/fn.db" > /dev/null && echo same)" "1/same" "0036 down: ${f%%:*}() is ${f##*:}'s again, word for word"
+done
+for v in 35 34 33 32 31 30; do
+  dm down > "$WORK/down$v.out" 2>&1; rc=$?
+  case $v in
+    35) want="step_client,step_live,step_participant";;
+    34) want="step_client,step_live,step_participant,step_participant_key";;
+    33) want="step_client,step_client_type,step_live,step_participant,step_participant_key";;
+    32) want="step_client,step_client_type,step_live,step_participant_key";;
+    31) want="step_client_type,step_live,step_participant_key";;
+    30) want="step_client_type,step_participant_key";;
+  esac
+  check "$rc/$(sql -c "$STEPIDX")" "0/$want" "00$v down runs; a unique rule for steps in force still stands"
+done
+dm down > "$WORK/down29.out" 2>&1; rc=$?
+check "$rc/$(sql -c "$RECCOLS")/$(sql -c "$TABLES")/$(sql -c "$ROWS")" "0/3/$before_tables/$before_rows" "0029 down runs: the columns, every table and row stay"
 dm down > "$WORK/down28.out" 2>&1; rc=$?
 check "$rc/$(sql -c "$AACUNVALID")" "0/0" "0028 down runs; the CHECKs stay valid"
 dm down > "$WORK/down27.out" 2>&1; rc=$?
@@ -224,8 +262,9 @@ check "$(sql -c "$TABLES")" "$before_tables" "0007 down: every table is still th
 check "$(sql -c "$ROWS")" "$before_rows" "0007 down: every row is still there"
 check "$(sql -c "SELECT has_table_privilege('lfh_backup', 'lfh.client', 'SELECT')")" "t" "0007 down: lfh_backup keeps its SELECT"
 dm up > "$WORK/up.out" 2>&1; rc=$?
-check "$rc" 0 "0007 to 0028 up run again after their downs"
-check "$(sql -c "$SNAP")" "$before_snap" "0007 to 0028 up again: policies, grants, functions and triggers exactly as before"
+check "$rc" 0 "0007 to 0036 up run again after their downs"
+check "$(sql -c "$SNAP")" "$before_snap" "0007 to 0036 up again: policies, grants, functions and triggers exactly as before"
+check "$(sql -c "$RECFN")/$(sql -c "$STEPIDX")/$(sql -c "$A1STEP")" "8/participant_recorded_by,step_client,step_live,step_participant/2/false" "0029 to 0036 up again: the functions and the indexes, and the ended steps still don't count"
 check "$(sql -c "$AACFN")/$(sql -c "$AACIDX")/$(sql -c "$AACUNVALID")" "13/screening_one_open,screening_previous_appointment/0" "0025 to 0028 up again: the functions, the indexes (valid), every CHECK validated"
 check "$(sql -c "$NEWFN")/$(sql -c "$PAIRS")/$(sql -c "$BYIDX")/$(sql -c "$UNVALID")" "15/link_open_pair/link_closed_by,link_identity_checked_by/0" \
       "0020 to 0024 up again: the functions, the indexes (valid) and every CHECK validated"
@@ -237,7 +276,7 @@ check "$(sql -c "$TLINK")" "1/1" "0015 up again: its trigger and function"
 check "$(sql -c "$STAFF")/$(sql -c "$SRCDEF")" "2/1/1/none" "0016 up again: its policies and function, and the source column without a default"
 check "$(sql -c "SELECT count(*) FROM pg_constraint WHERE conrelid = 'lfh.notification'::regclass AND NOT convalidated")" 0 "0013 up again: every notification CHECK is validated"
 check "$(sql -c "SELECT count(*) FROM pg_index WHERE indexrelid = 'lfh.notification_recovery_once'::regclass AND indisvalid AND indisunique")" 1 "0011 up again: the unique index is valid"
-for v in 28 27 26 25 24 23 22 21 20 19 18 17 16 15 14 13 12 11 10; do dm down > "$WORK/down${v}b.out" 2>&1; done
+for v in 36 35 34 33 32 31 30 29 28 27 26 25 24 23 22 21 20 19 18 17 16 15 14 13 12 11 10; do dm down > "$WORK/down${v}b.out" 2>&1; done
 dm down > "$WORK/down9b.out" 2>&1
 dm down > "$WORK/down0b.out" 2>&1
 dm down > "$WORK/down1b.out" 2>&1

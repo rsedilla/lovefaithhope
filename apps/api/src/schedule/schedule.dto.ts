@@ -345,6 +345,14 @@ export class CalendarSeat {
   })
   id?: string;
 
+  @ApiPropertyOptional({
+    type: String,
+    format: 'uuid',
+    nullable: true,
+    description: 'The client, for their page and their record; null when not visible to the reader.',
+  })
+  clientId!: string | null;
+
   @ApiPropertyOptional({ type: String, nullable: true, description: 'First name, or null when the client is not visible to the reader.' })
   firstName!: string | null;
 

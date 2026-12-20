@@ -35,9 +35,18 @@ export function joinSession(
   };
 }
 
-/** The seat the zone is about: a family with two children in one session gets in as soon as one seat is confirmed (§7.4). */
+/** The seats that have the link, as lfh.join_link() has them: also one the clinic recorded while the session runs (ADR 0053 Decision 9). */
+const JOIN_SEATS: readonly PortalSeatDetail['state'][] = ['confirmed', 'attended', 'no_show'];
+const mayJoin = (state: PortalSeatDetail['state']): boolean => JOIN_SEATS.includes(state);
+
+/** The seat as the family sees it until the end: recorded while the session runs, it is still their confirmed one. */
+export function seatUntilEnd<S extends Pick<PortalSeatDetail, 'state'>>(seat: S): S {
+  return mayJoin(seat.state) ? { ...seat, state: 'confirmed' } : seat;
+}
+
+/** The seat the zone is about: a family with two children in one session gets in as soon as one seat may join (§7.4). */
 export function joinSeat<S extends Pick<PortalSeatDetail, 'state'>>(seats: readonly S[]): S | undefined {
-  return seats.find((s) => s.state === 'confirmed') ?? seats[0];
+  return seats.find((s) => mayJoin(s.state)) ?? seats[0];
 }
 
 const ms = (instant: string): number => new Date(instant).getTime();
@@ -52,9 +61,9 @@ export function clinicInstant(at: number): string {
   return `${new Date(at + 8 * 3_600_000).toISOString().slice(0, 19)}+08:00`;
 }
 
-/** The window itself: from "join opens at" (included) to "ends at" (not included), for a confirmed online seat. */
+/** The window itself: from "join opens at" (included) to "ends at" (not included), for an online seat that may join. */
 export function joinOpen(s: JoinSession, now: number): boolean {
-  return s.mode === 'online' && s.status === 'confirmed' && s.seat === 'confirmed' && now >= opensAt(s) && now < ms(s.end);
+  return s.mode === 'online' && s.status === 'confirmed' && mayJoin(s.seat) && now >= opensAt(s) && now < ms(s.end);
 }
 
 /**
@@ -74,14 +83,12 @@ export interface JoinContext {
 export function joinState(s: JoinSession, now: number, ctx: JoinContext): JoinState {
   if (s.status === 'cancelled' || s.seat === 'cancelled') return 'none'; // row 1
   if (s.mode !== 'online') return 'none'; // row 2
-  const seatTaken = s.seat === 'confirmed' || s.seat === 'attended' || s.seat === 'no_show';
   if (s.status === 'completed' || now >= ms(s.end)) {
     // Row 3: only a session that was confirmed, and on the appointment page only on the day it ended.
-    if (!seatTaken || (s.status !== 'confirmed' && s.status !== 'completed')) return 'none';
+    if (!mayJoin(s.seat) || (s.status !== 'confirmed' && s.status !== 'completed')) return 'none';
     return ctx.page === 'first' || dateOf(clinicInstant(now)) <= dateOf(s.end) ? 'ended' : 'none';
   }
-  if (s.seat === 'attended' || s.seat === 'no_show') return 'none'; // staff closed the seat early: no link any more
-  if (s.status !== 'confirmed' || s.seat !== 'confirmed') return ctx.nextStepsShown ? 'none' : 'after_confirm'; // row 4
+  if (s.status !== 'confirmed' || !mayJoin(s.seat)) return ctx.nextStepsShown ? 'none' : 'after_confirm'; // row 4
   if (now < opensAt(s)) return 'before'; // row 5
   if (now >= ms(s.start)) return 'started'; // row 7
   return ctx.page === 'first' && ctx.earlierOpen ? 'also' : 'open'; // rows 8 and 9
@@ -165,10 +172,10 @@ export function answerOf(status: number | null, hasLink: boolean): 'link' | 'ref
 /**
  * What a result was about: the session's time, mode, status and seat. A result stands only while the session is still
  * this (spec §5 "When a result goes away"). The clinic's join window is not in it: JZ-12 tells the parent to check the
- * date, time and status, and another window changes none of them.
+ * date, time and status, and another window changes none of them. Nor does a record while the session runs.
  */
 export function fingerprint(s: JoinSession): string {
-  return [s.start, s.end, s.mode, s.status, s.seat].join('|');
+  return [s.start, s.end, s.mode, s.status, seatUntilEnd({ state: s.seat }).state].join('|');
 }
 
 /** The session read again after a refusal: `session` null = not found, or not in the list; `unread` = it didn't load. */

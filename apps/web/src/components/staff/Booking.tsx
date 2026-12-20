@@ -257,13 +257,15 @@ export function StaffBook() {
   const who = useOwnSchedule(session);
   const [done, setDone] = useState<StaffAppointment | null>(null);
   const [round, setRound] = useState(0);
+  // ?client= from the client's page: the family and the client are chosen already (design/clients-history/spec.md §1).
+  const client = useQuery()?.get('client') ?? null;
 
   if (!session) return <ShellLoading />;
 
   return (
     <AppShell kind="staff" active="today" session={session}>
       {done ? null : (
-        <a className="link-btn bk-back" href="/staff">
+        <a className="link-btn bk-back" href={client ? `/staff/clients/client?id=${client}` : '/staff'}>
           <Icon name="chevl" />
           Back
         </a>
@@ -281,7 +283,7 @@ export function StaffBook() {
       {who.state === 'none' ? (
         <NotATherapist text="A session is booked into a therapist’s own calendar. This account is not set up as a therapist, so it can’t book one." />
       ) : null}
-      {who.state === 'ready' && !done ? <BookForm key={round} onDone={setDone} /> : null}
+      {who.state === 'ready' && !done ? <BookForm key={round} clientId={round === 0 ? client : null} onDone={setDone} /> : null}
       {who.state === 'ready' && done ? (
         <Booked
           appointment={done}
@@ -295,7 +297,9 @@ export function StaffBook() {
   );
 }
 
-function BookForm({ onDone }: { onDone: (a: StaffAppointment) => void }) {
+function BookForm({ clientId, onDone }: { clientId: string | null; onDone: (a: StaffAppointment) => void }) {
+  /** Looking up the family of ?client=. When it isn't found, step 1 is the ordinary list. */
+  const [looking, setLooking] = useState(clientId !== null);
   const [q, setQ] = useState('');
   const [found, setFound] = useState<FamilyAnswer | null>(null);
   const [familyTick, setFamilyTick] = useState(0);
@@ -323,9 +327,31 @@ function BookForm({ onDone }: { onDone: (a: StaffAppointment) => void }) {
     focusNext.current = null;
   }, [family]);
 
+  useEffect(() => {
+    if (!clientId) return;
+    let live = true;
+    void api
+      .GET('/api/v1/staff/booking/families', { params: { query: { clientId } } })
+      .then(({ data, response }) => {
+        if (!live || leaveIfSignedOut(response.status)) return;
+        // The person with a portal account comes first, so she books for someone who can see it; "Change" is there.
+        const f = data?.families[0];
+        const c = f?.clients.find((x) => x.clientId === clientId);
+        if (f && c) {
+          setFamily(f);
+          setClient(c);
+        }
+        setLooking(false);
+      })
+      .catch(() => live && setLooking(false));
+    return () => {
+      live = false;
+    };
+  }, [clientId]);
+
   const term = q.trim().toLowerCase();
   useEffect(() => {
-    if (family) return;
+    if (family || looking) return;
     let live = true;
     const timer = window.setTimeout(() => {
       void api
@@ -340,7 +366,7 @@ function BookForm({ onDone }: { onDone: (a: StaffAppointment) => void }) {
       live = false;
       window.clearTimeout(timer);
     };
-  }, [term, family, familyTick]);
+  }, [term, family, looking, familyTick]);
 
   const pairKey = family && client ? `${family.guardianId}|${client.clientId}|${servicesTick}` : null;
   useEffect(() => {
@@ -507,6 +533,8 @@ function BookForm({ onDone }: { onDone: (a: StaffAppointment) => void }) {
                   Change<span className="sr"> the family</span>
                 </button>
               </p>
+            ) : looking ? (
+              <Skeleton label="Loading the family…" />
             ) : (
               <>
                 <div className="field">
@@ -1027,7 +1055,13 @@ function Closed({ a, verb }: { a: StaffAppointment; verb: 'moved' | 'cancelled' 
   return (
     <section className="card panel empty-card" aria-labelledby="closed-h">
       <h2 id="closed-h">This session can’t be {verb}</h2>
-      <p>{a.status === 'cancelled' ? 'It is already cancelled.' : 'It is already over.'}</p>
+      <p>
+        {a.status === 'cancelled'
+          ? 'It is already cancelled.'
+          : a.seats.some((s) => s.state === 'attended' || s.state === 'no_show')
+            ? 'It is already recorded. If the record is wrong, change the record.'
+            : 'It is already over.'}
+      </p>
       <p>
         <a className="btn btn-tonal" href={calendarHref(a.start)}>
           See it in my calendar

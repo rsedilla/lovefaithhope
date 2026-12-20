@@ -303,7 +303,7 @@ No separate screen in Launch 2 (one account, §4.23). On the session panel and t
 | ID | When | Final wording | Tag |
 |---|---|---|---|
 | AR-170 | Section, open at first | **From the screening request.** Communicates by · Uses a board, app or device (and which) · Languages at home · Anything else. No contact details here | C |
-| AR-171 | Recording the session | The usual attendance choice (Attended · Did not attend) and [Save]. Line: "Marking it attended completes the screening. AAC Intervention can then be booked for {child}. No result is recorded." | C |
+| AR-171 | Recording the session | The usual attendance choice (Attended · Did not attend) and [Save]. Line: "Marking it attended completes the screening. AAC Intervention can then be booked for {child}. No result is recorded." | S |
 
 - **Permissions (§4.2):** a therapist role sees the request answers only for their own screening appointment (DM 4.5 row `aac_screening_request`); never the list, the phone, or another therapist's screenings. Opening the section is logged.
 - Attended sets the request to `completed` (§5.21, no outcome stored). "Did not attend": section 11 item 1.
@@ -331,7 +331,7 @@ Withdrawing and marking as contacted send nothing.
 6. **Staff wording:** `under_review` is shown as **Contacted**, set by "Mark as contacted"; the third tab is **Past** (done and closed) instead of "Closed". Close is allowed only while waiting; a booked screening is cancelled first (AR-128).
 7. **Booking waits for the child link** (AR-125): the clinic can't book a screening for a child who isn't linked yet, because the parent couldn't see the appointment.
 8. **Close reasons:** the ADR 0023 list is kept as drawn on screen 16. With one open request per child (O7), "Sent twice, the other request is kept" now only fits a request that duplicates one the family made by message or the public form. Ask the SLP / Speech Therapist Advisor whether to keep that wording.
-9. **Correcting attendance.** The attendance screen (AR-171) is not built yet. When it is, changing "Did not attend" to "Attended" must also correct the card: the request goes from waiting to done (AR-56). The reverse must correct it too: from done back to waiting, with the "didn't go ahead" line (AR-52).
+9. **Correcting attendance.** The attendance screen (AR-171) is built under ADR 0053. Changing "Did not attend" to "Attended" also corrects the card: the request goes from waiting to done (AR-56). The reverse corrects it too: from done back to waiting, with the "didn't go ahead" line (AR-52).
 10. **The closed email is not checked again when it is sent.** The parent's access is checked when the clinic closes the request and the email is queued. If the access ends after that, the email still goes out. It has no name and no reason (AR-E1), so it tells nothing about the child.
 
 ## 12. What the screens need from the API

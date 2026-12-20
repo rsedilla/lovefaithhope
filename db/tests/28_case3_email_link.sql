@@ -34,6 +34,16 @@ SELECT test.is(lfh.meeting_link_for_notification((SELECT id FROM lfh.notificatio
                'https://example.invalid/meet/t1', 'case 3: the confirmation of a confirmed online seat carries the link');
 SELECT test.is(lfh.meeting_link_for_notification((SELECT id FROM lfh.notification WHERE participant_id = '00000000-0000-7000-8000-000000002811' AND kind = 'reminder' AND channel = 'email')),
                'https://example.invalid/meet/t1', 'case 3: the reminder of a confirmed online seat carries the link');
+-- A recorded seat keeps its link in the portal while the session runs (0036, test 33), but never by email.
+BEGIN;
+:as_super
+SET LOCAL session_replication_role = replica;
+UPDATE lfh.appointment_participant SET status = 'no_show' WHERE id = '00000000-0000-7000-8000-000000002811';
+SET LOCAL session_replication_role = origin;
+:as_worker
+SELECT test.is(lfh.meeting_link_for_notification((SELECT id FROM lfh.notification WHERE participant_id = '00000000-0000-7000-8000-000000002811' AND kind = 'reminder' AND channel = 'email')),
+               NULL::text, 'case 3: an email about a recorded seat carries no link');
+ROLLBACK;
 
 -- Only the worker, only while sending, only for a known row.
 :as_owner

@@ -2,7 +2,7 @@
 
 import { useCallback, useRef, useState } from 'react';
 import { api } from '@/api/client';
-import { type ReadAgain, joinSeat, joinSession, keepWaiting, openNow, zoneView } from '@/lib/join';
+import { type ReadAgain, joinSeat, joinSession, keepWaiting, openNow, seatUntilEnd, zoneView } from '@/lib/join';
 import { type PortalAppointment, chipOf, possessive, whenLong } from '@/lib/parent-booking';
 import { Flag } from '../Flag';
 import { Icon } from '../Icon';
@@ -104,7 +104,7 @@ export function Upcoming() {
         <ul className="pb-list">
           {list.map((a, i) => {
             const seat = a.seats[0];
-            const chip = seat ? chipOf(seat.state) : null;
+            const chip = seat ? chipOf(seatUntilEnd(seat).state) : null;
             const name = seat?.firstName ?? 'Your child';
             const s = sessions[i]!;
             const tap = taps.tapOf(a.id);
