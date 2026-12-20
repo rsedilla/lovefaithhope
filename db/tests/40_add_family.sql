@@ -138,6 +138,28 @@ SELECT test.is(test.add(guardian => test.gid('parent.b@example.invalid'), given 
                'the same name as an account holder still needs the check');
 SELECT test.is(test.add(guardian => test.gid('parent.b@example.invalid'), given => :'bg', family => :'bf', dob => '1990-01-01', rel => 'self', checked => true), 'done', 'and is saved with it');
 
+-- A parent can't ask for an own-contact link, which the office's answer would carry on (case 9).
+SELECT test.counts() AS n9 \gset
+:as_parent_a
+SELECT test.throws_seq(ARRAY[
+  $$INSERT INTO lfh.client (id, given_name, family_name, date_of_birth, created_by_user_id) VALUES ('00000000-0000-7000-8000-000000004004', 'Bruno', 'Eigen', date '1990-01-01', test.uid('parent.a@example.invalid'))$$,
+  $$INSERT INTO lfh.guardian_client_link (guardian_id, client_id, relationship, status, requested_by_user_id)
+    VALUES (test.gid('parent.a@example.invalid'), '00000000-0000-7000-8000-000000004004', 'self', 'pending', test.uid('parent.a@example.invalid'))$$],
+  'LF018', 'case 9: a parent asks for an own-contact link with another name -> LF018');
+SELECT test.throws_seq(ARRAY[
+  $$INSERT INTO lfh.client (id, given_name, family_name, date_of_birth, created_by_user_id)
+    SELECT '00000000-0000-7000-8000-000000004004', split_part(full_name, ' ', 1), substr(full_name, strpos(full_name, ' ') + 1), date '1990-01-01', user_id FROM lfh.guardian WHERE id = test.gid('parent.a@example.invalid')$$,
+  $$INSERT INTO lfh.guardian_client_link (guardian_id, client_id, relationship, status, requested_by_user_id)
+    VALUES (test.gid('parent.a@example.invalid'), '00000000-0000-7000-8000-000000004004', 'self', 'pending', test.uid('parent.a@example.invalid'))$$],
+  'LF018', 'case 9: nor with their own name -> LF018');
+SELECT test.is(test.counts(), :'n9', 'nothing was saved');
+BEGIN;
+INSERT INTO lfh.client (id, given_name, family_name, date_of_birth, created_by_user_id) VALUES ('00000000-0000-7000-8000-000000004004', 'Kid', 'Bitte', date '2021-01-01', test.uid('parent.a@example.invalid'));
+INSERT INTO lfh.guardian_client_link (guardian_id, client_id, relationship, status, requested_by_user_id)
+VALUES (test.gid('parent.a@example.invalid'), '00000000-0000-7000-8000-000000004004', 'grandparent', 'pending', test.uid('parent.a@example.invalid'));
+COMMIT;
+SELECT test.is(test.rows($$SELECT 1 FROM lfh.guardian_client_link WHERE client_id = '00000000-0000-7000-8000-000000004004' AND status = 'pending'$$), 1::bigint, 'positive control: an ordinary relationship is asked for as before');
+
 -- =========================================================================================================
 -- 5. Who may (cases 1, 5, 8 and 10)
 -- =========================================================================================================

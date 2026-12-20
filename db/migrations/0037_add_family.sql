@@ -2,7 +2,8 @@
 -- 0037 add a family and correct its details (ADR 0054; SKILL.md §3.17, §3.22, §4.16, §5.34, §10.5).
 --
 --   1. link_guard(): nobody links a parent with an account without the identity check, a new child included; and an
---      adult is their own contact only on a contact record with their own name.
+--      adult is their own contact only on a contact record with their own name, made by the office: a parent can't ask
+--      for such a link.
 --   2. guardian_guard(): the office can't change the name, phone or email of a contact with an account.
 --   3. family_matches(): likely matches for details that aren't saved yet. Coordinator or admin only.
 --   4. add_family(): the contact, the client and their confirmed link together or not at all. It refuses a match the
@@ -20,8 +21,8 @@
 -- correct_client() locks the child's waiting request before the child, as 0020 does.
 --
 -- Locks: CREATE OR REPLACE FUNCTION only; no table lock, no row read or rewritten. Safe to run again.
--- Expand-then-contract (§12.4): the previous API release inserts no link for the office and updates no guardian's name or
--- phone, so the two stricter guards change nothing it does.
+-- Expand-then-contract (§12.4): the previous API release inserts no link for the office, asks for no 'self' link for a parent and
+-- updates no guardian's name or phone, so the two stricter guards change nothing it does.
 
 SET LOCAL lock_timeout = '5s';
 
@@ -43,6 +44,11 @@ BEGIN
     IF TG_OP <> 'INSERT' OR NEW.status <> 'pending' OR NEW.confirmed_by_user_id IS NOT NULL OR NEW.confirmed_at IS NOT NULL
        OR NEW.revoked_by_user_id IS NOT NULL OR NEW.revoked_at IS NOT NULL OR NEW.revoke_reason IS NOT NULL THEN
       RAISE EXCEPTION 'parents may only request a link' USING ERRCODE = 'LF018';
+    END IF;
+    -- 0037: My children is for a child, so a parent never asks for an own-contact link, which confirm_link_request() and
+    -- link_request_to_client() would carry on (§5.34; ADR 0054 Decision 11). No API release sends one.
+    IF NEW.relationship = 'self' THEN
+      RAISE EXCEPTION 'an own contact is added by the clinic office' USING ERRCODE = 'LF018';
     END IF;
     RETURN NEW;
   END IF;
