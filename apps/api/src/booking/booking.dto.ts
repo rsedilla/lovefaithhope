@@ -66,7 +66,8 @@ export class GuardianParams {
   guardianId!: string;
 }
 
-export class FamiliesQuery {
+/** In a body, so the typed words are in no address and no log (SKILL.md §10.8; ADR 0054). */
+export class FamiliesSearchDto {
   @ApiPropertyOptional({ maxLength: 80, description: 'Part of a parent’s or a client’s name. Empty = the first families by name.' })
   @IsOptional()
   @Transform(trim)
@@ -79,9 +80,6 @@ export class FamiliesQuery {
   @IsId()
   clientId?: string;
 }
-
-/** The same words in a body, so they are in no address and no log (SKILL.md §10.8; ADR 0054). */
-export class FamiliesSearchDto extends FamiliesQuery {}
 
 export class ServicesQuery {
   @ApiProperty({ format: 'uuid', description: 'The parent or guardian the booking is for; must have a confirmed link to the client.' })
@@ -339,6 +337,9 @@ export class Slots {
 }
 
 export class StaffSeat {
+  @ApiProperty({ format: 'uuid', description: 'The seat, as the payment proof routes name it.' })
+  seatId!: string;
+
   @ApiProperty({ format: 'uuid' })
   clientId!: string;
 

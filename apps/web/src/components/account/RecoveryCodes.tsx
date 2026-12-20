@@ -208,10 +208,40 @@ export function CodesBlock({
  * dialog, and closing, reloading or typing an address gets the browser's own prompt (spec "Leave dialog", Q15).
  * Every way into and out of these screens is a full page load, so the browser's Back button leaves the document
  * and gets that prompt too (the spec's "known gap", answered in the PR).
+ *
+ * `words.back`: the Back button asks in the dialog instead (add-family spec §8). One history entry for this same page
+ * is added while there is something to lose, so the first Back stays here and opens the dialog.
  */
-export function useLeaveGuard(active: boolean, body: string): ReactNode {
-  const [pending, setPending] = useState<HTMLElement | null>(null);
+export interface LeaveWords {
+  readonly title: string;
+  readonly stay: string;
+  readonly leave: string;
+  readonly back?: boolean;
+}
+
+const CODES: LeaveWords = { title: 'Leave without saving these codes?', stay: 'Stay and save them', leave: 'Leave anyway' };
+
+export function useLeaveGuard(active: boolean, body: string, words: LeaveWords = CODES): ReactNode {
+  const [pending, setPending] = useState<HTMLElement | 'back' | null>(null);
   const leaving = useRef(false);
+  const guarded = useRef(false);
+  const { back = false } = words;
+
+  useEffect(() => {
+    if (!active || !back) return;
+    const keep = () => {
+      window.history.pushState(null, '', window.location.href);
+      guarded.current = true;
+    };
+    if (!guarded.current) keep();
+    const onBack = () => {
+      if (leaving.current) return;
+      keep();
+      setPending('back');
+    };
+    window.addEventListener('popstate', onBack);
+    return () => window.removeEventListener('popstate', onBack);
+  }, [active, back]);
 
   useEffect(() => {
     if (!active) return;
@@ -225,7 +255,8 @@ export function useLeaveGuard(active: boolean, body: string): ReactNode {
       if (leaving.current) return;
       const el = e.target instanceof Element ? e.target.closest<HTMLElement>('a[href], button[data-leave]') : null;
       if (!el || el.closest('dialog')) return;
-      // Not a way out: the codes file, a phone or email link, or a link that opens a new tab.
+      // Not a way out: a link to a place on this page, the codes file, a phone or email link, or a link that opens a new tab.
+      if (el.getAttribute('href')?.startsWith('#')) return;
       if (el instanceof HTMLAnchorElement && (el.hasAttribute('download') || el.target === '_blank' || /^(tel|mailto|blob):/.test(el.href))) {
         return;
       }
@@ -246,23 +277,37 @@ export function useLeaveGuard(active: boolean, body: string): ReactNode {
     <LeaveDialog
       open={pending !== null}
       body={body}
+      words={words}
       onStay={() => {
-        const back = pending;
+        const opener = pending;
         setPending(null);
-        window.setTimeout(() => back?.focus(), 0);
+        if (opener !== 'back') window.setTimeout(() => opener?.focus(), 0);
       }}
       onLeave={() => {
         const target = pending;
         setPending(null);
         leaving.current = true;
-        target?.click();
+        if (target === 'back') window.history.go(-2); // past the entry added above
+        else target?.click();
       }}
     />
   );
 }
 
-/** W31: a native modal dialog. Focus starts on "Stay and save them"; Escape and the backdrop mean Stay. */
-function LeaveDialog({ open, body, onStay, onLeave }: { open: boolean; body: string; onStay: () => void; onLeave: () => void }) {
+/** W31: a native modal dialog. Focus starts on the "stay" button; Escape and the backdrop mean Stay. */
+function LeaveDialog({
+  open,
+  body,
+  words,
+  onStay,
+  onLeave,
+}: {
+  open: boolean;
+  body: string;
+  words: LeaveWords;
+  onStay: () => void;
+  onLeave: () => void;
+}) {
   const ref = useRef<HTMLDialogElement>(null);
   const stay = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -293,15 +338,15 @@ function LeaveDialog({ open, body, onStay, onLeave }: { open: boolean; body: str
       }}
     >
       <div className="dlg-head">
-        <h2 id="leave-title">Leave without saving these codes?</h2>
+        <h2 id="leave-title">{words.title}</h2>
       </div>
       <p id="leave-body">{body}</p>
       <div className="dlg-actions">
         <button className="btn btn-primary btn-block" type="button" ref={stay} onClick={onStay}>
-          Stay and save them
+          {words.stay}
         </button>
         <button className="btn btn-ghost btn-block" type="button" onClick={onLeave}>
-          Leave anyway
+          {words.leave}
         </button>
       </div>
     </dialog>,

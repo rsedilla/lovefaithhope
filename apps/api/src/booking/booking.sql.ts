@@ -232,6 +232,7 @@ export const STAFF_APPOINTMENT = `
          b.rules_approved_at IS NOT NULL AS rules_approved,
          a.status NOT IN ('cancelled', 'completed') AND NOT x.recorded AS can_change, x.recorded,
          coalesce((SELECT jsonb_agg(jsonb_build_object(
+                             'seatId', p.id,
                              'clientId', p.client_id,
                              'firstName', (SELECT coalesce(c.preferred_name, c.given_name) FROM lfh.client c WHERE c.id = p.client_id),
                              'status', p.status::text,

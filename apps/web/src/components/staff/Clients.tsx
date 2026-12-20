@@ -4,7 +4,7 @@ import { type FormEvent, type ReactNode, useCallback, useEffect, useRef, useStat
 import { api } from '@/api/client';
 import { problemOf } from '@/lib/auth';
 import { groupCode, listWords, modeWord, possessive, spellCode } from '@/lib/booking';
-import { dayMonthYear, relationshipLabel } from '@/lib/children';
+import { dayMonthYear, relationshipLabel, under18 } from '@/lib/children';
 import {
   type ClientCard,
   type ClientProfile,
@@ -23,20 +23,22 @@ import {
   whenYear,
   unpaidLine,
 } from '@/lib/clients';
+import { type Just, everydayPhone, justOf, outsideAgeText, stillWaitingText } from '@/lib/families';
 import { attemptKeys } from '@/lib/parent-booking';
 import { dateOf, manilaToday, whenText } from '@/lib/schedule';
 import { Flag } from '../Flag';
 import { Icon } from '../Icon';
 import { type ChipKind, StatusChip } from '../StatusChip';
-import { AppShell, ShellLoading } from '../account/AppShell';
+import { AppShell, ShellLoading, isOffice } from '../account/AppShell';
 import { FieldError } from '../account/Fields';
 import { usePrivatePage } from '../account/PrivateGuard';
 import { SendButton } from '../portal/ChildForm';
 import { BackLink, useOnline } from '../portal/parts';
 import { AacStatusChip } from './Aac';
 import { Banner } from './Booking';
+import { ClientDialog, ContactDialog, type CorrectedClient } from './CorrectDetails';
 import { DialogBox, OfflineBox, RecordDialog, type SavedRecord, SavedBox } from './RecordSession';
-import { Dialog, LoadError, Skeleton, leaveIfSignedOut, setQuery, useQuery } from './ScheduleParts';
+import { Dialog, LoadError, Skeleton, leaveIfSignedOut, setQuery, useOnce, useQuery } from './ScheduleParts';
 
 // Clients and one client (design/clients-history/spec.md §2, §3, §7; PRD FR-30b, FR-35; ADR 0053, ADR 0025). Any staff
 // account may open them; the API shows a therapist only their own clients and sessions (SKILL.md §4.2) and keeps the
@@ -44,6 +46,7 @@ import { Dialog, LoadError, Skeleton, leaveIfSignedOut, setQuery, useQuery } fro
 // body: never in the address, storage or a log. No notes, diagnosis or concern is shown or asked (§10.10).
 
 const LIST = '/staff/clients';
+const ADD = `${LIST}/new`;
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
 const NOT_LOADED = 'Nothing was changed. Check the connection, then try again.';
 const SAVING = { label: 'Saving…', spoken: 'Saving.' };
@@ -118,7 +121,7 @@ export function StaffClientsPage() {
   if (!session) return <ShellLoading />;
   return (
     <AppShell kind="staff" active="clients" session={session}>
-      <ClientList />
+      <ClientList office={isOffice(session)} />
     </AppShell>
   );
 }
@@ -130,7 +133,7 @@ interface Found {
   readonly clients: readonly ClientCard[];
 }
 
-function ClientList() {
+function ClientList({ office }: { office: boolean }) {
   const query = useQuery();
   const list = query?.get('list') === 'inactive' ? 'inactive' : 'active';
   const [text, setText] = useState('');
@@ -209,6 +212,11 @@ function ClientList() {
         <h1 tabIndex={-1} ref={title}>
           Clients
         </h1>
+        {office ? (
+          <a className="btn btn-primary" href={`${ADD}?from=clients`}>
+            Add a family
+          </a>
+        ) : null}
       </div>
       <form className="field ch-search" role="search" onSubmit={(e) => e.preventDefault()}>
         <label htmlFor="ch-q">Search by name</label>
@@ -258,12 +266,28 @@ function ClientList() {
               <h2 id="ch-empty-h">No clients match “{current.words}”</h2>
               <p>Check the spelling, or search a parent’s name. This looks in {list} clients only.</p>
               <p className="row-actions">
-                <button className="btn btn-tonal" type="button" onClick={clear}>
-                  Clear the search
-                </button>
+                {office && list === 'active' ? (
+                  <a className="btn btn-tonal" href={`${ADD}?from=clients`}>
+                    Add a family
+                  </a>
+                ) : (
+                  <button className="btn btn-tonal" type="button" onClick={clear}>
+                    Clear the search
+                  </button>
+                )}
                 <button className="btn btn-ghost" type="button" onClick={() => go(other)}>
                   Look in {other}
                 </button>
+              </p>
+            </>
+          ) : list === 'active' && office ? (
+            <>
+              <h2 id="ch-empty-h">No clients yet</h2>
+              <p>They show here once you add a family.</p>
+              <p>
+                <a className="btn btn-tonal" href={`${ADD}?from=clients`}>
+                  Add a family
+                </a>
               </p>
             </>
           ) : list === 'active' ? (
@@ -327,28 +351,47 @@ function years(n: number): string {
 
 // ---- one client ----
 
-type Box = { kind: 'record'; saved: SavedRecord } | { kind: 'services'; names: readonly string[] } | { kind: 'email'; parent: string } | null;
-type Open = { kind: 'record'; s: ClientSession } | { kind: 'services' } | { kind: 'email'; g: FamilyMember } | null;
+type Box =
+  | { kind: 'record'; saved: SavedRecord }
+  | { kind: 'services'; names: readonly string[] }
+  | { kind: 'email'; parent: string }
+  | { kind: 'arrived'; just: Exclude<Just, 'email'>; guardianId: string | null }
+  | { kind: 'client'; saved: CorrectedClient }
+  | { kind: 'contact'; name: string }
+  | null;
+type Open =
+  | { kind: 'record'; s: ClientSession }
+  | { kind: 'services' }
+  | { kind: 'email'; g: FamilyMember }
+  | { kind: 'client' }
+  | { kind: 'contact'; g: FamilyMember }
+  | null;
 
 export function StaffClientPage() {
   const session = usePrivatePage('staff');
   const query = useQuery();
+  // Where she came from: a family just saved, or "Add an email" on a booking page (design/add-family/spec.md §1, §7).
+  const just = justOf(useOnce('just'));
+  const guardian = useOnce('guardian');
   if (!session) return <ShellLoading />;
   const id = query?.get('id') ?? null;
   return (
     <AppShell kind="staff" active="clients" session={session}>
-      {query === null ? <div className="card ch-load"><Skeleton label="Loading the client." /></div> : id ? <OneClient key={id} id={id} /> : <ClientNotFound />}
+      {query === null ? <div className="card ch-load"><Skeleton label="Loading the client." /></div> : id ? <OneClient key={id} id={id} just={just} guardianId={guardian} /> : <ClientNotFound />}
     </AppShell>
   );
 }
 
-function OneClient({ id }: { id: string }) {
+function OneClient({ id, just, guardianId }: { id: string; just: Just | null; guardianId: string | null }) {
   const [data, setData] = useState<ClientProfile | 'loading' | 'missing' | 'error'>('loading');
   const [tick, setTick] = useState(0);
-  const [box, setBox] = useState<Box>(null);
+  const [box, setBox] = useState<Box>(just && just !== 'email' ? { kind: 'arrived', just, guardianId } : null);
   const [open, setOpen] = useState<Open>(null);
+  /** Raised when a contact is corrected, so a number already on screen never stays the old one. */
+  const [corrected, setCorrected] = useState(0);
   const [newEmail, setNewEmail] = useState<NewEmail | null>(null);
   const title = useRef<HTMLHeadingElement>(null);
+  const arrived = useRef(just);
   const loaded = typeof data === 'object';
 
   useEffect(() => {
@@ -360,14 +403,19 @@ function OneClient({ id }: { id: string }) {
         const gone = response.status === 404 || response.status === 400;
         // A reload after a save that fails leaves the page as it was; the box already says it was saved.
         setData((old) => d ?? (gone ? 'missing' : typeof old === 'object' ? old : 'error'));
+        if (d && arrived.current === 'email') {
+          const g = d.office ? d.family.find((x) => x.guardianId === guardianId && !x.hasAccount) : undefined;
+          if (g) setOpen({ kind: 'email', g });
+          arrived.current = null;
+        }
       })
       .catch(() => live && setData((old) => (typeof old === 'object' ? old : 'error')));
     return () => {
       live = false;
     };
-  }, [id, tick]);
+  }, [id, tick, guardianId]);
   useEffect(() => {
-    if (!loaded) return;
+    if (!loaded || arrived.current) return; // the box about what was just saved takes focus itself
     const target = window.location.hash === '#family-can-book' ? document.getElementById('ch-book-h') : null;
     (target ?? title.current)?.focus();
     target?.scrollIntoView({ block: 'center' });
@@ -377,6 +425,10 @@ function OneClient({ id }: { id: string }) {
   const close = (stale: boolean) => {
     setOpen(null);
     if (stale) refresh();
+    // A dialog opened by the address has no button to go back to.
+    window.setTimeout(() => {
+      if (document.activeElement === document.body) title.current?.focus();
+    }, 0);
   };
 
   if (data === 'missing') return <ClientNotFound />;
@@ -406,6 +458,9 @@ function OneClient({ id }: { id: string }) {
 
   const c = data;
   const born = dayMonthYear(c.dateOfBirth ?? null);
+  const self = c.family.find((g) => g.relationship === 'self');
+  // AF-89: their own contact, and under 18 since a corrected birth date. Shown until someone else is added.
+  const alone = c.office && self !== undefined && c.family.length === 1 && typeof c.dateOfBirth === 'string' && under18(c.dateOfBirth, manilaToday());
   return (
     <>
       {back}
@@ -418,11 +473,35 @@ function OneClient({ id }: { id: string }) {
             {typeof c.ageYears === 'number' ? `${years(c.ageYears)}${born ? `, born ${born}` : ''}. ` : ''}
             {c.status === 'active' ? 'Active client.' : 'Inactive client.'}
           </p>
+          {c.onFile ? (
+            <button className="link-btn ch-edit" type="button" onClick={() => setOpen({ kind: 'client' })}>
+              Edit name and birth date
+            </button>
+          ) : null}
         </div>
         <a className="btn btn-primary" href={`/staff/book?client=${c.clientId}`}>
           Book a session
         </a>
       </div>
+      {box?.kind === 'arrived' ? <Arrived c={c} just={box.just} guardianId={box.guardianId} /> : null}
+      {box?.kind === 'client' ? (
+        <Banner key={`${box.saved.first}|${box.saved.outside}`} kind="ok" title={`${possessive(box.saved.first)} details are saved.`}>
+          {box.saved.outside > 0 ? (
+            <p>
+              {outsideAgeText(box.saved.outside, box.saved.first)} <Flag kind="slp" note="wording" />
+            </p>
+          ) : null}
+          {box.saved.nameChanged && self && !self.hasAccount ? (
+            <>
+              <p>{firstName(self.name)} is also a contact. That name wasn’t changed.</p>
+              <button className="link-btn" type="button" onClick={() => setOpen({ kind: 'contact', g: self })}>
+                Edit name and phone
+              </button>
+            </>
+          ) : null}
+        </Banner>
+      ) : null}
+      {box?.kind === 'contact' ? <Banner kind="ok" title={`${possessive(firstName(box.name))} details are saved.`} /> : null}
       {box?.kind === 'record' ? (
         <SavedBox
           saved={box.saved}
@@ -445,6 +524,22 @@ function OneClient({ id }: { id: string }) {
             An invite code made before works only with the new email. <Flag kind="clinic" note="wording" />
           </p>
         </Banner>
+      ) : null}
+
+      {alone ? (
+        <div className="warn-box ch-alone">
+          <Icon name="alert" />
+          <div>
+            <p>
+              {c.firstName} is under 18 and has no parent or guardian on record. <Flag kind="clinic" note="wording" />
+            </p>
+            <p>
+              <a className="btn btn-tonal btn-sm" href={`${ADD}?client=${c.clientId}`}>
+                Add another parent or guardian
+              </a>
+            </p>
+          </div>
+        </div>
       ) : null}
 
       <div className="cl-two">
@@ -498,7 +593,7 @@ function OneClient({ id }: { id: string }) {
         </div>
 
         <div className="cl-stack">
-          <Family c={c} newEmail={newEmail} onEdit={(g) => setOpen({ kind: 'email', g })} />
+          <Family key={corrected} c={c} newEmail={newEmail} onEdit={(g) => setOpen({ kind: 'email', g })} onCorrect={(g) => setOpen({ kind: 'contact', g })} />
           {c.services ? <BookCard c={c} onChoose={() => setOpen({ kind: 'services' })} /> : null}
           {c.aac ? <AacCard aac={c.aac} office={c.office} /> : null}
           <div className="info-box">
@@ -537,6 +632,29 @@ function OneClient({ id }: { id: string }) {
           }}
         />
       ) : null}
+      {open?.kind === 'client' ? (
+        <ClientDialog
+          client={c}
+          onClose={close}
+          onSaved={(saved) => {
+            setOpen(null);
+            setBox({ kind: 'client', saved });
+            refresh();
+          }}
+        />
+      ) : null}
+      {open?.kind === 'contact' ? (
+        <ContactDialog
+          g={open.g}
+          onClose={close}
+          onSaved={(name) => {
+            setOpen(null);
+            setCorrected((n) => n + 1);
+            setBox({ kind: 'contact', name });
+            refresh();
+          }}
+        />
+      ) : null}
       {open?.kind === 'email' ? (
         <EmailDialog
           g={open.g}
@@ -550,6 +668,30 @@ function OneClient({ id }: { id: string }) {
         />
       ) : null}
     </>
+  );
+}
+
+/** AF-61 to AF-63: what was just saved, on the page that opens after it. */
+function Arrived({ c, just, guardianId }: { c: ClientProfile; just: Exclude<Just, 'email'>; guardianId: string | null }) {
+  const g = c.family.find((x) => x.guardianId === guardianId);
+  if (just === 'used') {
+    return (
+      <Banner kind="ok" title={`You’re using ${possessive(c.firstName)} record`}>
+        <p>Nothing you typed was saved.</p>
+      </Banner>
+    );
+  }
+  if (just === 'joined' && g) {
+    return (
+      <Banner kind="ok" title={`${firstName(g.name)} is added to ${possessive(c.firstName)} family`}>
+        <p>No email was sent.</p>
+      </Banner>
+    );
+  }
+  return (
+    <Banner kind="ok" title={just === 'saved' && g ? `${firstName(g.name)} and ${c.firstName} are saved` : `${c.firstName} is saved`}>
+      <p>No email was sent. Book the first session when you’re ready.</p>
+    </Banner>
   );
 }
 
@@ -634,6 +776,20 @@ function SessionItem({ s, office, children }: { s: ClientSession; office: boolea
         {s.service}, {modeWord(s.mode)}
       </span>
       <SessionState s={s} office={office} />
+      {s.outsideAge ? (
+        <div className="ch-state">
+          <StatusChip kind="outsideage" />
+          <p>
+            {possessive(s.firstName)} age that day is outside the ages set for this service.{stillWaitingText(s.state) ? null : AGE_FLAG}
+          </p>
+          {stillWaitingText(s.state) ? (
+            <p>
+              {stillWaitingText(s.state)}
+              {AGE_FLAG}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
       <div className="ch-acts">{children}</div>
     </li>
   );
@@ -643,7 +799,27 @@ function SessionItem({ s, office, children }: { s: ClientSession; office: boolea
 
 type NewEmail = { guardianId: string; email: string };
 
-function Family({ c, newEmail, onEdit }: { c: ClientProfile; newEmail: NewEmail | null; onEdit: (g: FamilyMember) => void }) {
+/** One approval flag, after the last of AF-82 and AF-83. */
+const AGE_FLAG = (
+  <>
+    {' '}
+    <Flag kind="slp" note="wording" />
+  </>
+);
+const ADULT = 18;
+
+function Family({
+  c,
+  newEmail,
+  onEdit,
+  onCorrect,
+}: {
+  c: ClientProfile;
+  newEmail: NewEmail | null;
+  onEdit: (g: FamilyMember) => void;
+  onCorrect: (g: FamilyMember) => void;
+}) {
+  const adult = (c.ageYears ?? 0) >= ADULT;
   return (
     <section className="card cl-card" aria-labelledby="ch-fam-h">
       <h2 id="ch-fam-h">Family</h2>
@@ -655,7 +831,7 @@ function Family({ c, newEmail, onEdit }: { c: ClientProfile; newEmail: NewEmail 
             <li key={g.guardianId}>
               <h3>{g.name}</h3>
               <p>
-                {relationshipLabel(g.relationship)}.{' '}
+                {g.relationship === 'self' ? 'The client' : relationshipLabel(g.relationship)}.{' '}
                 {g.hasAccount ? `Has a portal account${g.accountEmail ? `: ${g.accountEmail}` : '.'}` : 'No portal account yet.'}
               </p>
               {c.office ? (
@@ -664,19 +840,30 @@ function Family({ c, newEmail, onEdit }: { c: ClientProfile; newEmail: NewEmail 
                   g={g}
                   newEmail={newEmail?.guardianId === g.guardianId ? newEmail.email : null}
                   onEdit={() => onEdit(g)}
+                  onCorrect={() => onCorrect(g)}
                 />
+              ) : null}
+              {c.office ? (
+                <a className="link-btn" href={`${ADD}?guardian=${g.guardianId}&from=${c.clientId}`}>
+                  {g.relationship === 'self' ? 'Add a child for' : 'Add another child for'} {firstName(g.name)}
+                </a>
               ) : null}
             </li>
           ))}
         </ul>
       )}
       {c.office && c.family.length > 0 ? <p>Opening a number or an email is recorded.</p> : null}
+      {c.office ? (
+        <a className="btn btn-ghost btn-sm" href={`${ADD}?client=${c.clientId}`}>
+          {adult ? 'Add another contact' : 'Add another parent or guardian'}
+        </a>
+      ) : null}
     </section>
   );
 }
 
 /** `newEmail`: just saved here, so an address already on screen never stays the old one. */
-function Contact({ g, newEmail, onEdit }: { g: FamilyMember; newEmail: string | null; onEdit: () => void }) {
+function Contact({ g, newEmail, onEdit, onCorrect }: { g: FamilyMember; newEmail: string | null; onEdit: () => void; onCorrect: () => void }) {
   const [state, setState] = useState<FamilyContact | 'busy' | 'error' | null>(null);
   const [code, setCode] = useState<{ code: string; expiresAt: string } | null>(null);
   const [making, setMaking] = useState(false);
@@ -727,9 +914,23 @@ function Contact({ g, newEmail, onEdit }: { g: FamilyMember; newEmail: string | 
 
   return (
     <div className="ch-contact">
+      {g.hasEmail || g.hasAccount ? null : (
+        <div className="info-box">
+          <Icon name="mail" />
+          <div>
+            <b>No email on file</b>
+            <p>
+              Tell this family about bookings yourself. Send the Zoom link yourself, after a booking is confirmed. <Flag kind="clinic" note="wording" />
+            </p>
+            <button className="link-btn" type="button" onClick={onEdit}>
+              Add an email<span className="sr"> for {g.name}</span>
+            </button>
+          </div>
+        </div>
+      )}
       {has ? (
         <div className="ch-shown" tabIndex={-1} ref={shown}>
-          <b>{state.phone ?? 'No number on file.'}</b>
+          <b>{state.phone ? everydayPhone(state.phone) : 'No number on file.'}</b>
           {g.hasAccount ? null : <b>{newEmail ?? state.email ?? 'No email on file.'}</b>}
         </div>
       ) : (
@@ -743,13 +944,17 @@ function Contact({ g, newEmail, onEdit }: { g: FamilyMember; newEmail: string | 
           <button className="link-btn" type="button" onClick={() => void show()} aria-disabled={state === 'busy' || undefined}>
             <Icon name="phone" />
             <span>
-              {g.hasAccount ? 'Show phone number' : 'Show phone and email'}
+              {g.hasAccount ? 'Show phone number' : g.hasEmail ? 'Show phone and email' : 'Show phone'}
               <span className="sr"> of {g.name}</span>
             </span>
           </button>
         </>
       )}
-      {g.hasAccount ? null : (
+      {g.hasAccount ? (
+        <p>
+          {possessive(name)} name, phone and email can’t be changed here, because {name} has an account. <Flag kind="clinic" note="wording" />
+        </p>
+      ) : (
         <>
           {code ? (
             <div className="alert-box ok ch-box" role="status" tabIndex={-1} ref={codeBox}>
@@ -761,7 +966,7 @@ function Contact({ g, newEmail, onEdit }: { g: FamilyMember; newEmail: string | 
                   <span aria-hidden="true">{groupCode(code.code)}</span>
                 </p>
                 <p>
-                  It works until {whenText(code.expiresAt)} and stops after several wrong tries. {name} signs up with the email on file.{' '}
+                  It works until {whenText(code.expiresAt)} and stops after several wrong tries. {g.hasEmail ? `${name} signs up with the email on file.` : `${name} can sign up with any email and this code.`}{' '}
                   <Flag kind="clinic" note="how codes are given out" />
                 </p>
               </div>
@@ -779,9 +984,14 @@ function Contact({ g, newEmail, onEdit }: { g: FamilyMember; newEmail: string | 
                 Create an invite code<span className="sr"> for {g.name}</span>
               </button>
             )}
-            <button className="link-btn" type="button" onClick={onEdit}>
-              Edit email<span className="sr"> of {g.name}</span>
+            <button className="link-btn" type="button" onClick={onCorrect}>
+              Edit name and phone<span className="sr"> of {g.name}</span>
             </button>
+            {g.hasEmail ? (
+              <button className="link-btn" type="button" onClick={onEdit}>
+                Edit email<span className="sr"> of {g.name}</span>
+              </button>
+            ) : null}
           </div>
         </>
       )}

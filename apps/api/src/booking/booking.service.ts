@@ -235,6 +235,7 @@ interface StaffAppointmentRow {
   can_change: boolean;
   recorded: boolean;
   seats: {
+    seatId: string;
     clientId: string;
     firstName: string | null;
     status: SeatStatus;
@@ -304,6 +305,7 @@ function staffAppointment(a: StaffAppointmentRow, exceptions: ExceptionRule[] = 
     canChange: a.can_change,
     rulesApproved: a.rules_approved,
     seats: a.seats.map((s) => ({
+      seatId: s.seatId,
       clientId: s.clientId,
       firstName: s.firstName,
       state: seatState(s.status, s.paymentRequired),

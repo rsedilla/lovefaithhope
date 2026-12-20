@@ -121,7 +121,6 @@ describe('OpenAPI contract (§11.7)', () => {
       '/api/v1/staff/appointments/{appointmentId}/move',
       '/api/v1/staff/appointments/{appointmentId}/zoom-link',
       '/api/v1/staff/appointments/{appointmentId}/zoom-link/open',
-      '/api/v1/staff/booking/families',
       '/api/v1/staff/booking/families/search',
       '/api/v1/staff/child-links',
       '/api/v1/staff/child-links/count',

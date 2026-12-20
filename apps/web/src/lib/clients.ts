@@ -51,13 +51,13 @@ export function numberText(n: number, length: number | null | undefined): string
 
 const PARENTS = ['mother', 'father', 'legal_guardian'];
 
-/** "Parent: Joy A.", "Parents: …", "Family: …", "Own account", "No parent linked" (spec §2). */
+/** "Parent: Joy A.", "Parents: …", "Family: …", "Contact: the client" (an adult, with or without an account), "No parent linked" (spec §2). */
 export function peopleLines(people: readonly Person[]): string[] {
   if (people.length === 0) return ['No parent linked'];
   const parents = people.filter((p) => PARENTS.includes(p.relationship)).map((p) => p.name);
   const family = people.filter((p) => p.relationship !== 'self' && !PARENTS.includes(p.relationship)).map((p) => p.name);
   return [
-    ...(people.some((p) => p.relationship === 'self') ? ['Own account'] : []),
+    ...(people.some((p) => p.relationship === 'self') ? ['Contact: the client'] : []),
     ...(parents.length ? [`${parents.length === 1 ? 'Parent' : 'Parents'}: ${parents.join(', ')}`] : []),
     ...(family.length ? [`Family: ${family.join(', ')}`] : []),
   ];

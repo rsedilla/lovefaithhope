@@ -4,7 +4,7 @@ import { Icon, type IconName } from './Icon';
 // (SKILL.md §1.7, §13.5–13.6). Two neutral tokens only: "attention" (peach) for something that needs an action,
 // "info" (mist) for everything else. No red or green.
 
-export type ChipKind = 'payment' | 'clinic' | 'linked' | 'online' | 'f2f' | 'cancelled' | 'confirmed' | 'waitlisted' | 'attended' | 'noshow' | 'refused' | 'you' | 'match' | 'same' | 'different' | 'open' | 'notopen' | 'screened';
+export type ChipKind = 'payment' | 'clinic' | 'linked' | 'online' | 'f2f' | 'cancelled' | 'confirmed' | 'waitlisted' | 'attended' | 'noshow' | 'refused' | 'you' | 'match' | 'same' | 'different' | 'open' | 'notopen' | 'screened' | 'outsideage';
 
 const CHIPS: Record<ChipKind, { icon: IconName; label: string; tone: 'a' | 'i' }> = {
   payment: { icon: 'wallet', label: 'Waiting for payment', tone: 'a' },
@@ -27,6 +27,8 @@ const CHIPS: Record<ChipKind, { icon: IconName; label: string; tone: 'a' | 'i' }
   open: { icon: 'check', label: 'Open to book', tone: 'i' },
   notopen: { icon: 'info', label: 'Not open', tone: 'i' },
   screened: { icon: 'check', label: 'Screening done', tone: 'i' },
+  // A booked session a corrected birth date no longer allows (AF-82).
+  outsideage: { icon: 'alert', label: 'Age no longer fits', tone: 'a' },
 };
 
 export function StatusChip({ kind }: { kind: ChipKind }) {

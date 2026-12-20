@@ -516,26 +516,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/staff/booking/families": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * @deprecated
-         * @description Replaced by POST /staff/booking/families/search.
-         */
-        get: operations["StaffBookingController_families"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/staff/therapists/{therapistId}/clients/{clientId}/services": {
         parameters: {
             query?: never;
@@ -1996,6 +1976,11 @@ export interface components {
             exception?: components["schemas"]["ExceptionDto"];
         };
         StaffSeat: {
+            /**
+             * Format: uuid
+             * @description The seat, as the payment proof routes name it.
+             */
+            seatId: string;
             /** Format: uuid */
             clientId: string;
             firstName?: string | null;
@@ -5678,57 +5663,6 @@ export interface operations {
                 "application/json": components["schemas"]["FamiliesSearchDto"];
             };
         };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FamilyChoices"];
-                };
-            };
-            /** @description Problem Details (RFC 9457) */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description Problem Details (RFC 9457) */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description Problem Details (RFC 9457) */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
-    StaffBookingController_families: {
-        parameters: {
-            query?: {
-                /** @description Part of a parent’s or a client’s name. Empty = the first families by name. */
-                q?: string;
-                /** @description Only this client’s families, the one with a portal account first. */
-                clientId?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
         responses: {
             200: {
                 headers: {

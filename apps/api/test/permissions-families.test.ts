@@ -130,7 +130,10 @@ describe('adding a family (ADR 0054)', () => {
     assert.deepEqual(me.family.map((p: Json) => [p.guardianId, p.relationship, p.hasAccount, p.hasEmail]), [[saved.guardianId, 'mother', false, true]]);
     const found = (await office.post('/staff/booking/families/search', { q: f.contactName.toUpperCase() })).body as Json;
     assert.deepEqual(found.families.map((x: Json) => [x.guardianId, x.hasAccount, x.hasEmail]), [[saved.guardianId, false, true]]);
-    assert.deepEqual((await office.get(`/staff/booking/families?q=${f.givenName}`)).body, (await office.post('/staff/booking/families/search', { q: f.givenName })).body);
+    const byChild = (await office.post('/staff/booking/families/search', { q: f.givenName })).body as Json;
+    assert.deepEqual(byChild.families, found.families, 'found by the client’s name too');
+    const old = await office.get('/staff/booking/families');
+    assert.equal(old.status, 404, 'no search with the name in the address');
     const link = await owner.query('SELECT status::text, requested_by_user_id, confirmed_by_user_id, identity_checked_at FROM lfh.guardian_client_link WHERE client_id = $1', [saved.clientId]);
     assert.deepEqual(link.rows, [{ status: 'confirmed', requested_by_user_id: boss.id, confirmed_by_user_id: boss.id, identity_checked_at: null }], 'case 8: the office user, whatever is sent');
   });

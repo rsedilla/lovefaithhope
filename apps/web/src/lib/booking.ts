@@ -61,6 +61,21 @@ export function modeWord(mode: SessionMode): string {
   return mode === 'online' ? 'online' : 'face-to-face';
 }
 
+/**
+ * The contacts of a session who get its emails, and those with no email on file, by first name, each once (add-family
+ * spec §10.1). Seats cancelled before are left out.
+ */
+export function byEmail(seats: readonly Pick<StaffSeat, 'state' | 'guardianName' | 'guardianHasEmail'>[]): { reached: string[]; unreached: string[] } {
+  const live = seats.filter((s) => s.state !== 'cancelled');
+  const names = (has: boolean) => [...new Set(live.filter((s) => s.guardianHasEmail === has).map((s) => firstWord(s.guardianName)))];
+  return { reached: names(true), unreached: names(false) };
+}
+
+/** "Ana gets an email", "Ana and Ben get an email". */
+export function getEmail(names: readonly string[]): string {
+  return `${listWords(names)} ${names.length === 1 ? 'gets' : 'get'} an email`;
+}
+
 /** The modes a service is offered in, online first. */
 export function modesOf(s: Pick<StaffService, 'online' | 'faceToFace'>): SessionMode[] {
   const out: SessionMode[] = [];

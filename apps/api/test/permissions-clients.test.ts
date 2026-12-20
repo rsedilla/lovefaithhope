@@ -549,9 +549,9 @@ describe('the list, the client page and the history', () => {
        VALUES ($1, $2, 'father', 'confirmed', $3, $3, now())`,
       [other.guardianId, p.clientId, boss.id],
     );
-    const r = (await office.get(`/staff/booking/families?clientId=${p.clientId}`)).body as Json;
+    const r = (await office.post('/staff/booking/families/search', { clientId: p.clientId })).body as Json;
     assert.deepEqual(r.families.map((f: Json) => f.guardianId), [p.guardianId, other.guardianId]);
-    assert.deepEqual((await therapist2.get(`/staff/booking/families?clientId=${p.clientId}`)).body, { families: [] }, 'case 5');
+    assert.deepEqual((await therapist2.post('/staff/booking/families/search', { clientId: p.clientId })).body, { families: [] }, 'case 5');
   });
 });
 
