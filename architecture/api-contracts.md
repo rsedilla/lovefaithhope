@@ -197,7 +197,7 @@ ADR 0054; `SKILL.md` §3.17, §3.22, §5.34. Office only (§4.23): a therapist o
 | `PUT /staff/clients/:clientId/details` (key) | Office | Corrects the client's name and birth date, at the `version` the page showed. `outsideAge` lists the coming sessions the age rule no longer allows; none is moved or cancelled | 200; 400; 404; 409 `details_changed`, `nothing_changed` |
 | `PUT /staff/guardians/:guardianId/contact` (key) | Office | Corrects the name and phone of a contact with no account, at the `version` shown | 200; 400 (field `phone`: `emailOrPhone`); 404; 409 `has_account`, `details_changed`, `nothing_changed` |
 
-`GET /staff/clients/:clientId` also gives the office `onFile` (with its `version`), `family[].version` and `upcoming[].outsideAge`, and everyone `family[].hasEmail`. `GET /staff/guardians/:guardianId/contact` also gives `name` and `version`. The booked, moved and cancelled answers give `seats[].guardianHasEmail`.
+`GET /staff/clients/:clientId` also gives the office `onFile` (with its `version`), `family[].version` and `upcoming[].outsideAge`, and everyone `family[].hasEmail`. `GET /staff/guardians/:guardianId/contact` also gives `name` and `version`. The booked, moved and cancelled answers give `seats[].guardianHasEmail`, and `seats[].seatId` for "Add payment screenshot", so the page doesn't have to open the client's record (and log a visit) to find it.
 
 ## Error codes
 
