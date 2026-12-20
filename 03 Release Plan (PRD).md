@@ -55,7 +55,7 @@ Parents in Manila, many in the Binondo / Chinese-Filipino community, who worry a
 
 ### Launch 2
 **J3a. A new family's first sessions (ADR 0046)**
-1. The family sends the request form or a message; the clinic books the first session for them (FR-30), with no account.
+1. The family sends the request form or a message; the clinic adds the family (ADR 0054) and books the first session for them (FR-30), with no account.
 2. The family gets the confirmation by email, with the Zoom link for an online session (`SKILL.md` §7.9); for a paid seat, the family sends the payment screenshot and the clinic uploads it, then approves it as a separate step (§5.24, §5.25; the clinic owner confirms this, §16.78).
 3. Once the family is committed, the clinic gives them an invite code (J4).
 
@@ -133,7 +133,7 @@ The database and API keep all four roles and their checks unchanged. More therap
 **Accounts and roles**
 - FR-19 Parents, therapists and coordinators/admins shall sign in per `decisions/0002`. Staff accounts shall use a second factor.
 - FR-20 Every API request shall check the user's role and ownership on the server. A parent sees only children linked to them; a therapist sees only their own appointments' details; coordinators see all.
-- FR-21 A parent can add a child, and edit or withdraw the request while it waits; the link becomes active only after a coordinator confirms it. A child the clinic already holds can be linked to a parent's existing account by a coordinator after an identity check (ADR 0051).
+- FR-21 A parent can add a child, and edit or withdraw the request while it waits; the link becomes active only after a coordinator confirms it. A child the clinic already holds can be linked to a parent's existing account by a coordinator after an identity check (ADR 0051), and so can a new child the clinic adds (ADR 0054).
 - FR-22 Parents can view and update their own contact details and delete their account (subject to retention rules, `NEEDS CLINIC APPROVAL`).
 
 **Booking**
@@ -144,7 +144,7 @@ The database and API keep all four roles and their checks unchanged. More therap
 - FR-27 Parents can reschedule or cancel within the clinic's policy window (`NEEDS CLINIC APPROVAL`); outside it, they're asked to contact the clinic.
 - FR-28 (Out of scope, ADR 0019; kept for the paid group feature.) Play Group: coordinators create classes (date, time, capacity, min. 3); parents request seats; the system shows seats left and flags classes under minimum before a cut-off.
 - FR-29 AAC: families submit a screening request; a coordinator turns it into a screening appointment, or closes it with a reason from a short list (`NEEDS SLP APPROVAL`; the family sees a neutral message, ADR 0023). The request is made from the child's card, the Book page or the AAC page, for a child only; the office books the screening (ADR 0052).
-- FR-30 Coordinators can book, move or cancel on a parent's behalf (e.g. after a phone call), and every change is logged.
+- FR-30 Coordinators can book, move or cancel on a parent's behalf (e.g. after a phone call), and every change is logged. They can add a new family with no account, another child or another parent, with a check for a likely match before saving (ADR 0054).
 - FR-30a The first appointment of a new client is a paid **Initial Assessment**, except where `SKILL.md` §16.45 / §16.29 route the client to the AAC path (whether that is paid: §16.55). The website takes no payment (`SKILL.md` §5.22); the Join link needs a confirmed appointment (§7.4). For each seat that needs payment, the client uploads a GCash or bank-transfer screenshot in the portal, or a coordinator or admin uploads the one a family sent by message or email, usually a family without an account (ADR 0046; clinic owner confirms, §16.78); a coordinator or admin approves it, which confirms the seat in the same step and sends the confirmation and opens the Join link (`SKILL.md` §5.23–5.27, ADR 0011). Payment is online only, with no cash path or override, and in a Dyad the session goes ahead for the paid family (ADR 0012). Automatic cancelling of seats still unpaid at the start time waits for the clinic owner (`SKILL.md` §16.58).
 - FR-30b The clinic works in **programs of sessions of 60 minutes** (program length a setting, default 24); the therapist records each session (number and date) and the portal shows "session N of [length]" (`SKILL.md` §5.28). Details wait for §16.46. Recording, correcting and choosing the next services: `SKILL.md` §5.33 (ADR 0053).
 - FR-30c Coordinators see a list of payment proofs waiting for approval, soonest appointment first, and approve or reject each with a reason (`SKILL.md` §5.23, §5.25).
@@ -156,7 +156,7 @@ The database and API keep all four roles and their checks unchanged. More therap
 **Staff dashboard**
 - FR-33 Therapists set weekly availability, time off and a default Zoom link; they can override the link per appointment.
 - FR-34 Therapists see a day, week and month view of their own appointments (their calendar), with their time off shown as blocked and unconfirmed seats shown apart from confirmed ones; tapping a day in the month view opens that day, and a session history of the appointments they delivered (dates, attended, sessions used); more only if `SKILL.md` §16.23 allows. Clinical notes stay out until `SKILL.md` §16.49 is decided. Recording follows `SKILL.md` §5.33 (ADR 0053).
-- FR-35 Coordinators see the whole clinic schedule, pending Launch 2 booking requests and AAC screening requests (Launch 1 form enquiries arrive by email only and are not stored, ADR 0005), Play Group rosters (out of scope, ADR 0019) and parent–child link requests (with a possible-match hint for a child the clinic already holds, and refused requests stored apart from ended links, ADR 0023; direct link to a child the clinic already holds, ADR 0051). In Launch 2 this is the clinic owner's own calendar plus the queues (ADR 0018), plus a list of emails that didn't reach families, with the affected session's time, soonest first (ADR 0023, ADR 0025); staff fix the contact email of a family with no portal account (ADR 0025). The clinic also has a Clients page, with one page per client, where she chooses what the family can book (ADR 0053).
+- FR-35 Coordinators see the whole clinic schedule, pending Launch 2 booking requests and AAC screening requests (Launch 1 form enquiries arrive by email only and are not stored, ADR 0005), Play Group rosters (out of scope, ADR 0019) and parent–child link requests (with a possible-match hint for a child the clinic already holds, and refused requests stored apart from ended links, ADR 0023; direct link to a child the clinic already holds, ADR 0051). In Launch 2 this is the clinic owner's own calendar plus the queues (ADR 0018), plus a list of emails that didn't reach families, with the affected session's time, soonest first (ADR 0023, ADR 0025); staff fix the contact email of a family with no portal account (ADR 0025). The clinic also has a Clients page, with one page per client, where she chooses what the family can book (ADR 0053) and corrects the details the clinic recorded (ADR 0054).
 
 **Notifications**
 - FR-36 The system shall send booking confirmation, reminder(s) (timing `NEEDS CLINIC APPROVAL`, default 24 h before) and change/cancel notices by **email (Brevo) to every parent**, plus Web Push if the parent opted in. **No SMS** (owner, 2026-12-02).
@@ -323,3 +323,4 @@ Measurement: form counts and bookings from the database; Google Search Console; 
 | 2026-12-17 | ADR 0051: FR-21 edit, withdraw and direct link; FR-35 direct link | Chief AI |
 | 2026-12-18 | ADR 0052: FR-29 where an AAC request starts, children only, the office books the screening | Chief AI |
 | 2026-12-19 | ADR 0053: FR-30b, FR-34 and FR-35, recording and correcting attendance, the Clients page, choosing what a family can book | Chief AI |
+| 2026-12-21 | ADR 0054: J3a, FR-21, FR-30 and FR-35, adding a family, another child or parent, and correcting details | Chief AI |
