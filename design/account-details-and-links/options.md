@@ -1,5 +1,7 @@
 # Account details and contact links: options
 
+**Chosen: Option B, 2026-12-22.** The decision is ADR 0055 (`decisions/2026-12-22-0055-account-details-and-link-fixes.md`); where this file and ADR 0055 differ, ADR 0055 is the spec.
+
 Options round, 2026-12-22. Nothing here is approved or built. Brief and assumptions: `brief.md`. Research: `research-comparison.md` (findings R1 to R8 below). Mockup: `mockup.html` (one file; pick an option and a state in the box at the top, like `design/add-family/mockup.html`). Screenshots: `screens/` (section 7). Every person, date and number is made up.
 
 **The two jobs**
@@ -128,7 +130,7 @@ The two mistakes that matter most here are a wrong person seeing a child (§1.1)
 2. **An ended link doesn't stop booking emails.** A seat's `guardian_id` can't be re-pointed (no UPDATE grant), and `lfh.meeting_link_for_notification()` (0007) checks the seat and appointment, not the link. So a reminder with the Zoom link could still reach Ben for Lia's online session. Question 6; API permission case 3 may need a sub-case.
 3. **"Book again with Ana"** therefore means cancel and book anew; the cancellation email must not go to Ben (question 6).
 4. **Which name the parent changes.** The clinic sees `guardian.full_name`; the account has `app_user.display_name`. Decide whether one change updates both.
-5. **An adult who is their own contact and renames themselves:** the "same name" rule (ADR 0054 Decision 11) is checked only when the link is made, and the client's name doesn't follow. The clinic would see two names for one person. Decide whether the parent page hides name change for a "self" contact, or tells them to ask the clinic.
+5. **An adult who is their own contact and renames themselves:** the "same name" rule (ADR 0054 Decision 11) is checked only when the link is made, and the client's name doesn't follow. The clinic would see two names for one person. Decide whether the parent page hides name change for a "self" contact, or tells them to ask the clinic. *Settled by ADR 0055 Decision 13: the portal offers no name change and says to ask the clinic; the clinic corrects the client's and the contact's name together.*
 6. **A waiting AAC screening request** made by the person whose link ends (§5.32): erasing a guardian withdraws their waiting requests; ending a link should probably do the same.
 7. **The email change** has an API (`auth.controller.ts`) but no portal page was found in `apps/web` in a quick look; Account needs it beside these rows.
 8. Phone numbers typed as 0917… are stored in the international form, as on Add a family.

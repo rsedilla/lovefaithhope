@@ -203,7 +203,9 @@ export const SERVICE_END = `
 /** The logged read of phone and contact email (DM 4.7). $1 = guardian. */
 export const CONTACT = `
   SELECT x.mobile_phone, CASE WHEN g.user_id IS NULL THEN x.contact_email END AS contact_email, g.user_id IS NOT NULL AS has_account,
-         g.full_name AS name, lfh.row_version(g.updated_at) AS version, lfh.phone_changed_by_parent(g.id) AS phone_changed_at
+         g.full_name AS name, lfh.row_version(g.updated_at) AS version, lfh.phone_changed_by_parent(g.id) AS phone_changed_at,
+         EXISTS (SELECT 1 FROM lfh.guardian_client_link l
+                 WHERE l.guardian_id = g.id AND l.relationship = 'self' AND l.status = 'confirmed') AS own_contact
   FROM lfh.guardian_contact(ARRAY[$1::uuid]) x JOIN lfh.guardian g ON g.id = x.guardian_id`;
 
 /** `done`, `same`, `has_account` or `not_found` (ADR 0025 Decision 4; migration 0036). */

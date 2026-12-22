@@ -377,7 +377,19 @@ export function differentContactText(c: Pick<MatchedContact, 'name' | 'hasAccoun
 
 // ---- the API's answers ----
 
-export type FamilyAnswer = 'check' | 'needs_request' | 'linked' | 'changed' | 'same' | 'account' | 'field' | 'not_found' | 'forbidden' | 'unsure' | 'refused';
+export type FamilyAnswer =
+  | 'check'
+  | 'needs_request'
+  | 'linked'
+  | 'changed'
+  | 'same'
+  | 'account'
+  | 'own_contact'
+  | 'field'
+  | 'not_found'
+  | 'forbidden'
+  | 'unsure'
+  | 'refused';
 
 /**
  * What a refused save is. "It wasn’t saved" only when the API clearly said no (any 4xx with a code); everything else is
@@ -397,6 +409,8 @@ export function familyAnswer(status: number, code: string | undefined): FamilyAn
       return 'same';
     case 'has_account':
       return 'account';
+    case 'own_contact':
+      return 'own_contact'; // a client's own contact: the name changes only with the client's (ADR 0055 Decision 13)
     case 'validation_failed':
       return 'field';
     case 'not_found':

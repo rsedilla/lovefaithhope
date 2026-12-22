@@ -487,6 +487,12 @@ export class FamilyContact {
 
   @ApiPropertyOptional({ type: String, nullable: true, format: 'date-time', description: 'When the parent last changed their own phone in the portal (ADR 0055 Decision 5).' })
   phoneChangedAt!: string | null;
+
+  @ApiProperty({
+    description:
+      'A client’s own contact (a confirmed self link): the name changes only with the client’s name (ADR 0055 Decision 13); a name change here is 409 own_contact.',
+  })
+  ownContact!: boolean;
 }
 
 export class ContactEmailSaved {

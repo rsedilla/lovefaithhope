@@ -138,6 +138,23 @@ describe('a parent’s own name (ADR 0055 Decisions 3, 4, 13; SKILL.md §3.17)',
     assert.equal(codeOf(await put(me, '/portal/account/name', { fullName: 'Someone Else' })), '409 own_contact');
   });
 
+  it('nor can the office rename an own contact without an account on the contact alone; the phone yes (Decision 13)', async () => {
+    const f = await makeFamily(owner, { ageYears: 30, account: false });
+    await owner.query("UPDATE lfh.guardian_client_link SET relationship = 'self' WHERE guardian_id = $1", [f.guardianId]);
+    const onFile = async (): Promise<Json> => (await office.get(`/staff/guardians/${f.guardianId}/contact`)).body as Json;
+    const was = await onFile();
+    assert.deepEqual([was.ownContact, was.hasAccount], [true, false], 'the dialog knows it is an own contact');
+    const path = `/staff/guardians/${f.guardianId}/contact`;
+    const newPhone = phone();
+    assert.equal(codeOf(await put(office, path, { name: 'Someone Else', phone: was.phone, version: was.version })), '409 own_contact');
+    assert.equal(codeOf(await put(office, path, { name: 'Someone Else', phone: newPhone, version: was.version })), '409 own_contact', 'nothing saved, not even the phone');
+    assert.equal((await onFile()).phone, was.phone);
+    assert.equal(codeOf(await put(office, path, { name: was.name, phone: newPhone, version: was.version })), '200 ok', 'the phone alone');
+    assert.deepEqual([(await onFile()).name, (await onFile()).phone], [was.name, newPhone]);
+    const other = await makeFamily(owner, { account: false });
+    assert.equal((await office.get(`/staff/guardians/${other.guardianId}/contact`)).body?.ownContact, false, 'a parent of a child is no own contact');
+  });
+
   it('refuses an empty name, a name with control characters, and one too long', async () => {
     const me = await parentOf(await makeFamily(owner));
     for (const fullName of ['', '   ', 'Bad\u0007Name', 'x'.repeat(121)]) {

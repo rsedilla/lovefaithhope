@@ -129,7 +129,7 @@ export class StaffAacController {
     return this.aac.request(principal, reqIdOf(res), params.requestId);
   }
 
-  /** "Mark as contacted". No email. 409 `request_withdrawn` or `request_answered`. */
+  /** "Mark as contacted". No email. 409 `request_withdrawn`, `request_withdrawn_link_ended` or `request_answered`. */
   @Post(':requestId/contacted')
   @HttpCode(200)
   @IdempotencyHeader()
@@ -146,7 +146,10 @@ export class StaffAacController {
     return answer(res, await this.aac.contacted(principal, reqIdOf(res), idem, params.requestId, body.version));
   }
 
-  /** Closes a waiting request with a reason; the family gets a nameless email. 409 `request_withdrawn` or `request_answered`. */
+  /**
+   * Closes a waiting request with a reason; the family gets a nameless email. 409 `request_withdrawn`,
+   * `request_withdrawn_link_ended` (withdrawn when the parent's link to the child ended, ADR 0055) or `request_answered`.
+   */
   @Post(':requestId/close')
   @HttpCode(200)
   @IdempotencyHeader()
@@ -165,7 +168,8 @@ export class StaffAacController {
 
   /**
    * Books the screening and moves the request to Booked, in one transaction. 409 `slot_taken`, `child_already_booked`,
-   * `consent_required`, `online_closed`, `child_not_linked`, `request_withdrawn`, `request_answered`.
+   * `consent_required`, `online_closed`, `child_not_linked`, `request_withdrawn`, `request_withdrawn_link_ended`,
+   * `request_answered`.
    */
   @Post(':requestId/book')
   @IdempotencyHeader()

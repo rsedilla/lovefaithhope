@@ -63,6 +63,40 @@ SELECT test.is((SELECT g.full_name || '|' || u.display_name FROM lfh.guardian g 
 SELECT test.is((SELECT count(*) FROM lfh.notification WHERE kind = 'details_changed_notice' AND recipient_user_id = test.uid('parent.b@example.invalid')),
                0::bigint, 'an office correction queues no notice');
 
+-- The same for an own contact with no account: correct_contact() doesn't change the name on its own (Decision 13; ADR
+-- 0054 Decision 11); the phone can still be corrected; correct_client() renames both.
+:as_owner
+INSERT INTO lfh.guardian (id, full_name, mobile_phone, created_by_user_id)
+VALUES ('00000000-0000-7000-8000-000000004293', 'Dado Ownself', '+639170004203', test.uid('coordinator@example.invalid'));
+INSERT INTO lfh.client (id, given_name, family_name, date_of_birth, created_by_user_id)
+VALUES ('00000000-0000-7000-8000-000000004294', 'Dado', 'Ownself', date '1988-04-04', test.uid('coordinator@example.invalid'));
+INSERT INTO lfh.guardian_client_link (guardian_id, client_id, relationship, status, confirmed_by_user_id, confirmed_at, requested_by_user_id)
+VALUES ('00000000-0000-7000-8000-000000004293', '00000000-0000-7000-8000-000000004294', 'self', 'confirmed',
+        test.uid('coordinator@example.invalid'), now(), test.uid('coordinator@example.invalid'));
+:as_super
+SELECT lfh.row_version(updated_at) AS own_v FROM lfh.guardian WHERE id = '00000000-0000-7000-8000-000000004293' \gset
+:as_coordinator
+SELECT test.is(lfh.correct_contact('00000000-0000-7000-8000-000000004293', :'own_v', 'Someone Else', '+639170004203'), 'own_contact',
+               'Decision 13: the office can''t rename an own contact on the contact record alone');
+SELECT test.is(lfh.correct_contact('00000000-0000-7000-8000-000000004293', :'own_v', 'Someone Else', '+639170004299'), 'own_contact',
+               'not even together with the phone: nothing is saved');
+:as_super
+SELECT test.is((SELECT full_name || '|' || mobile_phone FROM lfh.guardian WHERE id = '00000000-0000-7000-8000-000000004293'),
+               'Dado Ownself|+639170004203', 'nothing changed');
+:as_coordinator
+SELECT test.is(lfh.correct_contact('00000000-0000-7000-8000-000000004293', :'own_v', 'Dado Ownself', '+639170004299'), 'done',
+               'the phone alone can still be corrected');
+:as_super
+SELECT test.is((SELECT full_name || '|' || mobile_phone FROM lfh.guardian WHERE id = '00000000-0000-7000-8000-000000004293'),
+               'Dado Ownself|+639170004299', 'the phone changed, the name did not');
+:as_coordinator
+SELECT test.is(lfh.correct_client('00000000-0000-7000-8000-000000004294',
+                                  (SELECT lfh.row_version(updated_at) FROM lfh.client WHERE id = '00000000-0000-7000-8000-000000004294'),
+                                  'Dadoy', 'Ownself', date '1988-04-04'), 'done', 'the client-name correction is the one route');
+:as_super
+SELECT test.is((SELECT full_name FROM lfh.guardian WHERE id = '00000000-0000-7000-8000-000000004293'),
+               'Dadoy Ownself', 'and it renames the own contact too');
+
 -- =========================================================================================================
 -- 2. A parent's own phone (Decisions 2, 5, 10; §3.19)
 -- =========================================================================================================

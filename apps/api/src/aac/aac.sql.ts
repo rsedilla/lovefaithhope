@@ -190,6 +190,27 @@ export const SCHEDULE = `SELECT lfh.schedule_screening($1::uuid, $2::int, $3::uu
 export const CONTACTED = `SELECT lfh.mark_screening_contacted($1::uuid, $2::int)::text AS answer`;
 export const CLOSE = `SELECT lfh.close_screening_request($1::uuid, $2::int, $3::lfh.aac_close_reason)::text AS answer`;
 
+/**
+ * Office only: whether a withdrawn request was withdrawn because the parent's link to the child ended (ADR 0055
+ * Decision 14), not by the parent. From what the database already keeps: the change-log row that made it `withdrawn`
+ * was written by someone other than the parent's own account (the office ending the link, link_end_effects(); or a
+ * screening cancelled later, screening_back_to_waiting()), and the link has ended. No such row (retention): false, so
+ * the screen keeps the plain "withdrew" words. $1 = request.
+ */
+export const WITHDRAWN_BY_LINK_END = `
+  SELECT EXISTS (
+    SELECT 1 FROM lfh.aac_screening_request q JOIN lfh.guardian g ON g.id = q.guardian_id
+    WHERE lfh.is_office() AND q.id = $1::uuid AND q.status = 'withdrawn'
+      AND EXISTS (SELECT 1 FROM lfh.guardian_client_link l
+                  WHERE l.guardian_id = q.guardian_id AND l.client_id = q.client_id AND l.status = 'revoked')
+      AND NOT EXISTS (SELECT 1 FROM lfh.guardian_client_link l
+                      WHERE l.guardian_id = q.guardian_id AND l.client_id = q.client_id AND l.status = 'confirmed')
+      AND EXISTS (SELECT 1 FROM audit.change_log c
+                  WHERE c.table_name = 'aac_screening_request' AND c.row_id = q.id AND c.operation = 'UPDATE'
+                    AND 'status' = ANY (c.changed_columns) AND c.new_row ->> 'status' = 'withdrawn'
+                    AND (c.actor_user_id IS NULL OR g.user_id IS NULL OR c.actor_user_id <> g.user_id))
+  ) AS link_ended`;
+
 /** The family and child of a request, for the booking. $1 = request. */
 export const REQUEST_FAMILY = `
   SELECT q.client_id, q.guardian_id, q.screening_appointment_id FROM lfh.aac_screening_request q

@@ -182,6 +182,7 @@ export function parentAnswer(status: number, code: string | undefined): ParentAn
 /** What the clinic's Book, Close or Contacted came back with (AR-147 to AR-153, AR-162 to AR-164). */
 export type OfficeAnswer =
   | 'withdrawn'
+  | 'withdrawn_link_ended'
   | 'answered'
   | 'slot_taken'
   | 'child_busy'
@@ -197,6 +198,8 @@ export function officeAnswer(status: number, code: string | undefined): OfficeAn
   switch (code) {
     case 'request_withdrawn':
       return 'withdrawn';
+    case 'request_withdrawn_link_ended':
+      return 'withdrawn_link_ended'; // withdrawn when the parent's link to the child ended (ADR 0055 Decision 14)
     case 'request_answered':
       return 'answered';
     case 'slot_taken':

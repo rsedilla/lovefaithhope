@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url';
 import { type Page, type TestInfo, expect, test } from '@playwright/test';
 import { PASSWORD, latestCode, ownClientIp, sql } from './account-kit';
 import { endLink, expectFits, expectTargets, hold, linkChild, loseReply, parent, recordChild, screen, signInFamily, surname, tab, yearsAgo } from './children-kit';
-import { expectNoAxeViolations, watchConsole } from './helpers';
+import { expectNoAxeViolations, shot, watchConsole } from './helpers';
 import { type TherapistAccount, createTherapist, manilaDate, setUsualHours, signInStaff } from './schedule-kit';
 
 // A parent's own name, phone and email, and a contact link's own page, its relationship fix and its end
@@ -401,6 +401,34 @@ test('an adult who is their own contact: no relationship to correct, end only (D
   await expect(page.getByRole('link', { name: 'Correct the relationship' })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'End this link' })).toBeVisible();
   await shoot(page, info, 'b-staff-10-own-contact-adult');
+});
+
+test('an adult who is their own contact, no account: the phone here; the name only with the client’s (Decision 13)', async ({ page }, info) => {
+  const problems = watchConsole(page);
+  await staff(page, 'admin');
+  const fam = surname();
+  const dado = recordChild({ given: 'Dado', family: fam, born: yearsAgo(30) });
+  const self = heldContact(dado, `Dado ${fam}`, 'self');
+  await page.goto(`/staff/clients/client?id=${dado}`);
+  await page.getByRole('button', { name: /^Edit name and phone/ }).click();
+  const dialog = page.getByRole('dialog', { name: 'Edit Dado’s name and phone' });
+  await expect(dialog).toContainText(`Contact’s full name: Dado ${fam}`);
+  await expect(dialog).toContainText('Correct the name on the client’s details; it changes both.');
+  await expect(dialog.getByLabel('Contact’s full name')).toHaveCount(0);
+  await expect(dialog.getByLabel(/^Phone/)).toHaveValue('+15550100043');
+  const size = page.viewportSize()!;
+  await page.setViewportSize({ width: 320, height: 800 });
+  expect(await page.locator('dialog[open]').evaluate((d) => d.scrollWidth - d.clientWidth), 'fits at 320 px').toBeLessThanOrEqual(0);
+  await page.setViewportSize(size);
+  await expectTargets(page, 'own contact dialog');
+  await expectNoAxeViolations(page);
+  await shot(page, info, 'b-staff-17-own-contact-name-and-phone', false, SHOTS);
+  const tel = mobile();
+  await dialog.getByLabel(/^Phone/).fill(tel.typed);
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(sql(`SELECT full_name || '|' || mobile_phone FROM lfh.guardian WHERE id = :'g';`, { g: self.guardianId })).toBe(`Dado ${fam}|${tel.stored}`);
+  expect(problems).toEqual([]);
 });
 
 test('a therapist: “You can’t do this”, and the API answers nothing', async ({ page }, info) => {

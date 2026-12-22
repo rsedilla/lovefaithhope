@@ -3293,6 +3293,8 @@ export interface components {
              * @description When the parent last changed their own phone in the portal (ADR 0055 Decision 5).
              */
             phoneChangedAt?: string | null;
+            /** @description A client’s own contact (a confirmed self link): the name changes only with the client’s name (ADR 0055 Decision 13); a name change here is 409 own_contact. */
+            ownContact: boolean;
         };
         ContactEmailDto: {
             /** Format: email */

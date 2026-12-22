@@ -449,7 +449,7 @@ describe('the contact details of a family without an account (ADR 0025)', () => 
     const mark = `wyvern${randomUUID().slice(0, 6)}`;
     const path = `/staff/guardians/${f.guardianId}`;
     const { version, ...onFile } = (await office.get(`${path}/contact`)).body as Json;
-    assert.deepEqual(onFile, { name: f.guardianName, phone: '+15550100777', email: null, hasAccount: false, phoneChangedAt: null });
+    assert.deepEqual(onFile, { name: f.guardianName, phone: '+15550100777', email: null, hasAccount: false, phoneChangedAt: null, ownContact: false });
     assert.match(version, /^\d+$/);
     await owner.query("INSERT INTO lfh.email_delivery_issue (email, issue, first_seen_at, last_seen_at) VALUES ($1, 'hard_bounce', now(), now())", [`${mark}.a@example.com`]);
     assert.equal((await put(office, `${path}/email`, { email: `  ${mark.toUpperCase()}.A@example.com ` })).status, 200);
@@ -462,7 +462,7 @@ describe('the contact details of a family without an account (ADR 0025)', () => 
     assert.equal(flags.rowCount, 0, 'the undelivered flag of the old address is gone');
     const p = await parent();
     const { version: theirVersion, ...theirs } = (await office.get(`/staff/guardians/${p.guardianId}/contact`)).body as Json;
-    assert.deepEqual(theirs, { name: p.guardianName, phone: '+15550100777', email: null, hasAccount: true, phoneChangedAt: null });
+    assert.deepEqual(theirs, { name: p.guardianName, phone: '+15550100777', email: null, hasAccount: true, phoneChangedAt: null, ownContact: false });
     assert.match(theirVersion, /^\d+$/);
     assert.equal(codeOf(await put(office, `/staff/guardians/${p.guardianId}/email`, { email: `${mark}.c@example.com` })), '409 has_account');
     assert.equal(codeOf(await put(office, `/staff/guardians/${NIL}/email`, { email: `${mark}.c@example.com` })), '404 not_found');

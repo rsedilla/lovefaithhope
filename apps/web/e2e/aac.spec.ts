@@ -12,6 +12,7 @@ import { createTherapist, manilaDate, setUsualHours, signInStaff } from './sched
 // permission test suite" (the API tests in apps/api/test/permissions-aac.test.ts hold every case).
 
 const SHOTS = fileURLToPath(new URL('../../../qa/dev-screens/aac-requests', import.meta.url));
+const DETAILS_SHOTS = fileURLToPath(new URL('../../../qa/dev-screens/account-details-and-links', import.meta.url));
 const LIST = '/portal/children';
 const FORM = '/portal/aac/request';
 const STAFF = '/staff/aac';
@@ -655,7 +656,8 @@ test('the clinic: a child still to be linked (AR-106, AR-125), a parent who no l
   }
 
   // The link ends while the booking page is open: nothing is booked. Since migration 0040 the end withdraws the waiting
-  // request at once (ADR 0055 Decision 14), so the press finds it withdrawn rather than case C.
+  // request at once (ADR 0055 Decision 14), so the press finds it withdrawn rather than case C, and the words say the
+  // link ended: the parent did not withdraw it (Guardian run 1, finding 6). AR-162 above is the parent's own withdrawal.
   await page.goto(`${STAFF}/book?id=${ivy}`);
   await page.getByLabel('Face-to-face', { exact: true }).check();
   await page.getByLabel('Day', { exact: true }).fill(weekday(16));
@@ -664,8 +666,10 @@ test('the clinic: a child still to be linked (AR-106, AR-125), a parent who no l
     c: linked.kids.Ivy!,
   });
   await page.getByRole('button', { name: 'Book and email the family' }).click();
-  await expect(main).toContainText('withdrew this request');
+  await expectFocusOn(page, /Withdrawn when .+’s link ended\./);
+  await expect(main).not.toContainText('withdrew this request');
   await expect(main).toContainText('Nothing was booked or closed');
+  await screen(page, info, 'b-staff-16-aac-withdrawn-link-ended', DETAILS_SHOTS);
   expect(statusOf(ivy)).toBe('withdrawn/-');
   expect(problems.filter((p) => !/409/.test(p))).toEqual([]);
 });

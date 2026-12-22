@@ -331,7 +331,15 @@ export class ClientsService {
   contact(principal: Principal, reqId: string, guardianId: string): Promise<FamilyContact> {
     return this.read(principal, reqId, async (c): Promise<FamilyContact | After> => {
       const r = (
-        await c.query<{ mobile_phone: string | null; contact_email: string | null; has_account: boolean; name: string; version: string; phone_changed_at: Date | null }>(
+        await c.query<{
+          mobile_phone: string | null;
+          contact_email: string | null;
+          has_account: boolean;
+          name: string;
+          version: string;
+          phone_changed_at: Date | null;
+          own_contact: boolean;
+        }>(
           SQL.CONTACT,
           [guardianId],
         )
@@ -344,6 +352,7 @@ export class ClientsService {
             email: r.contact_email,
             hasAccount: r.has_account,
             phoneChangedAt: r.phone_changed_at ? clinicIso(r.phone_changed_at) : null,
+            ownContact: r.own_contact,
           }
         : new After(notFound());
     });

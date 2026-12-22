@@ -204,6 +204,8 @@ interface OnFile {
   readonly phone: string | null;
   readonly hasEmail: boolean;
   readonly version: string;
+  /** A client's own contact (a confirmed self link): the name changes only on the client's details (ADR 0055 Decision 13). */
+  readonly ownContact: boolean;
 }
 type Read = OnFile | 'account' | 'error' | 'signed_out';
 
@@ -212,12 +214,16 @@ async function readContact(guardianId: string): Promise<Read> {
   const { data, response } = await api.GET('/api/v1/staff/guardians/{guardianId}/contact', { params: { path: { guardianId } } });
   if (leaveIfSignedOut(response.status)) return 'signed_out';
   if (!data) return 'error';
-  return data.hasAccount ? 'account' : { name: data.name, phone: data.phone ?? null, hasEmail: Boolean(data.email), version: data.version };
+  return data.hasAccount
+    ? 'account'
+    : { name: data.name, phone: data.phone ?? null, hasEmail: Boolean(data.email), version: data.version, ownContact: data.ownContact };
 }
 
 const contactForm = (f: OnFile): FamilyForm => ({ ...EMPTY_FAMILY, contact: f.name, phone: f.phone ? everydayPhone(f.phone) : '' });
 /** AF-87. */
 const keepPhone = (name: string): string => `${name} has no email on file, so keep a phone number.`;
+/** A client's own contact: one name, corrected with the client's (ADR 0055 Decision 13). NEEDS CLINIC APPROVAL. */
+const OWN_NAME = 'Correct the name on the client’s details; it changes both.';
 
 export function ContactDialog({ g, onClose, onSaved }: { g: FamilyMember; onClose: (stale: boolean) => void; onSaved: (name: string) => void }) {
   const { guardianId } = g;
@@ -288,7 +294,8 @@ function ContactForm({
   onSaved: (name: string) => void;
 }) {
   const [file, setFile] = useState(start);
-  const check = (f: FamilyForm): FamilyError[] => [nameError('contact', f.contact), phoneError(f.phone, file.hasEmail ? null : keepPhone(first))].filter((e) => e !== null);
+  const check = (f: FamilyForm): FamilyError[] =>
+    [file.ownContact ? null : nameError('contact', f.contact), phoneError(f.phone, file.hasEmail ? null : keepPhone(first))].filter((e) => e !== null);
   const c = useCorrection(contactForm(start), check);
   const online = useOnline();
   const { form } = c;
@@ -311,7 +318,7 @@ function ContactForm({
     const list = check(form);
     c.show(list);
     if (list.length > 0) return;
-    const body = { name: cleanText(form.contact), phone, version: file.version };
+    const body = { name: file.ownContact ? file.name : cleanText(form.contact), phone, version: file.version };
     if (body.name === file.name && phone === file.phone) return onClose();
     c.setBusy(true);
     try {
@@ -328,7 +335,7 @@ function ContactForm({
       c.keys.settle();
       if (answer === 'same') return onClose();
       if (answer === 'account') return onAccount();
-      if (answer === 'changed') return await readAgain();
+      if (answer === 'changed' || answer === 'own_contact') return await readAgain(); // own_contact: the name box goes
       const noWay = phoneError('', keepPhone(first))!;
       const wrong = answer !== 'field' ? [] : p?.errors?.some((e) => e.code === 'emailOrPhone') ? [noWay] : familyErrorsFromApi(p?.errors ?? [], form, 'contact');
       if (wrong.length > 0) c.show(wrong);
@@ -343,14 +350,25 @@ function ContactForm({
 
   return (
     <Boxes c={c} online={online} onSave={() => void save()} onClose={onClose}>
-      <TextBox
-        id="ac-contact"
-        label="Contact’s full name"
-        error={c.textOf('contact')}
-        value={form.contact}
-        onChange={(contact) => c.set({ contact })}
-        onLeave={() => c.leaveBox('contact')}
-      />
+      {file.ownContact ? (
+        <div className="field" id="ac-contact-own">
+          <p>
+            Contact’s full name: <b>{file.name}</b>
+          </p>
+          <p className="hint">
+            {OWN_NAME} <Flag kind="clinic" note="wording" />
+          </p>
+        </div>
+      ) : (
+        <TextBox
+          id="ac-contact"
+          label="Contact’s full name"
+          error={c.textOf('contact')}
+          value={form.contact}
+          onChange={(contact) => c.set({ contact })}
+          onLeave={() => c.leaveBox('contact')}
+        />
+      )}
       <PhoneBox id="ac-phone" optional={file.hasEmail} error={c.textOf('phone')} value={form.phone} onChange={(phone) => c.set({ phone })} onLeave={() => c.leaveBox('phone')} />
       {c.textOf('phone') === keepPhone(first) ? (
         <p>

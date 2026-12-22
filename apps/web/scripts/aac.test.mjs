@@ -197,6 +197,7 @@ describe('answers and retries (AR-42 to AR-46, AR-73, AR-150 to AR-152, AR-162, 
     assert.equal(parentAnswer(503, 'try_again'), 'unsure');
     assert.equal(parentAnswer(0, undefined), 'unsure');
     assert.equal(officeAnswer(409, 'request_withdrawn'), 'withdrawn');
+    assert.equal(officeAnswer(409, 'request_withdrawn_link_ended'), 'withdrawn_link_ended', 'withdrawn when the link ended, not by the parent (ADR 0055 Decision 14)');
     assert.equal(officeAnswer(409, 'request_answered'), 'answered');
     assert.equal(officeAnswer(409, 'slot_taken'), 'slot_taken');
     assert.equal(officeAnswer(409, 'child_already_booked'), 'child_busy');

@@ -291,6 +291,29 @@ describe('withdraw (O8, spec §5)', () => {
     assert.equal(codeOf(await q.b.get(`/portal/aac-requests/${y}`)), '404 not_found', 'but its answers are out of the parent’s view');
   });
 
+  it('ADR 0055 Decision 14: a request withdrawn because the clinic ended the link answers request_withdrawn_link_ended, not "the parent withdrew"', async () => {
+    const p = await parent();
+    const requestId = await sent(p);
+    const link = await owner.query<{ id: string }>(
+      "SELECT l.id FROM lfh.guardian_client_link l WHERE l.client_id = $1 AND l.status = 'confirmed'",
+      [p.clientId],
+    );
+    assert.equal(link.rowCount, 1);
+    assert.equal((await send(office, `/staff/links/${link.rows[0]!.id}/end`, { reason: 'entered_in_error' })).status, 200);
+    assert.equal(await statusOf(requestId), 'withdrawn', 'the end withdrew it');
+    assert.equal(codeOf(await close(office, requestId)), '409 request_withdrawn_link_ended');
+    assert.equal(codeOf(await contacted(office, requestId)), '409 request_withdrawn_link_ended');
+    assert.equal(codeOf(await book(office, requestId)), '409 request_withdrawn_link_ended');
+    assert.equal(codeOf(await office.get(`/staff/aac-requests/${requestId}`)), '409 request_withdrawn', 'reading it: unchanged');
+    // The parent's own withdrawal, then the link ends: still the parent's withdrawal (the change log keeps who did it).
+    const q = await parent();
+    const own = await sent(q);
+    assert.equal((await send(q.b, `/portal/aac-requests/${own}/withdraw`)).status, 200);
+    const qLink = (await owner.query<{ id: string }>("SELECT id FROM lfh.guardian_client_link WHERE client_id = $1 AND status = 'confirmed'", [q.clientId])).rows[0]!.id;
+    assert.equal((await send(office, `/staff/links/${qLink}/end`, { reason: 'entered_in_error' })).status, 200);
+    assert.equal(codeOf(await close(office, own)), '409 request_withdrawn');
+  });
+
   it('Decision 13: withdrawing a waiting child request withdraws that child’s open screening request', async () => {
     const p = await parent();
     const add = await send(p.b, '/portal/children', { givenName: `${MARK}Kid`, familyName: 'Okonkwo', dateOfBirth: '2021-05-03', relationship: 'mother' });

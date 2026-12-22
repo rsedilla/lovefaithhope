@@ -40,9 +40,24 @@
 --      - phone_changed_by_parent(): the date of 1, for the office only.
 --   7. correct_client(): correcting the name of a client who is their own contact also corrects the contact's name, and
 --      the account's display name when they have one (Decision 13; ADR 0054 Decision 11 keeps holding).
+--   8. correct_contact(): the office no longer changes the name of a contact who is a client's own contact (a confirmed
+--      `self` link) on its own: `own_contact` (Decision 13; ADR 0054 Decision 11). Their phone can still be corrected;
+--      correct_client() (7) is the one route that renames them, both records together.
 --
--- Lock order (two at once): end_link() locks the person's waiting screening requests for the client, then the link; a
--- booking of a screening locks the request, then the seat, then (enqueue_one) the link: the same order, no cycle.
+-- Lock order (two at once): end_link() locks the person's waiting screening requests for the client, then the link,
+-- then (link_end_effects) the person's pending notices about the client. A booking of a screening locks the request,
+-- then the seat, then (enqueue_one) the link: the same order. But other writers reach enqueue_one()'s share lock on the
+-- link only after they have locked a pending notice or a screening request of that person: a move of a session
+-- (enqueue_appointment cancels the older notices first, 0006), a seat change or cancellation (enqueue_participant
+-- cancels the seat's notices first; a cancelled screening seat then locks its request, screening_back_to_waiting), and
+-- a session record (0036: the seat's notices, then the child's requests). Such a writer and an end_link() for the same
+-- person and client at the same moment can deadlock (40P01). It fails safe: PostgreSQL rolls back one of the two
+-- whole transactions, nothing is half-done (the end and its effects are one transaction, and so is the move with its
+-- notices), and the one left still keeps the rule (enqueue_one or link_end_effects). Every API route that runs these
+-- (end_link, a move, a seat change, a record) goes through idempotentWrite(), which tries a 40P01 once more and then
+-- answers 503 try_again (DM 3.2a). Accepted, not made cycle-free: the link lock would have to come first in every
+-- seat and appointment write, ahead of the booking write keys (DM 3.1), for a race of one office action against one
+-- booking change of the same family. Test: db/tests/44_end_link_deadlock.sh.
 -- Locks: ADD COLUMN with no default rewrites nothing (ACCESS EXCLUSIVE on guardian for an instant); ADD CONSTRAINT
 -- NOT VALID scans nothing; CREATE TRIGGER takes SHARE ROW EXCLUSIVE briefly; CREATE OR REPLACE FUNCTION no table lock.
 -- Expand-then-contract (§12.4): the previous API release changes no guardian's name or phone, ends no link and never
@@ -690,9 +705,51 @@ END $$;
 REVOKE ALL ON FUNCTION lfh.correct_client(uuid, text, text, text, date) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION lfh.correct_client(uuid, text, text, text, date) TO lfh_app;
 
+-- =========================================================================================================
+-- 8. correct_contact(): 0037's, with the part marked 0040
+-- =========================================================================================================
+-- Office only: as 0037, and 'own_contact': the name of a contact who is a client's own contact (a confirmed 'self' link)
+-- changes only with the client's name, through correct_client() (Decision 13; ADR 0054 Decision 11: one person, one
+-- name). Their phone alone can still be corrected.
+CREATE OR REPLACE FUNCTION lfh.correct_contact(p_guardian_id uuid, p_version text, p_full_name text, p_phone text) RETURNS text
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = pg_catalog, lfh, pg_temp AS $$
+DECLARE
+  v_g lfh.guardian;
+BEGIN
+  IF NOT coalesce(lfh.is_office(), false) THEN
+    RETURN 'not_found';
+  END IF;
+  SELECT * INTO v_g FROM lfh.guardian WHERE id = p_guardian_id AND anonymised_at IS NULL FOR UPDATE;
+  IF NOT FOUND THEN
+    RETURN 'not_found';
+  END IF;
+  IF v_g.user_id IS NOT NULL THEN
+    RETURN 'has_account';
+  END IF;
+  IF lfh.row_version(v_g.updated_at) IS DISTINCT FROM p_version THEN
+    RETURN 'changed';
+  END IF;
+  IF p_full_name IS DISTINCT FROM v_g.full_name                                                         -- 0040
+     AND EXISTS (SELECT 1 FROM lfh.guardian_client_link l
+                 WHERE l.guardian_id = p_guardian_id AND l.relationship = 'self' AND l.status = 'confirmed') THEN
+    RETURN 'own_contact';
+  END IF;
+  IF p_phone IS NULL AND v_g.contact_email IS NULL THEN
+    RETURN 'unreachable';
+  END IF;
+  IF (v_g.full_name, v_g.mobile_phone) IS NOT DISTINCT FROM (p_full_name, p_phone) THEN
+    RETURN 'same';
+  END IF;
+  UPDATE lfh.guardian SET full_name = p_full_name, mobile_phone = p_phone WHERE id = p_guardian_id;
+  RETURN 'done';
+END $$;
+REVOKE ALL ON FUNCTION lfh.correct_contact(uuid, text, text, text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION lfh.correct_contact(uuid, text, text, text) TO lfh_app;
+
 -- migrate:down
 -- Removes what 0040 adds that holds no history: the new functions and triggers, and puts back 0006's enqueue_one(),
--- 0025's screening_back_to_waiting(), 0014's meeting_link_for_notification() and 0037's correct_client(). Kept on purpose
+-- 0025's screening_back_to_waiting(), 0014's meeting_link_for_notification(), 0037's correct_client() and 0037's
+-- correct_contact(). Kept on purpose
 -- (§12.13): the column `phone_changed_by_parent_at` and its change-log class (it records when a parent changed the
 -- number the clinic trusts), every ended link and its reason, every notice row; the three CHECKs stay too, so the
 -- `details_changed_notice` rows already queued keep their shape and the old CHECKs, which don't list the kind, never
@@ -796,6 +853,34 @@ BEGIN
     RETURN 'same';
   END IF;
   UPDATE lfh.client SET given_name = p_given_name, family_name = p_family_name, date_of_birth = p_date_of_birth WHERE id = p_client_id;
+  RETURN 'done';
+END $$;
+
+CREATE OR REPLACE FUNCTION lfh.correct_contact(p_guardian_id uuid, p_version text, p_full_name text, p_phone text) RETURNS text
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = pg_catalog, lfh, pg_temp AS $$
+DECLARE
+  v_g lfh.guardian;
+BEGIN
+  IF NOT coalesce(lfh.is_office(), false) THEN
+    RETURN 'not_found';
+  END IF;
+  SELECT * INTO v_g FROM lfh.guardian WHERE id = p_guardian_id AND anonymised_at IS NULL FOR UPDATE;
+  IF NOT FOUND THEN
+    RETURN 'not_found';
+  END IF;
+  IF v_g.user_id IS NOT NULL THEN
+    RETURN 'has_account';
+  END IF;
+  IF lfh.row_version(v_g.updated_at) IS DISTINCT FROM p_version THEN
+    RETURN 'changed';
+  END IF;
+  IF p_phone IS NULL AND v_g.contact_email IS NULL THEN
+    RETURN 'unreachable';
+  END IF;
+  IF (v_g.full_name, v_g.mobile_phone) IS NOT DISTINCT FROM (p_full_name, p_phone) THEN
+    RETURN 'same';
+  END IF;
+  UPDATE lfh.guardian SET full_name = p_full_name, mobile_phone = p_phone WHERE id = p_guardian_id;
   RETURN 'done';
 END $$;
 

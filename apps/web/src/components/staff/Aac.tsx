@@ -384,16 +384,30 @@ export function StaffAacRequestPage() {
   return <Shell>{() => (query === null ? <Skeleton label="Loading the request." /> : <RequestView id={id} />)}</Shell>;
 }
 
-/** AR-162, AR-163, and a request that isn't there. Title AAC screening request. */
-function Ended({ kind, parent }: { kind: 'withdrawn' | 'answered' | 'missing'; parent?: string }) {
+/** How a request the clinic had open ended meanwhile (AR-162, AR-163). `link_ended`: withdrawn by the database when the
+ * parent's link to the child ended (ADR 0055 Decision 14), not by the parent. */
+type EndedKind = 'withdrawn' | 'link_ended' | 'answered';
+
+/**
+ * AR-162, AR-163, and a request that isn't there. Title AAC screening request. The `link_ended` heading ("Withdrawn when
+ * {parent}'s link ended.") is new wording: NEEDS CLINIC APPROVAL (ADR 0055 Decision 14).
+ */
+function Ended({ kind, parent }: { kind: EndedKind | 'missing'; parent?: string }) {
   const title = useTitleFocus(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     ref.current?.focus();
   }, []);
-  const head = kind === 'withdrawn' ? `${parent ?? 'The parent'} withdrew this request.` : kind === 'answered' ? 'This request already has an answer.' : 'We couldn’t find that request.';
-  const line =
+  const head =
     kind === 'withdrawn'
+      ? `${parent ?? 'The parent'} withdrew this request.`
+      : kind === 'link_ended'
+        ? `Withdrawn when ${parent ? `${parent}’s` : 'the parent’s'} link ended.`
+        : kind === 'answered'
+          ? 'This request already has an answer.'
+          : 'We couldn’t find that request.';
+  const line =
+    kind === 'withdrawn' || kind === 'link_ended'
       ? 'Nothing was booked or closed, and there is nothing left to do.'
       : kind === 'answered'
         ? 'Nothing was changed just now.'
@@ -428,7 +442,7 @@ function Ended({ kind, parent }: { kind: 'withdrawn' | 'answered' | 'missing'; p
 
 function RequestView({ id }: { id: string | null }) {
   const { data, reload } = useRequest(id);
-  const [ended, setEnded] = useState<'withdrawn' | 'answered' | null>(null);
+  const [ended, setEnded] = useState<EndedKind | null>(null);
   if (ended && typeof data === 'object') return <Ended kind={ended} parent={firstOf(data.parentName)} />;
   if (data === 'missing') return <Ended kind="missing" />;
   if (data === 'loading')
@@ -479,7 +493,7 @@ function Answers({ a }: { a: AnswersShown }) {
   );
 }
 
-function RequestBody({ r, onEnded, reload }: { r: StaffAacRequest; onEnded: (k: 'withdrawn' | 'answered') => void; reload: () => void }) {
+function RequestBody({ r, onEnded, reload }: { r: StaffAacRequest; onEnded: (k: EndedKind) => void; reload: () => void }) {
   const router = useRouter();
   const title = useTitleFocus(true);
   const child = childOf(r);
@@ -501,8 +515,8 @@ function RequestBody({ r, onEnded, reload }: { r: StaffAacRequest; onEnded: (k: 
   }, [problem]);
 
   function settle(a: OfficeAnswer): boolean {
-    if (a === 'withdrawn') {
-      onEnded('withdrawn');
+    if (a === 'withdrawn' || a === 'withdrawn_link_ended') {
+      onEnded(a === 'withdrawn' ? 'withdrawn' : 'link_ended');
       return true;
     }
     if (a === 'answered') {
@@ -798,7 +812,7 @@ export function StaffAacBookPage() {
 
 function BookView({ id }: { id: string | null }) {
   const { data, reload } = useRequest(id);
-  const [ended, setEnded] = useState<'withdrawn' | 'answered' | null>(null);
+  const [ended, setEnded] = useState<EndedKind | null>(null);
   if (ended && typeof data === 'object') return <Ended kind={ended} parent={firstOf(data.parentName)} />;
   if (data === 'missing') return <Ended kind="missing" />;
   if (data === 'loading') return <Skeleton label="Loading the request." />;
@@ -843,7 +857,7 @@ function CantBook({ r }: { r: StaffAacRequest }) {
 type BookField = 'mode' | 'time' | 'consent';
 const BOOK_ID: Record<BookField, string> = { mode: 'aac-bk-mode-first', time: 'aac-bk-day', consent: 'aac-bk-consent' };
 
-function BookForm({ r, onEnded, onNotLinked }: { r: StaffAacRequest; onEnded: (k: 'withdrawn' | 'answered') => void; onNotLinked: () => void }) {
+function BookForm({ r, onEnded, onNotLinked }: { r: StaffAacRequest; onEnded: (k: EndedKind) => void; onNotLinked: () => void }) {
   const router = useRouter();
   const b = r.booking!;
   const title = useTitleFocus(true);
@@ -903,6 +917,7 @@ function BookForm({ r, onEnded, onNotLinked }: { r: StaffAacRequest; onEnded: (k
       const a = officeAnswer(response.status, problemOf(error)?.code);
       if (a !== 'unsure') keys.settle();
       if (a === 'withdrawn' || a === 'answered') return onEnded(a);
+      if (a === 'withdrawn_link_ended') return onEnded('link_ended');
       if (a === 'not_linked') return onNotLinked(); // the link ended meanwhile: AR-154
       if (a === 'slot_taken') {
         setStart(null);
