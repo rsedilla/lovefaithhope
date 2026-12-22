@@ -1,0 +1,56 @@
+# ADR 0056: No "Today" page; "Booking requests" is a small page; "Emails not sent" stays planned
+
+- **Status:** Accepted (project owner, 2026-12-23: "there's no staff, we need to archive this"; then "Keep Emails not sent"; then "Keep small page" for Booking requests). Decisions 4 to 6 are the Chief AI's, and the project owner may change them.
+- **Changes:** PRD FR-35 and "Done when: Launch 2"; `architecture/launch-2-build-plan.md` row 6; `architecture/api-contracts.md` (`GET /staff/today`). No rule in `SKILL.md` names the "Today" page, so no rule changes there; the rules for confirming or declining a waiting booking are added to `SKILL.md` with the page's design, in the same pull request as the build.
+- **Date:** 2026-12-23
+- **Deciders:** Project owner; Chief AI as marked.
+
+## Context
+- Launch 2 has one staff user, the clinic owner (ADR 0018). The staff menu still lists three pages that were never built: "Today", "Booking requests" and "Emails not sent". "Today" shows an empty placeholder; the other two open a "coming in a later update" page.
+- The project owner asked to archive all three, because there are no other staff.
+- A parent's booking for a service that needs no payment starts as waiting for the clinic (`SKILL.md` §5.16; open for the clinic, §16.24). The calendar shows it, but no page and no API route confirms it. "Booking requests" was the page planned for that.
+- A bounced email is recorded, but no page lists it (`SKILL.md` §8.15). A family the clinic books with no account gets the Zoom link only by email (ADR 0046).
+
+## Options considered
+For "Booking requests":
+
+| Option | Good | Bad |
+|---|---|---|
+| **A. A small page: the waiting bookings, with a count in the menu (chosen)** | She sees that something waits, as for payment proofs and child links | One more page to build |
+| B. No page; confirm from the calendar | Least to build | A waiting booking is noticed only when she opens that day |
+| C. No page; parent bookings confirm at once | Nothing to build | Settles §16.24, which is the clinic owner's choice |
+
+For "Today": keep it as a page, or remove it (chosen): the calendar's day view shows the same day.
+
+For "Emails not sent": archive it, or keep it planned (chosen): without it a bounced confirmation or Zoom-link email is lost with nobody told.
+
+## Decision
+1. **"Today" is not built.** It leaves the staff menu. The calendar's day view is the clinic owner's view of her day.
+2. **"Booking requests" is a small page:** the bookings waiting for the clinic, with a count beside its name in the menu. From it she confirms a waiting booking.
+3. **"Emails not sent" stays planned** as `SKILL.md` §8.15 describes it. It is built before real families rely on emailed Zoom links.
+4. After sign-in, staff land on "My calendar". The staff logo and every "Back to Today" link go there too. (Chief AI)
+5. The `GET /staff/today` route and the "Today" screen code are removed with the menu item, not left unused. (Chief AI)
+6. Whether she can also decline a waiting booking from the page, and what the family is then told, is decided with the page's design, with the owner. Nothing is invented here. (Chief AI)
+
+## Consequences
+- **Good:** one page fewer to build and to learn; no waiting booking can sit unseen; the menu stops offering pages that do not exist.
+- **Bad / accepted:** no single page gathers the day's sessions and every queue. The counts in the menu do that job.
+- **Tests owed (with the build):** through the API, only a coordinator or admin confirms a waiting booking (a parent and a therapist cannot, cases 9 and 10); a seat that needs payment is never confirmed this way (case 16); a retry with the same `Idempotency-Key` confirms once and queues one confirmation per recipient (case 12). In the browser: staff sign-in lands on "My calendar", and the menu has no "Today".
+
+## Cost
+No new service and no monthly cost.
+
+## Follow-ups / open questions
+- The design of the small "Booking requests" page (designer, then the owner).
+- `SKILL.md` §16.24 stays open for the clinic: if parent bookings confirm at once, the page lists nothing for those services.
+- "Emails not sent": a later change.
+
+## Sources
+- Project owner, chat, 2026-12-23.
+- `SKILL.md` §5.16, §5.23, §8.15, §16.24; ADR 0018, ADR 0023, ADR 0025, ADR 0046.
+- `apps/web/src/components/account/AppShell.tsx` (the staff menu) and `apps/api/src/booking/booking.controller.ts` (no route confirms a waiting booking), read on 2026-12-23 at 45b6ae9.
+
+## Change history
+| Date | Change | By |
+|---|---|---|
+| 2026-12-23 | First version | Chief AI |
