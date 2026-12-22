@@ -41,12 +41,12 @@ describe('the card and the rows (spec §2)', () => {
     assert.equal(cardLine({ service: 'AAC Screening', sessionNumber: null, programLength: null }), 'Last: AAC Screening');
     assert.equal(cardLine(null), 'No sessions yet');
   });
-  it('Parent, Parents, Family, Own account, nobody', () => {
+  it('Parent, Parents, Family, the client as their own contact, nobody', () => {
     const p = (name, relationship) => ({ name, relationship });
     assert.deepEqual(peopleLines([p('Joy A.', 'mother')]), ['Parent: Joy A.']);
     assert.deepEqual(peopleLines([p('Rina L.', 'mother'), p('Jun L.', 'legal_guardian')]), ['Parents: Rina L., Jun L.']);
     assert.deepEqual(peopleLines([p('Ana', 'mother'), p('Lola', 'grandparent')]), ['Parent: Ana', 'Family: Lola']);
-    assert.deepEqual(peopleLines([p('Ben', 'self')]), ['Own account']);
+    assert.deepEqual(peopleLines([p('Ben', 'self')]), ['Contact: the client']);
     assert.deepEqual(peopleLines([]), ['No parent linked']);
   });
   it('Today, this year without the year, another year with it', () => {

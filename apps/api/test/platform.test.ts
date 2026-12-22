@@ -121,7 +121,7 @@ describe('OpenAPI contract (§11.7)', () => {
       '/api/v1/staff/appointments/{appointmentId}/move',
       '/api/v1/staff/appointments/{appointmentId}/zoom-link',
       '/api/v1/staff/appointments/{appointmentId}/zoom-link/open',
-      '/api/v1/staff/booking/families',
+      '/api/v1/staff/booking/families/search',
       '/api/v1/staff/child-links',
       '/api/v1/staff/child-links/count',
       '/api/v1/staff/child-links/{requestId}',
@@ -132,7 +132,10 @@ describe('OpenAPI contract (§11.7)', () => {
       '/api/v1/staff/child-links/{requestId}/refuse',
       '/api/v1/staff/clients/search',
       '/api/v1/staff/clients/{clientId}',
+      '/api/v1/staff/clients/{clientId}/details',
       '/api/v1/staff/clients/{clientId}/services',
+      '/api/v1/staff/families',
+      '/api/v1/staff/families/matches',
       '/api/v1/staff/guardians/{guardianId}/contact',
       '/api/v1/staff/guardians/{guardianId}/email',
       '/api/v1/staff/guardians/{guardianId}/invite',
@@ -192,7 +195,9 @@ describe('OpenAPI contract (§11.7)', () => {
     }
     for (const path of [
       '/api/v1/staff/appointments/{appointmentId}/clients/{clientId}/record',
+      '/api/v1/staff/clients/{clientId}/details',
       '/api/v1/staff/clients/{clientId}/services',
+      '/api/v1/staff/guardians/{guardianId}/contact',
       '/api/v1/staff/guardians/{guardianId}/email',
     ]) {
       const key = doc.paths[path]?.put?.parameters?.find((p) => 'name' in p && p.name === 'Idempotency-Key');

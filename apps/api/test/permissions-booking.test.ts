@@ -180,6 +180,17 @@ describe('case 1: Parent A reaches only their own child and appointments (SKILL.
 });
 
 describe('case 2: in the shared Dyad a parent sees and changes only their own seat (SKILL.md §4.6, §5.15)', () => {
+  it('case 2: staff see each family’s own seat ID; Parent A never sees Parent B’s', async () => {
+    const r = await desk.get(`/staff/appointments/${dyadId}`);
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    const want = (await seatRows(owner, dyadId)).map((s) => [s.id, s.client_id, s.guardian_id]);
+    assert.equal(want.length, 2);
+    assert.deepEqual((r.body as Json).seats.map((s: Json) => [s.seatId, s.clientId, s.guardianId]), want);
+    const own = await parentA.get(`/portal/appointments/${dyadId}`);
+    assert.equal(own.status, 200);
+    for (const [seatId] of want.filter(([, client]) => client !== famA.clientId)) assert.ok(!JSON.stringify(own.body).includes(seatId!), 'Parent B’s seat');
+  });
+
   it('case 2 and 9: Parent A cannot move or cancel the Dyad, and the answer names no one from the other family', async () => {
     for (const [path, body] of [
       [`/portal/appointments/${dyadId}/move`, { start: nextStart() }],
@@ -363,17 +374,17 @@ describe('case 5: Therapist 2 reaches only their own calendar and caseload (SKIL
     assert.equal((await owner.query('SELECT 1 FROM lfh.appointment WHERE therapist_id = $1 AND created_by_user_id = $2', [t2.therapistId, t2.id])).rowCount, 0, 'no empty session is left behind');
     assert.equal(await accessRows(t2.id, 'denied', 'client_id', stranger.clientId), 1);
     // The client is as invisible as before: not in the list, no services, and still no booking.
-    const list = (await b2.get(`/staff/booking/families?q=${stranger.firstName}`)).body as Json;
+    const list = (await b2.post('/staff/booking/families/search', { q: stranger.firstName })).body as Json;
     assert.deepEqual(list.families, []);
     assert.equal((await b2.get(`/staff/therapists/me/clients/${stranger.clientId}/services?guardianId=${stranger.guardianId}`)).status, 404);
     assert.equal((await bookFor(b2, 'me', staffBody(stranger, plain))).status, 404);
     // Therapist 1's client A1 is not on Therapist 2's caseload either.
     assert.equal((await bookFor(b2, 'me', staffBody(famA, plain))).status, 404);
-    assert.deepEqual(((await b2.get(`/staff/booking/families?q=${famA.firstName}`)).body as Json).families, []);
+    assert.deepEqual(((await b2.post('/staff/booking/families/search', { q: famA.firstName })).body as Json).families, []);
   });
 
   it('case 5: a therapist books a client who is on their own caseload, in their own calendar', async () => {
-    const list = (await b2.get(`/staff/booking/families?q=${famB.firstName}`)).body as Json;
+    const list = (await b2.post('/staff/booking/families/search', { q: famB.firstName })).body as Json;
     assert.deepEqual(list.families.map((f: Json) => f.guardianId), [famB.guardianId]);
     const r = await bookFor(b2, 'me', staffBody(famB, plain));
     assert.equal(r.status, 201, JSON.stringify(r.body));
@@ -546,7 +557,7 @@ describe('case 9: what a parent can never write (SKILL.md §5.15, §5.17, §11.6
 // The /portal/children routes: permissions-children.test.ts.
 describe('case 10 and 11: every booking route is guarded (SKILL.md §3.13, §4.3)', () => {
   const STAFF = [
-    'GET /staff/booking/families',
+    'POST /staff/booking/families/search',
     'GET /staff/therapists/:therapistId/clients/:clientId/services',
     'GET /staff/therapists/:therapistId/free-slots',
     'POST /staff/therapists/:therapistId/appointments',
@@ -592,7 +603,7 @@ describe('case 10 and 11: every booking route is guarded (SKILL.md §3.13, §4.3
     const id = (made.body as Json).id as string;
     const day = manilaDate(6);
     const staffCalls: [string, string, unknown?][] = [
-      ['GET', `/staff/booking/families?q=${famB.firstName}`],
+      ['POST', '/staff/booking/families/search', { q: famB.firstName }],
       ['GET', `/staff/therapists/${admin.therapistId}/clients/${famB.clientId}/services?guardianId=${famB.guardianId}`],
       ['GET', `/staff/therapists/${admin.therapistId}/free-slots?bookingTypeId=${plain.id}&mode=online&from=${day}&to=${day}`],
       ['POST', `/staff/therapists/${admin.therapistId}/appointments`, staffBody(famB, plain)],
@@ -644,9 +655,9 @@ describe('case 10 and 11: every booking route is guarded (SKILL.md §3.13, §4.3
   it('case 11: a revoked staff session is refused on the next booking request', async () => {
     const extra = await makeTherapist(owner, 'admin', [plain]);
     const session = await signedIn(server, extra);
-    assert.equal((await session.get('/staff/booking/families')).status, 200);
+    assert.equal((await session.post('/staff/booking/families/search', {})).status, 200);
     await owner.query('DELETE FROM lfh.user_session WHERE user_id = $1', [extra.id]);
-    assert.equal((await session.get('/staff/booking/families')).status, 401);
+    assert.equal((await session.post('/staff/booking/families/search', {})).status, 401);
     assert.equal((await bookFor(session, 'me', staffBody(famB, plain))).status, 401);
   });
 });
@@ -730,7 +741,7 @@ describe('case 14: booking leaves no personal data, code or link in the logs (SK
     const logFrom = server.logs.length;
     const changeFrom = (await owner.query<{ id: string }>('SELECT coalesce(max(id), 0)::text AS id FROM audit.change_log')).rows[0]!.id;
     await giveConsent(owner, f, plain);
-    assert.equal((await boss.get(`/staff/booking/families?q=${f.firstName}`)).status, 200);
+    assert.equal((await boss.post('/staff/booking/families/search', { q: f.firstName })).status, 200);
     assert.equal((await boss.get(`/staff/therapists/me/clients/${f.clientId}/services?guardianId=${f.guardianId}`)).status, 200);
     const made = await bookFor(desk, t1.therapistId, staffBody(f, plain, { mode: 'online' }));
     assert.equal(made.status, 201, JSON.stringify(made.body));

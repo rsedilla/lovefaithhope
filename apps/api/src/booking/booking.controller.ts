@@ -9,7 +9,7 @@ import { AppointmentParams, LinkToOpen, TherapistParams } from '../schedule/sche
 import {
   ClientParams,
   DaysQuery,
-  FamiliesQuery,
+  FamiliesSearchDto,
   FamilyChoices,
   GuardianParams,
   InviteCode,
@@ -66,16 +66,17 @@ export function answer<T>(res: Response, written: Written<T>): T {
 export class StaffBookingController {
   constructor(private readonly booking: BookingService) {}
 
-  /** Families the account may book for, with their clients. Search by a parent's or a client's name. */
-  @Get('booking/families')
+  /** Families the account may book for, with their clients. Search by a parent's or a client's name. Changes nothing. */
+  @Post('booking/families/search')
+  @HttpCode(200)
   @ApiOkResponse({ type: FamilyChoices })
   @ApiProblems(400, 401, 403)
-  async families(
-    @Query() query: FamiliesQuery,
+  async searchFamilies(
+    @Body() body: FamiliesSearchDto,
     @CurrentPrincipal() principal: Principal,
     @Res({ passthrough: true }) res: Response,
   ): Promise<FamilyChoices> {
-    return { families: await this.booking.families(principal, reqIdOf(res), query.q ?? '', query.clientId ?? null) };
+    return { families: await this.booking.families(principal, reqIdOf(res), body.q ?? '', body.clientId ?? null) };
   }
 
   /** The services one client can be booked into with this therapist, and the consent wording in force. */

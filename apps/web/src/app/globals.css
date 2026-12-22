@@ -1032,11 +1032,11 @@
   @media (forced-colors: active) { .sess { border: 1px solid CanvasText; } }
 
   .day-grid { list-style: none; margin: 0; padding: 0; overflow: hidden; }
-  .day-grid li { display: grid; grid-template-columns: 64px minmax(0, 1fr); min-height: 64px; border-top: 1px solid var(--line); }
+  .day-grid li { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); min-height: 64px; border-top: 1px solid var(--line); }
   .day-grid li:first-child { border-top: 0; }
-  .hr { padding: 10px 8px 0 12px; font-size: var(--text-label); font-weight: 600; display: grid; align-content: start; gap: 2px; }
+  .hr { padding: 10px 6px 0 12px; font-size: var(--text-label); font-weight: 600; display: grid; align-content: start; justify-items: start; gap: 2px; }
   .hr-items { display: grid; gap: 6px; align-content: start; padding: 4px 8px 4px 0; min-width: 0; }
-  .now-tag { justify-self: start; background: var(--color-navy); color: var(--color-white); border-radius: var(--radius-pill); padding: 0 8px; }
+  .now-tag { justify-self: start; background: var(--color-navy); color: var(--color-white); border-radius: var(--radius-pill); padding: 0 7px; white-space: nowrap; }
   .day-grid li.is-off .hr { background: var(--surf); }
   .day-grid li.is-now { box-shadow: inset 4px 0 0 var(--color-navy); }
 
@@ -1093,7 +1093,7 @@
     .mcell { min-height: 104px; padding: 10px 6px; }
     .mdots { max-width: 100px; gap: 4px; }
     .day-grid { max-width: 760px; }
-    .day-grid li { grid-template-columns: 84px minmax(0, 1fr); }
+    .day-grid li { grid-template-columns: 5.25rem minmax(0, 1fr); }
   }
 }
 
@@ -1643,5 +1643,52 @@
     .ch-hist > li { grid-template-columns: 200px minmax(0, 1fr) minmax(0, 220px) 150px; gap: 16px; align-items: center; }
     /* The action stays in the last column when a row has no number or chip. */
     .ch-hist > li > .ch-acts { grid-column: 4; justify-self: end; justify-content: flex-end; text-align: right; }
+  }
+}
+
+/* ---------- Add a family, and correcting its details (design/add-family/spec.md; ADR 0054) ---------- */
+@layer components {
+  .af-page { max-width: 760px; }
+  .af-page > .err-summary, .af-page > .alert-box, .af-page > .warn-box { margin: 0; }
+  .af-page > .err-summary:focus-visible { outline: 3px solid var(--focus-c); outline-offset: 3px; }
+  .af-card { display: grid; gap: 22px; align-content: start; }
+  .af-boxes { display: contents; }
+  .af-card .hint, .af-form .hint { margin: 0; }
+  .af-card legend, .af-form legend { margin-bottom: 6px; }
+  .af-own { margin-top: 10px; }
+  .af-own .radio label { min-height: 52px; padding: 8px 12px; gap: 8px; font-size: 16px; line-height: 1.25; }
+  .af-read { display: block; font-weight: 600; font-size: 20px; line-height: 1.35; color: var(--head); overflow-wrap: anywhere; }
+  .af-card .alert-box, .af-card .info-box { margin: 0; }
+  .af-card .info-box > div, .af-page .info-box > div { min-width: 0; overflow-wrap: anywhere; }
+  .af-page .info-box b { display: block; font-size: 17px; color: var(--head); }
+  .af-page .info-box p { margin: 4px 0 0; }
+  .af-page .info-box ul { margin: 4px 0 0; padding-left: 22px; }
+  .af-page .info-box .btn, .af-page .alert-box .btn { margin-top: 10px; }
+  .af-age { font-weight: 600; margin: 8px 0 0; }
+  .af-age:empty { margin: 0; }
+  .af-foot { display: grid; gap: 8px; justify-items: start; }
+  .af-foot .btn { width: 100%; }
+  .af-foot p { margin: 0; }
+  .af-rows { list-style: none; margin: 0; padding: 0; }
+  .af-rows li { display: grid; gap: 6px; justify-items: start; padding: 14px 0; border-top: 1px solid var(--line); }
+  .af-rows li:first-child { border-top: 0; padding-top: 0; }
+  .af-rows h2 { font-size: 18px; margin: 0; }
+  .af-top { display: grid; gap: 8px; justify-items: start; }
+  .ch-edit { margin-top: 2px; }
+  .ch-contact .info-box > div { min-width: 0; }
+  .ch-contact .info-box b { display: block; color: var(--head); }
+  .bk-none-add { display: grid; gap: 10px; justify-items: start; }
+  .bk-step .bk-noemail { margin-top: 12px; }
+  .ch-alone { margin-bottom: 18px; }
+  .ch-alone p { margin: 0 0 8px; }
+  .ch-alone p:last-child { margin: 0; }
+  .bk-noemail > div { min-width: 0; }
+  .bk-noemail b { display: block; color: var(--head); }
+  .bk-noemail p { margin: 4px 0 0; }
+  .phead-acts { display: flex; flex-wrap: wrap; gap: 10px; }
+  @media (max-width: 899px) { .phead-acts { width: 100%; } }
+  @media (min-width: 900px) {
+    .af-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; }
+    .af-foot .btn { width: auto; }
   }
 }

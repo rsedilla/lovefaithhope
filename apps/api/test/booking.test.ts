@@ -80,13 +80,14 @@ after(async () => {
 describe('staff: choosing a family, a service and a time', () => {
   it('lists families with their clients by name, and never an email or a phone number', async () => {
     const f = await makeFamily(owner, { ageYears: 4 });
-    const r = await office.get(`/staff/booking/families?q=${encodeURIComponent(f.firstName.slice(0, 9).toUpperCase())}`);
+    const r = await office.post('/staff/booking/families/search', { q: f.firstName.slice(0, 9).toUpperCase() });
     assert.equal(r.status, 200, JSON.stringify(r.body));
     const found = (r.body as Json).families.find((x: Json) => x.guardianId === f.guardianId);
     assert.deepEqual(found, {
       guardianId: f.guardianId,
       name: f.guardianName,
       hasAccount: true,
+      hasEmail: true,
       clients: [{ clientId: f.clientId, firstName: f.firstName, familyName: f.familyName, ageMonths: 48 }],
     });
     const text = JSON.stringify(r.body);
@@ -96,12 +97,12 @@ describe('staff: choosing a family, a service and a time', () => {
       [admin.id],
     );
     assert.ok((logged.rowCount ?? 0) >= 1, 'the list of children is in the access log (§10.5)');
-    assert.equal((await office.get(`/staff/booking/families?q=${'x'.repeat(81)}`)).status, 400);
+    assert.equal((await office.post('/staff/booking/families/search', { q: 'x'.repeat(81) })).status, 400);
   });
 
   it('a family with only a pending link is not offered', async () => {
     const f = await makeFamily(owner, { link: 'pending' });
-    const r = await office.get(`/staff/booking/families?q=${f.firstName}`);
+    const r = await office.post('/staff/booking/families/search', { q: f.firstName });
     assert.deepEqual((r.body as Json).families, []);
   });
 
@@ -175,16 +176,16 @@ describe('staff: booking for a family (SKILL.md §5.19; PRD FR-30)', () => {
     assert.equal(b.start, body.start);
     assert.ok(['Room 1', 'Room 2'].includes(b.room));
     assert.deepEqual(b.exceptions, []);
+    const [seat] = await seatRows(owner, b.id);
     assert.deepEqual(b.seats, [
-      { clientId: f.clientId, firstName: f.firstName, state: 'confirmed', guardianId: f.guardianId, guardianName: f.guardianName, guardianHasAccount: true },
+      { seatId: seat!.id, clientId: f.clientId, firstName: f.firstName, state: 'confirmed', guardianId: f.guardianId, guardianName: f.guardianName, guardianHasAccount: true, guardianHasEmail: true },
     ]);
     const row = (await appointmentRow(owner, b.id))!;
     assert.equal(row.created_by_user_id, admin.id);
     assert.equal(row.therapist_id, admin.therapistId);
     assert.equal(row.minutes, 60);
-    const seat = (await seatRows(owner, b.id))[0]!;
-    assert.equal(seat.booked_by_user_id, admin.id, 'booked_by is the staff member (§5.19)');
-    assert.equal(seat.consent_method, null, 'no consent is needed face-to-face');
+    assert.equal(seat!.booked_by_user_id, admin.id, 'booked_by is the staff member (§5.19)');
+    assert.equal(seat!.consent_method, null, 'no consent is needed face-to-face');
     const queued = await notices(owner, b.id);
     assert.equal(queued.booking_confirmed, 1);
     const logged = await owner.query<{ actor_user_id: string }>(
@@ -232,6 +233,7 @@ describe('staff: booking for a family (SKILL.md §5.19; PRD FR-30)', () => {
     assert.equal(b.seats[0].state, 'waiting_for_payment');
     assert.equal(b.seats[0].guardianHasAccount, false);
     const seat = (await seatRows(owner, b.id))[0]!;
+    assert.equal(b.seats[0].seatId, seat.id, 'the seat a payment screenshot is added to');
     assert.equal(seat.status, 'pending');
     assert.equal(seat.payment_required, true);
     assert.equal((await notices(owner, b.id)).booking_confirmed, undefined, 'no confirmation before payment');

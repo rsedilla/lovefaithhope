@@ -18,7 +18,9 @@ import {
   type StaffService,
   type StaffServices,
   ageText,
+  byEmail,
   firstWord,
+  getEmail,
   groupCode,
   keyKeeper,
   listWords,
@@ -30,13 +32,14 @@ import {
   spellCode,
   unmetRules,
 } from '@/lib/booking';
+import { type Just, justOf, landing } from '@/lib/families';
 import { clockOf, clockOptions, dateOf, instant, isYmd, manilaToday, shortDay, time12, whenRange, whenText } from '@/lib/schedule';
 import { Flag } from '../Flag';
 import { Icon } from '../Icon';
-import { AppShell, ShellLoading } from '../account/AppShell';
+import { AppShell, ShellLoading, isOffice } from '../account/AppShell';
 import { FieldError } from '../account/Fields';
 import { usePrivatePage } from '../account/PrivateGuard';
-import { LoadError, NotATherapist, OWN, Skeleton, leaveIfSignedOut, useOwnSchedule, useQuery } from './ScheduleParts';
+import { LoadError, NotATherapist, OWN, Skeleton, leaveIfSignedOut, useOnce, useOwnSchedule, useQuery } from './ScheduleParts';
 
 // Book for a family, Move and Cancel (design/staff-dashboard screens 24, 24b-c, 25, 26, 27, 28; PRD FR-23-27,
 // FR-30). The session goes into the signed-in account's own calendar: there is no therapist step (SKILL.md
@@ -46,8 +49,6 @@ import { LoadError, NotATherapist, OWN, Skeleton, leaveIfSignedOut, useOwnSchedu
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
 const TIMES = clockOptions();
 const SAMPLE_TIMES = 'sample times: length, buffers and start times (§16.30, §16.31, §16.46)';
-/** Emails are written to the outbox now and sent by a later increment (build plan, Launch 2 Increment 7). */
-const EMAIL_LATER = 'Sending emails comes in a later update; until then, tell the family yourself.';
 
 function newKeys() {
   return keyKeeper(() => crypto.randomUUID());
@@ -258,8 +259,11 @@ export function StaffBook() {
   const [done, setDone] = useState<StaffAppointment | null>(null);
   const [round, setRound] = useState(0);
   // ?client= from the client's page: the family and the client are chosen already (design/clients-history/spec.md §1).
-  const client = useQuery()?.get('client') ?? null;
-
+  const query = useQuery();
+  const client = query?.get('client') ?? null;
+  // &guardian= chooses the contact too, and &just= shows once what was saved before (design/add-family/spec.md §1).
+  const guardian = query?.get('guardian') ?? null;
+  const just = justOf(useOnce('just'));
   if (!session) return <ShellLoading />;
 
   return (
@@ -283,10 +287,20 @@ export function StaffBook() {
       {who.state === 'none' ? (
         <NotATherapist text="A session is booked into a therapist’s own calendar. This account is not set up as a therapist, so it can’t book one." />
       ) : null}
-      {who.state === 'ready' && !done ? <BookForm key={round} clientId={round === 0 ? client : null} onDone={setDone} /> : null}
+      {who.state === 'ready' && !done ? (
+        <BookForm
+          key={round}
+          clientId={round === 0 ? client : null}
+          guardianId={round === 0 ? guardian : null}
+          just={round === 0 ? just : null}
+          office={isOffice(session)}
+          onDone={setDone}
+        />
+      ) : null}
       {who.state === 'ready' && done ? (
         <Booked
           appointment={done}
+          office={isOffice(session)}
           onAnother={() => {
             setDone(null);
             setRound((n) => n + 1);
@@ -297,9 +311,87 @@ export function StaffBook() {
   );
 }
 
-function BookForm({ clientId, onDone }: { clientId: string | null; onDone: (a: StaffAppointment) => void }) {
+/** AF-04, AF-05: a family that isn't on record yet. Only the office can add one. */
+function NoFamily({ searched, office }: { searched: boolean; office: boolean }) {
+  return (
+    <div className="bk-none-add">
+      <p className="bk-none">{searched ? 'No family matches that name.' : 'No families on record yet.'}</p>
+      {office ? (
+        <a className="btn btn-primary" href="/staff/clients/new?from=book">
+          Add a family
+        </a>
+      ) : null}
+    </div>
+  );
+}
+
+/** "Add an email" opens the client's page with the email dialog (add-family spec §7). Only the office can add one. */
+function NoEmailBox({ title, office, clientId, guardianId, children }: { title: string; office: boolean; clientId: string; guardianId: string; children: ReactNode }) {
+  return (
+    <div className="info-box bk-noemail">
+      <Icon name="mail" />
+      <div>
+        <b>{title}</b>
+        <p>
+          {children} <Flag kind="clinic" note="wording" />
+        </p>
+        {office ? (
+          <a className="link-btn" href={landing('client', clientId, guardianId, 'email')}>
+            Add an email
+          </a>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+/** AF-60, AF-62, AF-63: what "Add a family" just did, on the booking page it opened. */
+function Arrived({ just, family, client }: { just: Just; family: FamilyChoice | null; client: ClientChoice }) {
+  const child = client.firstName;
+  const contact = firstWord(family?.name);
+  const open = (
+    <p>
+      <a className="link-btn" href={`/staff/clients/client?id=${client.clientId}`}>
+        Open {possessive(child)} page
+      </a>
+    </p>
+  );
+  if (just === 'used') {
+    return (
+      <Banner kind="ok" title={`You’re using ${possessive(child)} record`}>
+        <p>Nothing you typed was saved.</p>
+        {open}
+      </Banner>
+    );
+  }
+  const title = just === 'own' ? `${child} is saved` : just === 'joined' ? `${contact} is added to ${possessive(child)} family` : `${contact} and ${child} are saved`;
+  return (
+    <Banner kind="ok" title={title}>
+      <p>No email was sent. Now choose the service.</p>
+      {open}
+    </Banner>
+  );
+}
+
+function BookForm({
+  clientId,
+  guardianId,
+  just,
+  office,
+  onDone,
+}: {
+  clientId: string | null;
+  guardianId: string | null;
+  just: Just | null;
+  office: boolean;
+  onDone: (a: StaffAppointment) => void;
+}) {
   /** Looking up the family of ?client=. When it isn't found, step 1 is the ordinary list. */
   const [looking, setLooking] = useState(clientId !== null);
+  /** What was just saved, with the names it needs; gone once another family is chosen. */
+  const [arrived, setArrived] = useState<{ family: FamilyChoice | null; client: ClientChoice } | null>(null);
+  /** The contacts of ?client= when she must choose one herself (add-family spec §3.1). */
+  const [contacts, setContacts] = useState<readonly FamilyChoice[] | null>(null);
   const [q, setQ] = useState('');
   const [found, setFound] = useState<FamilyAnswer | null>(null);
   const [familyTick, setFamilyTick] = useState(0);
@@ -331,15 +423,22 @@ function BookForm({ clientId, onDone }: { clientId: string | null; onDone: (a: S
     if (!clientId) return;
     let live = true;
     void api
-      .GET('/api/v1/staff/booking/families', { params: { query: { clientId } } })
+      .POST('/api/v1/staff/booking/families/search', { body: { clientId } })
       .then(({ data, response }) => {
         if (!live || leaveIfSignedOut(response.status)) return;
-        // The person with a portal account comes first, so she books for someone who can see it; "Change" is there.
-        const f = data?.families[0];
+        // Without guardian=, the person with a portal account comes first, so she books for someone who can see it;
+        // "Change" is there. After "Use this client" with several contacts, she chooses (add-family spec §3.1).
+        const all = data?.families ?? [];
+        const ask = just === 'used' && guardianId === null && all.length > 1;
+        const f = all.find((x) => x.guardianId === guardianId) ?? all[0];
         const c = f?.clients.find((x) => x.clientId === clientId);
         if (f && c) {
-          setFamily(f);
-          setClient(c);
+          if (ask) setContacts(all);
+          else {
+            setFamily(f);
+            setClient(c);
+          }
+          if (just && just !== 'email') setArrived({ family: ask ? null : f, client: c });
         }
         setLooking(false);
       })
@@ -347,15 +446,15 @@ function BookForm({ clientId, onDone }: { clientId: string | null; onDone: (a: S
     return () => {
       live = false;
     };
-  }, [clientId]);
+  }, [clientId, guardianId, just]);
 
   const term = q.trim().toLowerCase();
   useEffect(() => {
-    if (family || looking) return;
+    if (family || looking || contacts) return;
     let live = true;
     const timer = window.setTimeout(() => {
       void api
-        .GET('/api/v1/staff/booking/families', { params: { query: term ? { q: term } : {} } })
+        .POST('/api/v1/staff/booking/families/search', { body: term ? { q: term } : {} })
         .then(({ data, response }) => {
           if (!live || leaveIfSignedOut(response.status)) return;
           setFound({ q: term, families: data ? data.families : null });
@@ -366,7 +465,7 @@ function BookForm({ clientId, onDone }: { clientId: string | null; onDone: (a: S
       live = false;
       window.clearTimeout(timer);
     };
-  }, [term, family, looking, familyTick]);
+  }, [term, family, looking, contacts, familyTick]);
 
   const pairKey = family && client ? `${family.guardianId}|${client.clientId}|${servicesTick}` : null;
   useEffect(() => {
@@ -398,6 +497,7 @@ function BookForm({ clientId, onDone }: { clientId: string | null; onDone: (a: S
     if (step === 'family') {
       setFamily(null);
       setClient(null);
+      setContacts(null);
     }
     if (step === 'family' || step === 'client') setServiceId(null);
     if (step !== 'mode') {
@@ -415,7 +515,7 @@ function BookForm({ clientId, onDone }: { clientId: string | null; onDone: (a: S
     clearFrom('family');
     focusNext.current = 'picked';
     setFamily(f);
-    setClient(f.clients.length === 1 ? f.clients[0]! : null);
+    setClient((contacts ? f.clients.find((c) => c.clientId === clientId) : undefined) ?? (f.clients.length === 1 ? f.clients[0]! : null));
   }
 
   function pickService(s: StaffService) {
@@ -501,8 +601,12 @@ function BookForm({ clientId, onDone }: { clientId: string | null; onDone: (a: S
     }
   }
 
+  // The families to choose from: the contacts of one client, or what the search found.
+  const list = contacts ?? found?.families ?? null;
+
   return (
     <>
+      {arrived && just ? <Arrived just={just} family={arrived.family} client={arrived.client} /> : null}
       <div aria-live="assertive">
         {banner ? (
           <Banner kind="alert" title={banner.title}>
@@ -518,57 +622,63 @@ function BookForm({ clientId, onDone }: { clientId: string | null; onDone: (a: S
               Family
             </StepHead>
             {family ? (
-              <p className="bk-picked" tabIndex={-1} ref={pickedRef}>
-                <span>
-                  <b>{family.name}</b>, {family.hasAccount ? 'has a portal account' : 'no portal account yet'}
-                </span>
-                <button
-                  className="link-btn"
-                  type="button"
-                  onClick={() => {
-                    focusNext.current = 'search';
-                    clearFrom('family');
-                  }}
-                >
-                  Change<span className="sr"> the family</span>
-                </button>
-              </p>
+              <>
+                <p className="bk-picked" tabIndex={-1} ref={pickedRef}>
+                  <span>
+                    <b>{family.name}</b>, {family.hasAccount ? 'has a portal account' : 'no portal account yet'}
+                  </span>
+                  <button
+                    className="link-btn"
+                    type="button"
+                    onClick={() => {
+                      focusNext.current = 'search';
+                      clearFrom('family');
+                      setArrived(null);
+                    }}
+                  >
+                    Change<span className="sr"> the family</span>
+                  </button>
+                </p>
+                {family.hasEmail ? null : (
+                  <NoEmailBox title="No email on file" office={office} clientId={(client ?? family.clients[0]!).clientId} guardianId={family.guardianId}>
+                    Tell this family about the booking yourself. For an online session, send them the Zoom link yourself, after the booking is confirmed.
+                  </NoEmailBox>
+                )}
+              </>
             ) : looking ? (
               <Skeleton label="Loading the family…" />
             ) : (
               <>
-                <div className="field">
-                  <label htmlFor="bk-q">Parent’s or client’s name</label>
-                  <input
-                    className="input"
-                    id="bk-q"
-                    type="search"
-                    autoComplete="off"
-                    maxLength={80}
-                    value={q}
-                    aria-describedby="bk-q-hint"
-                    onChange={(e) => setQ(e.target.value)}
-                  />
-                  <p className="hint" id="bk-q-hint">
-                    Type part of a name. Only families with a client already on record are listed.
-                  </p>
-                </div>
+                {contacts ? null : (
+                  <div className="field">
+                    <label htmlFor="bk-q">Parent’s or client’s name</label>
+                    <input
+                      className="input"
+                      id="bk-q"
+                      type="search"
+                      autoComplete="off"
+                      maxLength={80}
+                      value={q}
+                      aria-describedby="bk-q-hint"
+                      onChange={(e) => setQ(e.target.value)}
+                    />
+                    <p className="hint" id="bk-q-hint">
+                      Type part of a name. Only families with a client already on record are listed.
+                    </p>
+                  </div>
+                )}
                 <div aria-live="polite">
-                  {found === null ? <Skeleton label="Loading families…" /> : null}
-                  {found && found.families === null ? (
+                  {found === null && !contacts ? <Skeleton label="Loading families…" /> : null}
+                  {found && found.families === null && !contacts ? (
                     <LoadError title="The families didn’t load" text="Check the connection, then try again." onRetry={() => setFamilyTick((n) => n + 1)} />
                   ) : null}
-                  {found?.families && found.families.length === 0 ? (
-                    <p className="bk-none">
-                      {found.q ? 'No family matches that name.' : 'No families on record yet.'} Adding a new family here comes in a later update.
-                    </p>
-                  ) : null}
+                  {list && list.length === 0 ? <NoFamily searched={Boolean(found?.q)} office={office} /> : null}
                 </div>
-                {found?.families && found.families.length > 0 ? (
+                {list && list.length > 0 ? (
                   // Each family has its own button: choosing closes the list, so it must be a press, never the
                   // arrow keys of a radio group (WCAG 3.2.2 On Input, 2.1.1 Keyboard; SKILL.md §13.1).
                   <ul className="bk-fams" aria-label="Families">
-                    {found.families.map((f) => (
+                    {list.map((f) => (
                       <li key={f.guardianId}>
                         <span className="bk-fam-who">
                           {f.name}
@@ -831,8 +941,14 @@ function BookForm({ clientId, onDone }: { clientId: string | null; onDone: (a: S
               <Icon name="wallet" />
               <p>
                 <b>This session will wait for payment. </b>
-                {service.name} needs payment. After you book, {possessive(client?.firstName ?? 'the client')} session shows “Waiting for payment” until{' '}
-                {parentFirst} uploads a proof and the clinic approves it. It can’t be confirmed any other way.
+                {family && !family.hasAccount ? (
+                  <PayWithoutAccount contact={parentFirst} office={office} />
+                ) : (
+                  <>
+                    {service.name} needs payment. After you book, {possessive(client?.firstName ?? 'the client')} session shows “Waiting for payment” until a
+                    payment screenshot is added and approved. It can’t be confirmed any other way.
+                  </>
+                )}
               </p>
             </div>
           ) : null}
@@ -841,7 +957,10 @@ function BookForm({ clientId, onDone }: { clientId: string | null; onDone: (a: S
             <button className="btn btn-primary" type="submit" disabled={busy}>
               {service?.needsPayment ? 'Book, waiting for payment' : 'Book and confirm'}
             </button>
-            <p className="hint">The change log records that you booked it. {EMAIL_LATER}</p>
+            <p className="hint">
+              {family ? (family.hasEmail ? `${parentFirst} gets an email about this booking. ` : `No email goes out, because ${parentFirst} has none on file. `) : ''}
+              The change log records that you booked it.
+            </p>
           </div>
         </form>
 
@@ -859,8 +978,11 @@ function BookForm({ clientId, onDone }: { clientId: string | null; onDone: (a: S
             <Icon name="wallet" />
             <p>
               <b>Payment. </b>
-              If the service needs payment, the session waits until the family uploads a proof in the portal and you approve it. There is no way to
-              confirm it without that. Uploading and approving proofs comes in a later update.
+              {service?.needsPayment && family && !family.hasAccount ? (
+                <PayWithoutAccount contact={parentFirst} office={office} />
+              ) : (
+                `If the service needs payment, the session waits until a payment screenshot is added and ${office ? 'you approve' : 'the clinic office approves'} it. The family can add it in the portal, or ${office ? 'you' : 'the office'} can add it for them. There is no way to confirm it without that.`
+              )}
             </p>
           </div>
         </aside>
@@ -871,9 +993,28 @@ function BookForm({ clientId, onDone }: { clientId: string | null; onDone: (a: S
 
 // ---- screen 26: booked, with an invite code for a family that has no portal account ----
 
-function Booked({ appointment: a, onAnother }: { appointment: StaffAppointment; onAnother: () => void }) {
+/** AF-103; AF-123 for a therapist, who can't add or approve a screenshot (SKILL.md §5.24, §5.25). */
+function PayWithoutAccount({ contact, office }: { contact: string; office: boolean }) {
+  if (!office) {
+    return (
+      <>
+        This booking waits until a payment screenshot is added and the clinic office approves it. {contact} has no portal account, so the office asks for the
+        screenshot and adds it. <Flag kind="clinic" note="wording" />
+      </>
+    );
+  }
+  return (
+    <>
+      This booking waits until a payment screenshot is added and you approve it. {contact} has no portal account, so ask for the screenshot, then add it
+      yourself. <Flag kind="clinic" note="wording" />
+    </>
+  );
+}
+
+function Booked({ appointment: a, office, onAnother }: { appointment: StaffAppointment; office: boolean; onAnother: () => void }) {
   const seat = a.seats[0];
   const name = seat?.firstName ?? 'The client';
+  const contact = firstWord(seat?.guardianName);
   const [code, setCode] = useState<{ code: string; expiresAt: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -910,10 +1051,15 @@ function Booked({ appointment: a, onAnother }: { appointment: StaffAppointment; 
     <div className="bk-done">
       <Banner kind="ok" title={`Booked. ${possessive(name)} ${a.service}, ${whenText(a.start)}, ${modeWord(a.mode)}.`}>
         <p>
-          Status: {seat ? seatStatusText(seat.state) : a.status}.{a.exceptions.length > 0 ? ' Booked as an exception; the reason is saved with your name.' : ''}{' '}
-          {EMAIL_LATER}
+          Status: {seat ? seatStatusText(seat.state) : a.status}.{a.exceptions.length > 0 ? ' Booked as an exception; the reason is saved with your name.' : ''}
+          {seat?.guardianHasEmail ? ` An email is on its way to ${contact}.` : ''}
         </p>
         <p className="row-actions">
+          {office && seat?.state === 'waiting_for_payment' ? (
+            <a className="link-btn" href={`/staff/payments/add?seat=${seat.seatId}`}>
+              Add payment screenshot
+            </a>
+          ) : null}
           <a className="link-btn" href={calendarHref(a.start)}>
             See it in my calendar
           </a>
@@ -922,6 +1068,12 @@ function Booked({ appointment: a, onAnother }: { appointment: StaffAppointment; 
           </button>
         </p>
       </Banner>
+      {seat?.guardianHasEmail === false ? (
+        <NoEmailBox title={`${contact} has no email on file`} office={office} clientId={seat.clientId} guardianId={seat.guardianId}>
+          Tell the family yourself: the day and time{seat.state === 'waiting_for_payment' ? ', and how to pay' : ''}. For an online session, send the Zoom
+          link yourself, after the booking is confirmed.
+        </NoEmailBox>
+      ) : null}
       {seat && !seat.guardianHasAccount ? (
         <section className="card panel bk-invite" aria-labelledby="bk-invite-h">
           <h2 id="bk-invite-h">Family without a portal account?</h2>
@@ -944,6 +1096,7 @@ function Booked({ appointment: a, onAnother }: { appointment: StaffAppointment; 
                   <p>
                     <b>What to tell the family. </b>
                     “Sign up on our website with this code. Then you can see your booking in the portal.”{' '}
+                    {seat.guardianHasEmail !== false ? '' : `${contact} can sign up with any email and this code. `}
                     <Flag kind="clinic" note="wording" />
                   </p>
                 </div>
@@ -1001,10 +1154,25 @@ function sessionOwner(a: StaffAppointment): string {
   return names.length > 0 ? `${possessive(listWords(names))} session` : 'this session';
 }
 
-function parentsOf(a: StaffAppointment): string {
-  const names = [...new Set(a.seats.filter((s) => s.state !== 'cancelled').map((s) => firstWord(s.guardianName)))];
-  return listWords(names) || 'the family';
+/** AF-105, AF-108: one line for each contact the site can't email; AF-129 when the API doesn't say. */
+function Unreached({ to, children }: { to: ReturnType<typeof byEmail>; children: string }) {
+  return (
+    <>
+      {to.unreached.map((n) => (
+        <p key={n}>
+          {n} has no email on file. {children} <Flag kind="clinic" note="wording" />
+        </p>
+      ))}
+      {to.unknown ? (
+        <p>
+          You can’t see whether an email reaches this family. Ask the clinic office to tell them. <Flag kind="clinic" note="wording" />
+        </p>
+      ) : null}
+    </>
+  );
 }
+const TELL_TIME = 'Tell the family the new time yourself.';
+const TELL = 'Tell the family yourself.';
 
 function ChangeFrame({
   title,
@@ -1076,6 +1244,7 @@ export function StaffMove() {
   const { data, reload } = useAppointment(session !== null);
   const [moved, setMoved] = useState<StaffAppointment | null>(null);
   const a = typeof data === 'object' ? data : null;
+  const to = byEmail((moved ?? a)?.seats ?? []);
 
   if (!session) return <ShellLoading />;
 
@@ -1090,7 +1259,10 @@ export function StaffMove() {
       >
         {moved ? (
           <Banner kind="ok" title={`Moved. ${possessive(listWords(moved.seats.filter((s) => s.state !== 'cancelled').map((s) => s.firstName ?? 'The client')) || 'The client')} session is now ${whenRange(moved.start, moved.end)}.`}>
-            <p>The status stays as it was. Old reminders are cancelled. {EMAIL_LATER}</p>
+            {to.reached.length > 0 ? (
+              <p>The status stays as it was. An email with the new time is on its way to {listWords(to.reached)}. Old reminders are cancelled.</p>
+            ) : null}
+            <Unreached to={to}>{TELL_TIME}</Unreached>
             <p className="row-actions">
               <a className="link-btn" href={calendarHref(moved.start)}>
                 See it in my calendar
@@ -1112,7 +1284,7 @@ function MoveForm({ a, onMoved }: { a: StaffAppointment; onMoved: (a: StaffAppoi
   const [banner, setBanner] = useState<{ title: string; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [keys] = useState(newKeys);
-  const waiting = a.seats.some((s) => s.state === 'waiting_for_payment');
+  const to = byEmail(a.seats);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -1184,11 +1356,10 @@ function MoveForm({ a, onMoved }: { a: StaffAppointment; onMoved: (a: StaffAppoi
         />
         <div className="info-box">
           <Icon name="mail" />
-          <p>
-            Tell {parentsOf(a)} the new time yourself: the email with the new time isn’t sent yet (sending emails comes in a later update). Old
-            reminders are cancelled. The status stays as it is{waiting ? ': the session still waits for payment' : ''}. The service and the mode
-            stay the same.
-          </p>
+          <div>
+            {to.reached.length > 0 ? <p>{getEmail(to.reached)} with the new time. Old reminders are cancelled. The status stays as it is.</p> : null}
+            <Unreached to={to}>{TELL_TIME}</Unreached>
+          </div>
         </div>
         <div className="bk-actions row">
           <button className="btn btn-primary" type="submit" disabled={busy}>
@@ -1208,6 +1379,7 @@ export function StaffCancel() {
   const { data, reload } = useAppointment(session !== null);
   const [cancelled, setCancelled] = useState<StaffAppointment | null>(null);
   const a = typeof data === 'object' ? data : null;
+  const to = byEmail(a?.seats ?? []); // as it was before the cancellation
 
   if (!session) return <ShellLoading />;
 
@@ -1222,7 +1394,13 @@ export function StaffCancel() {
       >
         {cancelled ? (
           <Banner kind="ok" title="Cancelled. The time is free again.">
-            <p>The change log records that you cancelled it, with the reason. {EMAIL_LATER}</p>
+            {to.reached.length > 0 ? (
+              <p>
+                An email about this is on its way to {listWords(to.reached)}. It doesn’t give the reason. The change log records that you cancelled it, with
+                the reason.
+              </p>
+            ) : null}
+            <Unreached to={to}>{TELL}</Unreached>
             <p className="row-actions">
               <a className="link-btn" href={calendarHref(cancelled.start)}>
                 Back to my calendar
@@ -1238,6 +1416,7 @@ export function StaffCancel() {
 }
 
 function CancelForm({ a, onCancelled }: { a: StaffAppointment; onCancelled: (a: StaffAppointment) => void }) {
+  const to = byEmail(a.seats);
   const [reason, setReason] = useState<CancelReason>('parent_request');
   const [banner, setBanner] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -1285,10 +1464,14 @@ function CancelForm({ a, onCancelled }: { a: StaffAppointment; onCancelled: (a: 
         </fieldset>
         <div className="info-box">
           <Icon name="mail" />
-          <p>
-            Tell {parentsOf(a)} yourself: the email about the cancellation isn’t sent yet (sending emails comes in a later update). When it is
-            sent, it won’t give the reason. <Flag kind="clinic" note="email wording" />
-          </p>
+          <div>
+            {to.reached.length > 0 ? (
+              <p>
+                {getEmail(to.reached)} about the cancellation. It doesn’t give the reason. <Flag kind="clinic" note="email wording" />
+              </p>
+            ) : null}
+            <Unreached to={to}>{TELL}</Unreached>
+          </div>
         </div>
         <div className="info-box">
           <Icon name="wallet" />

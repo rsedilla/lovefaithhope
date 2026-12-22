@@ -566,10 +566,10 @@ describe('cases 5, 8, 9, 10 and 11: who may call what', () => {
   it('case 5: a therapist can’t find a waiting or linked child through booking either', async () => {
     const p = await parent();
     const a = await ask(p);
-    const r = await therapist.get(`/staff/booking/families?q=${encodeURIComponent(a.child.givenName)}`);
+    const r = await therapist.post('/staff/booking/families/search', { q: a.child.givenName });
     assert.deepEqual(r.body, { families: [] });
     await confirm(office, a.requestId);
-    assert.deepEqual((await therapist.get(`/staff/booking/families?q=${encodeURIComponent(a.child.givenName)}`)).body, { families: [] });
+    assert.deepEqual((await therapist.post('/staff/booking/families/search', { q: a.child.givenName })).body, { families: [] });
   });
 
   it('cases 8 and 9: a parent can’t set a status, a requester, a version, the check or a role through any body', async () => {

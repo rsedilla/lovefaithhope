@@ -161,7 +161,7 @@ const AGE_MONTHS = `
  * or phone is read (§1.1).
  */
 export const FAMILIES = `
-  SELECT g.id, g.full_name, g.user_id IS NOT NULL AS has_account,
+  SELECT g.id, g.full_name, g.user_id IS NOT NULL AS has_account, coalesce(lfh.guardian_has_email(g.id), false) AS has_email,
          (SELECT jsonb_agg(jsonb_build_object(
                     'clientId', c.id,
                     'firstName', coalesce(c.preferred_name, c.given_name),
@@ -188,7 +188,8 @@ export const FAMILIES = `
 export const FAMILY_PAIR = `
   SELECT c.id AS client_id, coalesce(c.preferred_name, c.given_name) AS first_name, c.family_name,
          ${AGE_MONTHS} AS age_months,
-         g.id AS guardian_id, g.full_name AS guardian_name, g.user_id IS NOT NULL AS has_account
+         g.id AS guardian_id, g.full_name AS guardian_name, g.user_id IS NOT NULL AS has_account,
+         coalesce(lfh.guardian_has_email(g.id), false) AS has_email
   FROM lfh.client c
   JOIN lfh.guardian_client_link l ON l.client_id = c.id AND l.status = 'confirmed'
   JOIN lfh.guardian g ON g.id = l.guardian_id
@@ -231,13 +232,15 @@ export const STAFF_APPOINTMENT = `
          b.rules_approved_at IS NOT NULL AS rules_approved,
          a.status NOT IN ('cancelled', 'completed') AND NOT x.recorded AS can_change, x.recorded,
          coalesce((SELECT jsonb_agg(jsonb_build_object(
+                             'seatId', p.id,
                              'clientId', p.client_id,
                              'firstName', (SELECT coalesce(c.preferred_name, c.given_name) FROM lfh.client c WHERE c.id = p.client_id),
                              'status', p.status::text,
                              'paymentRequired', p.payment_required,
                              'guardianId', p.guardian_id,
                              'guardianName', (SELECT g.full_name FROM lfh.guardian g WHERE g.id = p.guardian_id),
-                             'guardianHasAccount', (SELECT g.user_id IS NOT NULL FROM lfh.guardian g WHERE g.id = p.guardian_id))
+                             'guardianHasAccount', (SELECT g.user_id IS NOT NULL FROM lfh.guardian g WHERE g.id = p.guardian_id),
+                             'guardianHasEmail', lfh.guardian_has_email(p.guardian_id))
                            ORDER BY p.created_at, p.id)
                    FROM lfh.appointment_participant p WHERE p.appointment_id = a.id), '[]'::jsonb) AS seats
   FROM lfh.appointment a

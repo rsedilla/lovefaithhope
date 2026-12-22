@@ -6,6 +6,7 @@ import { refusalOf as uploadRefusal } from '../src/lib/payments.ts';
 import { officeAnswer, parentAnswer } from '../src/lib/children.ts';
 import { officeAnswer as aacOffice, parentAnswer as aacParent } from '../src/lib/aac.ts';
 import { saveAnswer } from '../src/lib/clients.ts';
+import { familyAnswer } from '../src/lib/families.ts';
 
 // Every Problem code the booking, move, cancel and proof-upload routes can answer with, against the web's mapping.
 // A definite refusal (a 4xx with a code) means nothing was saved, so it must never end in the "we couldn't tell,
@@ -166,6 +167,24 @@ const RECORD = {
   '503 try_again': 'unsure',
 };
 
+// Add a family and the corrections (design/add-family/spec.md §6, §8; ADR 0054).
+const FAMILIES = {
+  ...REFUSED,
+  '400 validation_failed': 'field',
+  '400 idempotency_key_required': 'refused',
+  '403 forbidden': 'forbidden',
+  '404 not_found': 'not_found',
+  '409 check_required': 'check',
+  '409 request_needed': 'needs_request',
+  '409 already_linked': 'linked',
+  '409 details_changed': 'changed',
+  '409 nothing_changed': 'same',
+  '409 has_account': 'account',
+  '409 request_in_progress': 'unsure',
+  '422 idempotency_key_reused': 'refused',
+  '503 try_again': 'unsure',
+};
+
 const split = (pair) => [Number(pair.slice(0, 3)), pair.slice(4)];
 
 describe('every Problem code of the booking and proof routes has a screen state', () => {
@@ -199,6 +218,16 @@ describe('every Problem code of the booking and proof routes has a screen state'
     for (const c of [...codesIn('clients/clients.service.ts'), ...shared]) assert.ok(c in RECORD, `clients: no screen state decided for "${c}"`);
     for (const [pair, state] of Object.entries(RECORD)) assert.equal(saveAnswer(...split(pair)), state, pair);
   });
+  it('adding a family and correcting it: every code of the families service has a state', () => {
+    const text = api('families/families.service.ts');
+    const codes = [...text.matchAll(/\bconflict\('([a-z_]+)'/g)].map((m) => `409 ${m[1]}`);
+    assert.equal(codes.length, [...text.matchAll(/\bconflict\(/g)].length, 'a conflict() this test can’t read');
+    assert.ok(codes.length >= 6);
+    // match_found never leaves the service: add() answers 200 with the matches instead.
+    assert.match(text, /instanceof MatchesFound/);
+    for (const c of [...codes, ...shared]) assert.ok(c in FAMILIES, `families: no screen state decided for "${c}"`);
+    for (const [pair, state] of Object.entries(FAMILIES)) assert.equal(familyAnswer(...split(pair)), state, pair);
+  });
   it('a definite refusal never falls through to the "couldn’t tell" text, not even a code the web doesn’t know', () => {
     const all = new Set([...Object.keys(BOOKING), ...Object.keys(UPLOAD), '400 something_new', '403 something_new', '409 something_new']);
     for (const pair of all) {
@@ -211,6 +240,7 @@ describe('every Problem code of the booking and proof routes has a screen state'
       assert.notEqual(officeAnswer(status, code), 'unsure', `office links ${pair}`);
       assert.notEqual(aacParent(status, code), 'unsure', `parent aac ${pair}`);
       assert.notEqual(aacOffice(status, code), 'unsure', `office aac ${pair}`);
+      assert.notEqual(familyAnswer(status, code), 'unsure', `families ${pair}`);
     }
   });
   it('no answer, a server error, or a 4xx with no code (a proxy’s) stays unknown', () => {
@@ -221,6 +251,7 @@ describe('every Problem code of the booking and proof routes has a screen state'
       assert.equal(officeAnswer(status, undefined), 'unsure', String(status));
       assert.equal(aacParent(status, undefined), 'unsure', String(status));
       assert.equal(aacOffice(status, undefined), 'unsure', String(status));
+      assert.equal(familyAnswer(status, undefined), 'unsure', String(status));
     }
   });
 });

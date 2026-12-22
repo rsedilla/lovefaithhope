@@ -82,11 +82,14 @@ SELECT test.throws($$UPDATE lfh.guardian_client_link SET status = 'revoked', rev
 SELECT test.throws($$INSERT INTO lfh.guardian_client_link (guardian_id, client_id, relationship, status, requested_by_user_id, confirmed_by_user_id, confirmed_at)
                      VALUES (test.gid('parent.a@example.invalid'), test.cid('B1'), 'mother', 'confirmed', test.uid('coordinator@example.invalid'), test.uid('coordinator@example.invalid'), now())$$,
                    'LF018', 'SKILL.md §3.22: the office links a held child to a parent with an account, without a request -> LF018');
-SELECT test.lives_seq(ARRAY[
+-- 0037 (ADR 0054 Decision 4): a brand-new child too needs the identity check, so it goes through add_family() (40_add_family.sql).
+SELECT test.throws_seq(ARRAY[
   $$INSERT INTO lfh.client (id, given_name, family_name, date_of_birth, created_by_user_id) VALUES ('00000000-0000-7000-8000-000000003490', 'Kid', 'Office', date '2020-01-01', test.uid('coordinator@example.invalid'))$$,
   $$INSERT INTO lfh.guardian_client_link (id, guardian_id, client_id, relationship, status, requested_by_user_id, confirmed_by_user_id, confirmed_at)
     VALUES ('00000000-0000-7000-8000-000000003491', test.gid('parent.b@example.invalid'), '00000000-0000-7000-8000-000000003490', 'mother', 'confirmed', test.uid('coordinator@example.invalid'), test.uid('coordinator@example.invalid'), now())$$],
-  'positive control: the office adds a brand-new child of a known family, in one transaction');
+  'LF018', 'the office links a brand-new child to a parent with an account directly, with no identity check -> LF018');
+SELECT test.is((SELECT answer FROM lfh.add_family(test.gid('parent.b@example.invalid'), NULL, NULL, NULL, NULL, 'Kid', 'Office', date '2020-01-01', 'mother', true, NULL)),
+               'done', 'positive control: the office adds a brand-new child of a known family, with the check');
 -- A child staff made earlier, with no link and no seat: the clinic holds it all the same (clinic_holds_client()).
 SELECT test.lives($$INSERT INTO lfh.client (id, given_name, family_name, date_of_birth, created_by_user_id)
                     VALUES ('00000000-0000-7000-8000-000000003492', 'Kid', 'Earlier', date '2020-01-01', test.uid('coordinator@example.invalid'))$$, 'the office adds a child and stops there');

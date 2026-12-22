@@ -298,9 +298,12 @@ SELECT test.is(test.qmails(test.q(:k2), 'screening_update'), 0::bigint, 'no emai
 SELECT test.is(test.rows(format('SELECT 1 FROM lfh.aac_screening_request WHERE id = %L', test.q(:k2))), 0::bigint, '§16.86 default: the parent no longer sees the request');
 SELECT test.is(lfh.withdraw_screening_request(test.q(:k2))::text, 'not_found', 'nor can they withdraw anything about it');
 
--- The portal form is for a child (O3), and age groups.
+-- The portal form is for a child (O3), and age groups. Nobody can ask for a 'self' link any more (0037), so the row is a
+-- fixture written by the superuser.
+:as_super
 SELECT test.lives(format($$SELECT test.ask(%L, ((now() AT TIME ZONE 'Asia/Manila')::date - interval '40 years')::date, 'self', 'parent.a@example.invalid')$$, :k3),
-                  'Parent A adds themselves as a "child" (relationship self)');
+                  'fixture: Parent A''s waiting link to themselves (relationship self)');
+:as_parent_a
 SELECT test.is(lfh.aac_may_ask(:k3), false, 'O3: no request for oneself in the portal');
 SELECT test.throws(format($$SELECT test.send(%L)$$, :k3), 'LF043', 'and it is refused -> LF043');
 -- A client of 18 or over never gets a request here (ADR 0052 Decision 3, §5.32), whatever the relationship.

@@ -95,6 +95,20 @@ export function setQuery(values: Record<string, string | null>, replace = false)
   window.dispatchEvent(new Event('lfh:url'));
 }
 
+/**
+ * A value the address carries once, such as `just=saved` after a family is added: kept in memory and taken out of the
+ * address at once, so a reload or a shared link doesn't show it again (design/add-family/spec.md §1).
+ */
+export function useOnce(name: string): string | null {
+  const value = useQuery()?.get(name) ?? null;
+  const [kept, setKept] = useState<string | null>(null);
+  if (value !== null && value !== kept) setKept(value);
+  useEffect(() => {
+    if (value !== null) setQuery({ [name]: null }, true);
+  }, [name, value]);
+  return value ?? kept;
+}
+
 // ---- the account's own schedule ----
 
 /** The API's name for the signed-in person's own therapist row. These screens ask for no other (SKILL.md §4.23). */

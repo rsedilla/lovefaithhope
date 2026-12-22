@@ -448,7 +448,9 @@ describe('the contact details of a family without an account (ADR 0025)', () => 
     const f = await makeFamily(owner, { account: false });
     const mark = `wyvern${randomUUID().slice(0, 6)}`;
     const path = `/staff/guardians/${f.guardianId}`;
-    assert.deepEqual((await office.get(`${path}/contact`)).body, { phone: '+15550100777', email: null, hasAccount: false });
+    const { version, ...onFile } = (await office.get(`${path}/contact`)).body as Json;
+    assert.deepEqual(onFile, { name: f.guardianName, phone: '+15550100777', email: null, hasAccount: false });
+    assert.match(version, /^\d+$/);
     await owner.query("INSERT INTO lfh.email_delivery_issue (email, issue, first_seen_at, last_seen_at) VALUES ($1, 'hard_bounce', now(), now())", [`${mark}.a@example.com`]);
     assert.equal((await put(office, `${path}/email`, { email: `  ${mark.toUpperCase()}.A@example.com ` })).status, 200);
     assert.equal(((await office.get(`${path}/contact`)).body as Json).email, `${mark}.a@example.com`, 'trimmed, small letters');
@@ -459,7 +461,9 @@ describe('the contact details of a family without an account (ADR 0025)', () => 
     const flags = await owner.query('SELECT 1 FROM lfh.email_delivery_issue WHERE email LIKE $1', [`${mark}%`]);
     assert.equal(flags.rowCount, 0, 'the undelivered flag of the old address is gone');
     const p = await parent();
-    assert.deepEqual((await office.get(`/staff/guardians/${p.guardianId}/contact`)).body, { phone: '+15550100777', email: null, hasAccount: true });
+    const { version: theirVersion, ...theirs } = (await office.get(`/staff/guardians/${p.guardianId}/contact`)).body as Json;
+    assert.deepEqual(theirs, { name: p.guardianName, phone: '+15550100777', email: null, hasAccount: true });
+    assert.match(theirVersion, /^\d+$/);
     assert.equal(codeOf(await put(office, `/staff/guardians/${p.guardianId}/email`, { email: `${mark}.c@example.com` })), '409 has_account');
     assert.equal(codeOf(await put(office, `/staff/guardians/${NIL}/email`, { email: `${mark}.c@example.com` })), '404 not_found');
     const looks = await owner.query("SELECT 1 FROM audit.access_log WHERE resource = 'guardian_contact' AND guardian_id = $1", [f.guardianId]);
@@ -507,7 +511,10 @@ describe('the list, the client page and the history', () => {
     assert.deepEqual(me.upcoming.map((s: Json) => s.appointmentId), [next]);
     assert.deepEqual(me.past.map((s: Json) => [s.appointmentId, s.canRecord]), [[unrecorded, true], [past, false]], 'the one to record first');
     assert.equal(me.pastTotal, 2);
-    assert.deepEqual(me.family, [{ guardianId: p.guardianId, name: p.guardianName, relationship: 'mother', hasAccount: true, accountEmail: p.parent!.email }]);
+    const { version, ...member } = me.family[0];
+    assert.equal(me.family.length, 1);
+    assert.deepEqual(member, { guardianId: p.guardianId, name: p.guardianName, relationship: 'mother', hasAccount: true, accountEmail: p.parent!.email, hasEmail: true });
+    assert.match(version, /^\d+$/);
     assert.ok(!JSON.stringify(me).includes('+15550100777'), 'the phone is a logged read of its own');
     const logged = await owner.query("SELECT 1 FROM audit.access_log WHERE action = 'view' AND resource = 'client' AND client_id = $1", [p.clientId]);
     assert.equal(logged.rowCount, 1, 'CH-25: one row each time');
@@ -542,9 +549,9 @@ describe('the list, the client page and the history', () => {
        VALUES ($1, $2, 'father', 'confirmed', $3, $3, now())`,
       [other.guardianId, p.clientId, boss.id],
     );
-    const r = (await office.get(`/staff/booking/families?clientId=${p.clientId}`)).body as Json;
+    const r = (await office.post('/staff/booking/families/search', { clientId: p.clientId })).body as Json;
     assert.deepEqual(r.families.map((f: Json) => f.guardianId), [p.guardianId, other.guardianId]);
-    assert.deepEqual((await therapist2.get(`/staff/booking/families?clientId=${p.clientId}`)).body, { families: [] }, 'case 5');
+    assert.deepEqual((await therapist2.post('/staff/booking/families/search', { clientId: p.clientId })).body, { families: [] }, 'case 5');
   });
 });
 

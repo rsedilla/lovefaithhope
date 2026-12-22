@@ -85,20 +85,23 @@ export const CLIENT_CARDS = `
 /** One client the actor may open. $1 = client. */
 export const CLIENT = `
   SELECT c.id AS client_id, ${FIRST} AS first_name, left(c.family_name, 1) AS initial, ${AGE_YEARS} AS age_years,
-         c.date_of_birth::text AS date_of_birth, c.status::text AS status, ${LAST}
+         c.date_of_birth::text AS date_of_birth, c.status::text AS status, c.given_name, c.family_name, c.preferred_name,
+         lfh.row_version(c.updated_at) AS version, ${LAST}
   FROM lfh.client c WHERE c.id = $1::uuid AND ${MY_CLIENTS}`;
 
 /** Linked people. The account's email goes to the office only; a contact email is never read here. $1 = client. */
 export const FAMILY = `
   SELECT g.id AS guardian_id, g.full_name AS name, l.relationship::text AS relationship, g.user_id IS NOT NULL AS has_account,
-         CASE WHEN lfh.is_office() THEN (SELECT u.email FROM lfh.app_user u WHERE u.id = g.user_id) END AS account_email
+         CASE WHEN lfh.is_office() THEN (SELECT u.email FROM lfh.app_user u WHERE u.id = g.user_id) END AS account_email,
+         coalesce(lfh.guardian_has_email(g.id), false) AS has_email, CASE WHEN lfh.is_office() THEN lfh.row_version(g.updated_at) END AS version
   FROM lfh.guardian_client_link l JOIN lfh.guardian g ON g.id = l.guardian_id
   WHERE l.client_id = $1::uuid AND l.status = 'confirmed' AND g.anonymised_at IS NULL AND lfh.can_see_client(l.client_id)
   ORDER BY g.user_id IS NULL, l.created_at, l.id`;
 
-/** $1 = client. Not over and not recorded, soonest first. */
+/** $1 = client. Not over and not recorded, soonest first; `outside_age`: ADR 0054 Decision 10, office only. */
 export const UPCOMING = `
-  SELECT ${SESSION_COLUMNS} ${SESSION_ROWS} AND ${LIVE} AND p.client_id = $1::uuid AND NOT (${RECORDED}) AND upper(a.slot) > now()
+  SELECT ${SESSION_COLUMNS}, p.id IN (SELECT lfh.sessions_outside_age($1::uuid)) AS outside_age
+  ${SESSION_ROWS} AND ${LIVE} AND p.client_id = $1::uuid AND NOT (${RECORDED}) AND upper(a.slot) > now()
   ORDER BY lower(a.slot), a.id LIMIT 100`;
 
 /** $1 = client: over but not recorded, all of them; then the 3 newest recorded (spec §3). */
@@ -176,7 +179,8 @@ export const SERVICE_END = `
 
 /** The logged read of phone and contact email (DM 4.7). $1 = guardian. */
 export const CONTACT = `
-  SELECT x.mobile_phone, CASE WHEN g.user_id IS NULL THEN x.contact_email END AS contact_email, g.user_id IS NOT NULL AS has_account
+  SELECT x.mobile_phone, CASE WHEN g.user_id IS NULL THEN x.contact_email END AS contact_email, g.user_id IS NOT NULL AS has_account,
+         g.full_name AS name, lfh.row_version(g.updated_at) AS version
   FROM lfh.guardian_contact(ARRAY[$1::uuid]) x JOIN lfh.guardian g ON g.id = x.guardian_id`;
 
 /** `done`, `same`, `has_account` or `not_found` (ADR 0025 Decision 4; migration 0036). */

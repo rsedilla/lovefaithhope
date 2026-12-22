@@ -2,7 +2,9 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   ageText,
+  byEmail,
   firstWord,
+  getEmail,
   groupCode,
   keyKeeper,
   listWords,
@@ -35,6 +37,21 @@ describe('booking words', () => {
     assert.equal(listWords(['a']), 'a');
     assert.equal(listWords(['a', 'b']), 'a and b');
     assert.equal(listWords(['a', 'b', 'c']), 'a, b and c');
+  });
+
+  it('says who gets the emails of a session, and who has none on file (add-family spec §10.1)', () => {
+    const seat = (guardianName, guardianHasEmail, state = 'confirmed') => ({ guardianName, guardianHasEmail, state });
+    assert.deepEqual(byEmail([seat('Ana Halimbawa', true), seat('Ben Halimbawa', false), seat('Ana Halimbawa', true), seat('Cora Halimbawa', true, 'cancelled')]), {
+      reached: ['Ana'],
+      unreached: ['Ben'],
+      unknown: false,
+    });
+    assert.deepEqual(byEmail([]), { reached: [], unreached: [], unknown: false });
+    // A therapist who no longer sees the contact: neither yes nor no; a cancelled seat says nothing.
+    assert.deepEqual(byEmail([seat(null, null)]), { reached: [], unreached: [], unknown: true });
+    assert.deepEqual(byEmail([seat(null, null, 'cancelled')]), { reached: [], unreached: [], unknown: false });
+    assert.equal(getEmail(['Ana']), 'Ana gets an email');
+    assert.equal(getEmail(['Ana', 'Ben']), 'Ana and Ben get an email');
   });
 
   it('lists the modes a service is offered in, online first', () => {

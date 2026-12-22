@@ -37,7 +37,7 @@ IDs are in the query string because the site is a static export (§2.4). The sea
 
 - Cards in name order, 8 at first, then "Show more". One link per card, "Open", named "Open Mia P."
 - Small line at the top of the card, first rule that fits: the newest recorded session number ("Session 12 of 24"); else the newest recorded service ("Last: AAC Screening"); else "No sessions yet".
-- "Parent:" or "Parents:" for mother, father or legal guardian; "Family:" for anyone else. An adult client who is their own contact: "Own account". Nobody linked: "No parent linked".
+- "Parent:" or "Parents:" for mother, father or legal guardian; "Family:" for anyone else. An adult client who is their own contact: "Contact: the client" (not "Own account": an adult the clinic added may have no account, ADR 0054). Nobody linked: "No parent linked".
 - "Next:" is the next session that isn't cancelled, else "nothing booked". A chip shows only when that session isn't confirmed.
 - Search is the client's or a parent's name only, no phone search. It looks in the open tab and waits for a short pause in typing. Focus stays in the field; the number of results is announced politely.
 - Inactive is a list only. It shows clients whose status is inactive. Nothing on the site sets that yet (§16.72, clinic Q58), so it will be empty. No control is drawn.

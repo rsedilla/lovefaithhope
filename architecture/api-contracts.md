@@ -86,7 +86,7 @@ All are **Staff** routes under `/staff`. `:therapistId` is `me` or a therapist's
 
 | Route | Access | Does | Answers |
 |---|---|---|---|
-| `GET /staff/booking/families?q=` | Staff | Families on record with a confirmed link, by search. `clientId` instead picks one client ("Book a session" on the client page) | 200 |
+| `POST /staff/booking/families/search` | Staff | Families on record with a confirmed link, by search. Body: `q`, or `clientId` to pick one client ("Book a session" on the client page). A POST so the typed name is in no address or log; it changes nothing. Each contact has `hasEmail`, yes or no | 200; 400 |
 | `GET /staff/therapists/:therapistId/clients/:clientId/services?guardianId=` | Staff | The services this client can be booked for, and whether each meets the rules | 200; 404 `not_found`, `not_on_calendar` |
 | `GET /staff/therapists/:therapistId/free-slots?bookingTypeId&mode&from&to` | Staff | Free times for a service and mode | 200; 404 |
 | `POST /staff/therapists/:therapistId/appointments` | Staff | Books for a family (§5.19). Online needs the consent recorded | 201; codes below |
@@ -186,6 +186,19 @@ ADR 0053; `SKILL.md` §5.33. Every answer is `Cache-Control: no-store`. "Key" me
 | `GET /staff/appointments/:appointmentId/clients/:clientId/record` | Staff | One client's record of one session: its `version`, the suggested session number, and `effects`, what correcting it would change (`requestIfMissed` is only for a record that says attended; on a first record it is null) | 200; 400; 404; 409 `session_changed` |
 | `PUT /staff/appointments/:appointmentId/clients/:clientId/record` (key) | Staff | Records or corrects attendance and the session number together. Takes `attended`, `sessionNumber` (or null) and `version`. The completed step and the AAC request change in the same transaction | 200; 400 (field `sessionNumber`: `noProgram`); 404; 409 `session_not_started`, `payment_needed`, `session_changed`, `already_recorded`, `nothing_changed` |
 
+## Routes (Launch 2: Add a family)
+
+ADR 0054; `SKILL.md` §3.17, §3.22, §5.34. Office only (§4.23): a therapist or a parent gets 403. Every answer is `Cache-Control: no-store`. Names, emails and phones travel only in a body. The database decides what is a match, who may be linked and who may be corrected (migration 0037). Every match shown and every read or correction writes an access-log row with IDs only (§10.5). Nothing here queues an email or makes an invite.
+
+| Route | Access | What it does | Answers |
+|---|---|---|---|
+| `POST /staff/families/matches` | Office | Likely matches for details not saved yet: `clients` (same full name and birth date), `contacts` (same email or phone), `requests` (a waiting child request). Says only whether an email or phone is the same, never the value | 200; 400 (`required`, `nothingToCompare`) |
+| `POST /staff/families` (key) | Office | Saves the contact, the client and their confirmed link together or not at all. `guardianId` or a new contact; `clientId` or a new client; `relationship` (`self` = an adult who is their own contact); `identityChecked`; `differentFrom` (matches already judged someone else) | 201 saved; 200 with `matches` and nothing saved, when there is a match not in `differentFrom`; 400 (`emailOrPhone`, `adultOnly`, `notSamePerson`, `sameAsClient`, `onRecordOrNew`, `phone`, `realDate`, `notAfterToday`); 404; 409 `check_required`, `request_needed`, `already_linked` |
+| `PUT /staff/clients/:clientId/details` (key) | Office | Corrects the client's name and birth date, at the `version` the page showed. `outsideAge` lists the coming sessions the age rule no longer allows; none is moved or cancelled | 200; 400; 404; 409 `details_changed`, `nothing_changed` |
+| `PUT /staff/guardians/:guardianId/contact` (key) | Office | Corrects the name and phone of a contact with no account, at the `version` shown | 200; 400 (field `phone`: `emailOrPhone`); 404; 409 `has_account`, `details_changed`, `nothing_changed` |
+
+`GET /staff/clients/:clientId` also gives the office `onFile` (with its `version`), `family[].version` and `upcoming[].outsideAge`, and everyone `family[].hasEmail`. `GET /staff/guardians/:guardianId/contact` also gives `name` and `version`. The booked, moved and cancelled answers give `seats[].guardianHasEmail` (`null` for a therapist who no longer sees that contact: the page says it can't tell, never "no email"), and `seats[].seatId` for "Add payment screenshot", so the page doesn't have to open the client's record (and log a visit) to find it.
+
 ## Error codes
 
 ### Every route
@@ -253,6 +266,16 @@ Field codes inside `validation_failed`: `not_https`, `too_long`, `not_a_link` (l
 | 503 | `try_again` | The database refused after one retry (deadlock) |
 
 `request_in_progress` and `idempotency_key_reused` are under "Every route".
+
+### Add a family
+| Status | `code` | Meaning |
+|---|---|---|
+| 409 | `check_required` | The contact has a portal account, and the identity check was not confirmed (§3.22) |
+| 409 | `request_needed` | The client is on record and the contact has an account: that parent asks for the link first (§3.22) |
+| 409 | `already_linked` | This contact and client are linked, or a request for it is waiting |
+| 409 | `details_changed` | Someone saved a change since the page was opened. The answer holds no details; the page reads them again |
+| 409 | `nothing_changed` | The new details are the same as the ones on record |
+| 409 | `has_account` | The contact has a portal account and changes their own details (§3.17) |
 
 ### Payment screenshots
 | Status | `code` | Meaning |

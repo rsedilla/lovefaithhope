@@ -379,7 +379,7 @@ test.describe('production build (ADR 0029: no samples, no account pages; approva
       await expect(page.locator('a[href^="/sign-in"], a[href^="/sign-up"], a[href^="/portal"], a[href^="/staff"]'), p).toHaveCount(0);
       await expect(page.getByText('Families and staff'), p).toHaveCount(0);
     }
-    for (const p of ['/sign-in', '/sign-in/code', '/sign-up', '/sign-up/confirm', '/forgot-password', '/portal', '/staff', '/staff/soon', '/portal/children', '/portal/children/add', '/portal/children/edit', '/portal/children/withdraw', '/portal/children.html', '/portal/children/add.txt', '/staff/child-links', '/staff/child-links.txt', '/staff/clients', '/staff/clients/client', '/staff/history', '/sign-in.html', '/portal.txt']) {
+    for (const p of ['/sign-in', '/sign-in/code', '/sign-up', '/sign-up/confirm', '/forgot-password', '/portal', '/staff', '/staff/soon', '/portal/children', '/portal/children/add', '/portal/children/edit', '/portal/children/withdraw', '/portal/children.html', '/portal/children/add.txt', '/staff/child-links', '/staff/child-links.txt', '/staff/clients', '/staff/clients/client', '/staff/clients/new', '/staff/clients/new.txt', '/staff/history', '/sign-in.html', '/portal.txt']) {
       const res = await page.request.get(`${PROD}${p}`);
       expect(res.status(), p).toBe(404);
     }
