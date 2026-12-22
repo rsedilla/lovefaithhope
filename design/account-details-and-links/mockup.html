@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>LFH account details and contact links: options mockup</title>
+<!-- Options round 2026-12-22. Parent: change own name and phone. Staff: correct a relationship or end a contact's link.
+     Options A, B (recommended) and C are in the picker at the top. Every name, date, number and address is made up.
+     Dashed "Design note" boxes are not part of the real page. Words and rules: design/account-details-and-links/options.md. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600&family=Nunito:wght@800;900&display=swap">
+<style>
+:root{--navy:#315166;--sage7:#4a6463;--sage:#647e7d;--pink:#9a5f22;--peach:#e9ba84;--mist:#c7d8da;--cream:#fbf7f2;--white:#fff;--focus:var(--navy)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;font:400 16px/1.55 Lexend,system-ui,sans-serif;color:var(--navy);background:var(--cream);overflow-wrap:break-word}
+h1,h2,h3,p,ul,dl,fieldset{margin:0}
+h1{font:900 32px/1.08 Nunito,system-ui,sans-serif;letter-spacing:-.02em}h2{font:800 22px/1.2 Nunito,system-ui,sans-serif}h3{font:800 18px/1.3 Nunito,system-ui,sans-serif}
+b{font-weight:600}button,input,select{font:inherit;color:inherit}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px}h1:focus,[data-focus]:focus{outline:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ic{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mock{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:10px 16px;background:var(--white);border-bottom:2px dashed var(--pink)}
+.mock select{min-height:44px;width:100%;max-width:520px;padding:0 10px;border:1.5px solid var(--sage);border-radius:12px;background:var(--white)}
+.top{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:var(--sage7);color:var(--white);--focus:var(--peach)}
+.logo{display:inline-flex;gap:12px;align-items:center;min-height:44px}.mk{width:44px;height:44px;border-radius:12px;background:var(--cream);color:var(--sage7);display:grid;place-items:center;font:900 14px Nunito,sans-serif}
+.logo b{display:block;font:900 19px/1.1 Nunito,sans-serif}.logo small{display:block;font-size:14px}
+.mbtn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;background:none;border:2px solid var(--white);color:var(--white);font-weight:600}
+.side{display:none;background:var(--sage7);color:var(--white);padding:22px 14px;flex-direction:column;gap:4px;--focus:var(--peach)}.side .logo{padding:4px 10px 16px}
+.nav{display:flex;align-items:center;min-height:46px;padding:0 14px;border-radius:999px;color:var(--white);text-decoration:none;font-weight:500}.nav[aria-current]{background:var(--cream);color:var(--navy);font-weight:600}
+main{padding:20px 16px 40px;min-width:0}.col{min-width:0}
+.ptop{display:flex!important}.pm{max-width:600px;margin:0 auto}
+.head{margin:4px 0 18px;display:grid;gap:10px;justify-items:start}
+.stack{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);align-content:start}
+.card{background:var(--white);border:1px solid var(--mist);border-radius:22px;padding:20px 18px;box-shadow:0 12px 32px rgba(49,81,102,.08);display:grid;gap:16px;grid-template-columns:minmax(0,1fr);align-content:start}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;border-radius:999px;padding:3px 12px 3px 9px;background:var(--mist);justify-self:start;line-height:1.4}.chip .ic{width:16px;height:16px}.chip.a{background:var(--peach)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:8px 22px;border-radius:999px;font-weight:600;font-size:17px;line-height:1.25;border:2px solid var(--sage7);cursor:pointer;text-align:center;background:var(--white);color:var(--sage7);justify-self:start}
+.pri{background:var(--sage7);color:var(--white)}.pri:hover{background:var(--navy)}.sm{min-height:44px;font-size:16px;padding:6px 18px}
+.dng{border-color:var(--pink);color:var(--pink);background:var(--white)}.dng:hover{background:var(--cream)}
+.btn[aria-disabled=true]{background:var(--cream);color:var(--navy);border-color:var(--mist);cursor:not-allowed}
+.lnk,summary{display:inline-flex;align-items:center;gap:6px;min-height:44px;min-width:44px;padding:0;font-weight:600;color:var(--sage7);text-decoration:underline;text-underline-offset:3px;background:none;border:0;cursor:pointer;text-align:left;justify-self:start}
+.acts{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}
+.flag{display:inline-block;justify-self:start;font-size:14px;font-weight:700;color:var(--pink);background:var(--white);border:1px dashed currentColor;border-radius:6px;padding:0 6px;line-height:1.6}
+.box{display:flex;gap:12px;align-items:flex-start;border-radius:16px;padding:14px 16px;background:var(--cream);border:1px solid var(--mist)}
+.box>div{min-width:0;display:grid;gap:6px;justify-items:start}.box>.ic{margin-top:2px}.box b{font-size:17px}.box ul{padding-left:20px;display:grid;gap:4px}
+.al{background:var(--white);border:2px solid var(--pink)}.al>.ic{color:var(--pink)}.ok{background:var(--white);border:1.5px solid var(--sage7)}
+.rows{list-style:none;padding:0;display:grid}.rows>li{display:grid;gap:6px;padding:14px 0;border-top:1px solid var(--mist);justify-items:start}.rows>li:first-child{border-top:0;padding-top:0}.rows>li:last-child{padding-bottom:0}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rad{display:flex;gap:10px;align-items:center;min-height:52px;padding:8px 12px;cursor:pointer;border:1.5px solid var(--sage);border-radius:16px;font-weight:500;line-height:1.3;background:var(--white)}.rad:has(:checked){border:2px solid var(--sage7);background:var(--cream)}
+.rad input{width:24px;height:24px;margin:0;accent-color:var(--sage7);flex:none}.rad small{display:block;font-size:14px;font-weight:400;margin-top:2px}
+.err{display:flex;gap:8px;font-weight:600;color:var(--pink);margin:4px 0}.err .ic{width:18px;height:18px;margin-top:3px}
+fieldset{border:0;padding:0;min-width:0}legend{font-weight:600;padding:0;margin-bottom:8px}label b{display:block}
+.f{display:grid;gap:6px}.in{width:100%;min-height:52px;padding:10px 14px;border:1.5px solid var(--sage);border-radius:16px;background:var(--white)}.in[aria-invalid]{border:2px solid var(--pink)}.in:disabled{background:var(--cream)}
+.pwr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.sl{display:grid}.sl>div{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;row-gap:2px;padding:14px 0;border-top:1px solid var(--mist)}.sl>div:first-child{border-top:0;padding-top:2px}
+.sl dt{font-weight:600}.sl dd{margin:0;grid-column:1;overflow-wrap:anywhere;display:grid;gap:6px;justify-items:start}.sl dd.act{grid-column:2;grid-row:1/span 2;align-self:center}
+.what{list-style:none;padding:0;display:grid;gap:14px}.what li{display:flex;gap:12px;align-items:flex-start}.what li>div{display:grid;gap:4px;justify-items:start}.what .ic{margin-top:2px}
+.note{border:2px dashed var(--sage);border-radius:16px;padding:14px 16px;display:grid;gap:6px}.note h2{font:600 14px/1.4 Lexend,system-ui,sans-serif}
+details.ended{border-top:1px solid var(--mist);padding-top:6px;display:grid;gap:8px}
+.foot{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center}
+.spin{width:20px;height:20px;border-radius:50%;border:3px solid var(--mist);border-top-color:var(--sage7);animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(1turn)}}
+.sk{height:16px;border-radius:8px;background:var(--mist);opacity:.6}.sk.h{height:28px;width:55%}
+.ov{position:fixed;inset:0;z-index:9;background:rgba(49,81,102,.55);display:grid;align-items:end}
+.dl{background:var(--white);border-radius:24px 24px 0 0;padding:22px 20px 24px;max-height:92vh;overflow:auto;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.dh{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.x{width:44px;height:44px;flex:none;border-radius:50%;border:1.5px solid var(--sage);background:var(--white);display:grid;place-items:center;cursor:pointer}
+@media (min-width:900px){
+ .shell{display:grid;grid-template-columns:264px minmax(0,1fr);min-height:900px}.top{display:none}.side{display:flex}
+ main{padding:32px 44px 56px;max-width:1180px}h1{font-size:40px}.card{border-radius:28px;padding:26px}.nar{max-width:760px}
+ .tiles.r{grid-template-columns:repeat(3,1fr)}
+ .sl.w>div{grid-template-columns:220px minmax(0,1fr) auto}.sl.w dd{grid-column:2;grid-row:1}.sl.w dd.act{grid-column:3}
+ .ov{place-items:center}.dl{width:600px;border-radius:28px;padding:30px}
+}
+@media (max-width:899px){.foot{display:grid;gap:8px}.foot .btn{width:100%}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div id="bar" class="mock"></div><div id="app"></div>
+<script>
+(function MOCK() {
+const P={back:'<path d="M15 6l-6 6 6 6"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',check:'<circle cx="12" cy="12" r="9.5"/><path d="M7.5 12.5l3 3 6-6.5"/>',info:'<circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5v.1"/>',alert:'<path d="M12 3l10 18H2zM12 10v5M12 18v.1"/>',users:'<circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5a6 6 0 0 1 12 0M15.5 5.5a3.2 3.2 0 0 1 0 6.2M17.5 14a6 6 0 0 1 3.5 5.5"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M4 7l8 6 8-6"/>',lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',unlink:'<path d="M9 15l-2 2a3 3 0 0 1-4.2-4.2l3-3M15 9l2-2a3 3 0 0 1 4.2 4.2l-3 3M4 4l16 16"/>',clock:'<circle cx="12" cy="12" r="9.5"/><path d="M12 7v5l3 2"/>',cal:'<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',wifi:'<path d="M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0M12 19v.1"/>',eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'};
+const ic=(n)=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+const fl=(t)=>`<span class="flag">${t}</span>`,CL=fl('NEEDS CLINIC APPROVAL'),KL=fl('NEEDS COUNSEL REVIEW'),OP=(t)=>fl('OPEN: '+t);
+const chip=(i,t,a)=>`<span class="chip${a?' a':''}">${ic(i)}${t}</span>`;
+const go=(to,t,c='lnk')=>`<button type="button" class="${c}" data-go="${to}">${t}</button>`;
+const box=(c,i,t,p,x='',role='')=>`<div class="box ${c}"${role?` role="${role}" tabindex="-1" data-focus`:''}>${ic(i)}<div><b>${t}</b>${p?`<p>${p}</p>`:''}${x}</div></div>`;
+const h1=(t)=>`<h1 tabindex="-1">${t}</h1>`;
+const er=(id,t)=>t?`<p class="err" id="${id}e">${ic('alert')}<span>${t}</span></p>`:'';
+const tf=(id,l,h,v='',e='',x='')=>`<div class="f"><label for="${id}"><b>${l}</b></label>${h?`<p id="${id}h">${h}</p>`:''}${er(id,e)}<input class="in" id="${id}" value="${v}" aria-describedby="${h?id+'h':''}${e?' '+id+'e':''}"${e?' aria-invalid="true"':''} ${x}></div>`;
+const sum=(items,s)=>box('al','alert',`Please check ${items.length===1?'1 thing':items.length+' things'}`,'',`<ul>${items.map(t=>`<li>${go(s,t)}</li>`).join('')}</ul>`,'alert');
+const note=(who,log,see)=>`<aside class="note" aria-label="Design note"><h2>Design note, not on the real page</h2><p><b>Who can do it:</b> ${who}</p><p><b>Logged:</b> ${log}</p><p><b>What others see:</b> ${see}</p></aside>`;
+const SC={
+'Option A: edit in place':{a_p_form:'A. Parent: Account, one form',a_p_err:'A. Parent: missing or wrong details',a_p_saved:'A. Parent: saved',a_s_client:'A. Staff: client page',a_s_rel:'A. Staff: change relationship (dialog)',a_s_end:'A. Staff: end link (dialog)',a_s_ended:'A. Staff: link ended, client page'},
+'Option B: one change at a time, with a check (recommended)':{b_p_acct:'B. Parent: Account, your details',b_p_load:'B. Parent: loading',b_p_name:'B. Parent: change name',b_p_name_ok:'B. Parent: name saved',b_p_phone:'B. Parent: change phone',b_p_phone_err:'B. Parent: phone, errors',b_p_phone_lock:'B. Parent: phone, too many wrong passwords',b_p_saving:'B. Parent: phone, saving',b_p_unsure:'B. Parent: phone, not sure it saved',b_p_phone_ok:'B. Parent: phone saved',b_p_after:'B. Parent B after his link to Lia ended',b_s_client:'B. Staff: client page',b_s_link:'B. Staff: link page (Ben)',b_s_link_ana:'B. Staff: link page (Ana)',b_s_load:'B. Staff: link page loading',b_s_rel:'B. Staff: correct relationship',b_s_rel_err:'B. Staff: correct relationship, check not ticked',b_s_rel_ok:'B. Staff: relationship saved',b_s_end:'B. Staff: end the link (confirm step)',b_s_end_err:'B. Staff: end, no reason chosen',b_s_end_saving:'B. Staff: end, saving',b_s_end_race:'B. Staff: end, already ended meanwhile',b_s_ended:'B. Staff: link ended, client page',b_s_self:'B. Staff: adult who is their own contact',b_s_phone_changed:'B. Staff: parent changed own phone',b_s_no:'B. Therapist: not allowed'},
+'Option C: end and add again':{c_s_client:'C. Staff: client page',c_s_end:'C. Staff: end link to fix a relationship',c_s_readd:'C. Staff: add again, contact has an account'}};
+const root=document.getElementById('app');let cur='b_p_acct';
+/* ---------- Shells ---------- */
+const LOGO=(s)=>`<span class="logo"><span class="mk" aria-hidden="true">LFH</span><span><b>Love Faith Hope</b><small>${s}</small></span></span>`;
+const parent=(c)=>`<header class="top ptop">${LOGO('Parent portal')}<button type="button" class="mbtn">${ic('menu')}Menu</button></header><main id="main" class="pm">${c}</main>`;
+const NAV=['Today','My calendar','Book for a family','Clients','Child links','Payment proofs'];
+const staff=(c)=>`<div class="shell"><nav class="side" aria-label="Staff menu">${LOGO('Staff')}${NAV.map(n=>`<a class="nav" href="#"${n==='Clients'?' aria-current="page"':''}>${n}</a>`).join('')}</nav><div class="col"><header class="top">${LOGO('Staff')}<button type="button" class="mbtn">${ic('menu')}Menu</button></header><main id="main">${c}</main></div></div>`;
+const sheet=(h,b,f,cl)=>`<div class="ov"><div class="dl" role="dialog" aria-modal="true" aria-labelledby="dt"><div class="dh"><h2 id="dt" tabindex="-1" data-focus>${h}</h2><button type="button" class="x" data-go="${cl}" data-close aria-label="Close">${ic('x')}</button></div>${b}<div class="foot">${f}</div></div></div>`;
+const skel=(back,h)=>`${back}<div class="head">${h1(h)}</div><div class="stack nar"><p class="sr" role="status">Loading.</p><div class="card" aria-hidden="true"><div class="sk h"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div></div></div>`;
+/* ---------- Parent ---------- */
+const EM='ana.reyes@<wbr>example.<wbr>invalid',PH1='0900 000 0101',PH2='0900 000 0202',PHH='Like 0917 000 0000. For a number outside the Philippines, start with +.';
+const stub=`<section class="card"><h2>Sign-in and notifications</h2><p>Password, sign-out and phone notifications. Not drawn here.</p></section>`;
+const help=`<p>To change your child’s name or birth date, message or call the clinic. ${CL}</p>`;
+const NPA=note('only the signed-in parent, for their own name and phone. The clinic can’t change them (ADR 0054 Decision 6).','the change log names who changed which detail, and when. Old and new values aren’t stored (§10.3).','the clinic sees the new name and phone at once. Nobody is emailed. Other contacts of the child see nothing.');
+const NPB=note('only the signed-in parent, for their own name and phone. The clinic can’t change them (ADR 0054 Decision 6).','the change log names who changed which detail, and when, without the values (§10.3). A wrong password counts toward the sign-in limit (§3.18). A notice email goes to the account address, with no old or new value in it.','the clinic sees the new details at once, and “changed by the parent” with the date next to the phone. Other contacts of the child see nothing.');
+function aParent(s){
+ const e=s==='a_p_err',ok=s==='a_p_saved';
+ const top=e?sum(['Type your full name','Type a phone number like 0917 000 0000'],s):ok?box('ok','check','Your details are saved','The clinic sees them now.','','status'):'';
+ return parent(`<div class="head">${h1('Account')}</div><div class="stack">${top}<section class="card"><h2>Your details</h2><p>The clinic uses these to know you and to reach you.</p>${tf('nm','Full name','',e?'':'Ana Reyes',e?'Type your full name.':'','autocomplete="name"')}${tf('ph','Phone',PHH,e?'0900 000':ok?PH2:PH1,e?'Type a phone number like 0917 000 0000.':'','type="tel" inputmode="tel" autocomplete="tel"')}<div class="f"><b>Email</b><p>${EM}</p>${go(s,'Change email')}</div>${go(e?'a_p_err':'a_p_saved','Save changes','btn pri')}${help}</section>${stub}${NPA}</div>`);
+}
+function bAcct(m){
+ const top=m==='name'?box('ok','check','Your name is saved',`We emailed ${EM} to let you know.`,'','status'):m==='phone'?box('ok','check','Your phone number is saved',`We emailed ${EM} to let you know.`,'','status'):'';
+ const row=(k,v,to,sr)=>`<div><dt>${k}</dt><dd>${v}</dd><dd class="act">${go(to,`Change<span class="sr"> ${sr}</span>`)}</dd></div>`;
+ return parent(`<div class="head">${h1('Account')}</div><div class="stack">${top}<section class="card"><h2>Your details</h2><p>The clinic uses these to know you and to reach you.</p><dl class="sl">${row('Name','Ana Reyes','b_p_name','your name')}${row('Phone',m==='phone'?PH2:PH1,'b_p_phone','your phone number')}${row('Email',EM,'b_p_acct','your email')}</dl>${help}</section>${stub}${NPB}</div>`);
+}
+const bName=()=>parent(`${go('b_p_acct',ic('back')+'Account')}<div class="head">${h1('Change your name')}<p>The name the clinic knows you by.</p></div><div class="stack"><section class="card">${tf('nm','Full name','Your child’s name doesn’t change.','Ana Reyes','','autocomplete="name"')}<div class="foot">${go('b_p_name_ok','Save name','btn pri')}${go('b_p_acct','Cancel')}</div><p>We’ll email you that your name changed.</p></section>${NPB}</div>`);
+function bPhone(s){
+ const e=s==='b_p_phone_err',lk=s==='b_p_phone_lock',sv=s==='b_p_saving',un=s==='b_p_unsure';
+ const top=e?sum(['Type a phone number like 0917 000 0000','Type your password again'],s):lk?box('al','lock','Too many wrong passwords','You can try again at 3:40 PM. Your phone number hasn’t changed.','','alert'):un?box('al','wifi','We couldn’t tell if it was saved','Check your connection, then try again. It won’t be changed twice.',go('b_p_phone_ok','Try again','btn pri sm'),'alert'):'';
+ const pw=`<div class="f"><label for="pw"><b>Your password</b></label><p id="pwh">We ask for it again to keep your child’s details safe.</p>${er('pw',e?'That password isn’t right. Type it again, or reset it.':'')}<div class="pwr"><input class="in" id="pw" type="password" autocomplete="current-password" value="${sv||un?'correct horse battery':''}" aria-describedby="pwh${e?' pwe':''}"${e?' aria-invalid="true"':''}${lk?' disabled':''}><button type="button" class="btn sm" data-show aria-pressed="false">${ic('eye')}<span>Show</span></button></div>${go(s,'Forgot your password?')}</div>`;
+ const btn=sv?`<button type="button" class="btn" aria-disabled="true"><span class="spin"></span>Saving…</button><p class="sr" role="status">Saving</p>`:lk?`<button type="button" class="btn" aria-disabled="true">Save phone number</button>`:go(e?'b_p_phone_err':'b_p_phone_ok','Save phone number','btn pri')+go('b_p_acct','Cancel');
+ return parent(`${go('b_p_acct',ic('back')+'Account')}<div class="head">${h1('Change your phone number')}<p>The clinic calls this number. It may also use it to check that it’s really you. ${CL}</p></div><div class="stack">${top}<section class="card">${tf('ph','New phone number',PHH,e?'0917 00':sv||un?PH2:'',e?'Type a phone number like 0917 000 0000.':'','type="tel" inputmode="tel" autocomplete="tel"'+(lk?' disabled':''))}${pw}<div class="foot">${btn}</div><p>We’ll email ${EM} that it changed. The clinic sees the day you changed it.</p></section>${NPB}</div>`);
+}
+const bAfter=()=>parent(`<div class="head">${h1('My children')}</div><div class="stack"><section class="card"><h2>Migo Cruz</h2>${chip('check','Linked')}<p>6 years old.</p>${go('b_p_after','Book a session','btn sm')}</section>${go('b_p_after','Add a child','btn')}${note('Ben Cruz (Parent B), signed in, after the clinic ended his link to Lia.','nothing new: Ben only reads his own page.','Lia is gone from Ben’s My children, Appointments and Book, at once. An old page about Lia answers “not found” (§4.4). Nothing here tells Ben why. Whether he gets a note or an email is question K1, NEEDS CLINIC APPROVAL.')}</div>`);
+/* ---------- Staff ---------- */
+const ST='Liza T. (sample)';
+const RL=['Mother','Father','Grandparent','Legal guardian','Other relative','Someone else'];
+const rel=(v,q,now,e)=>`<fieldset${e?' aria-describedby="rle"':''}><legend>${q}</legend>${now?`<p style="margin-bottom:10px">Recorded now: <b>${now}</b></p>`:''}${er('rl',e)}<div class="tiles r">${RL.map(r=>`<label class="rad"><input type="radio" name="rl"${v===r?' checked':''}>${r}</label>`).join('')}</div></fieldset>`;
+const RS=[['Added by mistake','Linked to the wrong child, or the wrong person.'],['The person asked','They asked to stop seeing this client.'],['Custody changed',KL],['Another reason','']];
+const reason=(v,e)=>`<fieldset${e?' aria-describedby="rse"':''}><legend>Why is it ending?</legend>${er('rs',e)}<div class="stack" style="gap:10px">${RS.map(r=>`<label class="rad"><input type="radio" name="rs"${v===r[0]?' checked':''}><span>${r[0]}${r[1]?`<small>${r[1]}</small>`:''}</span></label>`).join('')}</div><p style="margin-top:10px">No notes here. Custody details aren’t written on the site.</p></fieldset>`;
+const LOGR='<p>The change log keeps the old relationship, your name and the time.</p>';
+const NCL=note('a coordinator or admin (the clinic owner in Launch 2, §4.23). A therapist sees no Family actions.','opening Lia’s page writes an access-log row (§10.5).','nothing changes until an action is saved.');
+const NREL=note('a coordinator or admin. Never to or from “The client” (an adult who is their own contact, ADR 0054 Decision 11).','the change log keeps the old and the new relationship, who and when (link columns are logged in full, §10.3).','Ana sees no change and isn’t told. Therapists don’t see relationships.');
+const NEND=note('a coordinator or admin, for a confirmed link only. A waiting request is answered in Child links.','the link becomes Ended, with who, when and the reason. Nothing is deleted (§4.20, §12.13).','Ben: Lia leaves his account at once, in the API and the database. Ana, other contacts and the therapist: no change, nobody is told (question K2).');
+function client(o,ended){
+ const ses=(d,m,c,x='')=>`<li><b>${d}</b><span>Speech Therapy, ${m}. Contact: ${c}.</span>${x}</li>`;
+ const fb=ended?`${chip('unlink','Contact’s link ended',1)}<p>Ben no longer sees this session, and nothing more is sent to him about it. Cancel it, or book it again with Ana.</p><div class="acts">${go(cur,'Cancel<span class="sr"> Fri 8 Jan session</span>')}${go(cur,'Book again with Ana')}</div>`:'';
+ const acts=(n,f,r,e)=>o==='a'?`<div class="acts">${go(r,`Change relationship<span class="sr"> for ${n}</span>`)}${go(e,`End link<span class="sr"> for ${n}</span>`)}</div>`:o==='b'?go(f===' Ana'?'b_s_link_ana':'b_s_link',`Manage link<span class="sr"> for ${n}</span>`,'btn sm'):go(e,`End link<span class="sr"> for ${n}</span>`);
+ const row=(n,r,since,f,ra,ea)=>`<li><h3>${n}</h3><p>${r}. Has a portal account. Linked since ${since}.</p>${acts(n,f,ra,ea)}</li>`;
+ const top=ended?box('ok','check','Ben Cruz’s link to Lia has ended','Ben no longer sees Lia. One session booked with Ben needs your choice, below.','','status'):'';
+ const endedSec=ended?`<details class="ended" open><summary>Ended links (1)</summary><ul class="rows"><li><h3>Ben Cruz</h3>${chip('unlink','Ended')}<p>Was: Father. Linked 10 Dec 2026 by ${ST}. Ended 22 Dec 2026, 4:05 PM, by ${ST}. Reason: Added by mistake.</p><p>Past sessions and payments stay in Lia’s history.</p></li></ul></details>`:'';
+ return staff(`${go(cur,ic('back')+'All clients')}<div class="head">${h1('Lia Reyes')}<p>5 years old, born 14 Feb 2021. Active client.</p>${go(cur,'Book a session','btn pri')}</div><div class="stack nar">${top}<section class="card"><h2>Family</h2>${o==='c'?'<p>Wrong relationship? End the link as “Added by mistake”, then add the person again.</p>':''}<ul class="rows">${row('Ana Reyes','Grandparent','3 Dec 2026',' Ana',o==='a'?'a_s_rel':cur,o==='c'?'c_s_end':cur)}${ended?'':row('Ben Cruz','Father','10 Dec 2026',' Ben',cur,o==='a'?'a_s_end':cur)}<li>${go(cur,'Add another parent or guardian','btn sm')}</li></ul>${endedSec}</section><section class="card"><h2>Upcoming sessions</h2><ul class="rows">${ses('Tue 5 Jan 2027, 3:00 PM','face-to-face','Ana Reyes')}${ses('Fri 8 Jan 2027, 10:00 AM','online','Ben Cruz',fb)}</ul></section>${ended?note('—','the Ended row stays on Lia’s page for good.','Ben can’t open Lia’s pages (“not found”). The Fri 8 Jan session keeps Ben as its family until the clinic cancels or rebooks it (question 6).'):NCL}</div>`);
+}
+const endBtn=(to,t='End the link')=>`<button type="button" class="btn dng" data-go="${to}">${ic('unlink')}${t}</button>`;
+const aRel=()=>client('a')+sheet('Change Ana’s relationship to Lia',rel('Mother','Who is Ana to Lia?','Grandparent')+'<p>Ana has a portal account. What she can see doesn’t change.</p>'+LOGR,go('a_s_client','Save relationship','btn pri')+go('a_s_client','Cancel'),'a_s_client');
+const aEnd=()=>client('a')+sheet('End Ben Cruz’s link to Lia?','<p><b>Ben will no longer see Lia in his account.</b> Lia’s past sessions, payments and this link stay in her history, marked Ended.</p>'+reason('')+'<p>1 session is booked with Ben as the contact: Fri 8 Jan 2027, 10:00 AM. It stays booked. You’ll see it on Lia’s page.</p><p>You can’t undo this.</p>',endBtn('a_s_ended')+go('a_s_client','Keep the link','btn'),'a_s_client');
+function linkPage(s){
+ const ana=s==='b_s_link_ana'||s==='b_s_rel_ok',self=s==='b_s_self',ch=s==='b_s_phone_changed';
+ const n=self?'Nilo Santos':ana?'Ana Reyes':'Ben Cruz',f=n.split(' ')[0],c=self?'Nilo':'Lia';
+ const rows=[['Relationship',self?'The client. Nilo is an adult and is his own contact.':ana?(s==='b_s_rel_ok'?'Mother':'Grandparent'):'Father'],
+ ['Portal account',self?'No portal account yet.':`Yes. ${f} sees Lia’s sessions and can book for her.`],
+ ['Linked',ana?`3 Dec 2026 by ${ST}, with an invite code`:self?`1 Dec 2026 by ${ST}, in Add a family`:`10 Dec 2026 by ${ST}, after Ben asked in My children`],
+ ['Identity check',self?'Not needed: no account.':ana?(s==='b_s_rel_ok'?`Ticked by ${ST}, 22 Dec 2026, as Lia’s mother`:'None recorded: linked by invite code, before Ana had an account'):`Ticked by ${ST}, 10 Dec 2026, as Lia’s father`],
+ ['Phone on record',ch?`0900 000 0303${chip('clock','Ben changed it himself on 20 Dec 2026',1)}`:go(s,`Show ${f}’s number`)],
+ [`Booked with ${f} as the contact`,ana?'Tue 5 Jan 2027, 3:00 PM, Speech Therapy, face-to-face':self?'None':'Fri 8 Jan 2027, 10:00 AM, Speech Therapy, online']];
+ const top=s==='b_s_rel_ok'?box('ok','check','Saved. Ana is now recorded as Lia’s mother.','The change log keeps “Grandparent”, your name and the time.','','status'):ch?box('','info','Ben changed his own phone number 2 days ago',`Before you use it to check who Ben is, use another way you already trust. ${CL}`,''):'';
+ const fix=self?`<li><p>An adult who is their own contact stays “The client”. If someone else should be the contact, use “Add another contact” on Nilo’s page.</p></li>`:`<li>${go(ana?'b_s_rel':s,'Correct the relationship','btn sm')}<p>For a wrong choice, like Grandparent instead of Mother. ${f} stays linked.</p></li>`;
+ return staff(`${go(self?s:'b_s_client',ic('back')+(self?'Nilo Santos':'Lia Reyes'))}<div class="head">${h1(`${n}’s link to ${c}`)}<p>Who ${f} is to ${c}, and what ${f} can see.</p></div><div class="stack nar">${top}<section class="card"><dl class="sl w">${rows.map(r=>`<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join('')}</dl></section><section class="card"><h2>Fix this link</h2><ul class="rows">${fix}<li>${endBtn(ana||self?s:'b_s_end','End this link')}<p>For a person linked to the wrong ${self?'client':'child'}, or who should no longer see ${c}.</p></li></ul></section>${note('a coordinator or admin. A therapist gets “You can’t do this”.','opening this page writes an access-log row (§10.5). “Show number” is a logged read.','nothing changes until an action is saved.')}</div>`);
+}
+function bRel(s){
+ const e=s==='b_s_rel_err';
+ return staff(`${go('b_s_link_ana',ic('back')+'Ana Reyes’s link to Lia')}<div class="head">${h1('Correct Ana’s relationship to Lia')}</div><div class="stack nar">${e?sum(['Tick the box once you have checked'],s):''}<section class="card">${rel('Mother','Who is Ana to Lia?','Grandparent')}</section><section class="card"><h2>Check Ana again</h2>${box('','info','Ana has a portal account','Your record names Ana as Lia’s grandparent. Check who she is to Lia before you change it. Use a number you already have on record.',go(s,'Show Ana’s number'))}${er('tk',e?'Tick the box once you have checked. If you’re not sure, don’t change it.':'')}<label class="rad"><input type="checkbox"${e?' aria-invalid="true" aria-describedby="tke"':''}>I checked that Ana Reyes is Lia’s mother.</label><p>We keep your name, the time, and that you confirmed this. ${OP('SKILL.md §16.84')}</p></section><div class="foot">${go(e?'b_s_rel_err':'b_s_rel_ok','Save relationship','btn pri')}${go('b_s_link_ana','Cancel')}</div><p>The change log keeps the old relationship. Ana isn’t told, and what she can see doesn’t change. ${CL}</p>${NREL}</div>`);
+}
+function bEnd(s){
+ const e=s==='b_s_end_err',r=s==='b_s_end_race',sv=s==='b_s_end_saving';
+ const W=(i,t,x='')=>`<li>${ic(i)}<div><p>${t}</p>${x}</div></li>`;
+ const what=`<section class="card"><h2>What happens</h2><ul class="what">${W('unlink','<b>Ben no longer sees Lia, from now.</b> Lia leaves his account: her sessions, payments and the Join button.')}${W('mail','The site sends Ben nothing more about Lia: no reminders, changes or Zoom link.',OP('needs a rule, question 6'))}${W('cal','<b>Fri 8 Jan 2027, 10:00 AM</b> is booked with Ben as the contact. It stays booked. Afterwards, cancel it or book it again with Ana.')}${W('clock','Lia’s history stays: past sessions, payments, and this link marked Ended.')}${W('users','Ana stays linked. Nobody is told.',CL)}${W('lock','You can’t undo this. To link Ben again, he asks in My children and you check him again.')}</ul></section>`;
+ const top=e?sum(['Choose why the link is ending'],s):r?box('al','info','This link has already ended',`${ST} ended it 1 minute ago, maybe in another tab. Nothing was changed just now.`,go('b_s_ended','Back to Lia’s page','btn pri sm'),'alert'):'';
+ const btn=sv?`<button type="button" class="btn" aria-disabled="true"><span class="spin"></span>Ending the link…</button><p class="sr" role="status">Ending the link</p>`:endBtn(e?'b_s_end_err':'b_s_ended')+go('b_s_link','Keep the link','btn');
+ return staff(`${go('b_s_link',ic('back')+'Ben Cruz’s link to Lia')}<div class="head">${h1('End Ben Cruz’s link to Lia?')}</div><div class="stack nar">${top}${what}<section class="card">${reason(sv?'Added by mistake':'',e?'Choose why the link is ending.':'')}</section>${r?'':`<div class="foot">${btn}</div><p>The change log keeps your name, the time and the reason.</p>`}${NEND}</div>`);
+}
+const cEnd=()=>client('c')+sheet('End Ana Reyes’s link to Lia?','<p><b>Ana will no longer see Lia in her account.</b> Lia’s past sessions, payments and this link stay in her history, marked Ended.</p>'+reason('Added by mistake')+'<p>To fix only the relationship, you add Ana again next. Because Ana has an account, she then has to ask in My children first.</p><p>You can’t undo this.</p>',endBtn('c_s_readd')+go('c_s_client','Keep the link','btn'),'c_s_client');
+const cReadd=()=>staff(`${go('c_s_client',ic('back')+'Lia Reyes')}<div class="head">${h1('Add another parent or guardian')}<p>For a client already on record.</p></div><div class="stack nar">${box('al','info','Ana has a portal account','Lia is already in your records, so Ana has to ask for the link first. Ask Ana to add Lia in My children, then link them in Child links. Until then, Ana doesn’t see Lia.',go('c_s_client','Back to Lia’s page','btn sm'),'alert')}<section class="card"><h2>Contact</h2>${rel('Mother','Who is this person to Lia?')}${tf('cn','Contact’s full name','','Ana Reyes')}</section>${note('a coordinator or admin.','two link rows: the ended one (Added by mistake) and, later, a new one.','Ana loses Lia from her account until her request is confirmed, only because a word was wrong.')}</div>`);
+const noAccess=()=>staff(`<div class="head">${h1('You can’t do this')}</div><div class="nar">${box('','info','Contact links are handled by the clinic office','The coordinator or the clinic admin can do it.',go('b_s_no','Back to Today','btn sm'))}</div>`);
+const A={a_p_form:()=>aParent('a_p_form'),a_p_err:()=>aParent('a_p_err'),a_p_saved:()=>aParent('a_p_saved'),a_s_client:()=>client('a'),a_s_rel:aRel,a_s_end:aEnd,a_s_ended:()=>client('a',1),
+b_p_acct:()=>bAcct(),b_p_load:()=>parent(skel('','Account')),b_p_name:bName,b_p_name_ok:()=>bAcct('name'),b_p_phone:()=>bPhone(cur),b_p_phone_err:()=>bPhone(cur),b_p_phone_lock:()=>bPhone(cur),b_p_saving:()=>bPhone(cur),b_p_unsure:()=>bPhone(cur),b_p_phone_ok:()=>bAcct('phone'),b_p_after:bAfter,
+b_s_client:()=>client('b'),b_s_link:()=>linkPage(cur),b_s_link_ana:()=>linkPage(cur),b_s_load:()=>staff(skel(go('b_s_client',ic('back')+'Lia Reyes'),'Ben Cruz’s link to Lia')),b_s_rel:()=>bRel(cur),b_s_rel_err:()=>bRel(cur),b_s_rel_ok:()=>linkPage(cur),b_s_end:()=>bEnd(cur),b_s_end_err:()=>bEnd(cur),b_s_end_saving:()=>bEnd(cur),b_s_end_race:()=>bEnd(cur),b_s_ended:()=>client('b',1),b_s_self:()=>linkPage(cur),b_s_phone_changed:()=>linkPage(cur),b_s_no:noAccess,
+c_s_client:()=>client('c'),c_s_end:cEnd,c_s_readd:cReadd};
+const bar=document.getElementById('bar');
+bar.innerHTML=`<label for="pick"><b>Option and state</b></label><select id="pick">${Object.entries(SC).map(([g,o])=>`<optgroup label="${g}">${Object.entries(o).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</optgroup>`).join('')}</select><span>Made-up people only. Dashed “Design note” boxes aren’t part of the page.</span>`;
+const sel=bar.querySelector('select');
+function render(s){cur=s;root.innerHTML=A[s]();sel.value=s;window.scrollTo(0,0);const f=root.querySelector('[data-focus]')||root.querySelector('h1');if(f)f.focus();}
+sel.addEventListener('change',()=>render(sel.value));
+root.addEventListener('click',(e)=>{const sh=e.target.closest('[data-show]');if(sh){const i=document.getElementById('pw'),on=sh.getAttribute('aria-pressed')!=='true';sh.setAttribute('aria-pressed',String(on));i.type=on?'text':'password';sh.querySelector('span').textContent=on?'Hide':'Show';return;}const g=e.target.closest('[data-go]');if(g){e.preventDefault();render(g.dataset.go);}});
+document.addEventListener('keydown',(e)=>{if(e.key==='Escape'){const c=root.querySelector('[data-close]');if(c)render(c.dataset.go);}});
+window.show=render;
+const h=location.hash.slice(1);render(A[h]?h:'b_p_acct');
+})();
+</script>
+</body>
+</html>

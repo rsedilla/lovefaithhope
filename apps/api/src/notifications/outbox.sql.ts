@@ -16,8 +16,9 @@
  * `superseded` says whether a newer row of the same kind exists for the same recipient: asking for a new code
  * makes the earlier code of that purpose unusable (auth module, DM 1.1), so the earlier email must not go
  * (§8.24). "Newer" is by `id` (uuidv7, made when the row is inserted, after the account row is locked), not by
- * `created_at`, which is the time the transaction began. Never for the two notices (`change_email_notice`,
- * `recovery_codes_notice`; ADR 0045): they carry no code, and each one tells of its own change.
+ * `created_at`, which is the time the transaction began. Never for the three notices (`change_email_notice`,
+ * `recovery_codes_notice`, ADR 0045; `details_changed_notice`, ADR 0055): they carry no code, and each one tells of
+ * its own change.
  */
 export const CLAIM_DUE = `
   WITH due AS (
@@ -36,9 +37,9 @@ export const CLAIM_DUE = `
   FROM due
   WHERE n.id = due.id
   RETURNING n.id, n.kind::text AS kind, n.attempts, n.recipient_user_id, n.payload, n.created_at,
-            (n.created_at + make_interval(mins => CASE WHEN n.kind IN ('change_email_notice', 'recovery_codes_notice') THEN $4::int ELSE $3::int END)
+            (n.created_at + make_interval(mins => CASE WHEN n.kind IN ('change_email_notice', 'recovery_codes_notice', 'details_changed_notice') THEN $4::int ELSE $3::int END)
                <= now()) AS expired,
-            (n.kind NOT IN ('change_email_notice', 'recovery_codes_notice') AND EXISTS (
+            (n.kind NOT IN ('change_email_notice', 'recovery_codes_notice', 'details_changed_notice') AND EXISTS (
                SELECT 1 FROM lfh.notification m
                WHERE m.recipient_user_id = n.recipient_user_id AND m.kind = n.kind AND m.channel = 'email'
                  AND m.id > n.id)) AS superseded`;
@@ -51,9 +52,9 @@ export const CLAIM_DUE = `
  */
 export const BEFORE_SEND = `
   SELECT u.email, u.role::text AS role, u.status::text AS status,
-         (n.created_at + make_interval(mins => CASE WHEN n.kind IN ('change_email_notice', 'recovery_codes_notice') THEN $3::int ELSE $2::int END)
+         (n.created_at + make_interval(mins => CASE WHEN n.kind IN ('change_email_notice', 'recovery_codes_notice', 'details_changed_notice') THEN $3::int ELSE $2::int END)
             <= now()) AS expired,
-         (n.kind NOT IN ('change_email_notice', 'recovery_codes_notice') AND EXISTS (
+         (n.kind NOT IN ('change_email_notice', 'recovery_codes_notice', 'details_changed_notice') AND EXISTS (
             SELECT 1 FROM lfh.notification m
             WHERE m.recipient_user_id = n.recipient_user_id AND m.kind = n.kind AND m.channel = 'email'
               AND m.id > n.id)) AS superseded
@@ -164,6 +165,8 @@ export const BOOKING_BEFORE_SEND = `
          g.full_name, g.contact_email, g.user_id IS NOT NULL AS has_login,
          u.email AS account_email, u.role::text AS account_role, u.status::text AS account_status,
          s.email_includes_meeting_link AS link_setting,
+         -- §8.25 (0040): the person's link to the client ended; nothing more goes to them about it.
+         coalesce(lfh.notification_link_ended(n.id), false) AS link_ended,
          -- E67a (0025): the cancelled screening's request waits again. Only the columns the worker is granted; an
          -- AAC Screening has one seat (max_clients 1), so the appointment names the request.
          EXISTS (SELECT 1 FROM lfh.aac_screening_request q
@@ -211,7 +214,8 @@ export const LINK_BEFORE_SEND = `
          (CASE n.kind WHEN 'screening_update' THEN n.screening_request_id IS NOT NULL ELSE n.link_id IS NOT NULL END
           AND n.recipient_guardian_id IS NOT NULL AND n.recipient_user_id IS NULL) AS link_row,
          (n.created_at + make_interval(mins => $2::int) <= now()) AS expired,
-         g.full_name, u.email AS account_email, u.role::text AS account_role, u.status::text AS account_status
+         g.full_name, u.email AS account_email, u.role::text AS account_role, u.status::text AS account_status,
+         coalesce(lfh.notification_link_ended(n.id), false) AS link_ended          -- §8.25 (0040)
   FROM lfh.notification n
   LEFT JOIN lfh.guardian g ON g.id = n.recipient_guardian_id
   LEFT JOIN lfh.app_user u ON u.id = g.user_id

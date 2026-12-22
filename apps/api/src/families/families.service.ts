@@ -278,6 +278,10 @@ export class FamiliesService {
         return conflict('nothing_changed', 'Nothing is different yet.');
       case 'has_account':
         return conflict('has_account', 'This parent has a portal account and changes these details there.');
+      case 'own_contact':
+        // An adult who is their own contact has one name (ADR 0055 Decision 13, ADR 0054 Decision 11): only the
+        // client's correction changes it, both records together. Same code as the portal's own-name change.
+        return conflict('own_contact', 'This is the client’s own name. Correct it on the client’s details; it changes both.');
       case 'unreachable':
         return new After(invalid([{ field: 'phone', code: 'emailOrPhone' }]));
       default:

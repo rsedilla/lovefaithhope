@@ -16,6 +16,7 @@ import {
   emailChangedNotice,
   previewLine,
   recoveryCodesNotice,
+  detailsChangedNotice,
 } from '../src/notifications/code-emails.js';
 import { OutboxRunner } from '../src/notifications/outbox.runner.js';
 import { WorkerDb } from '../src/notifications/worker-db.js';
@@ -201,7 +202,9 @@ describe('code email text (SKILL.md §3.5, §8.9, §8.10, §8.14)', () => {
           ? emailChangedNotice('old.address@example.test', CLINIC_INBOX)
           : kind === 'recovery_codes_notice'
             ? recoveryCodesNotice('someone@example.test', new Date(), CLINIC_INBOX)
-            : codeEmail(kind, 'someone@example.test', code, CLINIC_INBOX);
+            : kind === 'details_changed_notice'
+              ? detailsChangedNotice('someone@example.test', new Date(), CLINIC_INBOX)
+              : codeEmail(kind, 'someone@example.test', code, CLINIC_INBOX);
       assert.equal(mail.replyTo, CLINIC_INBOX, `${kind}: Reply-To is the clinic inbox`);
       assert.doesNotMatch(mail.subject, /\d/, `${kind}: the subject holds no digit, so no code`);
       assert.doesNotMatch(previewLine(kind), /\d/, `${kind}: the preview line holds no code`);
@@ -210,7 +213,7 @@ describe('code email text (SKILL.md §3.5, §8.9, §8.10, §8.14)', () => {
         assert.doesNotMatch(part, /https?:|href=|www\./i, `${kind}: no link (§3.5)`);
         assert.ok(!part.includes('someone@example.test') && !part.includes('old.address@example.test'), `${kind}: no address in the text`);
       }
-      if (kind === 'change_email_notice' || kind === 'recovery_codes_notice') {
+      if (kind === 'change_email_notice' || kind === 'recovery_codes_notice' || kind === 'details_changed_notice') {
         assert.doesNotMatch(mail.text, /\d{6}/, 'the notice holds no code');
       } else {
         assert.equal(mail.text.split(code).length - 1, 1, `${kind}: the code once in the text part`);

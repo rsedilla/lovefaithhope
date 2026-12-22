@@ -24,6 +24,7 @@ import {
   unpaidLine,
 } from '@/lib/clients';
 import { type Just, everydayPhone, justOf, outsideAgeText, stillWaitingText } from '@/lib/families';
+import { changedByParent, endedLine, firstWord as firstOfName, lastLinkLine } from '@/lib/account-details';
 import { attemptKeys } from '@/lib/parent-booking';
 import { dateOf, manilaToday, whenText } from '@/lib/schedule';
 import { Flag } from '../Flag';
@@ -373,16 +374,18 @@ export function StaffClientPage() {
   // Where she came from: a family just saved, or "Add an email" on a booking page (design/add-family/spec.md §1, §7).
   const just = justOf(useOnce('just'));
   const guardian = useOnce('guardian');
+  // The link that just ended on its own page (ADR 0055): its ID only, never a name (§2.4).
+  const ended = useOnce('ended');
   if (!session) return <ShellLoading />;
   const id = query?.get('id') ?? null;
   return (
     <AppShell kind="staff" active="clients" session={session}>
-      {query === null ? <div className="card ch-load"><Skeleton label="Loading the client." /></div> : id ? <OneClient key={id} id={id} just={just} guardianId={guardian} /> : <ClientNotFound />}
+      {query === null ? <div className="card ch-load"><Skeleton label="Loading the client." /></div> : id ? <OneClient key={id} id={id} just={just} guardianId={guardian} endedLink={ended} /> : <ClientNotFound />}
     </AppShell>
   );
 }
 
-function OneClient({ id, just, guardianId }: { id: string; just: Just | null; guardianId: string | null }) {
+function OneClient({ id, just, guardianId, endedLink }: { id: string; just: Just | null; guardianId: string | null; endedLink: string | null }) {
   const [data, setData] = useState<ClientProfile | 'loading' | 'missing' | 'error'>('loading');
   const [tick, setTick] = useState(0);
   const [box, setBox] = useState<Box>(just && just !== 'email' ? { kind: 'arrived', just, guardianId } : null);
@@ -415,11 +418,11 @@ function OneClient({ id, just, guardianId }: { id: string; just: Just | null; gu
     };
   }, [id, tick, guardianId]);
   useEffect(() => {
-    if (!loaded || arrived.current) return; // the box about what was just saved takes focus itself
+    if (!loaded || arrived.current || endedLink) return; // the box about what was just saved takes focus itself
     const target = window.location.hash === '#family-can-book' ? document.getElementById('ch-book-h') : null;
     (target ?? title.current)?.focus();
     target?.scrollIntoView({ block: 'center' });
-  }, [loaded]);
+  }, [loaded, endedLink]);
 
   const refresh = useCallback(() => setTick((t) => t + 1), []);
   const close = (stale: boolean) => {
@@ -484,6 +487,7 @@ function OneClient({ id, just, guardianId }: { id: string; just: Just | null; gu
         </a>
       </div>
       {box?.kind === 'arrived' ? <Arrived c={c} just={box.just} guardianId={box.guardianId} /> : null}
+      {endedLink && !box ? <LinkJustEnded c={c} linkId={endedLink} /> : null}
       {box?.kind === 'client' ? (
         <Banner key={`${box.saved.first}|${box.saved.outside}`} kind="ok" title={`${possessive(box.saved.first)} details are saved.`}>
           {box.saved.outside > 0 ? (
@@ -491,13 +495,11 @@ function OneClient({ id, just, guardianId }: { id: string; just: Just | null; gu
               {outsideAgeText(box.saved.outside, box.saved.first)} <Flag kind="slp" note="wording" />
             </p>
           ) : null}
-          {box.saved.nameChanged && self && !self.hasAccount ? (
-            <>
-              <p>{firstName(self.name)} is also a contact. That name wasn’t changed.</p>
-              <button className="link-btn" type="button" onClick={() => setOpen({ kind: 'contact', g: self })}>
-                Edit name and phone
-              </button>
-            </>
+          {box.saved.nameChanged && self ? (
+            // ADR 0055 Decision 13: an adult who is their own contact is one person, so the contact's name follows.
+            <p>
+              {box.saved.first} is also the contact, so that name changed too. <Flag kind="clinic" note="wording" />
+            </p>
           ) : null}
         </Banner>
       ) : null}
@@ -775,7 +777,17 @@ function SessionItem({ s, office, children }: { s: ClientSession; office: boolea
       <span>
         {s.service}, {modeWord(s.mode)}
       </span>
+      {office && s.contactName ? <span>Contact: {s.contactName}.</span> : null}
       <SessionState s={s} office={office} />
+      {office && s.contactLinkEnded ? (
+        <div className="ch-state">
+          <StatusChip kind="linkended" />
+          <p>
+            {firstOfName(s.contactName ?? '')} no longer sees this session, and nothing more is sent to them about it. Cancel it, or book it again with the right contact.{' '}
+            <Flag kind="clinic" note="wording" />
+          </p>
+        </div>
+      ) : null}
       {s.outsideAge ? (
         <div className="ch-state">
           <StatusChip kind="outsideage" />
@@ -824,7 +836,13 @@ function Family({
     <section className="card cl-card" aria-labelledby="ch-fam-h">
       <h2 id="ch-fam-h">Family</h2>
       {c.family.length === 0 ? (
-        <p>No parent linked</p>
+        c.office && (c.endedLinks?.length ?? 0) > 0 ? (
+          <p>
+            <b>{lastLinkLine(c.firstName)}</b> <Flag kind="clinic" note="wording" />
+          </p>
+        ) : (
+          <p>No parent linked</p>
+        )
       ) : (
         <ul className="ch-list">
           {c.family.map((g) => (
@@ -843,6 +861,11 @@ function Family({
                   onCorrect={() => onCorrect(g)}
                 />
               ) : null}
+              {c.office && g.linkId ? (
+                <a className="btn btn-ghost btn-sm" href={`/staff/clients/link?id=${g.linkId}`}>
+                  Manage link<span className="sr"> for {g.name}</span>
+                </a>
+              ) : null}
               {c.office ? (
                 <a className="link-btn" href={`${ADD}?guardian=${g.guardianId}&from=${c.clientId}`}>
                   {g.relationship === 'self' ? 'Add a child for' : 'Add another child for'} {firstName(g.name)}
@@ -852,6 +875,7 @@ function Family({
           ))}
         </ul>
       )}
+      {c.office && c.endedLinks && c.endedLinks.length > 0 ? <EndedLinks c={c} /> : null}
       {c.office && c.family.length > 0 ? <p>Opening a number or an email is recorded.</p> : null}
       {c.office ? (
         <a className="btn btn-ghost btn-sm" href={`${ADD}?client=${c.clientId}`}>
@@ -859,6 +883,43 @@ function Family({
         </a>
       ) : null}
     </section>
+  );
+}
+
+/** Ended links stay on the client's page with who, when and why; nothing is deleted (ADR 0055 Decision 11; §4.20). */
+function EndedLinks({ c }: { c: ClientProfile }) {
+  const list = c.endedLinks ?? [];
+  return (
+    <details className="ch-ended">
+      <summary>Ended links ({list.length})</summary>
+      <ul>
+        {list.map((l) => (
+          <li key={l.linkId}>
+            <h3>{l.name}</h3>
+            <StatusChip kind="ended" />
+            <p>{endedLine(l)}</p>
+            <p>Past sessions and payments stay in {possessive(c.firstName)} history.</p>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+/** Mockup b_s_ended: the status after a link ended on its own page. */
+function LinkJustEnded({ c, linkId }: { c: ClientProfile; linkId: string }) {
+  const l = c.endedLinks?.find((x) => x.linkId === linkId);
+  if (!l) return null;
+  const first = firstOfName(l.name);
+  const flagged = c.upcoming.filter((s) => s.contactLinkEnded && s.contactName === l.name).length;
+  return (
+    <Banner kind="ok" title={`${possessive(l.name)} link to ${c.firstName} has ended`}>
+      <p>
+        {first} no longer sees {c.firstName}.
+        {flagged === 1 ? ` One session booked with ${first} needs your choice, below.` : flagged > 1 ? ` ${flagged} sessions booked with ${first} need your choice, below.` : ''}
+        {c.family.length === 0 ? ` ${lastLinkLine(c.firstName)}` : ''} <Flag kind="clinic" note="wording" />
+      </p>
+    </Banner>
   );
 }
 
@@ -931,6 +992,12 @@ function Contact({ g, newEmail, onEdit, onCorrect }: { g: FamilyMember; newEmail
       {has ? (
         <div className="ch-shown" tabIndex={-1} ref={shown}>
           <b>{state.phone ? everydayPhone(state.phone) : 'No number on file.'}</b>
+          {state.phoneChangedAt ? (
+            <span className="chip-status chip-a ad-chip">
+              <Icon name="clock" />
+              {changedByParent(state.phoneChangedAt)}
+            </span>
+          ) : null}
           {g.hasAccount ? null : <b>{newEmail ?? state.email ?? 'No email on file.'}</b>}
         </div>
       ) : (

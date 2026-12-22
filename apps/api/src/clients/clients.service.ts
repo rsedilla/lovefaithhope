@@ -17,6 +17,7 @@ import {
   type ClientSearchDto,
   type ClientSession,
   type ContactEmailSaved,
+  type EndedLink,
   type FamilyContact,
   type FamilyRelationship,
   type LastRecorded,
@@ -199,9 +200,27 @@ export class ClientsService {
         account_email: string | null;
         has_email: boolean;
         version: string | null;
+        link_id: string | null;
+        linked_at: Date | null;
       }>(SQL.FAMILY, [clientId])
     ).rows;
-    const upcoming = (await c.query<SessionRow & { outside_age: boolean }>(SQL.UPCOMING, [clientId])).rows;
+    const ended = office
+      ? (
+          await c.query<{
+            link_id: string;
+            name: string;
+            relationship: FamilyRelationship;
+            linked_at: Date | null;
+            linked_by: string | null;
+            ended_at: Date;
+            ended_by: string | null;
+            reason: EndedLink['reason'];
+          }>(SQL.ENDED_LINKS, [clientId])
+        ).rows
+      : null;
+    const upcoming = (
+      await c.query<SessionRow & { outside_age: boolean; contact_name: string | null; contact_link_ended: boolean }>(SQL.UPCOMING, [clientId])
+    ).rows;
     const past = (await c.query<SessionRow>(SQL.CLIENT_PAST, [clientId])).rows;
     const pastTotal = (await c.query<{ total: number }>(SQL.PAST_COUNT, [clientId])).rows[0]!.total;
     const paths = (
@@ -229,8 +248,23 @@ export class ClientsService {
         accountEmail: g.account_email,
         hasEmail: g.has_email,
         version: g.version,
+        ...(office && g.link_id ? { linkId: g.link_id, linkedAt: g.linked_at ? clinicIso(g.linked_at) : null } : {}),
       })),
-      upcoming: upcoming.map((s) => ({ ...session(s, office), ...(office ? { outsideAge: s.outside_age } : {}) })),
+      endedLinks:
+        ended?.map((l) => ({
+          linkId: l.link_id,
+          name: l.name,
+          relationship: l.relationship,
+          linkedAt: l.linked_at ? clinicIso(l.linked_at) : null,
+          linkedBy: l.linked_by,
+          endedAt: clinicIso(l.ended_at),
+          endedBy: l.ended_by,
+          reason: l.reason,
+        })) ?? null,
+      upcoming: upcoming.map((s) => ({
+        ...session(s, office),
+        ...(office ? { outsideAge: s.outside_age, contactName: s.contact_name ?? '', contactLinkEnded: s.contact_link_ended } : {}),
+      })),
       past: past.map((s) => session(s, office)),
       pastTotal,
       last: r.last,
@@ -297,13 +331,29 @@ export class ClientsService {
   contact(principal: Principal, reqId: string, guardianId: string): Promise<FamilyContact> {
     return this.read(principal, reqId, async (c): Promise<FamilyContact | After> => {
       const r = (
-        await c.query<{ mobile_phone: string | null; contact_email: string | null; has_account: boolean; name: string; version: string }>(
+        await c.query<{
+          mobile_phone: string | null;
+          contact_email: string | null;
+          has_account: boolean;
+          name: string;
+          version: string;
+          phone_changed_at: Date | null;
+          own_contact: boolean;
+        }>(
           SQL.CONTACT,
           [guardianId],
         )
       ).rows[0];
       return r
-        ? { name: r.name, version: r.version, phone: r.mobile_phone, email: r.contact_email, hasAccount: r.has_account }
+        ? {
+            name: r.name,
+            version: r.version,
+            phone: r.mobile_phone,
+            email: r.contact_email,
+            hasAccount: r.has_account,
+            phoneChangedAt: r.phone_changed_at ? clinicIso(r.phone_changed_at) : null,
+            ownContact: r.own_contact,
+          }
         : new After(notFound());
     });
   }

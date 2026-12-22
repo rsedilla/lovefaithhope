@@ -50,6 +50,8 @@ const PARENT_MENU: readonly MenuItem[] = [
   { id: 'appointments', icon: 'cal', label: 'Appointments', href: '/portal' },
   { id: 'book', icon: 'plus', label: 'Book a session', href: '/portal/book' },
   { id: 'children', icon: 'users', label: 'My children', href: '/portal/children' },
+  // Name, phone and email (ADR 0055 Decision 1). Not for the live site until §16.90 is answered.
+  { id: 'account', icon: 'user', label: 'Account', href: '/portal/account' },
 ];
 
 const ROLE_LABEL: Record<SessionInfo['role'], string> = {

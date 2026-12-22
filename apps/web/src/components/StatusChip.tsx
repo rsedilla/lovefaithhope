@@ -4,7 +4,7 @@ import { Icon, type IconName } from './Icon';
 // (SKILL.md §1.7, §13.5–13.6). Two neutral tokens only: "attention" (peach) for something that needs an action,
 // "info" (mist) for everything else. No red or green.
 
-export type ChipKind = 'payment' | 'clinic' | 'linked' | 'online' | 'f2f' | 'cancelled' | 'confirmed' | 'waitlisted' | 'attended' | 'noshow' | 'refused' | 'you' | 'match' | 'same' | 'different' | 'open' | 'notopen' | 'screened' | 'outsideage';
+export type ChipKind = 'payment' | 'clinic' | 'linked' | 'online' | 'f2f' | 'cancelled' | 'confirmed' | 'waitlisted' | 'attended' | 'noshow' | 'refused' | 'you' | 'match' | 'same' | 'different' | 'open' | 'notopen' | 'screened' | 'outsideage' | 'ended' | 'linkended';
 
 const CHIPS: Record<ChipKind, { icon: IconName; label: string; tone: 'a' | 'i' }> = {
   payment: { icon: 'wallet', label: 'Waiting for payment', tone: 'a' },
@@ -29,6 +29,9 @@ const CHIPS: Record<ChipKind, { icon: IconName; label: string; tone: 'a' | 'i' }
   screened: { icon: 'check', label: 'Screening done', tone: 'i' },
   // A booked session a corrected birth date no longer allows (AF-82).
   outsideage: { icon: 'alert', label: 'Age no longer fits', tone: 'a' },
+  // A contact link that ended, and a session still booked with that contact (ADR 0055; mockup b_s_ended).
+  ended: { icon: 'link', label: 'Ended', tone: 'i' },
+  linkended: { icon: 'link', label: 'Contact’s link ended', tone: 'a' },
 };
 
 export function StatusChip({ kind }: { kind: ChipKind }) {

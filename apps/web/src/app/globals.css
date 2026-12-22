@@ -1692,3 +1692,40 @@
     .af-foot .btn { width: auto; }
   }
 }
+
+/* Account details and contact links (design/account-details-and-links/mockup.html, option B; ADR 0055). */
+@layer components {
+  .ad-narrow { max-width: 760px; }
+  .ad-dl > div:first-child { border-top: 0; padding-top: 0; }
+  .ad-dl > div { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .ad-dl dt { font-weight: 600; grid-column: 1; }
+  .ad-dl dd { grid-column: 1; overflow-wrap: anywhere; }
+  .ad-dl dd.ad-act { grid-column: 2; grid-row: 1 / span 2; font-weight: 400; }
+  .ad-phone { display: grid; gap: 6px; justify-items: start; }
+  .ad-chip { display: inline-flex; align-items: center; gap: 6px; }
+  .ad-plain { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+  .ad-actions { display: grid; gap: 10px; justify-items: stretch; }
+  .ad-actions .mc-send, .ad-actions .btn { width: 100%; }
+  .ad-actions .mc-send .btn { width: 100%; }
+  .ad-offline { display: flex; gap: 8px; align-items: flex-start; font-weight: 600; margin: 0; }
+  .ad-rel { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 10px; }
+  .ad-rel legend { font-weight: 600; padding: 0; margin-bottom: 6px; }
+  .ad-tiles { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
+  .ad-what { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+  .ad-what li { display: flex; gap: 12px; align-items: flex-start; }
+  .ad-what li > .ic { flex: none; margin-top: 2px; }
+  .ad-what p { margin: 0; }
+  .ad-hint { display: block; font-size: 16px; font-weight: 400; }
+  .cl-why label > span { display: grid; gap: 2px; }
+  .btn-end { background: var(--surf); color: var(--err); border-color: var(--err); }
+  .btn-end:hover { background: var(--surf2); }
+  .ch-ended summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; color: var(--link); }
+  .ch-ended summary:focus-visible { outline: 3px solid var(--focus-c); outline-offset: 2px; border-radius: 6px; }
+  .ch-ended ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 12px; }
+  .ch-ended li { display: grid; gap: 6px; justify-items: start; }
+  @media (min-width: 900px) {
+    .ad-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+    .ad-actions .mc-send, .ad-actions .btn, .ad-actions .mc-send .btn { width: auto; }
+    .ad-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+}

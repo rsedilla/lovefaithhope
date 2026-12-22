@@ -80,7 +80,10 @@ export class StaffFamiliesController {
     return answer(res, await this.families.correctClient(principal, reqIdOf(res), idem, params.clientId, body));
   }
 
-  /** Corrects the name and phone of a contact without an account. 409 `has_account`, `details_changed`, `nothing_changed`. */
+  /**
+   * Corrects the name and phone of a contact without an account. 409 `has_account`, `details_changed`, `nothing_changed`,
+   * `own_contact` (a name change for a client's own contact: the client's correction changes both, ADR 0055 Decision 13).
+   */
   @Put('guardians/:guardianId/contact')
   @IdempotencyHeader()
   @ApiOkResponse({ type: ContactCorrected })

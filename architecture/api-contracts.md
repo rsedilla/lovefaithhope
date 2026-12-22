@@ -166,9 +166,9 @@ ADR 0052; `SKILL.md` §5.32. Every answer is `Cache-Control: no-store`. "Key" me
 | `GET /staff/aac-requests?list=waiting\|booked\|past` | Office | The requests in one tab | 200; 400 |
 | `GET /staff/aac-requests/count` | Office | How many requests wait. Names nobody | 200 |
 | `GET /staff/aac-requests/:requestId` | Office | One request with the answers, its `version` and what booking needs (empty when the AAC Screening service is switched off) | 200; 400; 404; 409 `request_withdrawn` |
-| `POST /staff/aac-requests/:requestId/contacted` (key) | Office | Marks the family as contacted. Takes `version` but doesn't change it. No email | 200; 400; 404; 409 `request_withdrawn`, `request_answered` |
-| `POST /staff/aac-requests/:requestId/close` (key) | Office | Closes with a reason from the fixed list (`family_asked`, `not_reached`, `duplicate`, `other`) and queues the nameless update email (§8.9, §8.10). Takes `version` | 200; 400; 404; 409 `request_withdrawn`, `request_answered` |
-| `POST /staff/aac-requests/:requestId/book` (key) | Office | Books the screening appointment and moves the request to booked in one transaction. Takes `version`, mode, start and consent. Only for a child whose link is confirmed | 201; 400; 404; 409 `request_withdrawn`, `request_answered`, `child_not_linked`, and the booking codes |
+| `POST /staff/aac-requests/:requestId/contacted` (key) | Office | Marks the family as contacted. Takes `version` but doesn't change it. No email | 200; 400; 404; 409 `request_withdrawn`, `request_withdrawn_link_ended`, `request_answered` |
+| `POST /staff/aac-requests/:requestId/close` (key) | Office | Closes with a reason from the fixed list (`family_asked`, `not_reached`, `duplicate`, `other`) and queues the nameless update email (§8.9, §8.10). Takes `version` | 200; 400; 404; 409 `request_withdrawn`, `request_withdrawn_link_ended`, `request_answered` |
+| `POST /staff/aac-requests/:requestId/book` (key) | Office | Books the screening appointment and moves the request to booked in one transaction. Takes `version`, mode, start and consent. Only for a child whose link is confirmed | 201; 400; 404; 409 `request_withdrawn`, `request_withdrawn_link_ended`, `request_answered`, `child_not_linked`, and the booking codes |
 | `GET /staff/appointments/:appointmentId/aac-request` | Staff; a therapist only for their own screening appointment | What the family sent, for the screening. Writes an access-log row | 200; 404 |
 
 ## Routes (Launch 2: Clients and Session history)
@@ -180,7 +180,7 @@ ADR 0053; `SKILL.md` §5.33. Every answer is `Cache-Control: no-store`. "Key" me
 | `POST /staff/clients/search` | Staff | A page of 8 clients in name order. Body: `list` (`active`, `inactive`), `q`, `skip`. A POST so the typed name is in no address or log; it changes nothing | 200; 400 |
 | `GET /staff/clients/:clientId` | Staff | One client: age, family, upcoming and past sessions, what the family can book, the AAC state. No phone, and no email of a parent without an account | 200; 400; 404 |
 | `PUT /staff/clients/:clientId/services` (key) | Office | Sets the whole list of services the family can book (`bookingTypeIds`). Opening one needs the service before it done; ending one never does, and booked sessions stay | 200; 400 (field `bookingTypeIds`: `unknownService`); 404; 409 `step_not_done` |
-| `GET /staff/guardians/:guardianId/contact` | Office | The phone, and the email on file of a parent without an account, through `lfh.guardian_contact()` | 200; 400; 404 |
+| `GET /staff/guardians/:guardianId/contact` | Office | The phone, and the email on file of a parent without an account, through `lfh.guardian_contact()`, and `ownContact` (an adult who is their own contact) | 200; 400; 404 |
 | `PUT /staff/guardians/:guardianId/email` (key) | Office | Changes the email on file while the parent has no account (ADR 0025), and clears its "not delivered" mark | 200; 400 (field `email`: `same`); 404; 409 `has_account` |
 | `GET /staff/session-history?clientId=&month=` | Staff | Sessions to record and one month (`YYYY-MM`) of recorded ones, for everyone or one client. With no `month`, the newest month that has any | 200; 400; 404 |
 | `GET /staff/appointments/:appointmentId/clients/:clientId/record` | Staff | One client's record of one session: its `version`, the suggested session number, and `effects`, what correcting it would change (`requestIfMissed` is only for a record that says attended; on a first record it is null) | 200; 400; 404; 409 `session_changed` |
@@ -195,9 +195,24 @@ ADR 0054; `SKILL.md` §3.17, §3.22, §5.34. Office only (§4.23): a therapist o
 | `POST /staff/families/matches` | Office | Likely matches for details not saved yet: `clients` (same full name and birth date), `contacts` (same email or phone), `requests` (a waiting child request). Says only whether an email or phone is the same, never the value | 200; 400 (`required`, `nothingToCompare`) |
 | `POST /staff/families` (key) | Office | Saves the contact, the client and their confirmed link together or not at all. `guardianId` or a new contact; `clientId` or a new client; `relationship` (`self` = an adult who is their own contact); `identityChecked`; `differentFrom` (matches already judged someone else) | 201 saved; 200 with `matches` and nothing saved, when there is a match not in `differentFrom`; 400 (`emailOrPhone`, `adultOnly`, `notSamePerson`, `sameAsClient`, `onRecordOrNew`, `phone`, `realDate`, `notAfterToday`); 404; 409 `check_required`, `request_needed`, `already_linked` |
 | `PUT /staff/clients/:clientId/details` (key) | Office | Corrects the client's name and birth date, at the `version` the page showed. `outsideAge` lists the coming sessions the age rule no longer allows; none is moved or cancelled | 200; 400; 404; 409 `details_changed`, `nothing_changed` |
-| `PUT /staff/guardians/:guardianId/contact` (key) | Office | Corrects the name and phone of a contact with no account, at the `version` shown | 200; 400 (field `phone`: `emailOrPhone`); 404; 409 `has_account`, `details_changed`, `nothing_changed` |
+| `PUT /staff/guardians/:guardianId/contact` (key) | Office | Corrects the name and phone of a contact with no account, at the `version` shown | 200; 400 (field `phone`: `emailOrPhone`); 404; 409 `has_account`, `own_contact` (a name change for an adult's own contact: correct the client's name, which changes both; nothing is saved), `details_changed`, `nothing_changed` |
 
 `GET /staff/clients/:clientId` also gives the office `onFile` (with its `version`), `family[].version` and `upcoming[].outsideAge`, and everyone `family[].hasEmail`. `GET /staff/guardians/:guardianId/contact` also gives `name` and `version`. The booked, moved and cancelled answers give `seats[].guardianHasEmail` (`null` for a therapist who no longer sees that contact: the page says it can't tell, never "no email"), and `seats[].seatId` for "Add payment screenshot", so the page doesn't have to open the client's record (and log a visit) to find it.
+
+## Routes (Launch 2: Account details and link fixes)
+
+ADR 0055; `SKILL.md` §3.17, §3.24, §8.25. Every answer is `Cache-Control: no-store`, and every write needs an `Idempotency-Key`. No route takes a user or contact ID for the parent: the API finds them from the session, and a body naming one is refused (§11.6). Names and phones travel only in a body. The database decides who may change what (migration 0040). Pages carry `OPEN §16.90` and exist only where accounts are on.
+
+| Route | Access | What it does | Answers |
+|---|---|---|---|
+| `GET /portal/account` | Parent | Their own name, phone, email and whether they are their own contact (an adult client) | 200 |
+| `PUT /portal/account/name` (key) | Parent | Changes their own name: the contact record and the account name together; queues one notice email with no values. The same name again answers 200 with the details, and nothing is queued | 200; 400; 404 (no confirmed link yet); 409 `own_contact` (an adult who is their own contact asks the clinic) |
+| `PUT /portal/account/phone` (key) | Parent | Changes their own phone, with the current password (checked through `lfh_auth`; the password is never stored with the request); never empty; marks "changed by the parent" with the date; queues one notice email with no values. The same number again answers 200 with the details, and nothing is queued | 200; 400 (`phone`), 400 `password_wrong` (counts toward §3.18); 404 (no confirmed link yet); 429 `too_many_attempts` with `Retry-After` |
+| `GET /staff/links/:linkId` | Office | One confirmed or ended link: relationship, who linked and when, the identity check, the contact's phone flag (`phoneChangedAt`), the sessions booked with that contact. Writes an access-log row (§10.5) | 200; 404 |
+| `PUT /staff/links/:linkId/relationship` (key) | Office | Corrects the relationship of a confirmed link; `identityChecked` needed when the contact has an account; never to or from `self` | 200; 400; 404; 409 `check_required`, `nothing_changed`, `self_link`, `link_ended`, `not_confirmed` |
+| `POST /staff/links/:linkId/end` (key) | Office | Ends a confirmed link with a `reason` from the fixed list (no notes). Cancels that person's pending notices about the client and withdraws their waiting AAC requests for the client; sessions booked with them stay booked and are flagged | 200; 400 (`reason`); 404; 409 `already_ended`, `not_confirmed` |
+
+The email change uses the existing `/auth/email` and `/auth/email/confirm` (§3.17). `GET /staff/clients/:clientId` also gives the office `family[].linkId` and `linkedAt`, `endedLinks` (who, when, reason; nothing deleted), and `upcoming[].contactName` and `contactLinkEnded`. `GET /staff/guardians/:guardianId/contact` and `/phone` also give `phoneChangedAt`.
 
 ## Error codes
 
@@ -277,6 +292,16 @@ Field codes inside `validation_failed`: `not_https`, `too_long`, `not_a_link` (l
 | 409 | `nothing_changed` | The new details are the same as the ones on record |
 | 409 | `has_account` | The contact has a portal account and changes their own details (§3.17) |
 
+### Account details and link fixes
+| Status | `code` | Meaning |
+|---|---|---|
+| 400 | `password_wrong` | The current password is wrong; it counts toward the §3.18 limit |
+| 409 | `own_contact` | An adult who is their own contact asks the clinic to change their name (ADR 0055 Decision 13) |
+| 409 | `self_link` | An own-contact link is never corrected to or from another relationship, only ended |
+| 409 | `link_ended` | The link has already ended |
+| 409 | `not_confirmed` | Only a confirmed link is corrected or ended here; a waiting request is answered in Child links |
+| 409 | `already_ended` | Someone ended this link since the page was opened |
+
 ### Payment screenshots
 | Status | `code` | Meaning |
 |---|---|---|
@@ -333,6 +358,7 @@ Field codes inside `validation_failed`: `not_https`, `too_long`, `not_a_link` (l
 | 409 | `request_not_possible` | Parent: the child can't get a new request here now (a done screening, a request closed lately, 18 or over, or a link to oneself) |
 | 409 | `already_answered` | Parent: the request is booked or closed, so it can't be withdrawn |
 | 409 | `request_withdrawn`, `request_answered` | Office: the request no longer waits, or changed since it was opened. Nothing was changed |
+| 409 | `request_withdrawn_link_ended` | Office: the request was withdrawn when the clinic ended the sender's link to the child (ADR 0055 Decision 14). Nothing was changed |
 | 409 | `child_not_linked` | Office: confirm the child link first, then book |
 
 ### From the database

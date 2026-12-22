@@ -29,6 +29,10 @@ import { StaffClientsController } from './clients/clients.controller.js';
 import { ClientsService } from './clients/clients.service.js';
 import { StaffFamiliesController } from './families/families.controller.js';
 import { FamiliesService } from './families/families.service.js';
+import { PortalAccountController } from './account/account.controller.js';
+import { AccountService } from './account/account.service.js';
+import { StaffLinksController } from './links/links.controller.js';
+import { LinksService } from './links/links.service.js';
 import { PortalPaymentsController, StaffPaymentsController, UPLOAD_BODY_LIMIT, UPLOAD_PATH } from './payments/payments.controller.js';
 import { PROOF_UPLOAD_LIMITER, PaymentsService, uploadLimiter } from './payments/payments.service.js';
 import { SESSION_COOKIE } from './auth/cookie.js';
@@ -72,6 +76,8 @@ export const CONTROLLERS: readonly Type<unknown>[] = [
   StaffAacAppointmentController,
   StaffClientsController,
   StaffFamiliesController,
+  PortalAccountController,
+  StaffLinksController,
 ];
 
 /**
@@ -132,6 +138,8 @@ class AppModule {
         AacService,
         ClientsService,
         FamiliesService,
+        AccountService,
+        LinksService,
       ],
     };
   }

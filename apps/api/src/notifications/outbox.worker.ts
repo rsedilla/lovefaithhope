@@ -11,6 +11,7 @@ import {
   isCodeEmailKind,
   isNoticeKind,
   recoveryCodesNotice,
+  detailsChangedNotice,
 } from './code-emails.js';
 import {
   BOOKING_EMAIL_KINDS,
@@ -101,6 +102,7 @@ export function retryDelaySeconds(attempts: number): number {
  *     goes out unless the account was erased.
  *   - `recovery_codes_notice` (ADR 0045): no code. A notice about a security change should reach her even if the
  *     office disabled the account or reset her second factor meanwhile: anything but erased.
+ *   - `details_changed_notice` (ADR 0055): no code; the same reasoning, anything but erased.
  */
 export function accountFits(kind: CodeEmailKind, role: string, status: string): boolean {
   switch (kind) {
@@ -113,6 +115,7 @@ export function accountFits(kind: CodeEmailKind, role: string, status: string): 
       return status === 'active';
     case 'change_email_notice':
     case 'recovery_codes_notice':
+    case 'details_changed_notice':
       return status !== 'erased';
   }
 }
@@ -183,6 +186,7 @@ interface BookingNow {
   kind: string;
   has_payload: boolean;
   family_row: boolean;
+  link_ended: boolean;
   expired: boolean;
   superseded: boolean;
   started: boolean;
@@ -212,6 +216,7 @@ interface LinkNow {
   has_payload: boolean;
   link_row: boolean;
   expired: boolean;
+  link_ended: boolean;
   full_name: string | null;
   account_email: string | null;
   account_role: string | null;
@@ -372,6 +377,12 @@ export class OutboxWorker {
       await this.end(row, 'failed', true, 'bad_row', 'bad_row');
       return;
     }
+    // §8.25 (ADR 0055 Decision 6): the person's link to this client has ended. Nothing more goes to them about it, a
+    // cancellation included. The database stops such rows when they are queued; this is the check at send time.
+    if (now.link_ended) {
+      await this.end(row, 'cancelled', true, null, 'link_ended');
+      return;
+    }
     // A row that no longer speaks of things as they are ends quietly (`cancelled` if never tried): an older
     // revision (§8.4), a seat or appointment in another state, a session already begun. Checked first, so only a
     // row that still matters can end on the failed list below.
@@ -444,6 +455,10 @@ export class OutboxWorker {
     const now = (await this.db.query<LinkNow>(SQL.LINK_BEFORE_SEND, [row.id, BOOKING_MINUTES])).rows[0];
     if (!isLinkEmailKind(kind) || !now || !now.link_row || now.has_payload) {
       await this.end(row, 'failed', true, 'bad_row', 'bad_row');
+      return;
+    }
+    if (now.link_ended) {
+      await this.end(row, 'cancelled', true, null, 'link_ended'); // §8.25, as for booking rows
       return;
     }
     const to = now.account_email;
@@ -553,6 +568,10 @@ export class OutboxWorker {
     if (kind === 'recovery_codes_notice') {
       // The address is the account email, read just now; the row holds nothing (DM 3.7). A payload: bad_row.
       return payload === null && ADDRESS.test(accountEmail) ? recoveryCodesNotice(accountEmail, createdAt, this.replyTo) : null;
+    }
+    if (kind === 'details_changed_notice') {
+      // The same: the account email, read just now; the row holds no value (ADR 0055 Decision 4, case 14).
+      return payload === null && ADDRESS.test(accountEmail) ? detailsChangedNotice(accountEmail, createdAt, this.replyTo) : null;
     }
     if (kind === 'change_email_notice') {
       const to = payloadField(payload, 'to');

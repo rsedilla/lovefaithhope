@@ -26,15 +26,16 @@ export const CODE_EMAIL_KINDS = [
   'change_email_code',
   'change_email_notice',
   'recovery_codes_notice',
+  'details_changed_notice',
 ] as const;
 
 export type CodeEmailKind = (typeof CODE_EMAIL_KINDS)[number];
 
-/** The two notices: no code, the whole §8.6 schedule (24 hours), never replaced by a newer row (DM 3.7). */
-export const NOTICE_KINDS = ['change_email_notice', 'recovery_codes_notice'] as const;
+/** The three notices: no code, the whole §8.6 schedule (24 hours), never replaced by a newer row (DM 3.7). */
+export const NOTICE_KINDS = ['change_email_notice', 'recovery_codes_notice', 'details_changed_notice'] as const;
 export type NoticeKind = (typeof NOTICE_KINDS)[number];
 
-/** The four kinds that carry a code. The two notices carry none. */
+/** The four kinds that carry a code. The notices carry none. */
 export type CodeKind = Exclude<CodeEmailKind, NoticeKind>;
 
 export function isNoticeKind(kind: CodeEmailKind): kind is NoticeKind {
@@ -149,8 +150,29 @@ export function recoveryCodesNotice(to: string, madeAt: Date, replyTo: string): 
   return { to, replyTo, subject: RECOVERY_SUBJECT, text, html };
 }
 
+// ---- the details changed notice (ADR 0055 Decision 4; SKILL.md §3.17, §8.9) ---------------------------------
+// The draft from design/account-details-and-links/options.md, email (C). NEEDS CLINIC APPROVAL (ADR 0055 Decision 4;
+// K5): not shipped as approved (SKILL.md §14). It holds no old or new name or phone (the row has no payload, CHECK
+// notification_details_notice, case 14), no link and no code; the address is the account email read at send time.
+const DETAILS_SUBJECT = `A change to your ${CLINIC.shortName} account`;
+const DETAILS_PREVIEW = 'Please check that this was you.';
+const DETAILS_DONT = 'If you did this, you don’t need to do anything.';
+const DETAILS_NOT_YOU = `If you didn’t, call the clinic at ${CLINIC.phoneDisplay}.`;
+
+/** Sent when the account holder changed their own name or phone number in the portal. Says which day, never what. */
+export function detailsChangedNotice(to: string, changedAt: Date, replyTo: string): OutgoingMail {
+  const { date } = manilaDateTime(changedAt);
+  const what = `The name or phone number on your ${CLINIC.shortName} account was changed on ${date}.`;
+  const text = [GREETING, '', what, '', DETAILS_DONT, '', DETAILS_NOT_YOU, '', CLINIC.name].join('\n');
+  const html = page(DETAILS_PREVIEW, [p(GREETING), p(what), p(DETAILS_DONT), p(DETAILS_NOT_YOU)]);
+  return { to, replyTo, subject: DETAILS_SUBJECT, text, html };
+}
+
 /** The preview line of a kind, for tests that check it is generic (§8.9). */
 export function previewLine(kind: CodeEmailKind): string {
+  if (kind === 'details_changed_notice') {
+    return DETAILS_PREVIEW;
+  }
   if (kind === 'change_email_notice') {
     return NOTICE_PREVIEW;
   }

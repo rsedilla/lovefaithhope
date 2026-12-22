@@ -60,6 +60,17 @@ function refusal(answer: string | undefined, parent: boolean): ProblemException 
   }
 }
 
+/**
+ * The office's refusal, telling a request withdrawn by the parent from one withdrawn when the parent's link to the
+ * child ended (ADR 0055 Decision 14): 409 `request_withdrawn_link_ended` for the second.
+ */
+async function officeRefusal(c: Queryable, answer: string | undefined, requestId: string): Promise<ProblemException> {
+  if (answer === 'withdrawn' && (await c.query<{ link_ended: boolean }>(SQL.WITHDRAWN_BY_LINK_END, [requestId])).rows[0]?.link_ended) {
+    return new ProblemException(409, 'request_withdrawn_link_ended', 'This request was withdrawn when the parent’s link to the child ended.');
+  }
+  return refusal(answer, false);
+}
+
 interface ScreeningJson {
   appointmentId: string;
   start: string;
@@ -440,7 +451,7 @@ export class AacService {
       200,
       async (c) => {
         const answer = (await c.query<{ answer: string }>(sql, [requestId, ...values])).rows[0]?.answer;
-        return answer === 'done' ? { id: requestId, value: { requestId } } : new After(refusal(answer, false));
+        return answer === 'done' ? { id: requestId, value: { requestId } } : new After(await officeRefusal(c, answer, requestId));
       },
       async (_c, id) => ({ requestId: id }),
     );
@@ -471,7 +482,7 @@ export class AacService {
       async (c): Promise<{ id: string; value: AacBooked } | After> => {
         const may = (await c.query<{ answer: string }>(SQL.MAY_BOOK, [requestId, body.version])).rows[0]?.answer;
         if (may !== 'done') {
-          return new After(refusal(may, false));
+          return new After(await officeRefusal(c, may, requestId));
         }
         const fam = (await c.query<{ client_id: string; guardian_id: string }>(SQL.REQUEST_FAMILY, [requestId])).rows[0]!;
         const type = (await c.query<{ id: string }>(SQL.SCREENING_TYPE, [fam.client_id])).rows[0];

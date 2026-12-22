@@ -6,6 +6,7 @@ Status: **ready to build (2026-12-21).** The project owner chose Option A (ADR 0
 - Options and research (§13.14): `options.md`, `research-comparison.md`. ADR 0054 wins where they differ.
 - Checked against migration `0037_add_family.sql` as it stood on 2026-12-21. "The database" below means that file.
 - User: the clinic owner, often on the phone with a parent.
+- Changed 2026-12-22: ADR 0055 Decision 13 (`SKILL.md` §3.17). Correcting the name of an adult who is their own contact now changes the contact's name too (section 4, AF-88).
 
 ## 1. Pages and where they link
 
@@ -118,7 +119,7 @@ Same email (on file, or the account's) or same phone. The table marks which one 
 - Under 18 today: AF-47. Nothing is saved. She chooses a parent or guardian.
 - Client's page: the relationship reads "The client." The add links read "Add a child for {name}" and **"Add another contact"**, not "parent or guardian".
 - That page asks "Who is this person to {name}?" with the hint AF-72. There is no "son", "daughter" or "husband" in the database list, so "Other relative" covers them.
-- **The client's name and the contact's name are two records.** Correcting one doesn't change the other. After saving the client's name, AF-88 says so, with a link to the other dialog. With an account, the contact's line is left out.
+- **One person, one name** (ADR 0055 Decision 13, `SKILL.md` §3.17). Correcting the client's name also changes the contact's name and, if the contact has an account, the account's display name, so the same-name rule of ADR 0054 Decision 11 keeps holding. After saving the client's name, AF-88 says so. There is no link to the contact dialog. *Changed 2026-12-22 by ADR 0055 Decision 13: before, the two names were corrected apart and AF-88 said the contact's name wasn't changed.*
 - A corrected birth date that makes this client under 18 is allowed. AF-89 asks for a parent or guardian.
 
 ## 5. A new child for a parent with an account
@@ -353,7 +354,7 @@ Curly quotes as written. – = plain screen text, C = `NEEDS CLINIC APPROVAL`, S
 | AF-126 | Contact dialog, didn’t load | The name and phone didn’t load / Nothing was changed. Check the connection, then try again. / [Try again] | – |
 | AF-86 | Saved | {contact}’s details are saved. | – |
 | AF-87 | No way to reach | {contact} has no email on file, so keep a phone number. | C |
-| AF-88 | Own contact, name changed | {name} is also a contact. That name wasn’t changed. / [Edit name and phone] | – |
+| AF-88 | Own contact, name changed (ADR 0055 Decision 13; before, “That name wasn’t changed”) | {name} is also the contact, so that name changed too. | C |
 | AF-89 | Own contact, now under 18 | {name} is under 18 and has no parent or guardian on record. / [Add another parent or guardian] | C |
 | AF-90 | Changed meanwhile | These details just changed / They were changed a moment ago, maybe in another tab. Yours weren’t saved. The boxes now show the latest. | – |
 | AF-91 | Account meanwhile | {contact} now has a portal account / You can’t change {contact}’s name or phone here any more. Nothing was changed just now. / [Close] | C |

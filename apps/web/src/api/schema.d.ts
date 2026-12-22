@@ -1444,6 +1444,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/portal/account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PortalAccountController_details"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/account/name": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["PortalAccountController_name"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/account/phone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["PortalAccountController_phone"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/links/{linkId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["StaffLinksController_page"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/links/{linkId}/relationship": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["StaffLinksController_relationship"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/links/{linkId}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["StaffLinksController_end"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2739,6 +2835,11 @@ export interface components {
         GuardianPhone: {
             /** @description Null = no number on the record. */
             phone: string | null;
+            /**
+             * Format: date-time
+             * @description When the parent last changed this number themself in the portal (ADR 0055 Decision 5): check it another way first (§16.84, §16.90 K3).
+             */
+            phoneChangedAt?: string | null;
         };
         AacFormChild: {
             /** Format: uuid */
@@ -3062,6 +3163,31 @@ export interface components {
             hasEmail: boolean;
             /** @description For a correction of the name or phone. Office only. */
             version?: string | null;
+            /**
+             * Format: uuid
+             * @description The link, for its own page (ADR 0055). Office only.
+             */
+            linkId?: string;
+            /**
+             * Format: date-time
+             * @description When the link was confirmed. Office only.
+             */
+            linkedAt?: string | null;
+        };
+        EndedLink: {
+            /** Format: uuid */
+            linkId: string;
+            name: string;
+            /** @enum {string} */
+            relationship: "mother" | "father" | "grandparent" | "legal_guardian" | "other_relative" | "other" | "self";
+            /** Format: date-time */
+            linkedAt?: string | null;
+            linkedBy?: string | null;
+            /** Format: date-time */
+            endedAt: string;
+            endedBy?: string | null;
+            /** @enum {string} */
+            reason: "entered_in_error" | "guardian_request" | "custody_change" | "other";
         };
         ClientSession: {
             /** Format: uuid */
@@ -3098,6 +3224,10 @@ export interface components {
             proofWaiting?: boolean;
             /** @description The client’s age that day is outside the service’s ages, and no age exception was booked (ADR 0054). Office only, upcoming sessions of a client’s page. */
             outsideAge?: boolean;
+            /** @description The contact the session was booked with. Office only, upcoming sessions of a client’s page. */
+            contactName?: string;
+            /** @description That contact’s link to the client has ended (ADR 0055 Decision 6): the session stays booked, nothing more is sent to them. Office only. */
+            contactLinkEnded?: boolean;
         };
         ServiceChoice: {
             /** Format: uuid */
@@ -3132,6 +3262,8 @@ export interface components {
             onFile?: components["schemas"]["ClientOnFile"] | null;
             /** @description No phone, and no email of a parent without an account: see the contact read. */
             family: components["schemas"]["FamilyMember"][];
+            /** @description Links that ended, newest first (ADR 0055). Office only; null for a therapist. */
+            endedLinks?: components["schemas"]["EndedLink"][] | null;
             /** @description Not over and not recorded, soonest first. */
             upcoming: components["schemas"]["ClientSession"][];
             /** @description Over but not recorded first, then the 3 newest recorded. */
@@ -3156,6 +3288,13 @@ export interface components {
             /** @description The email on file of a parent without an account; null with one. */
             email?: string | null;
             hasAccount: boolean;
+            /**
+             * Format: date-time
+             * @description When the parent last changed their own phone in the portal (ADR 0055 Decision 5).
+             */
+            phoneChangedAt?: string | null;
+            /** @description A client’s own contact (a confirmed self link): the name changes only with the client’s name (ADR 0055 Decision 13); a name change here is 409 own_contact. */
+            ownContact: boolean;
         };
         ContactEmailDto: {
             /** Format: email */
@@ -3259,6 +3398,10 @@ export interface components {
             proofWaiting?: boolean;
             /** @description The client’s age that day is outside the service’s ages, and no age exception was booked (ADR 0054). Office only, upcoming sessions of a client’s page. */
             outsideAge?: boolean;
+            /** @description The contact the session was booked with. Office only, upcoming sessions of a client’s page. */
+            contactName?: string;
+            /** @description That contact’s link to the client has ended (ADR 0055 Decision 6): the session stays booked, nothing more is sent to them. Office only. */
+            contactLinkEnded?: boolean;
             /** @description Send it back with the save. */
             version: string;
             /** @description Who recorded it. Staff only; a parent is never told (§4.22). */
@@ -3464,6 +3607,102 @@ export interface components {
         ContactCorrected: {
             /** Format: uuid */
             guardianId: string;
+        };
+        AccountDetails: {
+            /** @description The name the clinic knows the parent by: the contact record’s, else the account’s. */
+            name: string;
+            /** @description International form (E.164). Null before the account is linked to a family. */
+            phone?: string | null;
+            /**
+             * Format: email
+             * @description The account email, used to sign in and for the notice.
+             */
+            email: string;
+            /** @description An adult who is their own contact: the name is the client’s, changed only by the clinic (ADR 0055 Decision 13). */
+            ownContact: boolean;
+            /** @description The account is linked to the clinic’s family record, so the name and phone can be changed here. */
+            linked: boolean;
+        };
+        ChangeNameDto: {
+            /** @description The full name. One name: the account and the clinic’s contact record change together. */
+            fullName: string;
+        };
+        ChangePhoneDto: {
+            /** @description International form, or a Philippine number with its leading 0, saved as +63. Spaces, dots, dashes and brackets are removed. Never empty: a phone is changed, not removed (ADR 0055 Decision 10). */
+            phone: string;
+            /**
+             * Format: password
+             * @description The current password, asked again (ADR 0055 Decision 2). A wrong one counts toward the cool-down (§3.18).
+             */
+            currentPassword: string;
+        };
+        LinkSession: {
+            /** Format: uuid */
+            appointmentId: string;
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+            service: string;
+            /** @enum {string} */
+            mode: "online" | "face_to_face";
+        };
+        LinkPage: {
+            /** Format: uuid */
+            linkId: string;
+            /** Format: uuid */
+            clientId: string;
+            clientFirstName: string;
+            /** @description First letter of the client’s family name. */
+            clientInitial: string;
+            /** Format: uuid */
+            guardianId: string;
+            contactName: string;
+            /** @enum {string} */
+            relationship: "mother" | "father" | "grandparent" | "legal_guardian" | "other_relative" | "other" | "self";
+            /** @description The link has ended (`revoked`): shown as Ended, nothing can change. */
+            ended: boolean;
+            hasAccount: boolean;
+            /** Format: date-time */
+            linkedAt?: string | null;
+            /** @description The staff member who confirmed the link. */
+            linkedBy?: string | null;
+            /**
+             * Format: date-time
+             * @description The last identity check, for a contact with an account.
+             */
+            identityCheckedAt?: string | null;
+            identityCheckedBy?: string | null;
+            /**
+             * Format: date-time
+             * @description When the contact last changed their own phone in the portal (Decision 5).
+             */
+            phoneChangedAt?: string | null;
+            /** @description The client’s other confirmed contacts. 0: ending this link leaves the client with no contact (Decision 8). */
+            otherContacts: number;
+            /** @description Sessions still to come booked with this contact for this client. They stay booked if the link ends. */
+            bookedWith: components["schemas"]["LinkSession"][];
+            /** Format: date-time */
+            endedAt?: string | null;
+            endedBy?: string | null;
+            /** @enum {string|null} */
+            endReason?: "entered_in_error" | "guardian_request" | "custody_change" | "other" | null;
+        };
+        CorrectRelationshipDto: {
+            /**
+             * @description Never `self`: an own-contact link is not corrected, only ended (Decision 12).
+             * @enum {string}
+             */
+            relationship: "mother" | "father" | "grandparent" | "legal_guardian" | "other_relative" | "other";
+            /** @description The office checked again who the contact is to the client (Decision 7). Needed, and recorded with who and when, for a contact with a portal account; without it 409 `check_required`. */
+            identityChecked?: boolean;
+        };
+        EndLinkDto: {
+            /**
+             * @description Why the link ends. No notes (Decision 11).
+             * @enum {string}
+             */
+            reason: "entered_in_error" | "guardian_request" | "custody_change" | "other";
         };
     };
     responses: never;
@@ -10120,6 +10359,469 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ClientCorrected"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    PortalAccountController_details: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountDetails"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    PortalAccountController_name: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never does it twice. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeNameDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountDetails"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    PortalAccountController_phone: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never does it twice. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangePhoneDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountDetails"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    StaffLinksController_page: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                linkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkPage"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    StaffLinksController_relationship: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never does it twice. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                linkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorrectRelationshipDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkPage"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    StaffLinksController_end: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never does it twice. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                linkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EndLinkDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkPage"];
                 };
             };
             /** @description Problem Details (RFC 9457) */

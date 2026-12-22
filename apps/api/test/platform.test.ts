@@ -94,6 +94,9 @@ describe('OpenAPI contract (§11.7)', () => {
       '/api/v1/portal/aac-requests/form',
       '/api/v1/portal/aac-requests/{requestId}',
       '/api/v1/portal/aac-requests/{requestId}/withdraw',
+      '/api/v1/portal/account',
+      '/api/v1/portal/account/name',
+      '/api/v1/portal/account/phone',
       '/api/v1/portal/appointments',
       '/api/v1/portal/appointments/{appointmentId}',
       '/api/v1/portal/appointments/{appointmentId}/cancel',
@@ -140,6 +143,9 @@ describe('OpenAPI contract (§11.7)', () => {
       '/api/v1/staff/guardians/{guardianId}/email',
       '/api/v1/staff/guardians/{guardianId}/invite',
       '/api/v1/staff/guardians/{guardianId}/phone',
+      '/api/v1/staff/links/{linkId}',
+      '/api/v1/staff/links/{linkId}/end',
+      '/api/v1/staff/links/{linkId}/relationship',
       '/api/v1/staff/payments/no-proof',
       '/api/v1/staff/payments/to-review',
       '/api/v1/staff/payments/{paymentId}',
@@ -189,6 +195,7 @@ describe('OpenAPI contract (§11.7)', () => {
       '/api/v1/staff/child-links/{requestId}/confirm',
       '/api/v1/staff/child-links/{requestId}/link',
       '/api/v1/staff/child-links/{requestId}/refuse',
+      '/api/v1/staff/links/{linkId}/end',
     ]) {
       const key = doc.paths[path]?.post?.parameters?.find((p) => 'name' in p && p.name === 'Idempotency-Key');
       assert.ok(key && 'required' in key && key.required === true, path);
@@ -199,6 +206,9 @@ describe('OpenAPI contract (§11.7)', () => {
       '/api/v1/staff/clients/{clientId}/services',
       '/api/v1/staff/guardians/{guardianId}/contact',
       '/api/v1/staff/guardians/{guardianId}/email',
+      '/api/v1/portal/account/name',
+      '/api/v1/portal/account/phone',
+      '/api/v1/staff/links/{linkId}/relationship',
     ]) {
       const key = doc.paths[path]?.put?.parameters?.find((p) => 'name' in p && p.name === 'Idempotency-Key');
       assert.ok(key && 'required' in key && key.required === true, path);
