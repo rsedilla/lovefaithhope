@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Remove payment screenshot | Love Faith Hope (mockup, made-up data)</title>
+<!-- Mockup only: design/parent-booking/withdraw-proof.md, Option 1. Made-up people and bookings. The build self-hosts Lexend and Nunito. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600&family=Nunito:wght@800;900&display=swap">
+<style>
+:root{--navy:#315166;--sage7:#4a6463;--sage:#647e7d;--peachink:#9a5f22;--peach:#e9ba84;--blush:#f0dbd8;--mist:#c7d8da;--cream:#fbf7f2;--white:#fff;
+--shadow:0 1px 2px rgba(49,81,102,.06),0 12px 32px rgba(49,81,102,.08);--focus:var(--navy)}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font:400 16px/1.55 Lexend,system-ui,sans-serif;color:var(--navy);background:var(--cream);overflow-wrap:break-word}
+h1,h2,h3,p,ul,ol,dl,dd{margin:0}
+h1{font:900 32px/1.08 Nunito,system-ui,sans-serif;letter-spacing:-.02em}
+h2{font:800 22px/1.2 Nunito,system-ui,sans-serif;letter-spacing:-.01em}
+h3{font:800 18px/1.25 Nunito,system-ui,sans-serif}
+button,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+h1:focus,.box:focus{outline:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ic{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+[hidden]{display:none!important}
+/* mockup controls */
+.mock{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:10px 16px;background:var(--white);border-bottom:2px dashed var(--peachink)}
+.mock label{display:inline-flex;gap:8px;align-items:center;font-weight:600;flex-wrap:wrap}
+.mock select{min-height:44px;max-width:100%;padding:0 10px;border:1.5px solid var(--sage);border-radius:12px;background:var(--white)}
+.shot .mock{display:none}
+/* shell */
+.shell{min-height:100vh;position:relative}
+.s-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;background:var(--sage7);color:var(--white);--focus:var(--peach)}
+.logo{display:inline-flex;gap:12px;align-items:center;min-height:44px;text-decoration:none;color:var(--white)}
+.logo .mk{width:44px;height:44px;border-radius:12px;background:var(--cream);color:var(--sage7);display:grid;place-items:center;flex:none;font:900 16px/1 Nunito,sans-serif}
+.logo b{display:block;font:900 18px/1.1 Nunito,sans-serif}.logo small{display:block;font-size:14px}
+.icon-btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;background:transparent;border:2px solid var(--white);color:var(--white);font-weight:600;cursor:pointer}
+.s-side{display:none;background:var(--sage7);color:var(--white);padding:22px 14px;flex-direction:column;gap:6px;--focus:var(--peach)}
+.open .s-side{display:flex;position:absolute;z-index:20;left:0;top:0;bottom:0;width:290px;box-shadow:0 0 0 100vmax rgba(49,81,102,.45)}
+.s-side .logo{padding:4px 10px 18px}
+.nav{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 14px;border-radius:999px;color:var(--white);text-decoration:none;font-weight:500}
+.nav[aria-current]{background:var(--cream);color:var(--navy);font-weight:600}
+.me{margin-top:auto;padding:18px 14px 0;border-top:1px solid rgba(255,255,255,.3)}
+.s-main{padding:20px 16px 48px;min-width:0}
+.parent .snav,.staff .pnav{display:none}
+/* parts */
+.narrow{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.back{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-weight:600;color:var(--sage7);text-decoration:underline;text-underline-offset:3px}
+.head{display:grid;gap:6px}.head p{font-size:17px}
+.card{background:var(--white);border:1px solid var(--mist);border-radius:22px;padding:20px 18px;box-shadow:var(--shadow);display:grid;gap:14px;align-content:start;min-width:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;border-radius:999px;padding:4px 12px 4px 9px;background:var(--mist)}
+.chip.a{background:var(--blush)}.chip .ic{width:16px;height:16px}
+.when{font-weight:600;font-size:17px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:8px 24px;border-radius:999px;font-weight:600;font-size:17px;line-height:1.2;text-decoration:none;border:2px solid var(--sage7);cursor:pointer;text-align:center}
+.pri{background:var(--sage7);color:var(--white);box-shadow:0 8px 20px rgba(74,100,99,.22)}.pri:hover{background:var(--navy);border-color:var(--navy)}
+.sec{background:var(--white);color:var(--sage7)}.sec:hover{background:var(--cream)}
+.btn[aria-disabled=true]{background:var(--cream);color:var(--navy);border-color:var(--mist);box-shadow:none;cursor:not-allowed}
+.sm{min-height:44px;font-size:16px;padding:6px 18px}
+.lnk{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0;font-weight:600;color:var(--sage7);text-decoration:underline;text-underline-offset:3px;background:none;border:0;cursor:pointer}
+.acts{display:flex;flex-direction:column;gap:12px}
+.flag{display:inline-block;font-size:13px;font-weight:700;color:var(--peachink);border:1px dashed currentColor;border-radius:6px;padding:0 6px;line-height:1.6;vertical-align:middle;background:var(--white)}
+.box{display:flex;gap:12px;align-items:flex-start;border-radius:16px;padding:14px 16px;background:var(--cream);border:1px solid var(--mist);min-width:0}
+.box>div{min-width:0;display:grid;gap:6px;justify-items:start}.box>.ic{margin-top:2px;color:var(--sage7)}.box b{font-weight:600}
+.box .t{font-size:17px;font-weight:600}
+.warn{background:#f8ead9;border:1.5px solid var(--peachink)}.warn>.ic{color:var(--peachink)}
+.alert{background:var(--white);border:2px solid var(--peachink)}.alert>.ic{color:var(--peachink)}
+.ok{background:var(--white);border:1.5px solid var(--sage7)}
+.track{list-style:none;padding:0;display:grid;gap:8px}
+.track li{display:flex;gap:10px;align-items:center;font-weight:500}
+.track .d{color:var(--sage7)}.track .n{font-weight:600}.track .l{font-weight:400}
+.next{padding-left:22px;display:grid;gap:4px}
+.small,.rowc small{font-size:16px}
+.help{margin-top:8px}
+.spin{width:20px;height:20px;border-radius:50%;border:3px solid var(--mist);border-top-color:var(--sage7);animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(1turn)}}
+/* clinic */
+.tiles{list-style:none;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tile{display:grid;gap:2px;padding:14px;border-radius:18px;background:var(--white);border:1px solid var(--mist);text-decoration:none;color:var(--navy)}
+.tile.on{border:2px solid var(--sage7)}.tile .tv{font:900 28px/1 Nunito,sans-serif}.tile b{display:block}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tab{min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--sage);background:var(--white);font-weight:600;cursor:pointer}
+.tab[aria-selected=true]{background:var(--sage7);border-color:var(--sage7);color:var(--white)}
+.day{font:800 18px/1.2 Nunito,sans-serif;margin-top:6px}
+.rows{list-style:none;padding:0;display:grid;gap:12px}
+.rowc{display:grid;gap:6px;padding:16px;border-radius:18px;background:var(--white);border:1px solid var(--mist);box-shadow:var(--shadow);justify-items:start}
+.rowc .who b{font-weight:600;font-size:17px;display:block}
+.rowc .svc{display:flex;gap:8px;align-items:center}
+.note{font-weight:600}
+.dl{display:grid}.dl>div{display:grid;grid-template-columns:110px minmax(0,1fr);gap:4px 12px;padding:8px 0;border-top:1px solid var(--mist)}.dl dt{font-weight:600}
+.pic{display:grid;place-items:center;min-height:180px;border-radius:16px;background:var(--mist);text-align:center;padding:16px;gap:8px}
+@media (min-width:900px){
+ .shell{display:grid;grid-template-columns:264px minmax(0,1fr)}
+ .s-top{display:none}.s-side{display:flex}.open .s-side{position:static;width:auto;box-shadow:none}
+ .s-main{padding:40px 44px 56px}h1{font-size:44px}.card{border-radius:28px;padding:28px}
+ .narrow{max-width:640px}.two{max-width:980px;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:start}.two>.full{grid-column:1/-1}
+ .acts{flex-direction:row;flex-wrap:wrap;align-items:center}
+ .rowc{grid-template-columns:minmax(0,1.2fr) minmax(0,1.2fr) minmax(0,1.6fr) auto;align-items:center;gap:16px}
+ .wide{max-width:980px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body class="parent">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-chevl" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+<symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5a6 6 0 0 1 12 0M15.5 5.5a3.2 3.2 0 0 1 0 6.2M17.5 14a6 6 0 0 1 3.5 5.5"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M7.5 12.5l3 3 6-6.5"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 7v5l3.5 2"/></symbol>
+<symbol id="i-ring" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5v.1"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3l10 18H2zM12 10v5M12 18v.1"/></symbol>
+<symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2 8.5a15 15 0 0 1 20 0M5.5 12a10 10 0 0 1 13 0M9 15.5a5 5 0 0 1 6 0M12 19v.1M3 3l18 18"/></symbol>
+<symbol id="i-chat" viewBox="0 0 24 24"><path d="M12 3C6.8 3 3 6.6 3 11.2c0 2.5 1.1 4.6 3 6.1V21l3.3-1.8c.9.3 1.8.4 2.7.4 5.2 0 9-3.6 9-8.2S17.2 3 12 3z"/></symbol>
+<symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="6.5" width="12.5" height="11" rx="2.5"/><path d="M15.5 10.5l5-3v9l-5-3"/></symbol>
+<symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M16 12.5h2M3 9.5h18"/></symbol>
+<symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 4 3 3-2.5 4 3.5"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.5 19 6v5.5c0 4.3-3 7.7-7 9-4-1.3-7-4.7-7-9V6zM9 12l2.2 2.2L15.5 10"/></symbol>
+</svg>
+
+<div class="mock" id="mock">
+  <label>Mockup, made-up data. Screen:
+    <select id="pick">
+      <option value="s4">1. Appointment, screenshot being checked</option>
+      <option value="confirm">2. Confirm page</option>
+      <option value="last">3. Confirm page, last screenshot</option>
+      <option value="removing">4. Removing</option>
+      <option value="done">5. Removed, back on the appointment</option>
+      <option value="approved">6. Already approved meanwhile</option>
+      <option value="checked">7. Already checked, not accepted</option>
+      <option value="gone">8. Already removed</option>
+      <option value="clinic">9. Added by the clinic: can't be removed here</option>
+      <option value="unsure">10. Couldn't tell if it was removed</option>
+      <option value="offline">11. Offline</option>
+      <option value="clist">12. Clinic: Payment proofs list</option>
+      <option value="cproof">13. Clinic: the removed proof</option>
+    </select>
+  </label>
+</div>
+
+<div class="shell" id="shell">
+  <header class="s-top">
+    <a class="logo" href="#s4" data-go="s4"><span class="mk">LFH</span><span><b>Love Faith Hope</b><small class="pnav">Family portal</small><small class="snav">Clinic</small></span></a>
+    <button class="icon-btn" type="button" id="menu" aria-expanded="false" aria-controls="side"><svg class="ic"><use href="#i-menu"/></svg>Menu</button>
+  </header>
+  <nav class="s-side" id="side" aria-label="Main">
+    <a class="logo" href="#s4" data-go="s4"><span class="mk">LFH</span><span><b>Love Faith Hope</b><small class="pnav">Family portal</small><small class="snav">Clinic</small></span></a>
+    <a class="nav pnav" href="#s4" data-go="s4" aria-current="page"><svg class="ic"><use href="#i-cal"/></svg>Appointments</a>
+    <a class="nav pnav" href="#s4"><svg class="ic"><use href="#i-plus"/></svg>Book a session</a>
+    <a class="nav pnav" href="#s4"><svg class="ic"><use href="#i-users"/></svg>My children</a>
+    <a class="nav pnav" href="#s4"><svg class="ic"><use href="#i-user"/></svg>Account</a>
+    <a class="nav snav" href="#clist"><svg class="ic"><use href="#i-cal"/></svg>My calendar</a>
+    <a class="nav snav" href="#clist" data-go="clist" aria-current="page"><svg class="ic"><use href="#i-wallet"/></svg>Payment proofs</a>
+    <a class="nav snav" href="#clist"><svg class="ic"><use href="#i-users"/></svg>Clients</a>
+    <div class="me"><p class="pnav">Ana Halimbawa</p><p class="snav">Kim Sample, coordinator</p></div>
+  </nav>
+
+  <main class="s-main" id="main">
+
+    <!-- S4: the appointment -->
+    <div class="narrow two" data-only="s4 done">
+      <div class="full"><a class="back" href="#s4"><svg class="ic"><use href="#i-chevl"/></svg>Appointments</a></div>
+      <div class="box ok full" data-only="done" tabindex="-1" role="status" id="done-box">
+        <svg class="ic"><use href="#i-check"/></svg>
+        <div><p class="t">Your screenshot is removed</p><p>The clinic won't check it. Upload the right picture when you're ready.</p><span class="flag">NEEDS CLINIC APPROVAL: PP-70</span></div>
+      </div>
+      <div class="head full"><h1 tabindex="-1">Mika's Speech Therapy</h1></div>
+      <div class="narrow">
+        <section class="card" aria-label="When and how">
+          <p class="chips">
+            <span class="chip"><svg class="ic"><use href="#i-video"/></svg>Online</span>
+            <span class="chip" data-only="s4"><svg class="ic"><use href="#i-clock"/></svg>Checking your proof</span>
+            <span class="chip a" data-only="done"><svg class="ic"><use href="#i-wallet"/></svg>Waiting for payment</span>
+          </p>
+          <p class="when">Mon 18 Jan 2027, 10:00 to 11:00&nbsp;AM</p>
+          <p>Online, on Zoom, with Teacher Sample</p>
+        </section>
+
+        <section class="card" data-only="s4" aria-labelledby="pay-h1">
+          <h2 id="pay-h1">Payment</h2>
+          <ol class="track">
+            <li class="d"><svg class="ic"><use href="#i-check"/></svg>Booked <span class="sr">(done)</span></li>
+            <li class="d"><svg class="ic"><use href="#i-check"/></svg>Payment proof sent <span class="sr">(done)</span></li>
+            <li class="n"><svg class="ic"><use href="#i-clock"/></svg>Clinic confirms <span class="sr">(waiting)</span></li>
+          </ol>
+          <p>We received your proof and the clinic is checking it. You don't need to send it again.</p>
+          <h3>What happens next</h3>
+          <ol class="next"><li>The clinic checks your payment.</li><li>We email you when your booking is confirmed.</li><li>The Join button appears here before your session.</li></ol>
+          <p>Sent the wrong picture? <a class="lnk" href="#confirm" data-go="confirm">Remove this screenshot</a> <span class="flag">NEW · NEEDS CLINIC APPROVAL: PP-60</span></p>
+        </section>
+
+        <section class="card" data-only="done" aria-labelledby="pay-h2">
+          <h2 id="pay-h2">Waiting for payment</h2>
+          <ol class="track">
+            <li class="d"><svg class="ic"><use href="#i-check"/></svg>Booked <span class="sr">(done)</span></li>
+            <li class="n"><svg class="ic"><use href="#i-ring"/></svg>Send payment proof <span class="sr">(to do now)</span></li>
+            <li class="l"><svg class="ic"><use href="#i-ring"/></svg>Confirmed <span class="sr">(not yet)</span></li>
+          </ol>
+          <p>To confirm this booking, pay the Speech Therapy fee by GCash or bank transfer, then upload a screenshot of your payment. <span class="flag">NEEDS CLINIC APPROVAL: fee (§16.64)</span></p>
+          <p><a class="btn pri" href="#done"><svg class="ic"><use href="#i-image"/></svg>Upload payment proof</a></p>
+          <p>You can send 2 more screenshots for this booking. <span class="flag">OPEN §16.68</span></p>
+        </section>
+      </div>
+      <p class="help">Questions about this appointment? <a class="lnk" href="#s4"><svg class="ic"><use href="#i-chat"/></svg>Message us on Messenger</a></p>
+    </div>
+
+    <!-- The confirm page and its states -->
+    <div class="narrow" data-only="confirm last removing unsure offline approved checked gone clinic">
+      <div><a class="back" href="#s4" data-go="s4"><svg class="ic"><use href="#i-chevl"/></svg>Back to the appointment</a></div>
+      <div class="head">
+        <h1 tabindex="-1" id="c-h1">Remove your payment screenshot?</h1>
+        <p>For Mika's Speech Therapy, Mon 18 Jan 2027, 10:00 to 11:00&nbsp;AM.</p>
+      </div>
+
+      <div class="box alert" data-only="unsure" tabindex="-1" role="alert">
+        <svg class="ic"><use href="#i-wifi"/></svg>
+        <div><p class="t">We couldn't tell if it was removed</p><p>Check your signal or Wi-Fi, then try again. It won't be removed twice.</p><span class="flag">NEEDS CLINIC APPROVAL: PP-77</span></div>
+      </div>
+
+      <section class="card" data-only="confirm last removing unsure offline" aria-labelledby="wh">
+        <h2 id="wh">What happens</h2>
+        <ol class="next">
+          <li>The clinic stops checking this screenshot.</li>
+          <li>Your booking stays. It goes back to <b>Waiting for payment</b>.</li>
+          <li>You can upload the right picture straight after.</li>
+        </ol>
+        <div class="box" data-only="confirm removing unsure offline">
+          <svg class="ic"><use href="#i-info"/></svg>
+          <div><p><b>This one still counts.</b> A booking can take 3 screenshots. After you remove this one, you can send 2 more.</p><span class="flag">OPEN §16.68 · PP-64</span></div>
+        </div>
+        <div class="box warn" data-only="last">
+          <svg class="ic"><use href="#i-alert"/></svg>
+          <div><p><b>This is the last screenshot this booking can take.</b> If you remove it, you can't upload another one here. You would need to message or call us to finish the booking.</p>
+          <a class="lnk" href="#last"><svg class="ic"><use href="#i-chat"/></svg>Message us on Messenger</a><span class="flag">OPEN §16.68 · PP-65</span></div>
+        </div>
+        <p class="small">The picture is deleted later, under the clinic's rule for how long payment pictures are kept. <span class="flag">OPEN §16.59 · NEEDS COUNSEL REVIEW: PP-66</span></p>
+        <p class="small" data-only="offline"><b>You're offline.</b> You can remove it when you're back online.</p>
+        <div class="acts">
+          <button class="btn pri" type="button" id="go" data-only="confirm last">Remove screenshot</button>
+          <button class="btn pri" type="button" aria-disabled="true" data-only="removing"><span class="spin" aria-hidden="true"></span>Removing…</button>
+          <button class="btn pri" type="button" data-only="unsure" id="again">Try removing again</button>
+          <button class="btn pri" type="button" aria-disabled="true" data-only="offline">Remove screenshot</button>
+          <a class="btn sec" href="#s4" data-go="s4">Keep it</a>
+        </div>
+        <span class="sr" role="status" id="say"></span>
+        <p><span class="flag">NEEDS CLINIC APPROVAL: PP-61 to PP-68</span></p>
+      </section>
+
+      <div class="box ok" data-only="approved" tabindex="-1">
+        <svg class="ic"><use href="#i-check"/></svg>
+        <div><p class="t">The clinic already approved it</p><p>Your booking is confirmed, so there is nothing to remove. If the picture was wrong, message us and we'll sort it out.</p><span class="flag">NEEDS CLINIC APPROVAL: PP-72</span></div>
+      </div>
+      <div class="box" data-only="checked" tabindex="-1">
+        <svg class="ic"><use href="#i-info"/></svg>
+        <div><p class="t">The clinic already checked it</p><p>It wasn't accepted, so there is nothing to remove. Open the appointment to see why and to send another.</p><span class="flag">NEEDS CLINIC APPROVAL: PP-73</span></div>
+      </div>
+      <div class="box" data-only="gone" tabindex="-1">
+        <svg class="ic"><use href="#i-info"/></svg>
+        <div><p class="t">This screenshot was already removed</p><p>There is nothing more to remove here.</p><span class="flag">NEEDS CLINIC APPROVAL: PP-74</span></div>
+      </div>
+      <div class="box" data-only="clinic" tabindex="-1">
+        <svg class="ic"><use href="#i-info"/></svg>
+        <div><p class="t">This one can't be removed here</p><p>The clinic added this screenshot to your booking from a message or email you sent. If it was the wrong picture, message us and we'll sort it out.</p><span class="flag">NEEDS CLINIC APPROVAL: PP-75</span></div>
+      </div>
+      <div class="acts" data-only="approved">
+        <a class="btn pri" href="#s4" data-go="s4">Back to the appointment</a>
+        <a class="lnk" href="#approved"><svg class="ic"><use href="#i-chat"/></svg>Message us on Messenger</a>
+      </div>
+      <div class="acts" data-only="checked gone">
+        <a class="btn pri" href="#s4" data-go="s4">Back to the appointment</a>
+      </div>
+      <div class="acts" data-only="clinic">
+        <a class="btn pri" href="#clinic"><svg class="ic"><use href="#i-chat"/></svg>Message us on Messenger</a>
+        <a class="lnk" href="#s4" data-go="s4">Back to the appointment</a>
+      </div>
+    </div>
+
+    <!-- Clinic: Payment proofs list -->
+    <div class="narrow wide" data-only="clist">
+      <div class="head"><h1 tabindex="-1">Payment proofs</h1><p>Soonest appointment first. Today is Thursday 14 January 2027.</p></div>
+      <ul class="tiles">
+        <li><a class="tile" href="#clist"><span class="tv">2</span><span><b>To review</b> Proofs waiting for you</span></a></li>
+        <li><a class="tile on" href="#clist"><span class="tv">3</span><span><b>Waiting for payment</b> Booked, no proof sent yet</span></a></li>
+      </ul>
+      <div class="tabs" role="tablist" aria-label="Payment proofs">
+        <button class="tab" role="tab" type="button" aria-selected="false">To review 2</button>
+        <button class="tab" role="tab" type="button" aria-selected="true">Waiting for payment 3</button>
+      </div>
+      <h2 class="day">Mon 18 Jan</h2>
+      <ul class="rows">
+        <li class="rowc">
+          <span class="who"><b>10:00 AM · Mika Halimbawa</b><small>Parent: Ana Halimbawa</small></span>
+          <span class="svc"><svg class="ic"><use href="#i-video"/></svg>Speech Therapy, online</span>
+          <span class="note">1 screenshot removed by the family. 2 more allowed. <span class="flag">NEW: SU-80</span></span>
+          <a class="btn pri sm" href="#clist"><svg class="ic"><use href="#i-image"/></svg>Add screenshot</a>
+        </li>
+        <li class="rowc">
+          <span class="who"><b>2:00 PM · Lia Sample</b><small>Parent: Ben Sample</small></span>
+          <span class="svc"><svg class="ic"><use href="#i-video"/></svg>Speech Therapy, online</span>
+          <span class="note">1 not accepted, 1 removed by the family. 1 more allowed. <span class="flag">NEW: SU-81</span></span>
+          <a class="btn pri sm" href="#clist"><svg class="ic"><use href="#i-image"/></svg>Add screenshot</a>
+        </li>
+      </ul>
+      <h2 class="day">Tue 19 Jan</h2>
+      <ul class="rows">
+        <li class="rowc">
+          <span class="who"><b>9:00 AM · Paolo Example</b><small>Parent: Rosa Example</small></span>
+          <span class="svc"><svg class="ic"><use href="#i-video"/></svg>Initial Assessment, online</span>
+          <span class="note">No portal account</span>
+          <a class="btn pri sm" href="#clist"><svg class="ic"><use href="#i-image"/></svg>Add screenshot</a>
+        </li>
+      </ul>
+      <p class="small"><a class="lnk" href="#cproof" data-go="cproof">Mockup only: open Mika's removed proof</a></p>
+    </div>
+
+    <!-- Clinic: the removed proof -->
+    <div class="narrow" data-only="cproof">
+      <div><a class="back" href="#clist" data-go="clist"><svg class="ic"><use href="#i-chevl"/></svg>All proofs</a></div>
+      <div class="head"><h1 tabindex="-1">Mika's payment proof</h1></div>
+      <section class="card">
+        <p class="chips"><span class="chip"><svg class="ic"><use href="#i-video"/></svg>Online</span><span class="chip"><svg class="ic"><use href="#i-info"/></svg>Removed by the family</span></p>
+        <dl class="dl">
+          <div><dt>Session</dt><dd>Speech Therapy, Mon 18 Jan 2027, 10:00 AM</dd></div>
+          <div><dt>Added by</dt><dd>Ana Halimbawa, in the portal, Thu 14 Jan, 9:12 AM</dd></div>
+        </dl>
+        <div class="pic"><svg class="ic"><use href="#i-image"/></svg><p>The family removed this screenshot, so the picture isn't shown.</p><span class="flag">ONLY IF THE OWNER SAYS YES TO QUESTION 5: SU-84</span></div>
+        <p>The family removed this screenshot before it was reviewed, so there is nothing to approve or reject here. <span class="flag">NEW: SU-82</span></p>
+        <p class="small"><svg class="ic" style="vertical-align:-5px"><use href="#i-shield"/></svg> Opening this proof is recorded in the access log.</p>
+      </section>
+    </div>
+
+  </main>
+</div>
+
+<script>
+(function () {
+  var STAFF = { clist: 1, cproof: 1 };
+  var body = document.body, shell = document.getElementById('shell'), pick = document.getElementById('pick'), menu = document.getElementById('menu');
+  function has(list, st) { return (' ' + list + ' ').indexOf(' ' + st + ' ') >= 0; }
+  function show(st, shot) {
+    var all = document.querySelectorAll('[data-only]'), i;
+    for (i = 0; i < all.length; i++) { all[i].hidden = !has(all[i].getAttribute('data-only'), st); }
+    body.className = (STAFF[st] ? 'staff' : 'parent') + (shot ? ' shot' : '');
+    shell.classList.remove('open'); menu.setAttribute('aria-expanded', 'false');
+    pick.value = st;
+    document.getElementById('say').textContent = st === 'removing' ? 'Removing the screenshot.' : '';
+    window.scrollTo(0, 0);
+    var cands = document.querySelectorAll('.box[tabindex], h1'), target = null, j;
+    for (j = 0; j < cands.length; j++) { if (!cands[j].closest('[hidden]')) { target = cands[j]; break; } }
+    if (target && !shot) { target.focus(); }
+  }
+  window.show = show;
+  function remove() { show('removing'); setTimeout(function () { show('done'); }, 1200); }
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest('a,button');
+    if (!a) { return; }
+    if (a.id === 'go' || a.id === 'again') { remove(); return; }
+    if (a.id === 'menu') { var o = shell.classList.toggle('open'); menu.setAttribute('aria-expanded', o ? 'true' : 'false'); return; }
+    if (a.tagName === 'A') { e.preventDefault(); }
+    var go = a.getAttribute('data-go');
+    if (go) { show(go); }
+  });
+  pick.addEventListener('change', function () { show(pick.value); });
+  var first = (location.hash || '').replace('#', '');
+  show(document.querySelector('option[value="' + first + '"]') ? first : 's4');
+})();
+</script>
+</body>
+</html>

@@ -1,7 +1,7 @@
 # ADR 0056: No "Today" page; "Booking requests" is a small page; "Emails not sent" stays planned
 
-- **Status:** Accepted (project owner, 2026-12-23: "there's no staff, we need to archive this"; then "Keep Emails not sent"; then "Keep small page" for Booking requests). Decisions 4 to 6 are the Chief AI's, and the project owner may change them.
-- **Changes:** PRD FR-35 and "Done when: Launch 2"; `architecture/launch-2-build-plan.md` row 6; `architecture/api-contracts.md` (`GET /staff/today`). No rule in `SKILL.md` names the "Today" page, so no rule changes there; the rules for confirming or declining a waiting booking are added to `SKILL.md` with the page's design, in the same pull request as the build.
+- **Status:** Accepted (project owner, 2026-12-23: "there's no staff, we need to archive this"; then "Keep Emails not sent"; then "Keep small page" for Booking requests). Decisions 4 to 6 are the Chief AI's, and the project owner may change them. Amendment 1 (project owner, same day): the page's design, Decisions 7 to 13; 14 and 15 are the Chief AI's.
+- **Changes:** PRD FR-35 and "Done when: Launch 2"; `architecture/launch-2-build-plan.md` row 6; `architecture/api-contracts.md` (`GET /staff/today`). No rule in `SKILL.md` names the "Today" page. Amendment 1 adds `SKILL.md` §5.35 and §16.92 and `clinic-questions.md` items 98 to 100.
 - **Date:** 2026-12-23
 - **Deciders:** Project owner; Chief AI as marked.
 
@@ -32,6 +32,19 @@ For "Emails not sent": archive it, or keep it planned (chosen): without it a bou
 5. The `GET /staff/today` route and the "Today" screen code are removed with the menu item, not left unused. (Chief AI)
 6. Whether she can also decline a waiting booking from the page, and what the family is then told, is decided with the page's design, with the owner. Nothing is invented here. (Chief AI)
 
+## Amendment 1 (2026-12-23): the page's design
+The designer drew two options (`design/staff-dashboard/booking-requests/`). The project owner answered seven questions: "Option B"; "One tap"; "No reason"; "Yes, she decides"; "Yes, until the end"; "Keep two emails"; "Leave as Cancelled". This settles Decision 6.
+
+7. **Option B.** Each row has Confirm and a "Can't confirm" link. The link opens a page of its own with Decline this booking, Move to another time and Keep it waiting. (Not chosen, option A: confirm only, declining through the calendar's Cancel, which tells the family "the clinic had to cancel this session" about a booking that was never confirmed.)
+8. **Confirm is one tap,** with no confirm page. The family gets the confirmation email that already exists.
+9. **Declining asks for no reason.** The booking is cancelled with the existing reason `clinic_declined`, the time is free again, and the family gets the existing email that the clinic could not confirm the booking.
+10. **Nothing is cancelled by itself.** A booking nobody answered before its session ended moves to a second group, "Time has passed", where she records the session or cancels it.
+11. **She may confirm until the session's end time.**
+12. **A booking she moves keeps waiting.** The family gets the changed-time email, then the confirmation once she confirms. No booking rule changes.
+13. **The parent portal shows a declined booking as "Cancelled",** as any cancelled booking.
+14. A seat that needs payment is never listed or confirmed here; Payment proofs confirms it (`SKILL.md` §5.23, §5.25). The calendar's Cancel page does not gain "declined" as a reason. (Chief AI)
+15. Confirm and decline each take the version of the booking she saw and an `Idempotency-Key`; a booking the family moved or cancelled meanwhile is refused and shown as it now is. (Chief AI)
+
 ## Consequences
 - **Good:** one page fewer to build and to learn; no waiting booking can sit unseen; the menu stops offering pages that do not exist.
 - **Bad / accepted:** no single page gathers the day's sessions and every queue. The counts in the menu do that job.
@@ -41,7 +54,7 @@ For "Emails not sent": archive it, or keep it planned (chosen): without it a bou
 No new service and no monthly cost.
 
 ## Follow-ups / open questions
-- The design of the small "Booking requests" page (designer, then the owner).
+- `SKILL.md` §16.92 (clinic questions 98 to 100): what a family should expect while a booking waits, whether an unanswered booking is ever reminded or cancelled, and the wording.
 - `SKILL.md` §16.24 stays open for the clinic: if parent bookings confirm at once, the page lists nothing for those services.
 - "Emails not sent": a later change.
 
@@ -54,3 +67,4 @@ No new service and no monthly cost.
 | Date | Change | By |
 |---|---|---|
 | 2026-12-23 | First version | Chief AI |
+| 2026-12-23 | Amendment 1: the page's design, Decisions 7 to 15 | Chief AI |
