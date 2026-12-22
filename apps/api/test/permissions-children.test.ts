@@ -401,7 +401,7 @@ describe('the clinic’s answers (design/staff-dashboard/child-links-spec.md)', 
     assert.deepEqual((c.earlierLinks as Json[]).map((x) => x.reason), ['custody_change']);
     assert.equal(codeOf(await office.get(`/staff/child-links/${a.requestId}/records/${waitingElsewhere.clientId}`)), '404 record_not_found');
     assert.equal(codeOf(await office.get(`/staff/child-links/${a.requestId}/records/${NIL}`)), '404 record_not_found');
-    assert.deepEqual((await office.get(`/staff/guardians/${held.guardianId}/phone`)).body, { phone: '+15550100777' });
+    assert.deepEqual((await office.get(`/staff/guardians/${held.guardianId}/phone`)).body, { phone: '+15550100777', phoneChangedAt: null });
     assert.equal(codeOf(await office.get(`/staff/guardians/${NIL}/phone`)), '404 not_found');
     assert.equal(codeOf(await office.get(`/staff/child-links/${NIL}`)), '404 not_found');
   });

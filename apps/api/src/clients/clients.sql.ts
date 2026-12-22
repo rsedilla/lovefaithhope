@@ -92,15 +92,25 @@ export const CLIENT = `
 /** Linked people. The account's email goes to the office only; a contact email is never read here. $1 = client. */
 export const FAMILY = `
   SELECT g.id AS guardian_id, g.full_name AS name, l.relationship::text AS relationship, g.user_id IS NOT NULL AS has_account,
+         CASE WHEN lfh.is_office() THEN l.id END AS link_id, CASE WHEN lfh.is_office() THEN l.confirmed_at END AS linked_at,
          CASE WHEN lfh.is_office() THEN (SELECT u.email FROM lfh.app_user u WHERE u.id = g.user_id) END AS account_email,
          coalesce(lfh.guardian_has_email(g.id), false) AS has_email, CASE WHEN lfh.is_office() THEN lfh.row_version(g.updated_at) END AS version
   FROM lfh.guardian_client_link l JOIN lfh.guardian g ON g.id = l.guardian_id
   WHERE l.client_id = $1::uuid AND l.status = 'confirmed' AND g.anonymised_at IS NULL AND lfh.can_see_client(l.client_id)
   ORDER BY g.user_id IS NULL, l.created_at, l.id`;
 
-/** $1 = client. Not over and not recorded, soonest first; `outside_age`: ADR 0054 Decision 10, office only. */
+/**
+ * $1 = client. Not over and not recorded, soonest first; `outside_age`: ADR 0054 Decision 10, office only. The contact
+ * the seat was booked with, and whether that contact's link to the client has ended (ADR 0055 Decision 6, §8.25):
+ * office only.
+ */
 export const UPCOMING = `
-  SELECT ${SESSION_COLUMNS}, p.id IN (SELECT lfh.sessions_outside_age($1::uuid)) AS outside_age
+  SELECT ${SESSION_COLUMNS}, p.id IN (SELECT lfh.sessions_outside_age($1::uuid)) AS outside_age,
+         CASE WHEN lfh.is_office() THEN (SELECT g.full_name FROM lfh.guardian g WHERE g.id = p.guardian_id) END AS contact_name,
+         lfh.is_office()
+           AND EXISTS (SELECT 1 FROM lfh.guardian_client_link l WHERE l.guardian_id = p.guardian_id AND l.client_id = p.client_id AND l.status = 'revoked')
+           AND NOT EXISTS (SELECT 1 FROM lfh.guardian_client_link l WHERE l.guardian_id = p.guardian_id AND l.client_id = p.client_id AND l.status = 'confirmed')
+           AS contact_link_ended
   ${SESSION_ROWS} AND ${LIVE} AND p.client_id = $1::uuid AND NOT (${RECORDED}) AND upper(a.slot) > now()
   ORDER BY lower(a.slot), a.id LIMIT 100`;
 
@@ -112,6 +122,19 @@ export const CLIENT_PAST = `
   (SELECT ${SESSION_COLUMNS}, 1 AS part ${SESSION_ROWS} AND ${LIVE} AND p.client_id = $1::uuid AND ${RECORDED}
    ORDER BY lower(a.slot) DESC, a.id LIMIT 3)
   ORDER BY part, start_at DESC, appointment_id`;
+
+/**
+ * $1 = client. Its ended links, newest first (ADR 0055 Decision 11): who, what they were, who linked and who ended them,
+ * when and why. Office only; an erased family is left out.
+ */
+export const ENDED_LINKS = `
+  SELECT l.id AS link_id, g.full_name AS name, l.relationship::text AS relationship,
+         l.confirmed_at AS linked_at, (SELECT u.display_name FROM lfh.app_user u WHERE u.id = l.confirmed_by_user_id) AS linked_by,
+         l.revoked_at AS ended_at, (SELECT u.display_name FROM lfh.app_user u WHERE u.id = l.revoked_by_user_id) AS ended_by,
+         l.revoke_reason::text AS reason
+  FROM lfh.guardian_client_link l JOIN lfh.guardian g ON g.id = l.guardian_id
+  WHERE l.client_id = $1::uuid AND l.status = 'revoked' AND g.anonymised_at IS NULL AND lfh.is_office()
+  ORDER BY l.revoked_at DESC, l.id LIMIT 50`;
 
 /** $1 = client or NULL for everyone. */
 export const PAST_COUNT = `
@@ -180,7 +203,7 @@ export const SERVICE_END = `
 /** The logged read of phone and contact email (DM 4.7). $1 = guardian. */
 export const CONTACT = `
   SELECT x.mobile_phone, CASE WHEN g.user_id IS NULL THEN x.contact_email END AS contact_email, g.user_id IS NOT NULL AS has_account,
-         g.full_name AS name, lfh.row_version(g.updated_at) AS version
+         g.full_name AS name, lfh.row_version(g.updated_at) AS version, lfh.phone_changed_by_parent(g.id) AS phone_changed_at
   FROM lfh.guardian_contact(ARRAY[$1::uuid]) x JOIN lfh.guardian g ON g.id = x.guardian_id`;
 
 /** `done`, `same`, `has_account` or `not_found` (ADR 0025 Decision 4; migration 0036). */

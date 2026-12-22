@@ -211,7 +211,13 @@ SELECT test.throws($$UPDATE lfh.guardian SET full_name = 'X' WHERE id = test.gid
 SELECT test.throws($$UPDATE lfh.guardian SET mobile_phone = '+639170000013' WHERE id = test.gid('parent.a@example.invalid')$$, 'LF018', 'the phone -> LF018');
 SELECT test.throws($$UPDATE lfh.guardian SET contact_email = 'x@example.test' WHERE id = test.gid('parent.a@example.invalid')$$, 'LF018', 'the email -> LF018');
 :as_parent_a
-SELECT test.lives($$UPDATE lfh.guardian SET mobile_phone = '+639170000013' WHERE id = test.gid('parent.a@example.invalid')$$, 'positive control: the parent changes their own phone');
+SELECT current_setting('app.request_id') AS rid \gset
+:as_auth
+INSERT INTO audit.auth_event (user_id, kind, actor_user_id, request_id)
+VALUES (test.uid('parent.a@example.invalid'), 'phone_recheck_passed', test.uid('parent.a@example.invalid'), :'rid');
+:as_parent_a
+SELECT set_config('app.request_id', :'rid', false) IS NOT NULL AS same_request \gset
+SELECT test.is(lfh.change_own_phone('+639170000013'), 'done', 'positive control: the parent changes their own phone (ADR 0055: through change_own_phone())');
 
 -- =========================================================================================================
 -- 7. Sessions the age rule doesn't allow at the corrected birth date (Decision 10)

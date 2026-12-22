@@ -9026,6 +9026,624 @@
           "staff"
         ]
       }
+    },
+    "/api/v1/portal/account": {
+      "get": {
+        "operationId": "PortalAccountController_details",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "__Host-lfh_session": []
+          }
+        ],
+        "tags": [
+          "portal"
+        ]
+      }
+    },
+    "/api/v1/portal/account/name": {
+      "put": {
+        "operationId": "PortalAccountController_name",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never does it twice.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeNameDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "__Host-lfh_session": []
+          }
+        ],
+        "tags": [
+          "portal"
+        ]
+      }
+    },
+    "/api/v1/portal/account/phone": {
+      "put": {
+        "operationId": "PortalAccountController_phone",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never does it twice.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePhoneDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "__Host-lfh_session": []
+          }
+        ],
+        "tags": [
+          "portal"
+        ]
+      }
+    },
+    "/api/v1/staff/links/{linkId}": {
+      "get": {
+        "operationId": "StaffLinksController_page",
+        "parameters": [
+          {
+            "name": "linkId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "__Host-lfh_session": []
+          }
+        ],
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/v1/staff/links/{linkId}/relationship": {
+      "put": {
+        "operationId": "StaffLinksController_relationship",
+        "parameters": [
+          {
+            "name": "linkId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never does it twice.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectRelationshipDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "__Host-lfh_session": []
+          }
+        ],
+        "tags": [
+          "staff"
+        ]
+      }
+    },
+    "/api/v1/staff/links/{linkId}/end": {
+      "post": {
+        "operationId": "StaffLinksController_end",
+        "parameters": [
+          {
+            "name": "linkId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never does it twice.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EndLinkDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Problem Details (RFC 9457)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "__Host-lfh_session": []
+          }
+        ],
+        "tags": [
+          "staff"
+        ]
+      }
     }
   },
   "info": {
@@ -12905,6 +13523,12 @@
             "type": "string",
             "nullable": true,
             "description": "Null = no number on the record."
+          },
+          "phoneChangedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "description": "When the parent last changed this number themself in the portal (ADR 0055 Decision 5): check it another way first (§16.84, §16.90 K3)."
           }
         },
         "required": [
@@ -14044,6 +14668,17 @@
             "type": "string",
             "nullable": true,
             "description": "For a correction of the name or phone. Office only."
+          },
+          "linkId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The link, for its own page (ADR 0055). Office only."
+          },
+          "linkedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "description": "When the link was confirmed. Office only."
           }
         },
         "required": [
@@ -14052,6 +14687,63 @@
           "guardianId",
           "hasAccount",
           "hasEmail"
+        ]
+      },
+      "EndedLink": {
+        "type": "object",
+        "properties": {
+          "linkId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "relationship": {
+            "type": "string",
+            "enum": [
+              "mother",
+              "father",
+              "grandparent",
+              "legal_guardian",
+              "other_relative",
+              "other",
+              "self"
+            ]
+          },
+          "linkedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "linkedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "endedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "entered_in_error",
+              "guardian_request",
+              "custody_change",
+              "other"
+            ]
+          }
+        },
+        "required": [
+          "linkId",
+          "name",
+          "relationship",
+          "endedAt",
+          "reason"
         ]
       },
       "ClientSession": {
@@ -14135,6 +14827,14 @@
           "outsideAge": {
             "type": "boolean",
             "description": "The client’s age that day is outside the service’s ages, and no age exception was booked (ADR 0054). Office only, upcoming sessions of a client’s page."
+          },
+          "contactName": {
+            "type": "string",
+            "description": "The contact the session was booked with. Office only, upcoming sessions of a client’s page."
+          },
+          "contactLinkEnded": {
+            "type": "boolean",
+            "description": "That contact’s link to the client has ended (ADR 0055 Decision 6): the session stays booked, nothing more is sent to them. Office only."
           }
         },
         "required": [
@@ -14254,6 +14954,14 @@
               "$ref": "#/components/schemas/FamilyMember"
             }
           },
+          "endedLinks": {
+            "nullable": true,
+            "description": "Links that ended, newest first (ADR 0055). Office only; null for a therapist.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EndedLink"
+            }
+          },
           "upcoming": {
             "description": "Not over and not recorded, soonest first.",
             "type": "array",
@@ -14350,6 +15058,12 @@
           },
           "hasAccount": {
             "type": "boolean"
+          },
+          "phoneChangedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "description": "When the parent last changed their own phone in the portal (ADR 0055 Decision 5)."
           }
         },
         "required": [
@@ -14659,6 +15373,14 @@
           "outsideAge": {
             "type": "boolean",
             "description": "The client’s age that day is outside the service’s ages, and no age exception was booked (ADR 0054). Office only, upcoming sessions of a client’s page."
+          },
+          "contactName": {
+            "type": "string",
+            "description": "The contact the session was booked with. Office only, upcoming sessions of a client’s page."
+          },
+          "contactLinkEnded": {
+            "type": "boolean",
+            "description": "That contact’s link to the client has ended (ADR 0055 Decision 6): the session stays booked, nothing more is sent to them. Office only."
           },
           "version": {
             "type": "string",
@@ -15262,6 +15984,263 @@
         },
         "required": [
           "guardianId"
+        ]
+      },
+      "AccountDetails": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The name the clinic knows the parent by: the contact record’s, else the account’s."
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true,
+            "description": "International form (E.164). Null before the account is linked to a family."
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "description": "The account email, used to sign in and for the notice."
+          },
+          "ownContact": {
+            "type": "boolean",
+            "description": "An adult who is their own contact: the name is the client’s, changed only by the clinic (ADR 0055 Decision 13)."
+          },
+          "linked": {
+            "type": "boolean",
+            "description": "The account is linked to the clinic’s family record, so the name and phone can be changed here."
+          }
+        },
+        "required": [
+          "name",
+          "email",
+          "ownContact",
+          "linked"
+        ]
+      },
+      "ChangeNameDto": {
+        "type": "object",
+        "properties": {
+          "fullName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "The full name. One name: the account and the clinic’s contact record change together."
+          }
+        },
+        "required": [
+          "fullName"
+        ]
+      },
+      "ChangePhoneDto": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "description": "International form, or a Philippine number with its leading 0, saved as +63. Spaces, dots, dashes and brackets are removed. Never empty: a phone is changed, not removed (ADR 0055 Decision 10)."
+          },
+          "currentPassword": {
+            "type": "string",
+            "format": "password",
+            "maxLength": 1024,
+            "description": "The current password, asked again (ADR 0055 Decision 2). A wrong one counts toward the cool-down (§3.18)."
+          }
+        },
+        "required": [
+          "phone",
+          "currentPassword"
+        ]
+      },
+      "LinkSession": {
+        "type": "object",
+        "properties": {
+          "appointmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "service": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "online",
+              "face_to_face"
+            ]
+          }
+        },
+        "required": [
+          "appointmentId",
+          "start",
+          "end",
+          "service",
+          "mode"
+        ]
+      },
+      "LinkPage": {
+        "type": "object",
+        "properties": {
+          "linkId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "clientId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "clientFirstName": {
+            "type": "string"
+          },
+          "clientInitial": {
+            "type": "string",
+            "description": "First letter of the client’s family name."
+          },
+          "guardianId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "contactName": {
+            "type": "string"
+          },
+          "relationship": {
+            "type": "string",
+            "enum": [
+              "mother",
+              "father",
+              "grandparent",
+              "legal_guardian",
+              "other_relative",
+              "other",
+              "self"
+            ]
+          },
+          "ended": {
+            "type": "boolean",
+            "description": "The link has ended (`revoked`): shown as Ended, nothing can change."
+          },
+          "hasAccount": {
+            "type": "boolean"
+          },
+          "linkedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "linkedBy": {
+            "type": "string",
+            "nullable": true,
+            "description": "The staff member who confirmed the link."
+          },
+          "identityCheckedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "description": "The last identity check, for a contact with an account."
+          },
+          "identityCheckedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "phoneChangedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "description": "When the contact last changed their own phone in the portal (Decision 5)."
+          },
+          "otherContacts": {
+            "type": "number",
+            "description": "The client’s other confirmed contacts. 0: ending this link leaves the client with no contact (Decision 8)."
+          },
+          "bookedWith": {
+            "description": "Sessions still to come booked with this contact for this client. They stay booked if the link ends.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinkSession"
+            }
+          },
+          "endedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "endedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "endReason": {
+            "type": "string",
+            "enum": [
+              "entered_in_error",
+              "guardian_request",
+              "custody_change",
+              "other"
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "linkId",
+          "clientId",
+          "clientFirstName",
+          "clientInitial",
+          "guardianId",
+          "contactName",
+          "relationship",
+          "ended",
+          "hasAccount",
+          "otherContacts",
+          "bookedWith"
+        ]
+      },
+      "CorrectRelationshipDto": {
+        "type": "object",
+        "properties": {
+          "relationship": {
+            "type": "string",
+            "enum": [
+              "mother",
+              "father",
+              "grandparent",
+              "legal_guardian",
+              "other_relative",
+              "other"
+            ],
+            "description": "Never `self`: an own-contact link is not corrected, only ended (Decision 12)."
+          },
+          "identityChecked": {
+            "type": "boolean",
+            "description": "The office checked again who the contact is to the client (Decision 7). Needed, and recorded with who and when, for a contact with a portal account; without it 409 `check_required`."
+          }
+        },
+        "required": [
+          "relationship"
+        ]
+      },
+      "EndLinkDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "enum": [
+              "entered_in_error",
+              "guardian_request",
+              "custody_change",
+              "other"
+            ],
+            "description": "Why the link ends. No notes (Decision 11)."
+          }
+        },
+        "required": [
+          "reason"
         ]
       }
     }

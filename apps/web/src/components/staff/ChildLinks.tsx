@@ -26,6 +26,7 @@ import {
 } from '@/lib/children';
 import { attemptKeys } from '@/lib/parent-booking';
 import { clockOf, dateOf, shortDayYear, time12 } from '@/lib/schedule';
+import { changedByParent } from '@/lib/account-details';
 import { Flag } from '../Flag';
 import { Icon } from '../Icon';
 import { StatusChip } from '../StatusChip';
@@ -1080,7 +1081,7 @@ function Table({ request, record, parent }: { request: LinkRequestDetail; record
 
 /** CL-46: the number on the record, asked for on the press only. The API logs every look. */
 function Phone({ guardianId, name }: { guardianId: string; name: string }) {
-  const [state, setState] = useState<{ phone: string | null } | 'busy' | 'error' | null>(null);
+  const [state, setState] = useState<{ phone: string | null; phoneChangedAt: string | null } | 'busy' | 'error' | null>(null);
   const shown = useRef<HTMLParagraphElement>(null);
   const has = typeof state === 'object' && state !== null;
   useEffect(() => {
@@ -1093,7 +1094,7 @@ function Phone({ guardianId, name }: { guardianId: string; name: string }) {
     try {
       const { data, response } = await api.GET('/api/v1/staff/guardians/{guardianId}/phone', { params: { path: { guardianId } } });
       if (leaveIfSignedOut(response.status)) return;
-      setState(data ? { phone: data.phone } : 'error');
+      setState(data ? { phone: data.phone, phoneChangedAt: data.phoneChangedAt ?? null } : 'error');
     } catch {
       setState('error');
     }
@@ -1103,6 +1104,16 @@ function Phone({ guardianId, name }: { guardianId: string; name: string }) {
     return (
       <p className="cl-phone" tabIndex={-1} ref={shown}>
         {name}: <b>{state.phone ?? 'None'}</b>
+        {state.phoneChangedAt ? (
+          <>
+            {' '}
+            <span className="chip-status chip-a ad-chip">
+              <Icon name="clock" />
+              {changedByParent(state.phoneChangedAt)}
+            </span>{' '}
+            <Flag kind="open" note="§16.84, §16.90 K3" />
+          </>
+        ) : null}
       </p>
     );
   }

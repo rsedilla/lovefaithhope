@@ -419,4 +419,7 @@ export class RequestAnswered {
 export class GuardianPhone {
   @ApiProperty({ type: String, nullable: true, description: 'Null = no number on the record.' })
   phone!: string | null;
+
+  @ApiPropertyOptional({ type: String, nullable: true, format: 'date-time', description: 'When the parent last changed this number themself in the portal (ADR 0055 Decision 5): check it another way first (§16.84, §16.90 K3).' })
+  phoneChangedAt!: string | null;
 }

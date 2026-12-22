@@ -567,9 +567,18 @@ test('the clinic: a child still to be linked (AR-106, AR-125), a parent who no l
   const waits = sent({ ...fb, kids: { Tala: tala.clientId } }, 'Tala', { daysAgo: 2 });
   const fc = await family(['Uno']);
   const gone = sent(fc, 'Uno', { daysAgo: 1 });
-  sql(`UPDATE lfh.guardian_client_link SET status = 'revoked', revoked_by_user_id = ${coordinator}, revoked_at = now(), revoke_reason = 'other' WHERE client_id = :'c';`, {
-    c: fc.kids.Uno!,
-  });
+  // Since migration 0040 an ended link withdraws the person's waiting requests (ADR 0055 Decision 14), so case C is now
+  // only a request left waiting by a link that ended before that migration. That older state is made here by ending the
+  // link with the 0040 trigger switched off for this one statement (test data only, on the owner login).
+  sql(
+    `BEGIN;
+     ALTER TABLE lfh.guardian_client_link DISABLE TRIGGER link_end_effects;
+     UPDATE lfh.guardian_client_link SET status = 'revoked', revoked_by_user_id = ${coordinator}, revoked_at = now(), revoke_reason = 'other' WHERE client_id = :'c';
+     ALTER TABLE lfh.guardian_client_link ENABLE TRIGGER link_end_effects;
+     COMMIT;`,
+    { c: fc.kids.Uno! },
+  );
+  expect(sql(`SELECT status FROM lfh.aac_screening_request WHERE id = :'r';`, { r: gone })).toBe('submitted');
   const office = await createTherapist('admin', 'Clinic P. (synthetic)');
   setUsualHours(office);
   await signInStaff(page, office);
@@ -645,7 +654,8 @@ test('the clinic: a child still to be linked (AR-106, AR-125), a parent who no l
     sql("UPDATE lfh.booking_type SET is_active = true WHERE code = 'aac_screening';");
   }
 
-  // The link ends while the booking page is open: the press shows case C, nothing is booked.
+  // The link ends while the booking page is open: nothing is booked. Since migration 0040 the end withdraws the waiting
+  // request at once (ADR 0055 Decision 14), so the press finds it withdrawn rather than case C.
   await page.goto(`${STAFF}/book?id=${ivy}`);
   await page.getByLabel('Face-to-face', { exact: true }).check();
   await page.getByLabel('Day', { exact: true }).fill(weekday(16));
@@ -654,9 +664,9 @@ test('the clinic: a child still to be linked (AR-106, AR-125), a parent who no l
     c: linked.kids.Ivy!,
   });
   await page.getByRole('button', { name: 'Book and email the family' }).click();
-  await expect(main).toContainText(CANT_SEE);
-  await expect(page.locator('h1')).toBeFocused();
-  expect(statusOf(ivy)).toBe('submitted/-');
+  await expect(main).toContainText('withdrew this request');
+  await expect(main).toContainText('Nothing was booked or closed');
+  expect(statusOf(ivy)).toBe('withdrawn/-');
   expect(problems.filter((p) => !/409/.test(p))).toEqual([]);
 });
 

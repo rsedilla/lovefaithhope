@@ -35,8 +35,15 @@ VALUES (test.cid('A1'), test.gid('parent.a@example.invalid'), test.uid('parent.a
         true, 'TESTTOOLNAME', 'online', '{Filipino,English}', 'TESTNOTESECRET');
 -- Guardian contact change, name change.
 :as_parent_a
-SELECT test.is(test.affected($$UPDATE lfh.guardian SET mobile_phone = '+15550109999', full_name = 'TESTNEWNAME' WHERE id = test.gid('parent.a@example.invalid')$$),
-               1::bigint, 'Parent A changes the own phone and name');
+-- (ADR 0055: through change_own_name() and change_own_phone(), after lfh_auth's password re-check of this request.)
+SELECT current_setting('app.request_id') AS rid \gset
+:as_auth
+INSERT INTO audit.auth_event (user_id, kind, actor_user_id, request_id)
+VALUES (test.uid('parent.a@example.invalid'), 'phone_recheck_passed', test.uid('parent.a@example.invalid'), :'rid');
+:as_parent_a
+SELECT set_config('app.request_id', :'rid', false) IS NOT NULL AS same_request \gset
+SELECT test.is(lfh.change_own_phone('+15550109999') || '/' || lfh.change_own_name('TESTNEWNAME'), 'done/done',
+               'Parent A changes the own phone and name');
 
 -- Sign-in side: password change, session, codes.
 :as_auth

@@ -153,6 +153,14 @@ export class ClientSession {
     description: 'The client’s age that day is outside the service’s ages, and no age exception was booked (ADR 0054). Office only, upcoming sessions of a client’s page.',
   })
   outsideAge?: boolean;
+
+  @ApiPropertyOptional({ description: 'The contact the session was booked with. Office only, upcoming sessions of a client’s page.' })
+  contactName?: string;
+
+  @ApiPropertyOptional({
+    description: 'That contact’s link to the client has ended (ADR 0055 Decision 6): the session stays booked, nothing more is sent to them. Office only.',
+  })
+  contactLinkEnded?: boolean;
 }
 
 export class ClientPerson {
@@ -228,6 +236,39 @@ export class FamilyMember extends ClientPerson {
 
   @ApiPropertyOptional({ type: String, nullable: true, description: 'For a correction of the name or phone. Office only.' })
   version!: string | null;
+
+  @ApiPropertyOptional({ format: 'uuid', description: 'The link, for its own page (ADR 0055). Office only.' })
+  linkId?: string;
+
+  @ApiPropertyOptional({ type: String, nullable: true, format: 'date-time', description: 'When the link was confirmed. Office only.' })
+  linkedAt?: string | null;
+}
+
+/** A link that ended (ADR 0055 Decision 11): kept, marked Ended, with who, when and why. Office only. */
+export class EndedLink {
+  @ApiProperty({ format: 'uuid' })
+  linkId!: string;
+
+  @ApiProperty()
+  name!: string;
+
+  @ApiProperty({ enum: FAMILY_RELATIONSHIPS })
+  relationship!: FamilyRelationship;
+
+  @ApiPropertyOptional({ type: String, nullable: true, format: 'date-time' })
+  linkedAt!: string | null;
+
+  @ApiPropertyOptional({ type: String, nullable: true })
+  linkedBy!: string | null;
+
+  @ApiProperty({ format: 'date-time' })
+  endedAt!: string;
+
+  @ApiPropertyOptional({ type: String, nullable: true })
+  endedBy!: string | null;
+
+  @ApiProperty({ enum: ['entered_in_error', 'guardian_request', 'custody_change', 'other'] })
+  reason!: 'entered_in_error' | 'guardian_request' | 'custody_change' | 'other';
 }
 
 export class ServiceChoice {
@@ -294,6 +335,9 @@ export class ClientProfile {
 
   @ApiProperty({ type: [FamilyMember], description: 'No phone, and no email of a parent without an account: see the contact read.' })
   family!: FamilyMember[];
+
+  @ApiPropertyOptional({ type: [EndedLink], nullable: true, description: 'Links that ended, newest first (ADR 0055). Office only; null for a therapist.' })
+  endedLinks!: EndedLink[] | null;
 
   @ApiProperty({ type: [ClientSession], description: 'Not over and not recorded, soonest first.' })
   upcoming!: ClientSession[];
@@ -440,6 +484,9 @@ export class FamilyContact {
 
   @ApiProperty()
   hasAccount!: boolean;
+
+  @ApiPropertyOptional({ type: String, nullable: true, format: 'date-time', description: 'When the parent last changed their own phone in the portal (ADR 0055 Decision 5).' })
+  phoneChangedAt!: string | null;
 }
 
 export class ContactEmailSaved {

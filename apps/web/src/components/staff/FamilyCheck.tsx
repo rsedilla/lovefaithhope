@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api } from '@/api/client';
 import { firstOf } from '@/lib/children';
 import { type FamilyForm, everydayPhone, familyCheckText } from '@/lib/families';
+import { changedByParent } from '@/lib/account-details';
 import { Flag } from '../Flag';
 import { Icon } from '../Icon';
 import { FieldError } from '../account/Fields';
@@ -72,7 +73,7 @@ export function CheckParent({
 
 /** The number on record, on the press only. The API logs each look (§10.5) and gives no email of an account. */
 function ShowNumber({ guardianId, name }: { guardianId: string; name: string }) {
-  const [state, setState] = useState<{ phone: string | null } | 'busy' | 'error' | null>(null);
+  const [state, setState] = useState<{ phone: string | null; phoneChangedAt: string | null } | 'busy' | 'error' | null>(null);
   const shown = useRef<HTMLParagraphElement>(null);
   const has = typeof state === 'object' && state !== null;
   useEffect(() => {
@@ -85,7 +86,7 @@ function ShowNumber({ guardianId, name }: { guardianId: string; name: string }) 
     try {
       const { data, response } = await api.GET('/api/v1/staff/guardians/{guardianId}/contact', { params: { path: { guardianId } } });
       if (leaveIfSignedOut(response.status)) return;
-      setState(data ? { phone: data.phone ?? null } : 'error');
+      setState(data ? { phone: data.phone ?? null, phoneChangedAt: data.phoneChangedAt ?? null } : 'error');
     } catch {
       setState('error');
     }
@@ -95,6 +96,16 @@ function ShowNumber({ guardianId, name }: { guardianId: string; name: string }) 
     return (
       <p className="cl-phone af-read" tabIndex={-1} ref={shown}>
         {state.phone ? everydayPhone(state.phone) : 'No number on file.'}
+        {state.phoneChangedAt ? (
+          <>
+            {' '}
+            <span className="chip-status chip-a ad-chip">
+              <Icon name="clock" />
+              {changedByParent(state.phoneChangedAt)}
+            </span>{' '}
+            <Flag kind="open" note="§16.84, §16.90 K3" />
+          </>
+        ) : null}
       </p>
     );
   }

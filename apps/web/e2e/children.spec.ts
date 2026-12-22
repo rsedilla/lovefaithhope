@@ -47,7 +47,7 @@ test('a parent adds, edits and withdraws a request; nothing typed stays on the d
 
   // The menu item, after "Book a session", on phone and laptop.
   const nav = await menu(page, info, 'Family menu');
-  await expect(nav.locator('.s-nav-list a')).toHaveText(['Appointments', 'Book a session', 'My children']);
+  await expect(nav.locator('.s-nav-list a')).toHaveText(['Appointments', 'Book a session', 'My children', 'Account']); // Account: ADR 0055
   await nav.getByRole('link', { name: 'My children' }).click();
   await page.waitForURL(`**${LIST}`);
   await expect(page).toHaveTitle('My children | Love Faith Hope');

@@ -184,4 +184,5 @@ export const LINK = `SELECT lfh.link_request_to_client($1::uuid, $2::int, $3::uu
 export const REFUSE = `SELECT lfh.refuse_link_request($1::uuid, $2::int, $3::lfh.link_revoke_reason)::text AS answer`;
 
 /** The logged read of a guardian's number (DM 4.7, F10). It writes its own access-log row. $1 = guardian. */
-export const GUARDIAN_PHONE = `SELECT mobile_phone FROM lfh.guardian_contact(ARRAY[$1::uuid])`;
+// With the day the parent last changed it themself (ADR 0055 Decision 5): office only, like the number.
+export const GUARDIAN_PHONE = `SELECT c.mobile_phone, lfh.phone_changed_by_parent(c.guardian_id) AS phone_changed_at FROM lfh.guardian_contact(ARRAY[$1::uuid]) c`;

@@ -862,7 +862,7 @@ test('another child of a contact: without an account, and with one after the che
   await expect(box.given(page)).toHaveValue('Zed');
 });
 
-test('an adult who is their own contact: under 18 is refused, then corrections on two records', async ({ page }, info) => {
+test('an adult who is their own contact: under 18 is refused, then a correction renames the contact too', async ({ page }, info) => {
   await staff(page);
   const fam = surname();
   await page.goto('/staff/clients/new?from=clients');
@@ -898,12 +898,12 @@ test('an adult who is their own contact: under 18 is refused, then corrections o
   await dialog.getByRole('button', { name: 'Save' }).click();
   const saved = status(page, 'Uriel’s details are saved.');
   await expect(saved).toBeFocused();
-  await expect(saved).toContainText('Uri is also a contact. That name wasn’t changed.');
+  await expect(saved).toContainText('Uriel is also the contact, so that name changed too.'); // ADR 0055 Decision 13
   await expect(page.locator('.ch-alone')).toContainText('Uriel is under 18 and has no parent or guardian on record.');
   await expect(page.locator('.ch-alone').getByRole('link', { name: 'Add another parent or guardian' })).toBeVisible();
   await shoot(page, info, '47-own-contact-corrected');
-  await saved.getByRole('button', { name: 'Edit name and phone' }).click();
-  await expect(page.getByRole('dialog', { name: 'Edit Uri’s name and phone' }).getByLabel('Contact’s full name')).toHaveValue(`Uri ${fam}`);
+  await expect(page.getByRole('heading', { name: `Uriel ${fam}`, level: 3 })).toBeVisible();
+  expect(sql(`SELECT g.full_name FROM lfh.guardian g JOIN lfh.guardian_client_link l ON l.guardian_id = g.id JOIN lfh.client c ON c.id = l.client_id WHERE c.family_name = :'f';`, { f: fam })).toBe(`Uriel ${fam}`);
 });
 
 test('not sure if it was saved: try again sends the same key; refused; offline; leaving', async ({ page, context }, info) => {

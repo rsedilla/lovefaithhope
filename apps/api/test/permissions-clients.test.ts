@@ -449,7 +449,7 @@ describe('the contact details of a family without an account (ADR 0025)', () => 
     const mark = `wyvern${randomUUID().slice(0, 6)}`;
     const path = `/staff/guardians/${f.guardianId}`;
     const { version, ...onFile } = (await office.get(`${path}/contact`)).body as Json;
-    assert.deepEqual(onFile, { name: f.guardianName, phone: '+15550100777', email: null, hasAccount: false });
+    assert.deepEqual(onFile, { name: f.guardianName, phone: '+15550100777', email: null, hasAccount: false, phoneChangedAt: null });
     assert.match(version, /^\d+$/);
     await owner.query("INSERT INTO lfh.email_delivery_issue (email, issue, first_seen_at, last_seen_at) VALUES ($1, 'hard_bounce', now(), now())", [`${mark}.a@example.com`]);
     assert.equal((await put(office, `${path}/email`, { email: `  ${mark.toUpperCase()}.A@example.com ` })).status, 200);
@@ -462,7 +462,7 @@ describe('the contact details of a family without an account (ADR 0025)', () => 
     assert.equal(flags.rowCount, 0, 'the undelivered flag of the old address is gone');
     const p = await parent();
     const { version: theirVersion, ...theirs } = (await office.get(`/staff/guardians/${p.guardianId}/contact`)).body as Json;
-    assert.deepEqual(theirs, { name: p.guardianName, phone: '+15550100777', email: null, hasAccount: true });
+    assert.deepEqual(theirs, { name: p.guardianName, phone: '+15550100777', email: null, hasAccount: true, phoneChangedAt: null });
     assert.match(theirVersion, /^\d+$/);
     assert.equal(codeOf(await put(office, `/staff/guardians/${p.guardianId}/email`, { email: `${mark}.c@example.com` })), '409 has_account');
     assert.equal(codeOf(await put(office, `/staff/guardians/${NIL}/email`, { email: `${mark}.c@example.com` })), '404 not_found');
@@ -511,9 +511,12 @@ describe('the list, the client page and the history', () => {
     assert.deepEqual(me.upcoming.map((s: Json) => s.appointmentId), [next]);
     assert.deepEqual(me.past.map((s: Json) => [s.appointmentId, s.canRecord]), [[unrecorded, true], [past, false]], 'the one to record first');
     assert.equal(me.pastTotal, 2);
-    const { version, ...member } = me.family[0];
+    const { version, linkId, linkedAt, ...member } = me.family[0];
     assert.equal(me.family.length, 1);
     assert.deepEqual(member, { guardianId: p.guardianId, name: p.guardianName, relationship: 'mother', hasAccount: true, accountEmail: p.parent!.email, hasEmail: true });
+    assert.match(linkId, /^[0-9a-f-]{36}$/, 'the office opens the link’s own page (ADR 0055)');
+    assert.match(linkedAt, /^\d{4}-\d{2}-\d{2}T/);
+    assert.deepEqual(me.endedLinks, [], 'no ended links');
     assert.match(version, /^\d+$/);
     assert.ok(!JSON.stringify(me).includes('+15550100777'), 'the phone is a logged read of its own');
     const logged = await owner.query("SELECT 1 FROM audit.access_log WHERE action = 'view' AND resource = 'client' AND client_id = $1", [p.clientId]);

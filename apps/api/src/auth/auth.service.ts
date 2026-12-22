@@ -53,7 +53,8 @@ type AuthEventKind =
   | 'mfa_failed'
   | 'recovery_code_used'
   | 'recheck_failed'
-  | 'cooldown_refused';
+  | 'cooldown_refused'
+  | 'phone_recheck_passed';
 
 type CodePurpose = 'verify_email' | 'reset_password' | 'set_password' | 'change_email';
 type CodeKind =
@@ -937,6 +938,33 @@ export class AuthService {
       return { kind: 'wrong', until: await this.failureCooldown(c, user.id, reqId) };
     }
     return { kind: 'ok', email: user.email };
+  }
+
+  /**
+   * The password re-check before a parent changes their own phone (ADR 0055 Decision 2; SKILL.md §3.17, §3.18, §3.19):
+   * on lfh_auth, through the session hash, under the cool-down rule. A wrong password is `recheck_failed` and counts. A
+   * right one writes `phone_recheck_passed` with this request's ID, which `lfh.change_own_phone()` on lfh_app requires
+   * in the same request. Committed before the change, so a wrong password counts even though nothing changes.
+   */
+  async recheckForPhoneChange(principal: Principal, currentPassword: string, reqId: string): Promise<void> {
+    const outcome = await this.db.tx(async (c) => {
+      const check = await this.recheck(c, principal, currentPassword, reqId);
+      if (check.kind === 'ok') {
+        await this.event(c, principal.userId, 'phone_recheck_passed', principal.userId, reqId);
+      }
+      return check;
+    });
+    switch (outcome.kind) {
+      case 'ok':
+        return;
+      case 'gone':
+        throw UNAUTHORIZED();
+      case 'cooldown':
+        throw tooManyAttempts(outcome.until);
+      case 'wrong':
+        log('info', 'auth.phone_recheck', { reqId, userId: principal.userId, outcome: outcome.until ? 'cooldown_started' : 'password_wrong' });
+        throw outcome.until ? tooManyAttempts(outcome.until) : PASSWORD_WRONG();
+    }
   }
 
   async requestEmailChange(principal: Principal, currentPassword: string, newEmail: string, reqId: string): Promise<void> {

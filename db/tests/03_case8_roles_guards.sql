@@ -6,7 +6,8 @@
 SELECT test.throws($$UPDATE lfh.app_user SET role = 'admin' WHERE id = test.uid('parent.a@example.invalid')$$, 'LF018', 'case 8: parent makes self admin -> LF018');
 SELECT test.throws($$UPDATE lfh.app_user SET status = 'disabled' WHERE id = test.uid('parent.a@example.invalid')$$, 'LF018', 'case 8: parent changes own status -> LF018');
 SELECT test.is(test.affected($$UPDATE lfh.app_user SET role = 'admin' WHERE id = test.uid('parent.b@example.invalid')$$), 0::bigint, 'case 8: parent changes another account -> 0 rows');
-SELECT test.lives($$UPDATE lfh.app_user SET display_name = 'Parent A renamed' WHERE id = test.uid('parent.a@example.invalid')$$, 'parent changes own display name');
+SELECT test.throws($$UPDATE lfh.app_user SET display_name = 'Parent A renamed' WHERE id = test.uid('parent.a@example.invalid')$$, 'LF018', 'ADR 0055: a parent''s display name changes only with the contact name (change_own_name) -> LF018');
+SELECT test.is(lfh.change_own_name('Parent A renamed'), 'done', 'parent changes own name (and display name) through change_own_name()');
 SELECT test.throws($$UPDATE lfh.guardian SET user_id = test.uid('parent.b@example.invalid') WHERE id = test.gid('parent.a@example.invalid')$$, '42501', 'M4: parent sets guardian.user_id -> permission denied');
 SELECT test.throws($$UPDATE lfh.app_user SET mfa_reset_at = now() WHERE id = test.uid('parent.a@example.invalid')$$, '42501', 'G1: lfh_app writes mfa_reset_at -> permission denied');
 SELECT test.throws($$SELECT 1 FROM lfh.user_session$$, '42501', 'G3: lfh_app reads user_session -> permission denied');

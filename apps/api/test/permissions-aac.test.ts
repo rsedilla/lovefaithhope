@@ -527,9 +527,10 @@ describe('a screening that doesn’t go ahead, and a done one (O9, spec §11 ite
       "UPDATE lfh.guardian_client_link SET status = 'revoked', revoked_by_user_id = $2, revoked_at = now(), revoke_reason = 'other' WHERE client_id = $1",
       [gone.clientId, boss.id],
     );
-    const row = ((await office.get(`/staff/aac-requests/${y}`)).body as Json);
-    assert.deepEqual([row.parentSees, row.childLinked], [false, false], 'AR-107');
-    assert.equal((await close(office, y)).status, 200);
+    // Since ADR 0055 Decision 14 an ended link withdraws the person's waiting requests for that client (§5.32), so the
+    // request can't be closed any more, and nothing is emailed (AR-E1, §8.25).
+    assert.equal(await statusOf(y), 'withdrawn', 'ADR 0055 Decision 14');
+    assert.notEqual((await close(office, y)).status, 200);
     await worker().runOnce();
     assert.deepEqual(mails, [], 'AR-E1: none when the parent can’t see the child');
   });

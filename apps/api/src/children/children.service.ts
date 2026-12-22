@@ -444,8 +444,8 @@ export class ChildrenService {
   /** The number on a guardian's record (CL-46). lfh.guardian_contact() checks the role and logs every look. */
   guardianPhone(principal: Principal, reqId: string, guardianId: string): Promise<GuardianPhone> {
     return this.read(principal, reqId, async (c): Promise<GuardianPhone | After> => {
-      const r = (await c.query<{ mobile_phone: string | null }>(SQL.GUARDIAN_PHONE, [guardianId])).rows[0];
-      return r ? { phone: r.mobile_phone } : new After(notFound());
+      const r = (await c.query<{ mobile_phone: string | null; phone_changed_at: Date | null }>(SQL.GUARDIAN_PHONE, [guardianId])).rows[0];
+      return r ? { phone: r.mobile_phone, phoneChangedAt: r.phone_changed_at ? clinicIso(r.phone_changed_at) : null } : new After(notFound());
     });
   }
 }

@@ -182,7 +182,7 @@ describe('adding a family (ADR 0054)', () => {
     assert.deepEqual(await counts(), before);
   });
 
-  it('an adult is their own contact, with the client’s name; both names are then two records', async () => {
+  it('an adult is their own contact, with the client’s name; correcting the client’s name renames the contact too (ADR 0055 Decision 13)', async () => {
     const f = newFamily({ relationship: 'self', dateOfBirth: '1990-02-03' });
     const saved = await added({ ...f, contactName: undefined });
     assert.equal((await contact(saved.guardianId)).name, `${f.givenName} ${f.familyName}`);
@@ -190,7 +190,7 @@ describe('adding a family (ADR 0054)', () => {
     assert.equal(me.family[0].relationship, 'self');
     const r = await put(office, `/staff/clients/${saved.clientId}/details`, { givenName: 'Renamed', familyName: f.familyName, dateOfBirth: f.dateOfBirth, version: me.onFile.version });
     assert.equal(r.status, 200, JSON.stringify(r.body));
-    assert.equal((await contact(saved.guardianId)).name, `${f.givenName} ${f.familyName}`);
+    assert.equal((await contact(saved.guardianId)).name, `Renamed ${f.familyName}`, 'the same-name rule keeps holding');
   });
 
   it('an adult is their own contact on a record only with the same name; anyone else is refused and nothing changes (§5.34)', async () => {
