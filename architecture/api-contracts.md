@@ -199,6 +199,21 @@ ADR 0054; `SKILL.md` §3.17, §3.22, §5.34. Office only (§4.23): a therapist o
 
 `GET /staff/clients/:clientId` also gives the office `onFile` (with its `version`), `family[].version` and `upcoming[].outsideAge`, and everyone `family[].hasEmail`. `GET /staff/guardians/:guardianId/contact` also gives `name` and `version`. The booked, moved and cancelled answers give `seats[].guardianHasEmail` (`null` for a therapist who no longer sees that contact: the page says it can't tell, never "no email"), and `seats[].seatId` for "Add payment screenshot", so the page doesn't have to open the client's record (and log a visit) to find it.
 
+## Routes (Launch 2: Account details and link fixes)
+
+ADR 0055; `SKILL.md` §3.17, §3.24, §8.25. Every answer is `Cache-Control: no-store`, and every write needs an `Idempotency-Key`. No route takes a user or contact ID for the parent: the API finds them from the session, and a body naming one is refused (§11.6). Names and phones travel only in a body. The database decides who may change what (migration 0040). Pages carry `OPEN §16.90` and exist only where accounts are on.
+
+| Route | Access | What it does | Answers |
+|---|---|---|---|
+| `GET /portal/account` | Parent | Their own name, phone, email and whether they are their own contact (an adult client) | 200 |
+| `PUT /portal/account/name` (key) | Parent | Changes their own name: the contact record and the account name together; queues one notice email with no values | 200; 400; 409 `own_contact` (an adult who is their own contact asks the clinic), `nothing_changed` |
+| `PUT /portal/account/phone` (key) | Parent | Changes their own phone, with the current password (checked through `lfh_auth`; the password is never stored with the request); never empty; marks "changed by the parent" with the date; queues one notice email with no values | 200; 400 (`phone`), 400 `password_wrong` (counts toward §3.18); 409 `nothing_changed`; 429 with `Retry-After` |
+| `GET /staff/links/:linkId` | Office | One confirmed or ended link: relationship, who linked and when, the identity check, the contact's phone flag (`phoneChangedAt`), the sessions booked with that contact. Writes an access-log row (§10.5) | 200; 404 |
+| `PUT /staff/links/:linkId/relationship` (key) | Office | Corrects the relationship of a confirmed link; `identityChecked` needed when the contact has an account; never to or from `self` | 200; 400; 404; 409 `check_required`, `nothing_changed`, `self_link`, `link_ended`, `not_confirmed` |
+| `POST /staff/links/:linkId/end` (key) | Office | Ends a confirmed link with a `reason` from the fixed list (no notes). Cancels that person's pending notices about the client and withdraws their waiting AAC requests for the client; sessions booked with them stay booked and are flagged | 200; 400 (`reason`); 404; 409 `already_ended`, `not_confirmed` |
+
+The email change uses the existing `/auth/email` and `/auth/email/confirm` (§3.17). `GET /staff/clients/:clientId` also gives the office `family[].linkId` and `linkedAt`, `endedLinks` (who, when, reason; nothing deleted), and `upcoming[].contactName` and `contactLinkEnded`. `GET /staff/guardians/:guardianId/contact` and `/phone` also give `phoneChangedAt`.
+
 ## Error codes
 
 ### Every route
@@ -276,6 +291,16 @@ Field codes inside `validation_failed`: `not_https`, `too_long`, `not_a_link` (l
 | 409 | `details_changed` | Someone saved a change since the page was opened. The answer holds no details; the page reads them again |
 | 409 | `nothing_changed` | The new details are the same as the ones on record |
 | 409 | `has_account` | The contact has a portal account and changes their own details (§3.17) |
+
+### Account details and link fixes
+| Status | `code` | Meaning |
+|---|---|---|
+| 400 | `password_wrong` | The current password is wrong; it counts toward the §3.18 limit |
+| 409 | `own_contact` | An adult who is their own contact asks the clinic to change their name (ADR 0055 Decision 13) |
+| 409 | `self_link` | An own-contact link is never corrected to or from another relationship, only ended |
+| 409 | `link_ended` | The link has already ended |
+| 409 | `not_confirmed` | Only a confirmed link is corrected or ended here; a waiting request is answered in Child links |
+| 409 | `already_ended` | Someone ended this link since the page was opened |
 
 ### Payment screenshots
 | Status | `code` | Meaning |

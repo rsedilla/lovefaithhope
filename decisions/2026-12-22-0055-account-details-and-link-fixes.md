@@ -24,7 +24,7 @@
 3. **A name change does not ask for the password.**
 4. **A name or phone change emails a notice** to the account address, with no old or new value in it. Wording `NEEDS CLINIC APPROVAL`.
 5. **The clinic sees "Changed by the parent on {date}"** next to a phone the parent changed, and in the identity-check box when linking.
-6. **An ended link stops every email and push to that person about that client**, enforced in the database before a notice is sent, including for a session still booked with them as the contact. That session stays booked and is flagged on the client's page until the clinic cancels it or books it again with the right contact; its cancellation email does not go to the person whose link ended.
+6. **An ended link stops every email and push to that person about that client**, enforced in the database before a notice is sent, including for a session still booked with them as the contact. The answer to that person's own link request (§3.23) is about the request, not the client, and still goes. That session stays booked and is flagged on the client's page until the clinic cancels it or books it again with the right contact; its cancellation email does not go to the person whose link ended.
 7. **Correcting the relationship of a contact with an account** needs the identity check ticked again, recorded with who and when. The change log keeps the old relationship.
 8. **The clinic may end a client's last link.** The confirm page says she can't book for the client until she adds a contact.
 9. **No undo.** Linking the same person again uses the usual routes: an invite for a family with no account, or the parent's request and a direct link for one with an account (§3.22).
@@ -55,3 +55,4 @@
 | Date | Change | By |
 |---|---|---|
 | 2026-12-22 | First version | Chief AI / project owner |
+| 2026-12-23 | Decision 6: a link request's own answer still goes; §16.90 K1 default set to the nameless note My children already shows (ADR 0051); build notes | Chief AI |
