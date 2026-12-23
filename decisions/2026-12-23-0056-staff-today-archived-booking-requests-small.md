@@ -45,6 +45,12 @@ The designer drew two options (`design/staff-dashboard/booking-requests/`). The 
 14. A seat that needs payment is never listed or confirmed here; Payment proofs confirms it (`SKILL.md` §5.23, §5.25). The calendar's Cancel page does not gain "declined" as a reason. (Chief AI)
 15. Confirm and decline each take the version of the booking she saw and an `Idempotency-Key`; a booking the family moved or cancelled meanwhile is refused and shown as it now is. (Chief AI)
 
+## Amendment 2 (2026-12-23): where "Book for a family" starts
+
+The only "Book for a family" button was on the "Today" page, so removing that page (Decision 5) left booking reachable only from a client's page and after adding a family. The project owner chose, from three options (a button on two pages, a menu item, leave it): a button.
+
+16. **"Book for a family" is a button at the top of My calendar and at the top of Clients,** for coordinators and admins only, opening `/staff/book`. On My calendar it also shows for an office account that has no calendar of its own, so that page is not a dead end. The menu gains no item. The wording waits for the clinic like the rest of the page (`SKILL.md` §16.92).
+
 ## Consequences
 - **Good:** one page fewer to build and to learn; no waiting booking can sit unseen; the menu stops offering pages that do not exist.
 - **Bad / accepted:** no single page gathers the day's sessions and every queue. The counts in the menu do that job.
@@ -68,3 +74,4 @@ No new service and no monthly cost.
 |---|---|---|
 | 2026-12-23 | First version | Chief AI |
 | 2026-12-23 | Amendment 1: the page's design, Decisions 7 to 15 | Chief AI |
+| 2026-12-23 | Amendment 2: "Book for a family" is a button on My calendar and Clients, Decision 16 | Chief AI |
