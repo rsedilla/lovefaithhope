@@ -1,7 +1,7 @@
 # ADR 0056: No "Today" page; "Booking requests" is a small page; "Emails not sent" stays planned
 
 - **Status:** Accepted (project owner, 2026-12-23: "there's no staff, we need to archive this"; then "Keep Emails not sent"; then "Keep small page" for Booking requests). Decisions 4 to 6 are the Chief AI's, and the project owner may change them. Amendment 1 (project owner, same day): the page's design, Decisions 7 to 13; 14 and 15 are the Chief AI's.
-- **Changes:** PRD FR-35 and "Done when: Launch 2"; `architecture/launch-2-build-plan.md` row 6; `architecture/api-contracts.md` (`GET /staff/today`). No rule in `SKILL.md` names the "Today" page. Amendment 1 adds `SKILL.md` §5.35 and §16.92 and `clinic-questions.md` items 98 to 100.
+- **Changes:** PRD FR-35 and its change history; `architecture/launch-2-build-plan.md` row 6; `architecture/api-contracts.md` (`GET /staff/today`). No rule in `SKILL.md` names the "Today" page. Amendment 1 adds `SKILL.md` §5.35 and §16.92 and `clinic-questions.md` items 98 to 100.
 - **Date:** 2026-12-23
 - **Deciders:** Project owner; Chief AI as marked.
 
