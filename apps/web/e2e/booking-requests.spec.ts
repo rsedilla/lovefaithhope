@@ -414,6 +414,10 @@ test('a contact whose link ended: Confirm is refused in words of its own, the ro
   const note = page.locator('[data-ended]');
   await expect(note).toContainText('This booking can’t be confirmed');
   await expect(note).toContainText(ENDED_BODY);
+  // The box doesn't touch the card under it.
+  const card = page.getByRole('region', { name: 'What declining does' });
+  const [noteBox, cardBox] = [(await note.boundingBox())!, (await card.boundingBox())!];
+  expect(cardBox.y - (noteBox.y + noteBox.height), 'gap under the box').toBeGreaterThanOrEqual(16);
   const steps = page.getByRole('region', { name: 'What declining does' }).getByRole('listitem');
   await expect(steps).toHaveText(['The booking is cancelled, and the time is free again.', NO_EMAIL]);
   await expect(page.getByRole('main')).not.toContainText('can book another time in the portal');

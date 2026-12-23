@@ -1704,6 +1704,8 @@
   /* BQ-75: the note where Confirm would be. Body size (16 px); an icon and words, never colour alone. */
   .bq-ended { display: flex; gap: 8px; align-items: flex-start; margin: 0; flex: 1 1 100%; min-width: 0; }
   .bq-ended .ic { flex: none; margin-top: 2px; }
+  /* BQ-77: the box above the card keeps the same gap as the box below it. */
+  .bq-note[data-ended] { margin-bottom: 20px; }
   .bq-box { margin: 0 0 12px; }
   .bq-box:focus-visible { outline: 3px solid var(--focus-c); outline-offset: 3px; }
   .bq-box b { display: block; font-size: 17px; color: var(--head); }
