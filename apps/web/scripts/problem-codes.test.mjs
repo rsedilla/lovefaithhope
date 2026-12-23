@@ -198,7 +198,7 @@ const BOOKING_REQUESTS = {
   '409 already_confirmed': 'already',
   '409 payment_needed': 'payment',
   '409 session_over': 'over',
-  '409 link_ended': 'refused', // confirm only: the contact's link to the client ended; the page says nothing was changed
+  '409 link_ended': 'ended', // confirm only: the contact's link to the client ended; its own box says to decline it (BQ-76)
   '409 request_in_progress': 'working',
   '422 idempotency_key_reused': 'refused',
   '503 try_again': 'unsure',

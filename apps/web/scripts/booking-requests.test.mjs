@@ -6,8 +6,12 @@ import {
   calendarDay,
   cantConfirm,
   daysFromToday,
+  decliningDoes,
+  endedBody,
+  endedRowNote,
   groups,
   leavesList,
+  moveNote,
   passedNote,
   rowDay,
   rowWhen,
@@ -62,9 +66,16 @@ describe('booking requests: the row’s words', () => {
     assert.equal(bookedText({ bookedAt: '2027-01-11T10:30:00+08:00' }, TODAY), 'Booked Mon 11 Jan');
     assert.equal(bookedText({ bookedAt: '2027-01-13T08:12:00+08:00' }, TODAY), 'Booked today, 8:12 AM');
   });
-  it('BQ-15: one booking or several', () => {
-    assert.match(passedNote(1), /^Nobody answered this one before its session time\. If the session happened, record it: that confirms it, and no email goes out\./);
-    assert.match(passedNote(2), /^Nobody answered these before their session time\./);
+  it('BQ-74: one booking or several, and no promise of a cancellation email (SKILL.md §8.25)', () => {
+    assert.equal(
+      passedNote(1),
+      'Nobody answered this one before its session time. If the session happened, record it: that confirms it, and no email goes out. If it didn’t, cancel it: the Cancel page says whether the family is emailed.',
+    );
+    assert.equal(
+      passedNote(2),
+      'Nobody answered these before their session time. If the session happened, record them: that confirms them, and no email goes out. If it didn’t, cancel them: the Cancel page says whether the family is emailed.',
+    );
+    for (const n of [1, 2, 5]) assert.doesNotMatch(passedNote(n), /gets? the cancellation email|is on its way/);
   });
   it('the two groups follow the server’s "ended", in the order given', () => {
     const rows = [{ id: 1, sessionEnded: true }, { id: 2, sessionEnded: false }, { id: 3, sessionEnded: false }];
@@ -77,6 +88,42 @@ describe('booking requests: the row’s words', () => {
   });
 });
 
+describe('booking requests: the page never claims an email or a way out the API didn’t give (BQ-54, BQ-72 to BQ-77)', () => {
+  const people = { child: { firstName: 'Yna', initial: 'H' }, parent: { firstName: 'Ana', initial: 'H' } };
+  const row = (willEmail, contactLinked, contactCanBook) => ({ ...people, willEmail, contactLinked, contactCanBook });
+  const CANCELLED = 'The booking is cancelled, and the time is free again.';
+  const NO_EMAIL = 'No email goes out for this one. Please tell the family yourself.';
+
+  it('BQ-54: linked, with an account and an address: the email and the portal are both named', () => {
+    assert.deepEqual(decliningDoes(row(true, true, true)), [
+      CANCELLED,
+      'Ana gets an email that the clinic could not confirm this booking. It doesn’t say why.',
+      'Ana can book another time in the portal.',
+    ]);
+  });
+  it('BQ-73: no account, or one that is switched off: the portal line is gone', () => {
+    assert.deepEqual(decliningDoes(row(false, true, false)), [CANCELLED, NO_EMAIL]);
+    assert.equal(decliningDoes(row(true, true, false)).length, 2);
+  });
+  it('BQ-77: a link that has ended: no email line and no portal line, whatever else is said', () => {
+    for (const r of [row(false, false, false), row(true, false, true)]) assert.deepEqual(decliningDoes(r), [CANCELLED, NO_EMAIL]);
+  });
+  it('BQ-55, BQ-72, BQ-77: Move promises an email only when one goes, and isn’t offered once the link has ended', () => {
+    assert.equal(moveNote(row(true, true, true)), 'Moving keeps the booking and emails Ana the new time. It still waits for your answer after the move.');
+    assert.equal(moveNote(row(false, true, false)), 'Moving keeps the booking. Nobody is emailed about the new time. It still waits for your answer after the move.');
+    assert.equal(moveNote(row(false, false, false)), null);
+    assert.equal(moveNote(row(true, false, true)), null);
+  });
+  it('BQ-75, BQ-76: short names on the row, first names in the box, and never "try again"', () => {
+    assert.equal(endedRowNote(people), 'Ana H.’s link to Yna H. has ended, so this booking can’t be confirmed.');
+    assert.equal(
+      endedBody(people),
+      'Ana’s link to Yna has ended, so the booking can’t be confirmed with them. Decline it. If the session should still happen, book it again with a contact who is linked to Yna.',
+    );
+    assert.doesNotMatch(endedBody(people) + endedRowNote(people), /try again/i);
+  });
+});
+
 describe('booking requests: what the API said', () => {
   it('each answer of spec §3 and §4', () => {
     assert.equal(answerOf(200, undefined), 'ok');
@@ -86,7 +133,8 @@ describe('booking requests: what the API said', () => {
     assert.equal(answerOf(409, 'payment_needed'), 'payment');
     assert.equal(answerOf(409, 'session_over'), 'over');
     assert.equal(answerOf(404, 'not_found'), 'gone');
-    assert.equal(answerOf(409, 'link_ended'), 'refused');
+    assert.equal(answerOf(409, 'link_ended'), 'ended');
+    assert.equal(answerOf(409, 'rule_not_met'), 'refused');
     assert.equal(answerOf(409, 'request_in_progress'), 'working');
   });
   it('no answer, a server error or a proxy’s page: unknown, so the same key goes again (SKILL.md §11.5)', () => {
@@ -95,10 +143,11 @@ describe('booking requests: what the API said', () => {
       assert.equal(settles(answerOf(status, undefined)), false);
     }
     assert.equal(settles('working'), false);
-    for (const a of ['ok', 'moved', 'cancelled', 'already', 'payment', 'over', 'gone', 'refused']) assert.equal(settles(a), true, a);
+    for (const a of ['ok', 'moved', 'cancelled', 'already', 'payment', 'over', 'ended', 'gone', 'refused']) assert.equal(settles(a), true, a);
   });
   it('the row leaves the list only when the booking no longer waits', () => {
     for (const a of ['ok', 'cancelled', 'already']) assert.equal(leavesList(a), true, a);
-    for (const a of ['unsure', 'working', 'moved', 'payment', 'over', 'gone', 'refused']) assert.equal(leavesList(a), false, a);
+    // BQ-76: an ended link keeps the row and the menu count: the booking still waits for an answer.
+    for (const a of ['unsure', 'working', 'moved', 'payment', 'over', 'ended', 'gone', 'refused']) assert.equal(leavesList(a), false, a);
   });
 });

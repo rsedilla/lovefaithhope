@@ -208,8 +208,8 @@ test('cancelled or confirmed meanwhile, payment first, time passed, and a refusa
   await expect(payment.getByRole('link', { name: 'Open Payment proofs' })).toHaveAttribute('href', '/staff/payments');
   await page.unrouteAll({ behavior: 'wait' });
 
-  // BQ-40: any other refusal.
-  await refuseOnce(page, CONFIRM, 409, 'link_ended');
+  // BQ-40: any other refusal (an ended link has words of its own: BQ-76, tested below).
+  await refuseOnce(page, CONFIRM, 409, 'rule_not_met');
   await row(page, odd.id).getByRole('button').click();
   const refused = page.getByRole('alert').filter({ hasText: 'We couldn’t confirm this booking' });
   await expect(refused).toBeFocused();
@@ -258,7 +258,8 @@ test('"Time has passed": a booking nobody answered is recorded in Session histor
   await openList(page);
   const group = page.getByRole('region', { name: 'Time has passed' });
   await expect(group).toBeVisible();
-  await expect(group).toContainText('Nobody answered this one before its session time. If the session happened, record it: that confirms it, and no email goes out. If it didn’t, cancel it: the family gets the cancellation email.');
+  await expect(group).toContainText('Nobody answered this one before its session time. If the session happened, record it: that confirms it, and no email goes out. If it didn’t, cancel it: the Cancel page says whether the family is emailed.');
+  await expect(group).not.toContainText('gets the cancellation email');
   await expect(group.locator('.bq-row')).toHaveCount(1);
   await expect(group.locator('.bq-row')).toHaveAttribute('data-booking', past);
   await expect(group.getByRole('button')).toHaveCount(0);
@@ -352,27 +353,132 @@ test('"Can’t confirm": what declining does, Decline with one email, back on th
   expect(problems, 'console errors').toEqual([]);
 });
 
-test('"Can’t confirm" for a contact whose link ended: the page says before and after that no email goes out', async ({ page }, info) => {
-  const b = await waiting('Yna', 2);
+/** The clinic ends the contact's link to the child (ADR 0055), as the client's page does. */
+function endLink(f: Family, child: string): void {
   sql(
     `UPDATE lfh.guardian_client_link SET status = 'revoked', revoked_at = now(), revoke_reason = 'custody_change',
             revoked_by_user_id = (SELECT id FROM lfh.app_user WHERE email = 'coordinator@example.invalid')
      WHERE guardian_id = :'g' AND client_id = :'c';`,
-    { g: b.f.guardianId, c: b.f.kids.Yna! },
+    { g: f.guardianId, c: f.kids[child]! },
   );
+}
+
+const ENDED_BODY =
+  'Ana’s link to Yna has ended, so the booking can’t be confirmed with them. Decline it. If the session should still happen, book it again with a contact who is linked to Yna.';
+const ENDED_ROW = /^Ana H\.’s link to Yna H\. has ended, so this booking can’t be confirmed\./;
+const NO_EMAIL = 'No email goes out for this one. Please tell the family yourself.';
+
+test('a contact whose link ended: Confirm is refused in words of its own, the row loses Confirm, and the page only declines', async ({ page }, info) => {
+  const problems = watchConsole(page);
+  const b = await waiting('Yna', 2);
   await signInStaff(page, await createStaff('coordinator'));
-  await page.goto(`${PAGE}/cant-confirm?id=${b.id}`, { waitUntil: 'networkidle' });
+  await openList(page);
+  const confirm = page.getByRole('button', { name: /Yna’s booking/ });
+  await expect(confirm).toHaveText('Confirm');
+
+  // BQ-76: the link ended after the list loaded. The API refuses (409 link_ended); the box takes focus and never says "try again".
+  endLink(b.f, 'Yna');
+  const answered = page.waitForResponse((r) => CONFIRM.test(r.url()) && r.request().method() === 'POST');
+  await confirm.focus();
+  await page.keyboard.press('Enter');
+  expect((await answered).status()).toBe(409);
+  const box = page.getByRole('alert').filter({ hasText: 'This booking can’t be confirmed' });
+  await expect(box).toBeFocused();
+  await expect(box).toContainText(ENDED_BODY);
+  await expect(page.getByRole('main')).not.toContainText(/try again/i);
+  await expect(page.getByRole('main')).not.toContainText('We couldn’t confirm this booking');
+  // The row stays, without Confirm: BQ-75 and the "Can't confirm" link. The menu count doesn't change.
+  await expect(page.getByRole('main').getByRole('button')).toHaveCount(0);
+  await expect(row(page, b.id).locator('.bq-ended')).toHaveText(ENDED_ROW);
+  expect(await tab(page)).toBe('Can’t confirm Yna’s booking');
+  expect(await count(page, info)).toBe('1 waiting');
+  expect(sessionState(b.id)).toBe('pending pending 1');
+  expect(emailsOf(b.id, 'booking_confirmed')).toBe(0);
+  await shotOf(page, info, 'bq-24-link-ended-confirm-refused');
+
+  // BQ-75: opened again, the list says so before any tap: no Confirm button at all, with the keyboard too.
+  await openList(page);
+  await expect(page.locator('h1')).toBeFocused();
+  await expect(row(page, b.id).locator('.bq-ended')).toHaveText(ENDED_ROW);
+  await expect(page.getByRole('main').getByRole('button')).toHaveCount(0);
+  await expect(page.getByText('This booking can’t be confirmed', { exact: true })).toHaveCount(0);
+  expect(await tab(page)).toBe('Can’t confirm Yna’s booking');
+  expect(await tab(page)).toBe('Open Payment proofs');
+  expect(await count(page, info)).toBe('1 waiting');
+  await shotOf(page, info, 'bq-25-link-ended-row');
+
+  // BQ-77: the page says why, promises no email and no portal booking, and offers no Move.
+  await page.getByRole('link', { name: 'Can’t confirm Yna’s booking' }).click();
+  await page.waitForURL(`**${PAGE}/cant-confirm?id=${b.id}`);
+  await expect(page.locator('h1')).toBeFocused();
+  const note = page.locator('[data-ended]');
+  await expect(note).toContainText('This booking can’t be confirmed');
+  await expect(note).toContainText(ENDED_BODY);
   const steps = page.getByRole('region', { name: 'What declining does' }).getByRole('listitem');
-  await expect(steps.nth(1)).toHaveText('No email goes out for this one. Please tell the family yourself.');
+  await expect(steps).toHaveText(['The booking is cancelled, and the time is free again.', NO_EMAIL]);
+  await expect(page.getByRole('main')).not.toContainText('can book another time in the portal');
+  await expect(page.getByText('Would another time work?')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Move to another time' })).toHaveCount(0);
+  await page.locator('h1').focus();
+  expect(await tab(page)).toBe('Decline this booking');
+  expect(await tab(page)).toBe('Keep it waiting');
   await shotOf(page, info, 'bq-15-cant-confirm-no-email');
   await page.getByRole('button', { name: 'Decline this booking' }).click();
   await page.waitForURL(`**${PAGE}`);
-  const box = page.getByRole('status').filter({ hasText: 'Yna’s booking is declined' });
-  await expect(box).toBeFocused();
-  await expect(box).toContainText('The time is free again. No email goes out for this one. Please tell the family yourself.');
+  const declined = page.getByRole('status').filter({ hasText: 'Yna’s booking is declined' });
+  await expect(declined).toBeFocused();
+  await expect(declined).toContainText(`The time is free again. ${NO_EMAIL}`);
   expect(sessionState(b.id)).toBe('cancelled cancelled 1');
   expect(emailsOf(b.id, 'appointment_cancelled')).toBe(0);
   await shotOf(page, info, 'bq-16-declined-no-email');
+  // The browser itself logs the refused Confirm (the 409 this test asked for); the page logs nothing else.
+  expect(problems, 'console errors').toEqual(['error: Failed to load resource: the server responded with a status of 409 (Conflict)']);
+});
+
+test('a linked contact with no account and no email: Move promises no email, and nothing says they can book in the portal', async ({ page }, info) => {
+  const b = await waiting('Yna', 2);
+  // The clinic booked for a family that has no portal account and gave no email address (ADR 0046, ADR 0054).
+  sql(`UPDATE lfh.appointment_participant SET booked_by_user_id = (SELECT id FROM lfh.app_user WHERE email = 'coordinator@example.invalid') WHERE appointment_id = :'a';
+       UPDATE lfh.guardian SET user_id = NULL, contact_email = NULL WHERE id = :'g';`, { a: b.id, g: b.f.guardianId });
+  await signInStaff(page, await createStaff('coordinator'));
+  await openList(page);
+  // Still linked, so Confirm is offered.
+  await expect(page.getByRole('button', { name: /^Confirm Yna’s booking/ })).toBeVisible();
+  await expect(page.locator('.bq-ended')).toHaveCount(0);
+  await page.getByRole('link', { name: 'Can’t confirm Yna’s booking' }).click();
+  await page.waitForURL(`**${PAGE}/cant-confirm?id=${b.id}`);
+  const steps = page.getByRole('region', { name: 'What declining does' }).getByRole('listitem');
+  await expect(steps).toHaveText(['The booking is cancelled, and the time is free again.', NO_EMAIL]);
+  await expect(page.getByRole('main')).not.toContainText('can book another time in the portal');
+  // BQ-72.
+  await expect(page.getByText('Would another time work?')).toBeVisible();
+  await expect(page.getByText('Moving keeps the booking. Nobody is emailed about the new time. It still waits for your answer after the move.')).toBeVisible();
+  await expect(page.getByRole('main')).not.toContainText('emails Ana the new time');
+  await expect(page.locator('[data-ended]')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Move to another time' })).toHaveAttribute('href', `/staff/move?id=${b.id}`);
+  await shotOf(page, info, 'bq-26-cant-confirm-no-account-no-email');
+});
+
+test('the calendar’s Move and Cancel pages claim no email for a contact whose link ended (SKILL.md §8.25)', async ({ page }) => {
+  const f = await family(['Yna']);
+  const id = await session(f, 'Yna', { start: at('10:00', 6), seat: 'confirmed' });
+  await signInStaff(page, await createStaff('coordinator'));
+  // Positive control: while the link is live the page names the email.
+  await page.goto(`/staff/cancel?id=${id}`, { waitUntil: 'networkidle' });
+  await expect(page.getByText('Ana gets an email about the cancellation. It doesn’t give the reason.')).toBeVisible();
+  endLink(f, 'Yna');
+  await page.goto(`/staff/move?id=${id}`, { waitUntil: 'networkidle' });
+  await expect(page.locator('h1')).toContainText('Move');
+  await expect(page.getByRole('button', { name: 'Move the session' })).toBeVisible();
+  await expect(page.getByRole('main')).not.toContainText(/gets an email|on its way/);
+  await page.goto(`/staff/cancel?id=${id}`, { waitUntil: 'networkidle' });
+  await expect(page.getByRole('button', { name: 'Cancel the session' })).toBeVisible();
+  await expect(page.getByRole('main')).not.toContainText(/gets an email|on its way/);
+  await page.getByRole('button', { name: 'Cancel the session' }).click();
+  const done = page.getByRole('status').filter({ hasText: 'Cancelled.' });
+  await expect(done).toBeVisible();
+  await expect(done).not.toContainText('on its way');
+  expect(emailsOf(id, 'appointment_cancelled')).toBe(0);
 });
 
 test('Decline: "we couldn’t tell" keeps the key; moved, confirmed or cancelled meanwhile declines nothing', async ({ page }, info) => {

@@ -165,6 +165,8 @@ describe('the list, the count and one booking (§5.35)', () => {
       bookedAt: row.bookedAt,
       sessionEnded: false,
       willEmail: true,
+      contactLinked: true,
+      contactCanBook: true,
     });
     // Short names only (spec §7): no family name in full, no email address, no phone.
     const text = JSON.stringify(rows);
@@ -496,6 +498,9 @@ describe('who is emailed (§8.25; answer (d))', () => {
     await endLink(p);
     const row = (await rowOf(b.id))!;
     assert.equal(row.willEmail, false, 'known before the answer is sent');
+    // The page shows no Confirm for it and doesn't say they can book again: both facts come with the row, and with one booking.
+    assert.deepEqual([row.contactLinked, row.contactCanBook], [false, false], 'an account alone is not enough once the link has ended');
+    assert.deepEqual((await office.get(`${PATH}/${b.id}`)).body, row);
     const queued = async (): Promise<number> =>
       (await owner.query<{ n: number }>('SELECT count(*)::int AS n FROM lfh.notification WHERE recipient_guardian_id = $1', [p.guardianId])).rows[0]!.n;
     const mark = await queued();
@@ -523,6 +528,9 @@ describe('who is emailed (§8.25; answer (d))', () => {
     const id = await waitingAt(f, at(manilaDate(27), '10:00'));
     const row = (await rowOf(id))!;
     assert.equal(row.willEmail, false);
+    // Linked, so it can be confirmed; no account, so nobody can "book another time in the portal".
+    assert.deepEqual([row.contactLinked, row.contactCanBook], [true, false]);
+    assert.deepEqual((await office.get(`${PATH}/${id}`)).body, row);
     assert.deepEqual((await confirm(office, id, row.version as string)).body, { emailQueued: false });
     assert.equal((await stateOf(id)).seat, 'confirmed');
   });
@@ -535,6 +543,44 @@ describe('who is emailed (§8.25; answer (d))', () => {
     assert.equal(row.willEmail, false);
     assert.deepEqual((await decline(office, id, row.version as string)).body, { emailQueued: false });
     assert.equal((await stateOf(id)).reason, 'clinic_declined');
+  });
+
+  it('contactCanBook: linked with an account in use is true; an account that was switched off is false, still linked', async () => {
+    const p = await parent();
+    const b = await booked(p);
+    const first = (await rowOf(b.id))!;
+    assert.deepEqual([first.contactLinked, first.contactCanBook, first.willEmail], [true, true, true]);
+    await owner.query("UPDATE lfh.app_user SET status = 'disabled' WHERE id = $1", [p.parent!.id]);
+    const off = (await rowOf(b.id))!;
+    assert.deepEqual([off.contactLinked, off.contactCanBook], [true, false]);
+    assert.ok(!JSON.stringify(off).includes('@'), 'yes or no only, never the account');
+  });
+
+  it('case 3: the calendar’s session, Move and Cancel say no email reaches a contact whose link ended, and none is queued', async () => {
+    const p = await parent();
+    const start = nextStart();
+    const made = await send(office, '/staff/therapists/me/appointments', {
+      clientId: p.clientId, guardianId: p.guardianId, bookingTypeId: plain.id, mode: 'online', consentRecorded: true, start,
+    });
+    assert.equal(made.status, 201, JSON.stringify(made.body));
+    const id = (made.body as Json).id as string;
+    const has = (r: Answer): unknown => {
+      assert.ok(r.status < 300, JSON.stringify(r.body));
+      return ((r.body as Json).seats as Json[])[0]!.guardianHasEmail;
+    };
+    assert.equal(has(made), true);
+    assert.equal(has(await office.get(`/staff/appointments/${id}`)), true, 'positive control: linked, with an address');
+    await endLink(p);
+    const total = async (): Promise<number> =>
+      (await owner.query<{ n: number }>('SELECT count(*)::int AS n FROM lfh.notification WHERE recipient_guardian_id = $1', [p.guardianId])).rows[0]!.n;
+    const mark = await total();
+    // What the Move and Cancel pages read before the answer, and what each answer says afterwards.
+    assert.equal(has(await office.get(`/staff/appointments/${id}`)), false, 'before the move or the cancel');
+    assert.equal(has(await send(office, `/staff/appointments/${id}/move`, { start: nextStart() })), false, 'the moved answer');
+    assert.equal(await emails(id, 'appointment_rescheduled'), 0);
+    assert.equal(has(await send(office, `/staff/appointments/${id}/cancel`, { reason: 'other' })), false, 'the cancelled answer');
+    assert.equal(await emails(id, 'appointment_cancelled'), 0);
+    assert.equal(await total(), mark, 'nothing of any kind was queued for them after the link ended (§8.25)');
   });
 
   it('what the list said beforehand matches what the outbox holds afterwards', async () => {

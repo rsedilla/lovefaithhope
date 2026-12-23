@@ -361,7 +361,8 @@ export class StaffSeat {
   @ApiProperty({
     type: Boolean,
     nullable: true,
-    description: 'As `hasEmail` of a family: the page says whether an email is on its way. Null for a therapist who no longer sees the contact.',
+    description:
+      'Whether this session’s emails reach the contact: false with no address, and false when the contact’s link to this client has ended (§8.25). Null for a therapist who no longer sees the contact.',
   })
   guardianHasEmail!: boolean | null;
 }

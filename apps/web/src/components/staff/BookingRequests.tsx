@@ -12,8 +12,12 @@ import {
   bookedText,
   calendarDay,
   cantConfirm,
+  decliningDoes,
+  endedBody,
+  endedRowNote,
   groups,
   leavesList,
+  moveNote,
   passedNote,
   rowDay,
   rowWhen,
@@ -34,7 +38,8 @@ import { leaveIfSignedOut, useQuery } from './ScheduleParts';
 // §5.35): the bookings that wait for the clinic's answer and need no payment. The list confirms in one tap; "Can't
 // confirm" is a page of its own with Decline, Move and Keep it waiting. Office accounts only (§4.23). The API and the
 // database decide everything: each answer names the version the page showed, and the page shows what the API said,
-// never an email it wasn't told about (§8.2). Result boxes live in memory only; only the booking's ID is ever in an
+// never an email it wasn't told about (§8.2, §8.25). A booking whose contact's link to the client has ended can't be
+// confirmed (§5.18): its row has no Confirm, and the page says to decline it (BQ-75 to BQ-77). Result boxes live in memory only; only the booking's ID is ever in an
 // address (§2.4), and nothing is stored on the device (§9.9).
 
 const TITLE = 'Booking requests, staff | Love Faith Hope';
@@ -391,6 +396,8 @@ function Row({ r, today, mark, onConfirm }: { r: BookingRequest; today: string; 
   const parent = r.parent.firstName;
   const kind = mark?.kind;
   const busy = kind === 'busy';
+  // BQ-75, BQ-76: the list said the link has ended, or a Confirm was just refused for it. No Confirm either way.
+  const ended = !r.contactLinked || kind === 'ended';
 
   // The row is replaced by a box (BQ-31, BQ-32, BQ-35, BQ-36): focus goes to the box, never to a control that is gone.
   if (kind === 'ok') {
@@ -473,6 +480,13 @@ function Row({ r, today, mark, onConfirm }: { r: BookingRequest; today: string; 
           </p>
         </Box>
       ) : null}
+      {kind === 'ended' ? (
+        <Box tone="info" icon="info" title="This booking can’t be confirmed" again={mark?.n}>
+          <p>
+            {endedBody(r)} <Words />
+          </p>
+        </Box>
+      ) : null}
       {kind === 'refused' || kind === 'gone' ? (
         <Box tone="alert" icon="alert" title="We couldn’t confirm this booking" again={mark?.n}>
           <p>
@@ -488,16 +502,25 @@ function Row({ r, today, mark, onConfirm }: { r: BookingRequest; today: string; 
       <div className="card bq-row" data-booking={r.appointmentId}>
         <RowFacts r={r} today={today} />
         <div className="bq-acts">
-          <button
-            className="btn btn-primary btn-sm"
-            type="button"
-            aria-label={busy ? undefined : `${kind === 'unsure' ? 'Try confirming again' : 'Confirm'} ${child}’s booking, ${whenSpoken(r, today)}`}
-            aria-disabled={busy || undefined}
-            onClick={onConfirm}
-          >
-            {busy ? <span className="spinner" aria-hidden="true" /> : null}
-            {busy ? 'Confirming…' : kind === 'unsure' ? 'Try confirming again' : 'Confirm'}
-          </button>
+          {ended ? (
+            <p className="bq-ended">
+              <Icon name="info" />
+              <span>
+                {endedRowNote(r)} <Words />
+              </span>
+            </p>
+          ) : (
+            <button
+              className="btn btn-primary btn-sm"
+              type="button"
+              aria-label={busy ? undefined : `${kind === 'unsure' ? 'Try confirming again' : 'Confirm'} ${child}’s booking, ${whenSpoken(r, today)}`}
+              aria-disabled={busy || undefined}
+              onClick={onConfirm}
+            >
+              {busy ? <span className="spinner" aria-hidden="true" /> : null}
+              {busy ? 'Confirming…' : kind === 'unsure' ? 'Try confirming again' : 'Confirm'}
+            </button>
+          )}
           <a className="link-btn" href={cantConfirm(r.appointmentId)} aria-label={`Can’t confirm ${child}’s booking`}>
             Can’t confirm
           </a>
@@ -654,6 +677,7 @@ export function StaffCantConfirm() {
   const r = loaded ? data : null;
   const child = r?.child.firstName;
   const parent = r?.parent.firstName;
+  const move = r ? moveNote(r) : null;
 
   return (
     <AppShell kind="staff" active="breq" session={session}>
@@ -742,38 +766,50 @@ export function StaffCantConfirm() {
                 </p>
               </Box>
             ) : null}
+            {!r.contactLinked ? (
+              // BQ-77: said before she answers; the heading keeps the focus the page gave it.
+              <div className="info-box bq-note" data-ended>
+                <Icon name="info" />
+                <div>
+                  <b>This booking can’t be confirmed</b>
+                  <p>
+                    {endedBody(r)} <Words />
+                  </p>
+                </div>
+              </div>
+            ) : null}
             <section className="card panel" aria-labelledby="bq-what-h">
               <h2 id="bq-what-h">What declining does</h2>
               <ol className="bq-steps">
-                <li>The booking is cancelled, and the time is free again.</li>
-                <li>
-                  {r.willEmail
-                    ? `${parent} gets an email that the clinic could not confirm this booking. It doesn’t say why.`
-                    : 'No email goes out for this one. Please tell the family yourself.'}
-                </li>
-                <li>{parent} can book another time in the portal.</li>
+                {decliningDoes(r).map((step) => (
+                  <li key={step}>{step}</li>
+                ))}
               </ol>
               <p>
                 <Words />
               </p>
             </section>
-            <div className="info-box bq-note">
-              <Icon name="cal" />
-              <div>
-                <b>Would another time work?</b>
-                <p>
-                  Moving keeps the booking and emails {parent} the new time. It still waits for your answer after the move. <Words />
-                </p>
+            {move ? (
+              <div className="info-box bq-note">
+                <Icon name="cal" />
+                <div>
+                  <b>Would another time work?</b>
+                  <p>
+                    {move} <Words />
+                  </p>
+                </div>
               </div>
-            </div>
+            ) : null}
             <div className="bq-page-acts">
               <button className="btn btn-primary" type="button" aria-disabled={busy || undefined} onClick={() => void decline(r)}>
                 {busy ? <span className="spinner" aria-hidden="true" /> : null}
                 {busy ? 'Declining…' : trouble?.kind === 'unsure' ? 'Try declining again' : 'Decline this booking'}
               </button>
-              <a className="btn btn-ghost" href={`/staff/move?id=${r.appointmentId}`}>
-                Move to another time
-              </a>
+              {move ? (
+                <a className="btn btn-ghost" href={`/staff/move?id=${r.appointmentId}`}>
+                  Move to another time
+                </a>
+              ) : null}
               <a className="link-btn" href={LIST}>
                 Keep it waiting
               </a>

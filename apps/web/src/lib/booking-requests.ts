@@ -74,25 +74,65 @@ export function groups<T extends Pick<BookingRequest, 'sessionEnded'>>(rows: rea
   return { waiting: rows.filter((r) => !r.sessionEnded), passed: rows.filter((r) => r.sessionEnded) };
 }
 
-/** BQ-15: "this one" for one booking, "these" for more. */
+/**
+ * BQ-74: "this one" for one booking, "these" for more. It promises no email: whether a cancellation reaches the family
+ * depends on the contact (an address, a link that hasn't ended, §8.25), and the Cancel page says which.
+ */
 export function passedNote(n: number): string {
   const which = n === 1 ? 'this one' : 'these';
   const it = n === 1 ? 'it' : 'them';
-  return `Nobody answered ${which} before ${n === 1 ? 'its' : 'their'} session time. If the session happened, record ${it}: that confirms ${it}, and no email goes out. If it didn’t, cancel ${it}: the family gets the cancellation email.`;
+  return `Nobody answered ${which} before ${n === 1 ? 'its' : 'their'} session time. If the session happened, record ${it}: that confirms ${it}, and no email goes out. If it didn’t, cancel ${it}: the Cancel page says whether the family is emailed.`;
 }
 
 export const calendarDay = (start: string): string => `/staff/calendar?view=day&date=${dateOf(start)}`;
 export const LIST = '/staff/booking-requests';
 export const cantConfirm = (appointmentId: string): string => `${LIST}/cant-confirm?id=${appointmentId}`;
 
+type People = Pick<BookingRequest, 'child' | 'parent'>;
+
+/** BQ-75: the note on the row of a booking whose contact's link to the client has ended, where Confirm would be. */
+export function endedRowNote(r: People): string {
+  return `${shortOf(r.parent)}’s link to ${shortOf(r.child)} has ended, so this booking can’t be confirmed.`;
+}
+
+/** BQ-76, BQ-77: why it can't be confirmed and what to do instead. Never "try again": trying again can't help (§5.18). */
+export function endedBody(r: People): string {
+  const child = r.child.firstName;
+  return `${r.parent.firstName}’s link to ${child} has ended, so the booking can’t be confirmed with them. Decline it. If the session should still happen, book it again with a contact who is linked to ${child}.`;
+}
+
+/**
+ * BQ-55, BQ-72, BQ-77: what the "Would another time work?" box says, or null when Move isn't offered: moving can't
+ * make a booking confirmable once the contact's link has ended. The box never promises an email the API didn't.
+ */
+export function moveNote(r: Pick<BookingRequest, 'parent' | 'willEmail' | 'contactLinked'>): string | null {
+  if (!r.contactLinked) return null;
+  return r.willEmail
+    ? `Moving keeps the booking and emails ${r.parent.firstName} the new time. It still waits for your answer after the move.`
+    : 'Moving keeps the booking. Nobody is emailed about the new time. It still waits for your answer after the move.';
+}
+
+/** BQ-54, BQ-73: the numbered list of "What declining does". Item 3 only for a contact who can book in the portal. */
+export function decliningDoes(r: Pick<BookingRequest, 'parent' | 'willEmail' | 'contactLinked' | 'contactCanBook'>): string[] {
+  const parent = r.parent.firstName;
+  return [
+    'The booking is cancelled, and the time is free again.',
+    r.willEmail && r.contactLinked
+      ? `${parent} gets an email that the clinic could not confirm this booking. It doesn’t say why.`
+      : 'No email goes out for this one. Please tell the family yourself.',
+    ...(r.contactLinked && r.contactCanBook ? [`${parent} can book another time in the portal.`] : []),
+  ];
+}
+
 /**
  * What the API said to Confirm or Decline (spec §3 and §4).
  * - `unsure`: no answer came back, or the server failed: the same key is sent again (§11.5).
  * - `working`: the first try is still running (409 request_in_progress): the same key again.
  * - `moved`: the family moved it (409 booking_changed): read the booking again.
+ * - `ended`: the contact's link to the client has ended (409 link_ended, Confirm only): it can only be declined.
  * - `refused`: anything else. Nothing was changed.
  */
-export type Answer = 'ok' | 'unsure' | 'working' | 'moved' | 'cancelled' | 'already' | 'payment' | 'over' | 'gone' | 'refused';
+export type Answer = 'ok' | 'unsure' | 'working' | 'moved' | 'cancelled' | 'already' | 'payment' | 'over' | 'ended' | 'gone' | 'refused';
 
 export function answerOf(status: number, code: string | undefined): Answer {
   if (status >= 200 && status < 300) return 'ok';
@@ -109,6 +149,8 @@ export function answerOf(status: number, code: string | undefined): Answer {
       return 'payment';
     case 'session_over':
       return 'over';
+    case 'link_ended':
+      return 'ended';
     case 'not_found':
       return 'gone';
     default:

@@ -33,6 +33,8 @@ interface Row {
   booked_at: Date;
   ended: boolean;
   will_email: boolean;
+  contact_linked: boolean;
+  contact_can_book: boolean;
 }
 
 interface State {
@@ -83,6 +85,8 @@ function request(r: Row): BookingRequest {
     bookedAt: clinicIso(r.booked_at),
     sessionEnded: r.ended,
     willEmail: r.will_email,
+    contactLinked: r.contact_linked,
+    contactCanBook: r.contact_can_book,
   };
 }
 

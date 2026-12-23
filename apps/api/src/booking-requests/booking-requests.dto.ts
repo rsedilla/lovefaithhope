@@ -60,6 +60,15 @@ export class BookingRequest {
 
   @ApiProperty({ description: 'False when an answer would email nobody: no address, or the contact’s link to this client has ended.' })
   willEmail!: boolean;
+
+  @ApiProperty({
+    description:
+      'The contact’s link to this client is live. False: the link has ended, so Confirm answers 409 `link_ended` (§5.18); the booking can only be declined.',
+  })
+  contactLinked!: boolean;
+
+  @ApiProperty({ description: 'The contact is linked and has a portal account in use, so they can book another time in the portal themselves.' })
+  contactCanBook!: boolean;
 }
 
 export class BookingRequests {

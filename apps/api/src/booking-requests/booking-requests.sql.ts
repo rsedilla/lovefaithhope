@@ -15,9 +15,15 @@ export const COUNT = `
   FROM lfh.appointment a JOIN lfh.appointment_participant p ON p.appointment_id = a.id
   WHERE ${WAITING}`;
 
+/** The seat's contact has a confirmed link to its client now: the only contact the database confirms a seat for (LF022). */
+const LINKED = `EXISTS (SELECT 1 FROM lfh.guardian_client_link l
+                        WHERE l.guardian_id = p.guardian_id AND l.client_id = p.client_id AND l.status = 'confirmed')`;
+
 /**
  * `will_email`: the contact has an address and their link to this client hasn't ended (§8.25; the same test as
  * lfh.link_ended(), which the database applies itself when it queues the notice). `ended` is the server's clock.
+ * `contact_linked`: the link is live, so the booking can be confirmed (§5.18). `contact_can_book`: linked, and the
+ * contact has a portal account that is in use, so "can book another time in the portal" is true of them.
  */
 const COLUMNS = `
   a.id AS appointment_id, p.id AS seat_id, p.client_id, a.revision::text AS version,
@@ -29,7 +35,9 @@ const COLUMNS = `
                      WHERE l.guardian_id = p.guardian_id AND l.client_id = p.client_id AND l.status = 'revoked')
              AND NOT EXISTS (SELECT 1 FROM lfh.guardian_client_link l
                              WHERE l.guardian_id = p.guardian_id AND l.client_id = p.client_id AND l.status = 'confirmed'))
-    AS will_email`;
+    AS will_email,
+  ${LINKED} AS contact_linked,
+  ${LINKED} AND EXISTS (SELECT 1 FROM lfh.app_user u WHERE u.id = g.user_id AND u.status = 'active') AS contact_can_book`;
 
 const ROWS = `
   FROM lfh.appointment a

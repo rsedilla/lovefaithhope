@@ -2160,7 +2160,7 @@ export interface components {
             guardianId: string;
             guardianName?: string | null;
             guardianHasAccount: boolean;
-            /** @description As `hasEmail` of a family: the page says whether an email is on its way. Null for a therapist who no longer sees the contact. */
+            /** @description Whether this session’s emails reach the contact: false with no address, and false when the contact’s link to this client has ended (§8.25). Null for a therapist who no longer sees the contact. */
             guardianHasEmail: boolean | null;
         };
         StaffAppointment: {
@@ -3827,6 +3827,10 @@ export interface components {
             sessionEnded: boolean;
             /** @description False when an answer would email nobody: no address, or the contact’s link to this client has ended. */
             willEmail: boolean;
+            /** @description The contact’s link to this client is live. False: the link has ended, so Confirm answers 409 `link_ended` (§5.18); the booking can only be declined. */
+            contactLinked: boolean;
+            /** @description The contact is linked and has a portal account in use, so they can book another time in the portal themselves. */
+            contactCanBook: boolean;
         };
         BookingRequests: {
             /** @description Soonest start first. */
