@@ -155,7 +155,7 @@ describe('staff second factor (§3.13, §3.14)', () => {
     const b = new Browser(server);
     const first = await b.signIn(staff.email);
     assert.deepEqual(first.body, { stage: 'second_factor', area: 'staff' });
-    const blocked = await b.get('/staff/today');
+    const blocked = await b.get('/staff/therapists');
     assert.equal(blocked.status, 401);
     assert.equal(blocked.body!.code, 'second_factor_required');
     const session = await b.get('/auth/session');
@@ -164,9 +164,11 @@ describe('staff second factor (§3.13, §3.14)', () => {
     const ok = await b.post('/auth/second-factor', { code: currentTotp(staff) });
     assert.equal(ok.status, 200);
     assert.deepEqual(ok.body, { stage: 'ready', area: 'staff' });
-    const today = await b.get('/staff/today');
-    assert.equal(today.status, 200);
-    assert.deepEqual(today.body, { appointments: [], note: 'coming_next_increment' });
+    const open = await b.get('/staff/therapists');
+    assert.equal(open.status, 200);
+    assert.ok(Array.isArray(open.body!.therapists));
+    // The "Today" route is gone with its page (ADR 0056 Decision 5): it answers as any unknown route.
+    assert.equal((await b.get('/staff/today')).status, 404);
   });
 
   it('a wrong code gets the clock hint; a used code can’t be used again', async () => {
@@ -224,7 +226,7 @@ describe('staff second factor (§3.13, §3.14)', () => {
     const b = new Browser(server);
     const res = await b.signIn(staff.email);
     assert.deepEqual(res.body, { stage: 'enrol', area: 'staff' });
-    assert.equal((await b.get('/staff/today')).status, 401);
+    assert.equal((await b.get('/staff/therapists')).status, 401);
     assert.equal((await b.post('/auth/second-factor', { code: '123456' })).status, 403);
   });
 });

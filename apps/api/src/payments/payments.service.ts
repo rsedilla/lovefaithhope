@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { Principal } from '../common/access.js';
 import { ProblemException } from '../common/problem.js';
 import { SlidingWindowLimiter } from '../assessment-requests/rate-limiter.js';
-import { type Idempotency, type Written, fromDatabase, requestHash } from '../booking/booking.service.js';
+import { After as Refused, type Idempotency, type Written, fromDatabase, idempotentWrite, requestHash } from '../booking/booking.service.js';
 import * as BOOKING from '../booking/booking.sql.js';
 import { AppDb } from '../db/app-db.js';
 import { type Queryable, sqlState } from '../db/pool.js';
@@ -15,6 +15,7 @@ import type {
   ClinicProofState,
   NoProofList,
   ParentAddedProof,
+  ParentRemovedProof,
   PaymentMethod,
   PaymentReview,
   PaymentSeat,
@@ -67,6 +68,7 @@ interface SeatRow {
   has_account: boolean;
   proofs_sent: number;
   not_accepted: number;
+  removed_by_family: number;
   more_allowed: number;
 }
 
@@ -121,6 +123,7 @@ function proofSeat(r: SeatRow): ProofSeat {
     hasAccount: r.has_account,
     proofsSent: r.proofs_sent,
     notAccepted: r.not_accepted,
+    removedByFamily: r.removed_by_family,
     moreAllowed: r.more_allowed,
   };
 }
@@ -321,6 +324,42 @@ export class PaymentsService {
       // 42501): on the parent's own seat that is said in words; on any other seat it stays a 404 (case 15).
       deniedOnOwnSeat: true,
     });
+  }
+
+  /**
+   * A parent takes back the screenshot they sent themselves while it still waits for the clinic's check (§5.29; ADR
+   * 0057). The route names only the seat: which screenshot is never the caller's choice. Another family's seat, or a
+   * child no longer linked, answers 404 (§4.4; case 15). Nothing of the parent's own waiting there (approved, not
+   * accepted, already removed, added by the clinic, none) answers 409 `proof_not_waiting`, and the page reads the
+   * appointment again. The seat is neither confirmed nor cancelled by this; nobody is emailed. A repeat with the same
+   * key answers the same and removes nothing more (§11.5).
+   */
+  removeOwnProof(principal: Principal, reqId: string, participantId: string, idem: Idempotency): Promise<Written<ParentRemovedProof>> {
+    return idempotentWrite<ParentRemovedProof>(
+      this.db,
+      principal,
+      reqId,
+      idem,
+      200,
+      async (c) => {
+        const seat = (await c.query<{ client_id: string; appointment_id: string }>(SQL.PARENT_PAY_SEAT, [participantId])).rows[0];
+        if (!seat) {
+          await c.query(BOOKING.ACCESS_LOG, ['view', 'appointment', null, null, null, 'denied']);
+          return new Refused(notFound());
+        }
+        await c.query(BOOKING.ACCESS_LOG, ['view', 'appointment', seat.client_id, seat.appointment_id, null, 'allowed']);
+        const own = (await c.query<{ id: string }>(SQL.OWN_WAITING_UPLOAD, [participantId])).rows[0];
+        const removed = own ? (await c.query(SQL.WITHDRAW_OWN, [own.id])).rowCount === 1 : false;
+        if (!own || !removed) {
+          return new Refused(new ProblemException(409, 'proof_not_waiting', 'There is no screenshot of yours waiting to be checked here.'));
+        }
+        return { id: own.id, value: { appointmentId: seat.appointment_id } };
+      },
+      async (c, id) => {
+        const r = (await c.query<{ appointment_id: string }>(SQL.OWN_WITHDRAWN, [id])).rows[0];
+        return r ? { appointmentId: r.appointment_id } : null;
+      },
+    );
   }
 
   private async upload<V>(

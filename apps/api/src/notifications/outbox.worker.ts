@@ -575,7 +575,7 @@ export class OutboxWorker {
     }
     if (kind === 'change_email_notice') {
       const to = payloadField(payload, 'to');
-      return to !== null && ADDRESS.test(to) ? emailChangedNotice(to, this.replyTo) : null;
+      return to !== null && ADDRESS.test(to) ? emailChangedNotice(to, createdAt, this.replyTo) : null;
     }
     const code = payloadField(payload, 'code');
     if (code === null || !SIX_DIGITS.test(code)) {

@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsIn, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
+import { Equals, IsIn, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
 import { SEAT_STATES, SESSION_MODES, type SeatState, type SessionMode } from '../schedule/schedule.dto.js';
 import { MAX_IMAGE_BASE64 } from './image.js';
 
@@ -98,6 +98,9 @@ export class ProofSeat {
   @ApiProperty({ description: 'How many of them were not accepted (rejected).' })
   notAccepted!: number;
 
+  @ApiProperty({ description: 'How many of them the family removed before the clinic checked them (§5.29). They still count (§16.68).' })
+  removedByFamily!: number;
+
   @ApiProperty({ description: 'How many more this seat can take (the database’s limit of 3 per seat, §5.24).' })
   moreAllowed!: number;
 }
@@ -151,6 +154,18 @@ export class ParentAddedProof {
   @ApiProperty({ format: 'uuid' })
   paymentId!: string;
 
+  @ApiProperty({ format: 'uuid', description: 'The session of the seat, to read it again (GET /portal/appointments/{id}).' })
+  appointmentId!: string;
+}
+
+/** The body of a parent's "Remove screenshot": no field (SKILL.md §11.6). Which screenshot is never the caller's to name. */
+export class RemoveOwnProofDto {
+  // Not a field of the API: see PortalCancelDto (booking.dto.ts).
+  @Equals(undefined)
+  readonly paymentId?: undefined;
+}
+
+export class ParentRemovedProof {
   @ApiProperty({ format: 'uuid', description: 'The session of the seat, to read it again (GET /portal/appointments/{id}).' })
   appointmentId!: string;
 }
