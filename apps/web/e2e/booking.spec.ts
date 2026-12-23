@@ -123,8 +123,8 @@ test.describe('Book for a family (screens 24-26)', () => {
     const fam = addFamily('Ana', 'Pia');
     const day = dayFor(info);
     await signInStaff(page, t);
-    await page.getByRole('link', { name: 'Book for a family' }).click();
-    await page.waitForURL('**/staff/book');
+    // The removed Today screen held the only "Book for a family" button (ADR 0056); no built page links here without a client now.
+    await page.goto('/staff/book', { waitUntil: 'networkidle' });
     await expect(page.locator('h1')).toHaveText('Book for a family');
     await expect(page.locator('.s-side a.s-nav[href="/staff/calendar"]')).toHaveAttribute('aria-current', 'page');
     // No therapist step or picker (SKILL.md §4.23).
@@ -371,7 +371,7 @@ test.describe('Move and cancel (screens 27, 28)', () => {
     await page.waitForURL(`**/staff/move?id=${id}`);
     await expect(page.locator('h1')).toHaveText('Move Child’s session');
     await expect(page.locator('.phead')).toContainText(`Now: ${dayLabel(day)}, 9:00–10:00 AM, Speech Therapy, online.`);
-    await expect(page.locator('.s-side a[href="/staff/calendar"]')).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator('.s-side a.s-nav[href="/staff/calendar"]')).toHaveAttribute('aria-current', 'page');
     await expect(page.getByLabel('Day', { exact: true })).toHaveValue(day);
     // Its own time is not offered again.
     await expect(page.getByRole('radio', { name: '9:00 AM', exact: true })).toHaveCount(0);

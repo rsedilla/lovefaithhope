@@ -201,8 +201,9 @@ test('02 second step, then My calendar in the staff shell, with no Today in the 
     await expect(side.getByRole('link', { name: 'My calendar', exact: true })).toHaveAttribute('aria-current', 'page');
     const names = await menuNames(side);
     expect(names).toEqual(MENU);
+    // Booking requests can carry a count in its name ("4 waiting") when other tests left bookings waiting: the start is checked.
     for (const item of ['My calendar', 'Booking requests', 'Payment proofs', 'Emails not sent', 'Clients', 'Session history', 'Availability']) {
-      await expect(side.getByRole('link', { name: item, exact: true })).toBeVisible();
+      await expect(side.getByRole('link', { name: new RegExp(`^${item}( \\d+ waiting)?$`) })).toBeVisible();
     }
     // Items without a screen yet open the one "coming in a later update" page, inside the shell.
     // (Payment proofs has its own screen since ADR 0047, Child links since ADR 0051 and AAC screening since ADR 0052.
