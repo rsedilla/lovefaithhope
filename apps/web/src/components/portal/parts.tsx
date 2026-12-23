@@ -42,6 +42,7 @@ export function Notice({
   title,
   children,
   focusKey,
+  takeFocus = false,
 }: {
   kind: 'alert' | 'ok' | 'warn' | 'info';
   icon?: IconName;
@@ -49,15 +50,17 @@ export function Notice({
   children?: ReactNode;
   /** Changes when the same box should take focus again. */
   focusKey?: string | number;
+  /** An info or warning box that is the page's answer takes focus too, and is announced. */
+  takeFocus?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const focus = kind === 'alert' || kind === 'ok';
+  const focus = takeFocus || kind === 'alert' || kind === 'ok';
   useEffect(() => {
     if (focus) ref.current?.focus();
   }, [title, focusKey, focus]);
   const cls = kind === 'ok' ? 'alert-box ok bk-banner' : kind === 'alert' ? 'alert-box bk-banner' : kind === 'warn' ? 'warn-box pb-box' : 'info-box pb-box';
   return (
-    <div className={cls} role={kind === 'alert' ? 'alert' : kind === 'ok' ? 'status' : undefined} tabIndex={focus ? -1 : undefined} ref={ref}>
+    <div className={cls} role={kind === 'alert' ? 'alert' : kind === 'ok' || takeFocus ? 'status' : undefined} tabIndex={focus ? -1 : undefined} ref={ref}>
       <Icon name={icon ?? (kind === 'ok' ? 'check' : kind === 'info' ? 'info' : 'alert')} />
       <div>
         <b>{title}</b>
@@ -179,6 +182,9 @@ async function walk(load: Loader, from: string, last: string, have: { day: strin
  * while a week has none; "Show later days" adds the next days. Days with no time are not listed. The window's
  * end comes from the API (`lastDay`); nothing about the window is typed here (§5.11).
  */
+/** What the free-times block shows: still loading, the load failed, no free time, or times to choose from. */
+export type TimesShown = 'loading' | 'failed' | 'empty' | 'times';
+
 export function FreeTimes({
   id,
   load,
@@ -189,6 +195,7 @@ export function FreeTimes({
   error,
   windowText,
   samples,
+  onState,
 }: {
   id: string;
   load: Loader;
@@ -202,6 +209,8 @@ export function FreeTimes({
   /** "the next 28 days": the window in words, for the no-times box. */
   windowText: string;
   samples: boolean;
+  /** Tells the page what shows for `reloadKey`, so it offers "Continue" only when a time can be chosen (leftovers.md item 3). */
+  onState?: (reloadKey: string, shown: TimesShown) => void;
 }) {
   const [state, setState] = useState<Loaded | null>(null);
   const [busyMore, setBusyMore] = useState(false);
@@ -243,6 +252,14 @@ export function FreeTimes({
   }
 
   const current = state?.key === key ? state : null;
+  const shown: TimesShown = !current ? 'loading' : current.days.length > 0 ? 'times' : current.failed ? 'failed' : 'empty';
+  const tell = useRef(onState);
+  useEffect(() => {
+    tell.current = onState;
+  });
+  useEffect(() => {
+    tell.current?.(reloadKey, shown);
+  }, [reloadKey, shown]);
   const live = !current ? 'Finding free times…' : moreLive?.key === key ? moreLive.text : current.failed ? '' : 'Free times loaded.';
   const none = current && !current.failed && current.days.length === 0;
   const described = error ? `${id}-err` : undefined;

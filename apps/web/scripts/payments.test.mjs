@@ -110,6 +110,11 @@ describe('the list and review words', () => {
     assert.equal(rowNote({ ...seat, hasAccount: true }), 'Has a portal account');
     assert.equal(rowNote({ ...seat, notAccepted: 1, moreAllowed: 2 }), '1 screenshot not accepted. 2 more allowed.');
     assert.equal(rowNote({ ...seat, notAccepted: 2, moreAllowed: 1 }), '2 screenshots not accepted. 1 more allowed.');
+    // SU-80, SU-81: the ones the family removed themselves (ADR 0057).
+    assert.equal(rowNote({ ...seat, removedByFamily: 1, moreAllowed: 2 }), '1 screenshot removed by the family. 2 more allowed.');
+    assert.equal(rowNote({ ...seat, hasAccount: true, removedByFamily: 2, moreAllowed: 1 }), '2 screenshots removed by the family. 1 more allowed.');
+    assert.equal(rowNote({ ...seat, notAccepted: 1, removedByFamily: 1, moreAllowed: 1 }), '1 not accepted, 1 removed by the family. 1 more allowed.');
+    assert.equal(rowNote({ ...seat, removedByFamily: 0 }), 'No portal account');
     assert.equal(addLabel(seat), 'Add payment screenshot for Mika Halimbawa, Thu 14 Jan, 10:00 AM');
   });
 

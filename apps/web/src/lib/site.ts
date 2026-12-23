@@ -1,7 +1,7 @@
 // Which kind of build this is. Read once at build time (the site is a static export, SKILL.md §2.3), so the
 // answer is baked into the HTML and scripts.
 //
-// - A staging build (the default) also holds sample content (sample parent stories, the staff Today preview) and
+// - A staging build (the default) also holds sample content (sample parent stories) and
 //   the account pages.
 // - A production build is made with NEXT_PUBLIC_LFH_SITE=production. It has no sample content, and no account
 //   pages until accounts launch (SKILL.md §3.1).

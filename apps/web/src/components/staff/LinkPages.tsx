@@ -114,8 +114,8 @@ export function NotAllowed() {
               The coordinator or the clinic admin can do it. <Words />
             </p>
             <p>
-              <a className="btn btn-tonal btn-sm" href="/staff">
-                Back to Today
+              <a className="btn btn-tonal btn-sm" href="/staff/calendar">
+                Back to my calendar
               </a>
             </p>
           </div>

@@ -133,3 +133,15 @@ describe('the pages (§9.7, §16.90)', () => {
     assert.doesNotMatch(s, /onPaste|onCopy|preventDefault\(\)\s*;?\s*\/\/\s*paste/);
   });
 });
+
+describe('the emailed code on Change your email (design/account-details-and-links/email-change-review.md, finding 4)', () => {
+  it('the hint’s minutes are the API’s own number, the one the email’s text uses', () => {
+    const m = /export const EMAIL_CODE_MINUTES = (\d+);/.exec(api('auth/limits.ts'));
+    assert.ok(m, 'apps/api/src/auth/limits.ts names EMAIL_CODE_MINUTES');
+    assert.equal(A.EMAIL_CODE_MINUTES, Number(m[1]));
+  });
+  it('only 6 digits are sent as a code', () => {
+    assert.equal(A.isEmailCode('123456'), true);
+    for (const bad of ['', '12345', '1234567', '12345a', 'ABCDEF', '123 456']) assert.equal(A.isEmailCode(bad), false, bad);
+  });
+});

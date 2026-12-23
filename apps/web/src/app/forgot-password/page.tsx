@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: 'Reset your password | Love Faith Hop
 
 // Launch 1 has no logins (SKILL.md §3.1). A build without accounts deletes this page (scripts/gating.mjs) and,
 // because the bundler folds this comparison in place, also carries none of the screen's code (the same pattern
-// as content/sample-today.ts; src/lib/site.ts ACCOUNTS_ON, written out here so it folds).
+// as content/sample-stories.ts; src/lib/site.ts ACCOUNTS_ON, written out here so it folds).
 const ACCOUNTS = process.env.NEXT_PUBLIC_LFH_ACCOUNTS
   ? process.env.NEXT_PUBLIC_LFH_ACCOUNTS === 'on'
   : process.env.NEXT_PUBLIC_LFH_SITE !== 'production';

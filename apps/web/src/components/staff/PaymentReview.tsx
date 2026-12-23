@@ -195,7 +195,12 @@ function RefusedBox({ refusal, proof, onBack }: { refusal: Refusal; proof: Payme
     );
   } else if (refusal.kind === 'not_waiting') {
     title = 'This proof isn’t waiting for review any more';
-    text = <p>Someone reviewed it a moment ago, or the booking changed. Nothing was changed by you. Its status is shown below.</p>;
+    text = (
+      <p>
+        Someone reviewed it a moment ago, the family removed it, or the booking changed. Nothing was changed by you. Its status is shown below.{' '}
+        <Flag kind="clinic" note="SU-83" />
+      </p>
+    );
   } else if (refusal.kind === 'failed') {
     title = 'Your decision didn’t go through';
     text = <p>Something went wrong on our side, so nothing was changed. Try again in a moment; it won’t be done twice.</p>;
@@ -554,7 +559,15 @@ export function ReviewScreen({
               </div>
             </>
           ) : (
-            <p className="pp-small">This proof was already reviewed, so there is nothing to approve or reject here.</p>
+            <p className="pp-small">
+              {proof.status === 'withdrawn' ? (
+                <>
+                  The family removed this screenshot before it was reviewed, so there is nothing to approve or reject here. <Flag kind="clinic" note="SU-82" />
+                </>
+              ) : (
+                'This proof was already reviewed, so there is nothing to approve or reject here.'
+              )}
+            </p>
           )}
           <AccessLogLine />
         </section>

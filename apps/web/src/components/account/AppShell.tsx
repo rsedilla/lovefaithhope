@@ -10,12 +10,12 @@ import { Icon, type IconName } from '../Icon';
 // 264 px, from 900 px; under 900 px a deep-sage top bar with a Menu button that opens a drawer. Counts sit at the
 // right of an item, as text. One staff user, the clinic owner (SKILL.md §4.23, ADR 0018).
 //
-// Staff items whose screens don't exist yet link to one "coming in a later update" page (/staff/soon), so the
-// clinic owner sees the menu's final shape. Parent items whose screens don't exist yet are left out, so families
+// The staff menu has no "Today" (ADR 0056): staff land on My calendar, and the logo goes there. A staff item whose
+// screen doesn't exist yet ("Emails not sent") links to the "coming in a later update" page (/staff/soon), so the
+// clinic owner sees the menu's final shape (design/staff-dashboard/booking-requests/options.md §2). Parent items whose screens don't exist yet are left out, so families
 // never meet a dead end; they are added with their increments.
 
 export type StaffItem =
-  | 'today'
   | 'mycal'
   | 'breq'
   | 'aac'
@@ -34,9 +34,8 @@ interface MenuItem {
 }
 
 export const STAFF_MENU: readonly MenuItem[] = [
-  { id: 'today', icon: 'today', label: 'Today', href: '/staff' },
   { id: 'mycal', icon: 'cal', label: 'My calendar', href: '/staff/calendar' },
-  { id: 'breq', icon: 'clock', label: 'Booking requests', href: '/staff/soon?page=breq' },
+  { id: 'breq', icon: 'clock', label: 'Booking requests', href: '/staff/booking-requests' },
   { id: 'aac', icon: 'chatq', label: 'AAC screening', href: '/staff/aac' },
   { id: 'proofs', icon: 'wallet', label: 'Payment proofs', href: '/staff/payments' },
   { id: 'links', icon: 'link', label: 'Child links', href: '/staff/child-links' },
@@ -45,6 +44,8 @@ export const STAFF_MENU: readonly MenuItem[] = [
   { id: 'hist', icon: 'hist', label: 'Session history', href: '/staff/history' },
   { id: 'avail', icon: 'sun', label: 'Availability', href: '/staff/availability' },
 ];
+
+const OFFICE_ONLY: ReadonlySet<string> = new Set(['breq', 'links', 'aac']);
 
 const PARENT_MENU: readonly MenuItem[] = [
   { id: 'appointments', icon: 'cal', label: 'Appointments', href: '/portal' },
@@ -74,6 +75,11 @@ function useWaitingLinks(ask: boolean): number | undefined {
   return useWaiting(ask, () => api.GET('/api/v1/staff/child-links/count'));
 }
 
+/** How many bookings wait for the clinic's answer (booking-requests spec BQ-02). Office accounts only; names nobody. */
+function useWaitingBookings(ask: boolean): number | undefined {
+  return useWaiting(ask, () => api.GET('/api/v1/staff/booking-requests/count'));
+}
+
 /** How many AAC screening requests wait (design/aac-requests/spec.md AR-101). Office accounts only; names nobody. */
 function useWaitingAac(ask: boolean): number | undefined {
   return useWaiting(ask, () => api.GET('/api/v1/staff/aac-requests/count'));
@@ -98,7 +104,7 @@ function useWaiting(ask: boolean, read: () => Promise<{ data?: { waiting: number
 
 function ShellLogo({ kind }: { kind: 'staff' | 'parent' }) {
   return (
-    <Link className="side-logo" href={kind === 'staff' ? '/staff' : '/portal'}>
+    <Link className="side-logo" href={kind === 'staff' ? '/staff/calendar' : '/portal'}>
       <span className="logo-mark" aria-hidden="true">
         <img src="/images/logo.png" alt="" width={389} height={315} />
       </span>
@@ -181,15 +187,12 @@ export function AppShell({
   active,
   session,
   counts: known,
-  sample = false,
   children,
 }: {
   kind: 'staff' | 'parent';
   active: string;
   session: SessionInfo;
   counts?: Readonly<Partial<Record<string, number>>>;
-  /** The staging-only preview: no sign-in, so no API call. */
-  sample?: boolean;
   children: ReactNode;
 }) {
   const [drawer, setDrawer] = useState(false);
@@ -198,11 +201,13 @@ export function AppShell({
   const wasOpen = useRef(false);
   const closeDrawer = useCallback(() => setDrawer(false), []);
   const office = kind === 'staff' && isOffice(session);
-  // Child links and AAC requests belong to the clinic office (§4.23): a therapist has neither item (§4.2).
-  const items = kind === 'parent' ? PARENT_MENU : office ? STAFF_MENU : STAFF_MENU.filter((m) => m.id !== 'links' && m.id !== 'aac');
-  const waitingLinks = useWaitingLinks(office && !sample && known?.links === undefined);
-  const waitingAac = useWaitingAac(office && !sample && known?.aac === undefined);
-  const counts = { links: waitingLinks, aac: waitingAac, ...known };
+  // Booking requests, child links and AAC requests belong to the clinic office (§4.23): a therapist has none of
+  // these items (§4.2).
+  const items = kind === 'parent' ? PARENT_MENU : office ? STAFF_MENU : STAFF_MENU.filter((m) => !OFFICE_ONLY.has(m.id));
+  const waitingLinks = useWaitingLinks(office && known?.links === undefined);
+  const waitingAac = useWaitingAac(office && known?.aac === undefined);
+  const waitingBookings = useWaitingBookings(office && known?.breq === undefined);
+  const counts = { breq: waitingBookings, links: waitingLinks, aac: waitingAac, ...known };
   const menuName = kind === 'staff' ? 'Staff menu' : 'Family menu';
   const drawerId = kind === 'staff' ? 'staff-drawer' : 'family-drawer';
 

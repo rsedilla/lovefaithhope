@@ -292,22 +292,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/staff/today": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["StaffController_today"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/staff/therapists": {
         parameters: {
             query?: never;
@@ -910,6 +894,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["PortalPaymentsController_addOwn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/seats/{participantId}/payment-proofs/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PortalPaymentsController_removeOwn"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1540,6 +1540,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/staff/booking-requests/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["StaffBookingRequestsController_count"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/booking-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["StaffBookingRequestsController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/booking-requests/{appointmentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["StaffBookingRequestsController_one"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/booking-requests/{appointmentId}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["StaffBookingRequestsController_confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/booking-requests/{appointmentId}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["StaffBookingRequestsController_decline"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1713,12 +1793,6 @@ export interface components {
         InviteResult: {
             /** @enum {string} */
             result: "linked";
-        };
-        StaffToday: {
-            /** @description Today’s appointments. Empty in Increment 1. */
-            appointments: Record<string, never>[];
-            /** @enum {string} */
-            note: "coming_next_increment";
         };
         TherapistChoice: {
             /** Format: uuid */
@@ -2302,6 +2376,8 @@ export interface components {
             proofsSent: number;
             /** @description How many of them were not accepted (rejected). */
             notAccepted: number;
+            /** @description How many of them the family removed before the clinic checked them (§5.29). They still count (§16.68). */
+            removedByFamily: number;
             /** @description How many more this seat can take (the database’s limit of 3 per seat, §5.24). */
             moreAllowed: number;
         };
@@ -2345,6 +2421,8 @@ export interface components {
             proofsSent: number;
             /** @description How many of them were not accepted (rejected). */
             notAccepted: number;
+            /** @description How many of them the family removed before the clinic checked them (§5.29). They still count (§16.68). */
+            removedByFamily: number;
             /** @description How many more this seat can take (the database’s limit of 3 per seat, §5.24). */
             moreAllowed: number;
             /** Format: uuid */
@@ -2391,6 +2469,8 @@ export interface components {
             proofsSent: number;
             /** @description How many of them were not accepted (rejected). */
             notAccepted: number;
+            /** @description How many of them the family removed before the clinic checked them (§5.29). They still count (§16.68). */
+            removedByFamily: number;
             /** @description How many more this seat can take (the database’s limit of 3 per seat, §5.24). */
             moreAllowed: number;
             /** @enum {string} */
@@ -2447,6 +2527,8 @@ export interface components {
             proofsSent: number;
             /** @description How many of them were not accepted (rejected). */
             notAccepted: number;
+            /** @description How many of them the family removed before the clinic checked them (§5.29). They still count (§16.68). */
+            removedByFamily: number;
             /** @description How many more this seat can take (the database’s limit of 3 per seat, §5.24). */
             moreAllowed: number;
             /** Format: uuid */
@@ -2516,6 +2598,14 @@ export interface components {
         ParentAddedProof: {
             /** Format: uuid */
             paymentId: string;
+            /**
+             * Format: uuid
+             * @description The session of the seat, to read it again (GET /portal/appointments/{id}).
+             */
+            appointmentId: string;
+        };
+        RemoveOwnProofDto: Record<string, never>;
+        ParentRemovedProof: {
             /**
              * Format: uuid
              * @description The session of the seat, to read it again (GET /portal/appointments/{id}).
@@ -3704,6 +3794,52 @@ export interface components {
              */
             reason: "entered_in_error" | "guardian_request" | "custody_change" | "other";
         };
+        BookingRequestsCount: {
+            /** @description For the menu. */
+            waiting: number;
+        };
+        ShortName: {
+            firstName: string;
+            /** @description First letter of the family name; empty when there is none. */
+            initial: string;
+        };
+        BookingRequest: {
+            /** Format: uuid */
+            appointmentId: string;
+            /** Format: uuid */
+            seatId: string;
+            /** Format: uuid */
+            clientId: string;
+            /** @description Send it back with the answer; it changes when the family moves the booking. */
+            version: string;
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+            service: string;
+            /** @enum {string} */
+            mode: "online" | "face_to_face";
+            child: components["schemas"]["ShortName"];
+            parent: components["schemas"]["ShortName"];
+            /** Format: date-time */
+            bookedAt: string;
+            /** @description The session’s end time has passed, by the server’s clock: it can only be recorded or cancelled. */
+            sessionEnded: boolean;
+            /** @description False when an answer would email nobody: no address, or the contact’s link to this client has ended. */
+            willEmail: boolean;
+        };
+        BookingRequests: {
+            /** @description Soonest start first. */
+            requests: components["schemas"]["BookingRequest"][];
+        };
+        BookingAnswerDto: {
+            /** @description The `version` the list or the page showed. Another value answers 409 `booking_changed`. */
+            version: string;
+        };
+        BookingAnswered: {
+            /** @description Whether an email to the family is in the outbox. False: tell the family yourself. */
+            emailQueued: boolean;
+        };
     };
     responses: never;
     parameters: never;
@@ -4837,43 +4973,6 @@ export interface operations {
             };
             /** @description Problem Details (RFC 9457) */
             429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDto"];
-                };
-            };
-        };
-    };
-    StaffController_today: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["StaffToday"];
-                };
-            };
-            /** @description Problem Details (RFC 9457) */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDto"];
-                };
-            };
-            /** @description Problem Details (RFC 9457) */
-            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7775,6 +7874,98 @@ export interface operations {
             };
             /** @description Problem Details (RFC 9457) */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    PortalPaymentsController_removeOwn: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID made by the client for this one removal (SKILL.md §11.5). Sending it again never removes twice. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                /** @description The seat (appointment participant). */
+                participantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemoveOwnProofDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ParentRemovedProof"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -10822,6 +11013,319 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LinkPage"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    StaffBookingRequestsController_count: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingRequestsCount"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    StaffBookingRequestsController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingRequests"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    StaffBookingRequestsController_one: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appointmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingRequest"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    StaffBookingRequestsController_confirm: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never does it twice. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                appointmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookingAnswerDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingAnswered"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+            /** @description Problem Details (RFC 9457) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDto"];
+                };
+            };
+        };
+    };
+    StaffBookingRequestsController_decline: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A UUID made by the client for this one action (SKILL.md §11.5). Sending it again never does it twice. */
+                "Idempotency-Key": string;
+            };
+            path: {
+                appointmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookingAnswerDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingAnswered"];
                 };
             };
             /** @description Problem Details (RFC 9457) */

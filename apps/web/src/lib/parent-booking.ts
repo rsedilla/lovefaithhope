@@ -306,6 +306,48 @@ export function payState(seat: Pick<PortalSeatDetail, 'state' | 'payment' | 'own
   return p.latest.from === 'staff' ? 'rejected_clinic' : 'upload';
 }
 
+/**
+ * What "Remove your payment screenshot?" shows (design/parent-booking/withdraw-proof.md §4.5; ADR 0057; SKILL.md
+ * §5.29), from the newest screenshot on the parent's own seat. Only `confirm` offers the button; the API and the
+ * database decide again when it is pressed.
+ */
+export type RemoveState = 'confirm' | 'approved' | 'rejected' | 'removed' | 'clinic' | 'none';
+export function removeState(seat: Pick<PortalSeatDetail, 'state' | 'payment' | 'own'>, over: boolean): RemoveState {
+  const latest = seat.payment?.latest;
+  if (over || !seat.own || !latest) return 'none';
+  switch (latest.status) {
+    case 'approved':
+      return 'approved';
+    case 'rejected':
+      return 'rejected';
+    case 'withdrawn':
+      return 'removed';
+    default:
+      if (seat.state !== 'waiting_for_payment') return 'none';
+      return latest.from === 'staff' ? 'clinic' : 'confirm';
+  }
+}
+
+/**
+ * What the API said to "Remove screenshot" (withdraw-proof.md §4.5, §4.6).
+ * - `unsure` (PP-77) and `working` (PP-78): the same key is sent again (§11.5).
+ * - `changed`: a definite "no": the page reads the appointment again and shows where the screenshot stands.
+ * - `missing`: not the parent's own seat, or no such appointment: the "can't be found" page (§4.4).
+ */
+export type RemoveAnswer = 'ok' | 'unsure' | 'working' | 'wait' | 'changed' | 'missing';
+export function removeAnswer(status: number, code: string | undefined): RemoveAnswer {
+  if (status >= 200 && status < 300) return 'ok';
+  if (code === 'request_in_progress') return 'working';
+  if (status === 429) return 'wait';
+  if (code === 'not_found') return 'missing';
+  return code && status >= 400 && status < 500 ? 'changed' : 'unsure';
+}
+
+/** PP-64: "After you remove this one, you can send 2 more." */
+export function removeMoreText(n: number): string {
+  return `A booking can take 3 screenshots. After you remove this one, you can send ${n} more.`;
+}
+
 /** PP-08: "You can send 2 more screenshots for this booking." */
 export function moreText(n: number): string {
   return `You can send ${n} more screenshot${n === 1 ? '' : 's'} for this booking.`;

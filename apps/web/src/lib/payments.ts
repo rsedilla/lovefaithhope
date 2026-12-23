@@ -114,12 +114,16 @@ export function childFull(s: Pick<ProofSeat, 'childFirstName' | 'childFamilyName
   return `${s.childFirstName} ${s.childFamilyName}`.trim();
 }
 
-/** SU-05: the row's note. */
-export function rowNote(s: Pick<ProofSeat, 'hasAccount' | 'notAccepted' | 'moreAllowed'>): string {
-  if (s.notAccepted > 0) {
-    const shots = s.notAccepted === 1 ? '1 screenshot' : `${s.notAccepted} screenshots`;
-    return `${shots} not accepted. ${s.moreAllowed} more allowed.`;
-  }
+/**
+ * SU-05: the row's note. SU-80 and SU-81 (design/parent-booking/withdraw-proof.md §5): it also counts the screenshots
+ * the family removed themselves, so the coordinator sees why the booking is back on this list.
+ */
+export function rowNote(s: Pick<ProofSeat, 'hasAccount' | 'notAccepted' | 'moreAllowed'> & { removedByFamily?: number }): string {
+  const removed = s.removedByFamily ?? 0;
+  const shots = (n: number) => (n === 1 ? '1 screenshot' : `${n} screenshots`);
+  if (s.notAccepted > 0 && removed > 0) return `${s.notAccepted} not accepted, ${removed} removed by the family. ${s.moreAllowed} more allowed.`;
+  if (removed > 0) return `${shots(removed)} removed by the family. ${s.moreAllowed} more allowed.`;
+  if (s.notAccepted > 0) return `${shots(s.notAccepted)} not accepted. ${s.moreAllowed} more allowed.`;
   return s.hasAccount ? 'Has a portal account' : 'No portal account';
 }
 

@@ -66,8 +66,8 @@ function NotForThisAccount({ focus = false }: { focus?: boolean }) {
       {focus ? <FocusHeading>You can’t do this</FocusHeading> : <h2>You can’t do this</h2>}
       <p>Payment proofs are handled by the clinic office: the coordinator or the clinic admin.</p>
       <p>
-        <a className="btn btn-tonal" href="/staff">
-          Back to Today
+        <a className="btn btn-tonal" href="/staff/calendar">
+          Back to my calendar
         </a>
       </p>
     </section>
@@ -880,7 +880,8 @@ function AddForm({ seat, back, onAdded }: { seat: PaymentSeat; back: { href: str
         ) : null}
         {refusal && tryAgain ? (
           <div className="warn-box pp-alert" role="alert" key={refusal.n}>
-            <Icon name={refusal.kind === 'network' ? 'wifioff' : 'alert'} />
+            {/* wifioff for a dropped connection, clock for "still being saved" (SU-64), alert for the rest (leftovers.md item 5). */}
+            <Icon name={refusal.kind === 'network' ? 'wifioff' : refusal.kind === 'in_progress' ? 'clock' : 'alert'} />
             <div>
               <FocusHeading>{tryAgain.title}</FocusHeading>
               <p>

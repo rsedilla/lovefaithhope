@@ -267,9 +267,9 @@ export function StaffBook() {
   if (!session) return <ShellLoading />;
 
   return (
-    <AppShell kind="staff" active="today" session={session}>
+    <AppShell kind="staff" active="mycal" session={session}>
       {done ? null : (
-        <a className="link-btn bk-back" href={client ? `/staff/clients/client?id=${client}` : '/staff'}>
+        <a className="link-btn bk-back" href={client ? `/staff/clients/client?id=${client}` : '/staff/calendar'}>
           <Icon name="chevl" />
           Back
         </a>

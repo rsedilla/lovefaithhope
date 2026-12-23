@@ -7,6 +7,7 @@ import { officeAnswer, parentAnswer } from '../src/lib/children.ts';
 import { officeAnswer as aacOffice, parentAnswer as aacParent } from '../src/lib/aac.ts';
 import { saveAnswer } from '../src/lib/clients.ts';
 import { familyAnswer } from '../src/lib/families.ts';
+import { answerOf as bookingRequestAnswer } from '../src/lib/booking-requests.ts';
 
 // Every Problem code the booking, move, cancel and proof-upload routes can answer with, against the web's mapping.
 // A definite refusal (a 4xx with a code) means nothing was saved, so it must never end in the "we couldn't tell,
@@ -187,6 +188,22 @@ const FAMILIES = {
   '503 try_again': 'unsure',
 };
 
+// The clinic's Booking requests (design/staff-dashboard/booking-requests/spec.md §3, §4; ADR 0056).
+const BOOKING_REQUESTS = {
+  ...REFUSED,
+  '400 idempotency_key_required': 'refused',
+  '404 not_found': 'gone',
+  '409 booking_changed': 'moved',
+  '409 appointment_closed': 'cancelled',
+  '409 already_confirmed': 'already',
+  '409 payment_needed': 'payment',
+  '409 session_over': 'over',
+  '409 link_ended': 'refused', // confirm only: the contact's link to the client ended; the page says nothing was changed
+  '409 request_in_progress': 'working',
+  '422 idempotency_key_reused': 'refused',
+  '503 try_again': 'unsure',
+};
+
 const split = (pair) => [Number(pair.slice(0, 3)), pair.slice(4)];
 
 describe('every Problem code of the booking and proof routes has a screen state', () => {
@@ -230,6 +247,14 @@ describe('every Problem code of the booking and proof routes has a screen state'
     for (const c of [...codes, ...shared]) assert.ok(c in FAMILIES, `families: no screen state decided for "${c}"`);
     for (const [pair, state] of Object.entries(FAMILIES)) assert.equal(familyAnswer(...split(pair)), state, pair);
   });
+  it('booking requests: every code of the service has a state', () => {
+    for (const c of [...codesIn('booking-requests/booking-requests.service.ts'), ...shared]) {
+      assert.ok(c in BOOKING_REQUESTS, `booking requests: no screen state decided for "${c}"`);
+    }
+    // The shared write helper and the payment refusal come from the booking service.
+    assert.match(api('booking-requests/booking-requests.service.ts'), /idempotentWrite/);
+    for (const [pair, state] of Object.entries(BOOKING_REQUESTS)) assert.equal(bookingRequestAnswer(...split(pair)), state, pair);
+  });
   it('a definite refusal never falls through to the "couldn’t tell" text, not even a code the web doesn’t know', () => {
     const all = new Set([...Object.keys(BOOKING), ...Object.keys(UPLOAD), '400 something_new', '403 something_new', '409 something_new']);
     for (const pair of all) {
@@ -243,6 +268,7 @@ describe('every Problem code of the booking and proof routes has a screen state'
       assert.notEqual(aacParent(status, code), 'unsure', `parent aac ${pair}`);
       assert.notEqual(aacOffice(status, code), 'unsure', `office aac ${pair}`);
       assert.notEqual(familyAnswer(status, code), 'unsure', `families ${pair}`);
+      assert.notEqual(bookingRequestAnswer(status, code), 'unsure', `booking requests ${pair}`);
     }
   });
   it('no answer, a server error, or a 4xx with no code (a proxy’s) stays unknown', () => {
@@ -254,6 +280,7 @@ describe('every Problem code of the booking and proof routes has a screen state'
       assert.equal(aacParent(status, undefined), 'unsure', String(status));
       assert.equal(aacOffice(status, undefined), 'unsure', String(status));
       assert.equal(familyAnswer(status, undefined), 'unsure', String(status));
+      assert.equal(bookingRequestAnswer(status, undefined), 'unsure', String(status));
     }
   });
 });

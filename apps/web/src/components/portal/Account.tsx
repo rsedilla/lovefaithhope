@@ -8,9 +8,11 @@ import {
   type AccountDetails,
   type ChangeAnswer,
   type FieldProblem,
+  EMAIL_CODE_MINUTES,
   NAME_MAX,
   WRONG_PASSWORD,
   changeAnswer,
+  isEmailCode,
   nameProblem,
   phoneProblems,
   summaryTitle,
@@ -197,9 +199,19 @@ function Details({ d, just }: { d: AccountDetails; just: Done | null }) {
     <div className="cl-stack ad-narrow">
       {just ? (
         <Notice kind="ok" title={just.kind === 'name' ? 'Your name is saved' : just.kind === 'phone' ? 'Your phone number is saved' : 'Your email is changed'}>
-          <p>
-            We emailed <EmailText email={d.email} /> to let you know. <Words />
-          </p>
+          {just.kind === 'email' ? (
+            // The notice goes to the old address (SKILL.md §3.17), so the banner never says the new one was emailed.
+            <p>
+              <strong>
+                You now sign in with <EmailText email={d.email} />.
+              </strong>{' '}
+              The clinic’s emails go there from now on. We also told your old email about the change. <Words />
+            </p>
+          ) : (
+            <p>
+              We emailed <EmailText email={d.email} /> to let you know. <Words />
+            </p>
+          )}
         </Notice>
       ) : null}
       <section className="card cl-card" aria-labelledby="ad-mine-h">
@@ -237,10 +249,11 @@ function Details({ d, just }: { d: AccountDetails; just: Done | null }) {
 
 type Trouble = { kind: 'unsure' | 'refused' | 'locked'; until?: Date | null; n: number } | null;
 
-function TroubleBox({ t, onRetry, busy, what }: { t: NonNullable<Trouble>; onRetry: () => void; busy: boolean; what: string }) {
+/** `emailStep`: the two steps of Change your email have words of their own (design/account-details-and-links/email-change-review.md, 5 and 6). */
+function TroubleBox({ t, onRetry, busy, what, emailStep }: { t: NonNullable<Trouble>; onRetry: () => void; busy: boolean; what: string; emailStep?: 1 | 2 }) {
   if (t.kind === 'locked') {
     return (
-      <Notice kind="alert" icon="lock" title="Too many wrong passwords" focusKey={t.n}>
+      <Notice kind="alert" icon="lock" title={emailStep === 2 ? 'Too many tries' : 'Too many wrong passwords'} focusKey={t.n}>
         <p>
           {t.until ? `You can try again at ${clockTime(t.until)}. ` : 'Please wait a few minutes, then try again. '}Your {what} hasn’t changed.
         </p>
@@ -254,9 +267,20 @@ function TroubleBox({ t, onRetry, busy, what }: { t: NonNullable<Trouble>; onRet
       </Notice>
     );
   }
+  if (emailStep === 1) {
+    // Nothing is saved at this step, and the password box is empty again: the form's own button is the way on.
+    return (
+      <Notice kind="alert" icon="wifioff" title="We couldn’t tell if your request went through" focusKey={t.n}>
+        <p>
+          Check your connection. If an email with a code arrives, choose ‘I already have a code’. If not, type your password and press Send the code
+          again. <Words />
+        </p>
+      </Notice>
+    );
+  }
   return (
     <Notice kind="alert" icon="wifioff" title="We couldn’t tell if it was saved" focusKey={t.n}>
-      <p>Check your connection, then try again. It won’t be changed twice.</p>
+      <p>{emailStep === 2 ? 'Check your connection, then try again. Your email won’t be changed twice.' : 'Check your connection, then try again. It won’t be changed twice.'}</p>
       <p>
         <button className="btn btn-primary btn-sm" type="button" aria-disabled={busy || undefined} onClick={onRetry}>
           Try again
@@ -551,20 +575,27 @@ export function ChangeEmailPage() {
   const session = usePrivatePage('portal');
   useTitle('Change your email');
   const { load, retry } = useDetails();
+  // Step 1 asks for the new email and the password; step 2 takes the code. The lead describes step 1 only.
+  const [step, setStep] = useState<1 | 2>(1);
   if (!session) return <ShellLoading />;
   return (
     <AppShell kind="parent" active="account" session={session}>
-      <Head back title="Change your email" lead="The email you sign in with. The clinic’s emails go here." />
+      <Head back title="Change your email" lead={step === 1 ? 'This is the email you sign in with. The clinic’s emails go to it too.' : undefined} />
       {load.state === 'loading' ? <Loading /> : null}
       {load.state === 'error' ? <LoadFailed onRetry={retry} /> : null}
-      {load.state === 'ready' ? <EmailForm d={load.data} /> : null}
+      {load.state === 'ready' ? <EmailForm d={load.data} step={step} onStep={setStep} /> : null}
     </AppShell>
   );
 }
 
 const EMAIL_ID = { email: 'ad-email', password: 'ad-password', code: 'ad-code' } as Record<FieldProblem['field'], string>;
 
-function EmailForm({ d }: { d: AccountDetails }) {
+/**
+ * No line on these two steps says that a code or an email was sent, is on its way or will be sent to the new address:
+ * the API answers the same and sends nothing when the address belongs to another account or the hourly limit is
+ * reached (SKILL.md §3.18), so the page can't know (email-change-review.md, the correction note).
+ */
+function EmailForm({ d, step, onStep }: { d: AccountDetails; step: 1 | 2; onStep: (s: 1 | 2) => void }) {
   const router = useRouter();
   const online = useOnline();
   const [email, setEmail] = useState('');
@@ -578,8 +609,22 @@ function EmailForm({ d }: { d: AccountDetails }) {
   const fail = (list: FieldProblem[]) => setErrors((x) => ({ list, n: x.n + 1 }));
   // The code step: focus goes to its box once it is on screen.
   useEffect(() => {
-    if (sentTo) document.getElementById('ad-code')?.focus();
-  }, [sentTo]);
+    if (step === 2) document.getElementById('ad-code')?.focus();
+  }, [step]);
+  /** `to`: the address just asked for, or null for "I already have a code" (the page holds no address then). */
+  const openCodeStep = (to: string | null) => {
+    setSentTo(to);
+    setCode('');
+    setTrouble(null);
+    fail([]);
+    onStep(2);
+  };
+  const backToStep1 = () => {
+    setCode('');
+    setTrouble(null);
+    fail([]);
+    onStep(1);
+  };
   const troubled = (kind: 'unsure' | 'refused' | 'locked', until?: Date | null) => setTrouble((t) => ({ kind, until, n: (t?.n ?? 0) + 1 }));
 
   async function send(e?: FormEvent) {
@@ -599,7 +644,7 @@ function EmailForm({ d }: { d: AccountDetails }) {
       if (leaveIfSignedOut(response.status)) return;
       setPassword('');
       if (response.status === 202) {
-        setSentTo(next);
+        openCodeStep(next);
         return;
       }
       const answer = changeAnswer(response.status, problemOf(error)?.code);
@@ -619,6 +664,8 @@ function EmailForm({ d }: { d: AccountDetails }) {
     if (busy || !online || locked) return;
     const typed = code.replace(/\s/g, '');
     if (typed === '') return fail([{ field: 'code', text: 'Type the code from the email.' }]);
+    // A code of the wrong length is not sent: it would use up one of the code's few tries (SKILL.md §3.6).
+    if (!isEmailCode(typed)) return fail([{ field: 'code', text: 'The code has 6 digits. Check it and type it again.' }]);
     fail([]);
     setBusy(true);
     setTrouble(null);
@@ -633,11 +680,13 @@ function EmailForm({ d }: { d: AccountDetails }) {
       const p = problemOf(error);
       if (response.status === 429) return troubled('locked', retryAt(response));
       if (p?.code === 'email_unavailable') {
-        setSentTo(null);
         setCode('');
+        onStep(1);
         return fail([{ field: 'email', text: 'That email can’t be used. Please choose another.' }]);
       }
-      if (response.status === 400) return fail([{ field: 'code', text: 'That code isn’t right, or it has run out. Check it, or start again for a new one.' }]);
+      if (response.status === 400) {
+        return fail([{ field: 'code', text: 'That code isn’t right, or it has run out. Check it and type it again, or ask for a new one.' }]);
+      }
       troubled(response.status >= 500 ? 'unsure' : 'refused');
     } catch {
       troubled('unsure');
@@ -646,41 +695,52 @@ function EmailForm({ d }: { d: AccountDetails }) {
     }
   }
 
-  if (sentTo) {
+  if (step === 2) {
     return (
       <form className="cl-stack ad-narrow" noValidate onSubmit={(e) => void confirm(e)}>
         <Summary list={errors.list} n={errors.n} idOf={(f) => EMAIL_ID[f]} />
-        {trouble ? <TroubleBox t={trouble} busy={busy} onRetry={() => void confirm()} what="email" /> : null}
+        {trouble ? <TroubleBox t={trouble} busy={busy} onRetry={() => void confirm()} what="email" emailStep={2} /> : null}
         <section className="card cl-card">
-          <Notice kind="info" icon="mail" title="Check your email">
-            <p>
-              We sent a code to <EmailText email={sentTo} />. Your email changes once you type it here. <Words />
-            </p>
-          </Notice>
+          {sentTo ? (
+            <Notice kind="info" icon="mail" title="Check your email">
+              <p>
+                <strong>
+                  Look in <EmailText email={sentTo} /> for a 6-digit code, then type it here.
+                </strong>{' '}
+                Your email changes only once you type the code. <Words />
+              </p>
+            </Notice>
+          ) : (
+            <Notice kind="info" icon="mail" title="Check your email">
+              <p>
+                <strong>Type the 6-digit code you have.</strong> Your email changes only once you type it here. <Words />
+              </p>
+            </Notice>
+          )}
           <TextField
             id="ad-code"
-            label="Code from the email"
+            label="6-digit code from the email"
+            hint={`It works for ${EMAIL_CODE_MINUTES} minutes.`}
             autoComplete="one-time-code"
-            inputMode="text"
-            autoCapitalize="characters"
+            inputMode="numeric"
+            className="code"
             value={code}
             disabled={locked}
             error={textOf(errors.list, 'code')}
             onChange={setCode}
           />
+          <p>
+            <strong>No email after a few minutes?</strong> Check your spam folder and the spelling of the address. An address that another
+            account already uses can’t get a code. You can go back and try a different email. <Words />
+          </p>
           {online ? null : <OfflineLine />}
           <Actions label="Change my email" busy={busy} online={online} locked={locked} />
           <p>
-            <button
-              className="link-btn"
-              type="button"
-              onClick={() => {
-                setSentTo(null);
-                setCode('');
-                fail([]);
-              }}
-            >
-              Use a different email
+            <strong>Changed your mind?</strong> Press Cancel. Your email stays <EmailText email={d.email} />. <Words />
+          </p>
+          <p>
+            <button className="link-btn" type="button" onClick={backToStep1}>
+              Ask for a new code or use a different email
             </button>
           </p>
         </section>
@@ -691,22 +751,37 @@ function EmailForm({ d }: { d: AccountDetails }) {
   return (
     <form className="cl-stack ad-narrow" noValidate onSubmit={(e) => void send(e)}>
       <Summary list={errors.list} n={errors.n} idOf={(f) => EMAIL_ID[f]} />
-      {trouble ? <TroubleBox t={trouble} busy={busy} onRetry={() => void send()} what="email" /> : null}
+      {trouble ? <TroubleBox t={trouble} busy={busy} onRetry={() => void send()} what="email" emailStep={1} /> : null}
       <section className="card cl-card">
         <p>
-          Now: <EmailText email={d.email} />
+          <strong>Your email now:</strong> <EmailText email={d.email} />
+        </p>
+        <p>
+          You’ll need a 6-digit code from your new email’s inbox. Your email changes only after you type that code here. <Words />
         </p>
         <TextField id="ad-email" label="New email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" value={email} disabled={locked} error={textOf(errors.list, 'email')} onChange={setEmail} />
-        <PasswordField id="ad-password" label="Your password" autoComplete="current-password" value={password} disabled={locked} error={textOf(errors.list, 'password')} onChange={setPassword} />
-        <p>
+        <PasswordField
+          id="ad-password"
+          label="Your password"
+          hint="We ask for it again to keep your child’s details safe."
+          autoComplete="current-password"
+          value={password}
+          disabled={locked}
+          error={textOf(errors.list, 'password')}
+          onChange={setPassword}
+        />
+        <p className="ad-links">
           <a className="link-btn" href="/forgot-password">
             Forgot your password?
           </a>
+          <button className="link-btn" type="button" onClick={() => openCodeStep(null)}>
+            I already have a code
+          </button>
         </p>
         {online ? null : <OfflineLine />}
         <Actions label="Send the code" busy={busy} online={online} locked={locked} />
         <p>
-          We send a code to the new email, and tell your old email once it changes. <Words /> <NotLive />
+          We’ll tell your old email once it changes. <Words /> <NotLive />
         </p>
       </section>
     </form>

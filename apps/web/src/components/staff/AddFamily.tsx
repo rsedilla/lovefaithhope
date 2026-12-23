@@ -102,8 +102,8 @@ function NotForThisAccount({ focus = false }: { focus?: boolean }) {
           The coordinator or the clinic admin can do it. <Flag kind="clinic" note="wording" />
         </p>
         <p>
-          <a className="btn btn-tonal" href="/staff">
-            Back to Today
+          <a className="btn btn-tonal" href="/staff/calendar">
+            Back to my calendar
           </a>
         </p>
       </section>

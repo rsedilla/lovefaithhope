@@ -25,6 +25,9 @@ import {
   periodText,
   possessive,
   refusalOf,
+  removeAnswer,
+  removeMoreText,
+  removeState,
   sessionOver,
   settlesChange,
   whenLong,
@@ -55,7 +58,8 @@ import { leaveIfSignedOut, useQuery } from '../staff/ScheduleParts';
 import { FaceToFaceWhere } from './Book';
 import { JoinLive, JoinZone, useFocusRescue, useJoinClock, useJoinSpeech, useJoinTaps } from './JoinZone';
 import { type Live, type Load, useLive } from './live';
-import { BackLink, ContactButtons, FreeTimes, HelpLine, Notice, StillNotWorking, Track, useTitle } from './parts';
+import { SendButton } from './ChildForm';
+import { BackLink, ContactButtons, FreeTimes, HelpLine, Notice, StillNotWorking, Track, useOnline, useTitle } from './parts';
 
 // S4 Appointment, S5 Move, S6 Cancel (design/parent-booking/spec.md §3; PRD FR-27, FR-31) and the parent's
 // payment states on S4 (design/payment-proof/ option A; design/staff-proof-upload/spec.md PP-01 to PP-08b;
@@ -66,6 +70,9 @@ import { BackLink, ContactButtons, FreeTimes, HelpLine, Notice, StillNotWorking,
 
 /** A message for S4 after a move (spec S4), kept in memory between S5 and S4 only. */
 let flash: { id: string; start: string; emailed: boolean } | null = null;
+
+/** "Your screenshot is removed" on S4 (PP-70, PP-71), kept in memory between the confirm page and S4 only (§9.9). */
+let removed: { id: string; more: boolean } | null = null;
 
 const NO_JOIN: RefObject<ReadonlySet<string>> = { current: new Set<string>() };
 
@@ -163,8 +170,10 @@ function TooLate({ a, alert, messengerPrimary, buttons = true }: { a: PortalAppo
  * else in the session (SKILL.md §4.4; CLAUDE.md case 2).
  */
 function NotHere({ messengerPrimary, buttons = true }: { messengerPrimary: boolean; buttons?: boolean }) {
+  // PB-36 is a plain fact, not a warning: the calm info box, told from PB-35 by its icon and words
+  // (design/parent-booking/leftovers.md item 4; SKILL.md §13.6).
   return (
-    <div className="warn-box pb-box">
+    <div className="info-box pb-box">
       <Icon name="info" />
       <div>
         <b>This session can’t be changed on the website</b>
@@ -248,6 +257,7 @@ export function AppointmentPage() {
   const live = useRef<HTMLParagraphElement>(null);
   const { load, reload, set, again, refresh, settle } = useAppointment(id, !!session, waiting);
   const [moved] = useState(() => (flash && flash.id === id ? flash : null));
+  const [proofRemoved] = useState(() => (removed && removed.id === id ? removed : null));
   // "Upload payment proof" on S3 opens the form straight away (#upload).
   const [uploadOpen, setUploadOpen] = useState(() => typeof window !== 'undefined' && window.location.hash === '#upload');
   const [sent, setSent] = useState(false);
@@ -257,6 +267,7 @@ export function AppointmentPage() {
 
   useEffect(() => {
     flash = null;
+    removed = null;
   }, []);
 
   // "Join on Zoom" (design/join-session/spec.md): the page follows the clock, and is read again on coming back.
@@ -308,6 +319,16 @@ export function AppointmentPage() {
               {moved ? (
                 <Notice kind="ok" title={`Moved to ${dayTime(moved.start)}.`}>
                   {moved.emailed ? <p>We emailed you the new time.</p> : null}
+                </Notice>
+              ) : null}
+              {proofRemoved && !sent ? (
+                <Notice kind="ok" title="Your screenshot is removed">
+                  <p>
+                    {proofRemoved.more
+                      ? 'The clinic won’t check it. Upload the right picture when you’re ready.'
+                      : 'The clinic won’t check it. This booking can’t take another screenshot here, so message or call us to finish it.'}{' '}
+                    <Flag kind="clinic" note="PP-70, PP-71" />
+                  </p>
                 </Notice>
               ) : null}
               {sent ? (
@@ -513,7 +534,11 @@ function PaymentPart({
         </p>
         <WhatNext join={join} online={a.mode === 'online'} />
         <p>
-          Sent the wrong picture? <MessengerLink className="pb-inline">Message us</MessengerLink> and we’ll sort it out. <Flag kind="clinic" />
+          Sent the wrong picture?{' '}
+          <a className="link-btn" href={`/portal/appointment/remove-proof?id=${a.id}`}>
+            Remove this screenshot
+          </a>{' '}
+          <Flag kind="clinic" note="PP-60" />
         </p>
       </section>
     );
@@ -647,7 +672,7 @@ const REFUSED_TEXT: Record<ClosedUpload, { title: string; text: string }> = {
   },
   not_found: {
     title: 'We can’t take a screenshot here',
-    text: 'Check My appointments to see what is booked, or message us and we’ll help.',
+    text: 'Check your appointments to see what is booked, or message us and we’ll help.',
   },
   reused: {
     title: 'We couldn’t tell if your screenshot was sent',
@@ -1173,7 +1198,7 @@ export function MovePage() {
                   </Notice>
                 ) : null}
                 {problem && box === 'in_progress' ? (
-                  <StillSaving n={problem.n} text="Please wait a moment. Then check My appointments before you try again, so it isn’t moved twice." />
+                  <StillSaving n={problem.n} text="Please wait a moment. Then check your appointments before you try again, so it isn’t moved twice." />
                 ) : null}
                 {problem && box === 'refused' ? (
                   <Notice kind="alert" title="This session can’t be moved here" focusKey={problem.n}>
@@ -1186,7 +1211,7 @@ export function MovePage() {
                 {problem && box === 'missing' ? (
                   <Notice kind="alert" title="We couldn’t find this appointment" focusKey={problem.n}>
                     <p>
-                      It may have been changed, so we can’t move it here. Check My appointments to see what is booked, or message us and we’ll help.{' '}
+                      It may have been changed, so we can’t move it here. Check your appointments to see what is booked, or message us and we’ll help.{' '}
                       <Flag kind="clinic" note="error wording" />
                     </p>
                     <SeeAppointments />
@@ -1384,7 +1409,7 @@ export function CancelPage() {
                   </Notice>
                 ) : null}
                 {problem && box === 'in_progress' ? (
-                  <StillSaving n={problem.n} text="Please wait a moment. Then check My appointments before you try again." />
+                  <StillSaving n={problem.n} text="Please wait a moment. Then check your appointments before you try again." />
                 ) : null}
                 {problem && box === 'refused' ? (
                   <Notice kind="alert" title="This session can’t be cancelled here" focusKey={problem.n}>
@@ -1397,7 +1422,7 @@ export function CancelPage() {
                 {problem && box === 'missing' ? (
                   <Notice kind="alert" title="We couldn’t find this appointment" focusKey={problem.n}>
                     <p>
-                      It may have been changed, so we can’t cancel it here. Check My appointments to see what is booked, or message us and we’ll help.{' '}
+                      It may have been changed, so we can’t cancel it here. Check your appointments to see what is booked, or message us and we’ll help.{' '}
                       <Flag kind="clinic" note="error wording" />
                     </p>
                     <SeeAppointments />
@@ -1452,3 +1477,236 @@ export function CancelPage() {
   );
 }
 
+// ---- Remove your payment screenshot (design/parent-booking/withdraw-proof.md; ADR 0057) ----
+
+const removeKeys = attemptKeys(() => crypto.randomUUID());
+
+/**
+ * A parent takes back their own screenshot while the clinic has not decided on it (SKILL.md §5.29). The page shows
+ * where the newest screenshot on the parent's own seat stands; the API and the database decide again, and only ever
+ * remove the caller's own waiting upload. No picture, method or reference number is shown or fetched here (§5.26).
+ */
+export function RemoveProofPage() {
+  const session = usePrivatePage('portal');
+  const router = useRouter();
+  const query = useQuery();
+  const id = query === null ? null : (query.get('id') ?? '');
+  const { load, reload, again } = useAppointment(id, !!session);
+  const online = useOnline();
+  const [busy, setBusy] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [gone, setGone] = useState(false);
+  const [problem, setProblem] = useState<{ kind: 'unsure' | 'working' | 'wait'; n: number } | null>(null);
+  const [tried, setTried] = useState(false);
+  useTitle('Remove payment screenshot');
+
+  if (!session) return <ShellLoading />;
+  const back = id ? `/portal/appointment?id=${id}` : '/portal';
+
+  return (
+    <AppShell kind="parent" active="appointments" session={session}>
+      <BackLink href={back}>Back to the appointment</BackLink>
+      <Frame load={gone ? { state: 'missing' } : load} onRetry={reload}>
+        {(a, at) => {
+          const seat = seatOf(a);
+          const state = removeState(seat, sessionOver(a, seat, at));
+          const more = seat.payment?.moreAllowed ?? 0;
+          const child = seat.firstName ? possessive(seat.firstName) : 'your child’s';
+
+          async function send() {
+            if (busy || paused || !online) return;
+            const key = removeKeys.keyFor(a.id);
+            setBusy(true);
+            setProblem(null);
+            let status = 0;
+            let code: string | undefined;
+            try {
+              const { error, response } = await api.POST('/api/v1/portal/seats/{participantId}/payment-proofs/withdraw', {
+                params: { path: { participantId: seat.participantId }, header: { 'Idempotency-Key': key } },
+                body: {},
+              });
+              status = response.status;
+              code = problemOf(error)?.code;
+            } catch {
+              status = 0;
+            }
+            if (leaveIfSignedOut(status)) return;
+            const answer = removeAnswer(status, code);
+            if (answer !== 'unsure' && answer !== 'working') removeKeys.settle();
+            if (answer === 'ok') {
+              removed = { id: a.id, more: more > 0 };
+              router.push(`/portal/appointment?id=${a.id}`);
+              return;
+            }
+            if (answer === 'missing') {
+              setGone(true);
+            } else if (answer === 'changed') {
+              // A definite "no": read the appointment again and show where the screenshot stands (spec §4.5).
+              const fresh = await again();
+              if (fresh.kind === 'unread') setProblem({ kind: 'unsure', n: Date.now() });
+            } else {
+              if (answer === 'working') {
+                setPaused(true);
+                window.setTimeout(() => setPaused(false), SAVING_PAUSE_MS);
+              }
+              if (answer === 'unsure') setTried(true);
+              setProblem({ kind: answer, n: Date.now() });
+            }
+            setBusy(false);
+          }
+
+          const toAppointment = (
+            <a className="btn btn-primary" href={back}>
+              Back to the appointment
+            </a>
+          );
+
+          return (
+            <div className="rp">
+              <div className="phead">
+                <div>
+                  <h1 tabIndex={-1} id="rp-h">
+                    Remove your payment screenshot?
+                  </h1>
+                  <p>
+                    For {child} {a.service}, {whenLong(a.start, a.end)}. <Flag kind="clinic" note="PP-61, PP-62" />
+                  </p>
+                </div>
+              </div>
+              {state === 'approved' ? (
+                <Notice kind="ok" title="The clinic already approved it">
+                  <p>
+                    Your booking is confirmed, so there is nothing to remove. If the picture was wrong, message us and we’ll sort it out.{' '}
+                    <Flag kind="clinic" note="PP-72" />
+                  </p>
+                  <p className="pb-actions">
+                    {toAppointment}
+                    <MessengerLink className="link-btn">Message us on Messenger</MessengerLink>
+                  </p>
+                </Notice>
+              ) : null}
+              {state === 'rejected' ? (
+                <Notice kind="info" takeFocus title="The clinic already checked it">
+                  <p>
+                    It wasn’t accepted, so there is nothing to remove. Open the appointment to see why and to send another. <Flag kind="clinic" note="PP-73" />
+                  </p>
+                  <p className="pb-actions">{toAppointment}</p>
+                </Notice>
+              ) : null}
+              {state === 'removed' ? (
+                <Notice kind="info" takeFocus title="This screenshot was already removed">
+                  <p>
+                    There is nothing more to remove here. <Flag kind="clinic" note="PP-74" />
+                  </p>
+                  <p className="pb-actions">{toAppointment}</p>
+                </Notice>
+              ) : null}
+              {state === 'clinic' ? (
+                <Notice kind="info" takeFocus title="This one can’t be removed here">
+                  <p>
+                    The clinic added this screenshot to your booking from a message or email you sent. If it was the wrong picture, message us and we’ll sort
+                    it out. <Flag kind="clinic" note="PP-75" />
+                  </p>
+                  <p className="pb-actions">
+                    <MessengerLink className="btn btn-primary">Message us on Messenger</MessengerLink>
+                    <a className="link-btn" href={back}>
+                      Back to the appointment
+                    </a>
+                  </p>
+                </Notice>
+              ) : null}
+              {state === 'none' ? (
+                <Notice kind="info" takeFocus title="There is no screenshot to remove here">
+                  <p>
+                    Open the appointment to see where your booking stands. <Flag kind="clinic" note="PP-76" />
+                  </p>
+                  <p className="pb-actions">{toAppointment}</p>
+                </Notice>
+              ) : null}
+              {state === 'confirm' ? (
+                <>
+                  {problem?.kind === 'unsure' ? (
+                    <Notice kind="alert" icon="wifioff" title="We couldn’t tell if it was removed" focusKey={problem.n}>
+                      <p>
+                        Check your signal or Wi-Fi, then try again. It won’t be removed twice. <Flag kind="clinic" note="PP-77" />
+                      </p>
+                    </Notice>
+                  ) : null}
+                  {problem?.kind === 'working' ? (
+                    <Notice kind="warn" icon="clock" takeFocus title="Still working on it" focusKey={problem.n}>
+                      <p>
+                        Please wait a moment, then press the button again. It won’t be removed twice. <Flag kind="clinic" note="PP-78" />
+                      </p>
+                    </Notice>
+                  ) : null}
+                  {problem?.kind === 'wait' ? (
+                    <Notice kind="warn" icon="clock" takeFocus title="Please wait a few minutes" focusKey={problem.n}>
+                      <p>
+                        Then try again. Nothing was removed. <Flag kind="clinic" note="PP-79" />
+                      </p>
+                    </Notice>
+                  ) : null}
+                  <section className="card pb-card" aria-labelledby="rp-what-h">
+                    <h2 id="rp-what-h">What happens</h2>
+                    <ol className="rp-steps">
+                      <li>The clinic stops checking this screenshot.</li>
+                      <li>
+                        Your booking stays. It goes back to <b>Waiting for payment</b>.
+                      </li>
+                      <li>You can upload the right picture straight after.</li>
+                    </ol>
+                    <p>
+                      <Flag kind="clinic" note="PP-63" />
+                    </p>
+                  </section>
+                  {more > 0 ? (
+                    <Notice kind="info" title="This one still counts.">
+                      <p>
+                        {removeMoreText(more)} <Flag kind="clinic" note="PP-64" /> <Flag kind="open" note="§16.68" />
+                      </p>
+                    </Notice>
+                  ) : (
+                    <Notice kind="warn" title="This is the last screenshot this booking can take.">
+                      <p>
+                        If you remove it, you can’t upload another one here. You would need to message or call us to finish the booking.{' '}
+                        <Flag kind="clinic" note="PP-65" /> <Flag kind="open" note="§16.68" />
+                      </p>
+                      <p>
+                        <MessengerLink className="link-btn">Message us on Messenger</MessengerLink>
+                      </p>
+                    </Notice>
+                  )}
+                  <p className="rp-small">
+                    The picture is deleted later, under the clinic’s rule for how long payment pictures are kept. <Flag kind="clinic" note="PP-66" />{' '}
+                    <Flag kind="open" note="§16.59, counsel" />
+                  </p>
+                  {online ? null : (
+                    <p className="ad-offline" role="status">
+                      <Icon name="wifioff" />
+                      <span>
+                        <b>You’re offline.</b> You can remove it when you’re back online. <Flag kind="clinic" note="PP-80" />
+                      </span>
+                    </p>
+                  )}
+                  <div className="ad-actions">
+                    <SendButton
+                      label={tried ? 'Try removing again' : 'Remove screenshot'}
+                      busy={busy}
+                      online={online && !paused}
+                      working={{ label: 'Removing…', spoken: 'Removing the screenshot.' }}
+                      onPress={() => void send()}
+                    />
+                    <a className="btn btn-ghost" href={back} aria-disabled={busy || undefined} onClick={(e) => (busy ? e.preventDefault() : undefined)}>
+                      Keep it
+                    </a>
+                  </div>
+                </>
+              ) : null}
+            </div>
+          );
+        }}
+      </Frame>
+      <HelpLine />
+    </AppShell>
+  );
+}
