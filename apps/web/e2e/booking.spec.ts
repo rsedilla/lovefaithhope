@@ -2,7 +2,9 @@ import { type Page, type TestInfo, expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { createStaff, ownClientIp, sql } from './account-kit';
+import { screen, tab } from './children-kit';
 import { expectNoAxeViolations, shot, watchConsole } from './helpers';
+import { SHOTS as LEFTOVER_SHOTS, phoneAt375 } from './leftovers-kit';
 import { addSession, createTherapist, manilaDate, setUsualHours, signInStaff } from './schedule-kit';
 
 // Launch 2 Increment 3 in the browser: Book for a family (design/staff-dashboard screens 24, 24b-c, 25, 26),
@@ -123,8 +125,10 @@ test.describe('Book for a family (screens 24-26)', () => {
     const fam = addFamily('Ana', 'Pia');
     const day = dayFor(info);
     await signInStaff(page, t);
-    // The removed Today screen held the only "Book for a family" button (ADR 0056); no built page links here without a client now.
-    await page.goto('/staff/book', { waitUntil: 'networkidle' });
+    // Sign-in lands on My calendar, whose "Book for a family" button is the way in (ADR 0056 Decision 16).
+    await page.waitForURL('**/staff/calendar');
+    await page.getByRole('main').getByRole('link', { name: 'Book for a family' }).click();
+    await page.waitForURL('**/staff/book');
     await expect(page.locator('h1')).toHaveText('Book for a family');
     await expect(page.locator('.s-side a.s-nav[href="/staff/calendar"]')).toHaveAttribute('aria-current', 'page');
     // No therapist step or picker (SKILL.md §4.23).
@@ -354,6 +358,63 @@ test.describe('Book for a family (screens 24-26)', () => {
     await expectNoAxeViolations(page);
     await shot(page, info, '24b-book-not-on-the-calendar', true, SHOTS);
     expect(problems).toEqual([]);
+  });
+});
+
+test.describe('where "Book for a family" starts (ADR 0056 Amendment 2, Decision 16)', () => {
+  const button = (page: Page) => page.getByRole('main').getByRole('link', { name: 'Book for a family' });
+  const NO_CALENDAR = 'This page is for a therapist’s own schedule';
+
+  test('the office sees the button at the top of My calendar and of Clients, also with no calendar of its own; the menu has no item', async ({ page }, info) => {
+    const problems = watchConsole(page);
+    await phoneAt375(page, info);
+    // An office account that is not a therapist: the button sits above the "no calendar" card.
+    await signInStaff(page, await createStaff('coordinator'));
+    await page.goto('/staff/calendar', { waitUntil: 'networkidle' });
+    const card = page.getByRole('heading', { name: NO_CALENDAR });
+    await expect(card).toBeVisible();
+    await expect(button(page)).toHaveAttribute('href', '/staff/book');
+    expect((await button(page).boundingBox())!.y).toBeLessThan((await card.boundingBox())!.y);
+    expect((await button(page).boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await expect(page.locator('.phead').getByText('NEEDS CLINIC APPROVAL')).toBeVisible();
+    await expect(page.locator('a.s-nav', { hasText: 'Book for a family' })).toHaveCount(0);
+    await page.locator('h1').focus();
+    expect(await tab(page)).toBe('Book for a family');
+    await screen(page, info, 'bf-01-my-calendar-office-without-a-calendar', LEFTOVER_SHOTS);
+
+    // Clients: next to "Add a family".
+    await page.goto('/staff/clients', { waitUntil: 'networkidle' });
+    await expect(page.locator('h1')).toHaveText('Clients');
+    await expect(button(page)).toHaveAttribute('href', '/staff/book');
+    await expect(page.getByRole('main').getByRole('link', { name: 'Add a family' }).first()).toBeVisible();
+    expect((await button(page).boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await page.locator('h1').focus();
+    expect(await tab(page)).toBe('Book for a family');
+    await screen(page, info, 'bf-03-clients', LEFTOVER_SHOTS);
+    await button(page).click();
+    await page.waitForURL('**/staff/book');
+    expect(problems).toEqual([]);
+  });
+
+  test('an office account with a calendar sees it above the calendar', async ({ page }, info) => {
+    await phoneAt375(page, info);
+    await signInStaff(page, await createTherapist('admin'));
+    await page.waitForURL('**/staff/calendar');
+    await expect(page.getByRole('group', { name: 'Calendar view' })).toBeVisible();
+    await expect(button(page)).toHaveAttribute('href', '/staff/book');
+    expect((await button(page).boundingBox())!.y).toBeLessThan((await page.locator('.cal-bar').boundingBox())!.y);
+    await screen(page, info, 'bf-02-my-calendar', LEFTOVER_SHOTS);
+  });
+
+  test('a therapist-only account never sees it, on My calendar or on Clients', async ({ page }) => {
+    await signInStaff(page, await createTherapist('therapist'));
+    await page.waitForURL('**/staff/calendar');
+    await expect(page.getByRole('group', { name: 'Calendar view' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Book for a family' })).toHaveCount(0);
+    await page.goto('/staff/clients', { waitUntil: 'networkidle' });
+    await expect(page.locator('h1')).toHaveText('Clients');
+    await expect(page.getByRole('searchbox')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Book for a family' })).toHaveCount(0);
   });
 });
 
