@@ -14,6 +14,7 @@ import { type TherapistAccount, createTherapist, manilaDate, setUsualHours, sign
 // qa/dev-screens/staff-proof-upload (§15.12).
 
 const SHOTS = fileURLToPath(new URL('../../../qa/dev-screens/staff-proof-upload', import.meta.url));
+const LEFT = fileURLToPath(new URL('../../../qa/dev-screens/launch-2-leftovers', import.meta.url));
 
 test.beforeEach(async ({ context }) => {
   await ownClientIp(context);
@@ -682,6 +683,9 @@ test('staff upload: every refusal has its own true sentence, its flag and the fo
     await expect(page.getByRole('heading', { name: title }), id).toBeFocused();
     await expect(box).toContainText(text);
     await expect(box).toContainText(`NEEDS CLINIC APPROVAL: upload error wording (${id})`);
+    // wifioff for a dropped connection, clock for "still being saved", alert for the rest (design/parent-booking/leftovers.md item 5).
+    await expect(box.locator('.ic').first(), id).toHaveClass(`ic ic-${reply === 'lost' ? 'wifioff' : id === 'SU-64' ? 'clock' : 'alert'}`);
+    if (id === 'SU-64') await page.screenshot({ path: `${LEFT}/pb-08-staff-still-being-saved-clock-${info.project.name}.png`, animations: 'disabled' });
     if (name) await check(name);
   }
   await expect(box, 'after a 404 an earlier try may have been saved (SU-69)').not.toContainText(/Nothing was|wasn’t added/);

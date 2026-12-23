@@ -1,4 +1,4 @@
-import { type Page, expect, test } from '@playwright/test';
+import { type Locator, type Page, expect, test } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 import {
   NEW_PASSWORD,
@@ -133,7 +133,21 @@ test('01 sign-in: a wrong password says so, without saying whether the email exi
   expect(problems.filter((p) => !p.includes('401')), 'console errors').toEqual([]);
 });
 
-test('02 second step, then the staff shell with Menu A and an empty Today; sign-out clears the device', async ({ page }, info) => {
+// The staff menu in its final order (design/staff-dashboard/booking-requests/options.md §2; ADR 0056 Decision 5).
+const MENU = ['My calendar', 'Booking requests', 'AAC screening', 'Payment proofs', 'Child links', 'Emails not sent', 'Clients', 'Session history', 'Availability', 'Sign-in settings', 'Sign out'];
+
+/** The menu's item names in order, without their "n waiting" counts. */
+async function menuNames(menu: Locator): Promise<string[]> {
+  return menu.locator('.s-nav').evaluateAll((els) =>
+    els.map((el) => {
+      const copy = el.cloneNode(true) as HTMLElement;
+      copy.querySelectorAll('.cnt').forEach((c) => c.remove());
+      return (copy.textContent ?? '').trim();
+    }),
+  );
+}
+
+test('02 second step, then My calendar in the staff shell, with no Today in the menu (ADR 0056); sign-out clears the device', async ({ page }, info) => {
   const problems = watchConsole(page);
   const staff = await createStaff();
   await signInPassword(page, staff.email);
@@ -156,15 +170,13 @@ test('02 second step, then the staff shell with Menu A and an empty Today; sign-
 
   await page.getByLabel('Code', { exact: true }).fill(await totpNow(staff));
   await page.getByRole('button', { name: 'Continue' }).click();
-  await page.waitForURL('**/staff');
-  await expect(page.locator('h1')).toHaveText('Today');
-  // Honest empty frame: no sessions, queue counts not available yet (never a made-up number).
-  await expect(page.getByText('No sessions today').first()).toBeVisible();
-  await expect(page.getByText('Comes in a later update').first()).toBeVisible();
-  await expect(page.getByRole('button', { name: /today$/ })).toHaveAttribute('aria-current', 'date');
+  // Staff sign-in lands on My calendar: there is no Today screen any more (ADR 0056 Decisions 1 and 4).
+  await page.waitForURL('**/staff/calendar');
+  await expect(page.locator('h1')).toHaveText('My calendar');
   await expect(page.getByText(staff.displayName).first()).toBeAttached();
+  await expect(page.locator('.s-top a').first()).toHaveAttribute('href', '/staff/calendar');
   await expectNoAxeViolations(page);
-  await shot(page, info, '04-staff-today-empty', true, SHOTS);
+  await shot(page, info, '04-staff-home-my-calendar', true, SHOTS);
 
   if (info.project.name === 'phone') {
     // Phone: the Menu button opens the drawer; focus goes in; Escape closes it and returns focus.
@@ -173,7 +185,11 @@ test('02 second step, then the staff shell with Menu A and an empty Today; sign-
     const drawer = page.locator('#staff-drawer');
     await expect(drawer).toBeVisible();
     await expect(drawer).toBeFocused();
-    await expect(drawer.getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page');
+    await expect(drawer.getByRole('link', { name: 'Today', exact: true })).toHaveCount(0);
+    await expect(drawer.getByRole('link', { name: 'My calendar', exact: true })).toHaveAttribute('aria-current', 'page');
+    // The final order (design/staff-dashboard/booking-requests/options.md §2). An office account sees every item.
+    const names = await menuNames(drawer);
+    expect(names).toEqual(MENU);
     await expectNoAxeViolations(page);
     await shot(page, info, '05-staff-drawer', false, SHOTS);
     await page.keyboard.press('Escape');
@@ -181,7 +197,10 @@ test('02 second step, then the staff shell with Menu A and an empty Today; sign-
     await expect(menu).toBeFocused();
   } else {
     const side = page.getByRole('navigation', { name: 'Staff menu' });
-    await expect(side.getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page');
+    await expect(side.getByRole('link', { name: 'Today', exact: true })).toHaveCount(0);
+    await expect(side.getByRole('link', { name: 'My calendar', exact: true })).toHaveAttribute('aria-current', 'page');
+    const names = await menuNames(side);
+    expect(names).toEqual(MENU);
     for (const item of ['My calendar', 'Booking requests', 'Payment proofs', 'Emails not sent', 'Clients', 'Session history', 'Availability']) {
       await expect(side.getByRole('link', { name: item, exact: true })).toBeVisible();
     }
@@ -196,14 +215,17 @@ test('02 second step, then the staff shell with Menu A and an empty Today; sign-
     // Clients and Session history have their own screens since ADR 0053.
     await expect(side.getByRole('link', { name: 'Clients', exact: true })).toHaveAttribute('href', '/staff/clients');
     await expect(side.getByRole('link', { name: 'Session history', exact: true })).toHaveAttribute('href', '/staff/history');
-    await side.getByRole('link', { name: 'Booking requests', exact: true }).click();
-    await page.waitForURL('**/staff/soon?page=breq');
-    await expect(page.locator('h1')).toHaveText('Booking requests');
-    await expect(side.getByRole('link', { name: 'Booking requests', exact: true })).toHaveAttribute('aria-current', 'page');
+    // Booking requests has its own screen since ADR 0056; "Emails not sent" is the one item still waiting for its page.
+    await expect(side.getByRole('link', { name: /^Booking requests/ })).toHaveAttribute('href', '/staff/booking-requests');
+    await side.getByRole('link', { name: 'Emails not sent', exact: true }).click();
+    await page.waitForURL('**/staff/soon?page=emails');
+    await expect(page.locator('h1')).toHaveText('Emails not sent');
+    await expect(side.getByRole('link', { name: 'Emails not sent', exact: true })).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByRole('main').getByRole('link', { name: 'Back to my calendar' })).toHaveAttribute('href', '/staff/calendar');
     await expectNoAxeViolations(page);
     await shot(page, info, '04b-staff-coming-soon', true, SHOTS);
-    await side.getByRole('link', { name: 'Today', exact: true }).click();
-    await page.waitForURL('**/staff');
+    await side.getByRole('link', { name: 'My calendar', exact: true }).click();
+    await page.waitForURL('**/staff/calendar');
   }
 
   // Sign-out (FR-41): the session ends on the server, storage and private caches are cleared, home page.
@@ -247,7 +269,7 @@ test('02 recovery code instead of the authenticator code', async ({ page }) => {
   await expect(page.locator('h1')).toHaveText('Enter a recovery code');
   await page.getByLabel('Recovery code').fill(staff.recoveryCodes[0]!.toLowerCase());
   await page.getByRole('button', { name: 'Continue' }).click();
-  await page.waitForURL('**/staff');
+  await page.waitForURL('**/staff/calendar');
 });
 
 test('03 cool-down after 5 wrong codes: paused, says when, recovery codes wait too', async ({ page }, info) => {

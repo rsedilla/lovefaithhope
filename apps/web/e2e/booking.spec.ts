@@ -126,7 +126,7 @@ test.describe('Book for a family (screens 24-26)', () => {
     await page.getByRole('link', { name: 'Book for a family' }).click();
     await page.waitForURL('**/staff/book');
     await expect(page.locator('h1')).toHaveText('Book for a family');
-    await expect(page.locator('.s-side a.s-nav[href="/staff"]')).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator('.s-side a.s-nav[href="/staff/calendar"]')).toHaveAttribute('aria-current', 'page');
     // No therapist step or picker (SKILL.md §4.23).
     await expect(page.getByLabel(/therapist/i)).toHaveCount(0);
     await expect(page.getByRole('heading', { name: /Service/ })).toHaveCount(0);

@@ -2,9 +2,9 @@ import { type Page, type TestInfo, expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { crc32, deflateSync } from 'node:zlib';
-import { PASSWORD, createParent, ownClientIp, sql } from './account-kit';
+import { PASSWORD, createParent, createStaff, ownClientIp, sql } from './account-kit';
 import { expectNoAxeViolations, shot, watchConsole } from './helpers';
-import { type TherapistAccount, addTimeOff, createTherapist, setUsualHours } from './schedule-kit';
+import { type TherapistAccount, addTimeOff, createTherapist, setUsualHours, signInStaff } from './schedule-kit';
 
 // The parent booking screens in the browser (design/parent-booking/spec.md S1-S6; build step (c) of ADR 0046),
 // and the parent's payment states on the appointment page (design/payment-proof option A;
@@ -376,7 +376,7 @@ test.describe('Parent booking S1-S3 (design/parent-booking)', () => {
     await expect(done).toBeFocused();
     await expect(done).toContainText('We emailed you the details.');
     await expect(page.getByText('Send payment proof (to do now)')).toBeAttached();
-    await expect(page.getByText('After the clinic confirms, Join on Zoom shows in My appointments shortly before the session.')).toBeVisible(); // JZ-50
+    await expect(page.getByText('After the clinic confirms, Join on Zoom shows on the Appointments page shortly before the session.')).toBeVisible(); // JZ-50
     await expect(page.locator('main')).not.toContainText(/zoom\.us|https:\/\/[^ ]*meet/i);
     await checkScreen(page, info, 's3-01-waiting-for-payment');
     const bookedId = sql(
@@ -400,8 +400,8 @@ test.describe('Parent booking S1-S3 (design/parent-booking)', () => {
     // S3 for an online session that waits for the clinic (JZ-50), and one confirmed at once (JZ-51). This service
     // needs payment, so the booking's answer is changed on its way to the page.
     for (const [state, text] of [
-      ['waiting_for_clinic', /After the clinic confirms, Join on Zoom shows in My appointments shortly before the session\./],
-      ['confirmed', /^Join on Zoom shows in My appointments shortly before the session\./],
+      ['waiting_for_clinic', /After the clinic confirms, Join on Zoom shows on the Appointments page shortly before the session\./],
+      ['confirmed', /^Join on Zoom shows on the Appointments page shortly before the session\./],
     ] as const) {
       await page.goto('/portal/book', { waitUntil: 'networkidle' });
       await page.getByRole('radio', { name: /^Migo / }).check();
@@ -682,6 +682,7 @@ test.describe('Parent appointment S4-S6 and the payment states (PP-01 to PP-08b)
 // ---- follow-ups to PR #49: every refusal has a true sentence and a way on (spec §9 PB-03 to PB-63; PP-20 to PP-50) ----
 
 const FOLLOW = fileURLToPath(new URL('../../../qa/dev-screens/parent-booking-follow-ups', import.meta.url));
+const LEFT = fileURLToPath(new URL('../../../qa/dev-screens/launch-2-leftovers', import.meta.url));
 
 type Reply = { status: number; code?: string; field?: string } | 'lost' | 'real';
 /** Answers a POST from a script instead of the API, and keeps the Idempotency-Key of each send. */
@@ -1087,7 +1088,7 @@ test.describe('Refusals and lost replies (follow-ups to PR #49)', () => {
     await press.click();
     const saving = page.getByRole('alert').filter({ hasText: 'We’re still saving this' });
     await expect(saving).toBeFocused();
-    await expect(saving).toContainText('Please wait a moment. Then check My appointments before you try again, so it isn’t moved twice.');
+    await expect(saving).toContainText('Please wait a moment. Then check your appointments before you try again, so it isn’t moved twice.');
     await expect(saving, 'PB-38').toContainText('NEEDS CLINIC APPROVAL');
     await expect(press, 'the button waits').toHaveAttribute('aria-disabled', 'true');
     await press.click({ force: true });
@@ -1184,7 +1185,7 @@ test.describe('Refusals and lost replies (follow-ups to PR #49)', () => {
     await press.click();
     const saving = page.getByRole('alert').filter({ hasText: 'We’re still saving this' });
     await expect(saving).toBeFocused();
-    await expect(saving).toContainText('Please wait a moment. Then check My appointments before you try again.');
+    await expect(saving).toContainText('Please wait a moment. Then check your appointments before you try again.');
     await expect(saving, 'PB-43').toContainText('NEEDS CLINIC APPROVAL');
     await expect(press, 'the button waits').toHaveAttribute('aria-disabled', 'true');
     await expect(saving.getByRole('link', { name: 'See my appointments' })).toHaveAttribute('href', '/portal');
@@ -1425,7 +1426,9 @@ test.describe('Second round: texts that are true in every state (spec §9, PB-07
       ['/cancel', 's6-09-not-on-the-website'],
     ] as const) {
       await page.goto(`/portal/appointment${path}?id=${s.appointmentId}`, { waitUntil: 'networkidle' });
-      const box = page.locator('.warn-box').filter({ hasText: NOT_HERE });
+      // A plain fact, so the calm info box, never the peach one (design/parent-booking/leftovers.md item 4).
+      const box = page.locator('.info-box').filter({ hasText: NOT_HERE });
+      await expect(page.locator('.warn-box').filter({ hasText: NOT_HERE })).toHaveCount(0);
       await expect(box).toContainText('To move or cancel it, message or call the clinic and we’ll help. Paki-message o tawagan po kami.');
       await expect(box).toContainText('NEEDS CLINIC APPROVAL');
       await expect(box.locator('.ic').first()).toHaveClass('ic ic-info');
@@ -1481,7 +1484,7 @@ test.describe('Second round: texts that are true in every state (spec §9, PB-07
     await expectAlert(
       page,
       'We couldn’t find this appointment',
-      'It may have been changed, so we can’t move it here. Check My appointments to see what is booked, or message us and we’ll help.',
+      'It may have been changed, so we can’t move it here. Check your appointments to see what is booked, or message us and we’ll help.',
     );
     await expect(page.getByRole('alert').getByRole('link', { name: 'See my appointments' })).toHaveAttribute('href', '/portal');
     await expect(page.getByRole('link', { name: 'See this appointment' })).toHaveCount(0);
@@ -1495,7 +1498,7 @@ test.describe('Second round: texts that are true in every state (spec §9, PB-07
     await expectAlert(
       page,
       'We couldn’t find this appointment',
-      'It may have been changed, so we can’t cancel it here. Check My appointments to see what is booked, or message us and we’ll help.',
+      'It may have been changed, so we can’t cancel it here. Check your appointments to see what is booked, or message us and we’ll help.',
     );
     await expect(page.getByRole('link', { name: 'See this appointment' })).toHaveCount(0);
     await expectOneMainButton(page, 'See my appointments');
@@ -1505,24 +1508,54 @@ test.describe('Second round: texts that are true in every state (spec §9, PB-07
     await toCheck(page, name, 'Face-to-face in Binondo');
     const book = await scripted(page, '**/api/v1/portal/appointments');
     const press = page.getByRole('button', { name: 'Book this time' });
-    book.next = gone;
-    await press.click();
-    await expectAlert(page, 'We can’t book this here', 'Check My appointments to see what is booked, or message us and we’ll help.');
-    const box = page.getByRole('alert').filter({ hasText: 'We can’t book this here' });
-    await expect(box).not.toContainText(/wasn’t saved|couldn’t tell/);
-    await expect(box.getByRole('link', { name: 'See my appointments' })).toHaveAttribute('href', '/portal');
-    await expect(box.getByRole('link', { name: 'Start again' })).toHaveAttribute('href', '/portal/book');
-    await checkScreen(page, info, 's2-08-not-found', FOLLOW);
-
-    // Only a 422 is "We couldn't tell if this was saved" (PB-12); "still saving" has its flag (PB-18).
+    // "Still saving" (PB-18) keeps the button: pressing again after a moment is the right thing to do.
     book.next = { status: 409, code: 'request_in_progress' };
     await press.click();
-    await expectAlert(page, 'We’re still saving this', 'Then check My appointments before you try again, so it isn’t booked twice.');
+    await expectAlert(page, 'We’re still saving this', 'Then check your appointments before you try again, so it isn’t booked twice.');
+    await expect(press).toBeVisible();
+    await expect(page.locator('.pb-change')).toHaveCount(3);
     await checkScreen(page, info, 's2-09-still-saving', FOLLOW);
     await expect(press).not.toHaveAttribute('aria-disabled', 'true', { timeout: 10_000 });
+
+    // Only a 422 is "We couldn't tell if this was saved" (PB-12). Its box has the page's one main button: "Book this
+    // time", its offline line and the three "Change" links are gone (design/parent-booking/leftovers.md item 1).
+    const deadEnd = async (title: string) => {
+      const box = page.getByRole('alert').filter({ hasText: title });
+      await expect(press).toHaveCount(0);
+      await expect(page.locator('form button[type=submit]')).toHaveCount(0);
+      await expect(page.locator('.pb-change')).toHaveCount(0);
+      await expect(page.locator('main form .btn-primary')).toHaveCount(1);
+      await expect(page.locator('main form .btn-primary')).toHaveText('See my appointments');
+      await expect(box.getByRole('link', { name: 'See my appointments' })).toHaveAttribute('href', '/portal');
+      await expect(box.getByRole('link', { name: 'Start again' })).toHaveAttribute('href', '/portal/book');
+      // The summary stays, so the parent still sees what they tried to book.
+      await expect(page.locator('.pb-sum')).toContainText('Face-to-face in Binondo');
+      // Focus is on the box, not on a control that is gone; the keyboard goes on to the box's own two ways.
+      await expect(box).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(page.locator(':focus')).toHaveText('See my appointments');
+      await page.keyboard.press('Tab');
+      await expect(page.locator(':focus')).toHaveText('Start again');
+      const h = await page.locator(':focus').evaluate((el) => el.getBoundingClientRect().height);
+      expect(h).toBeGreaterThanOrEqual(44);
+    };
     book.next = { status: 422, code: 'idempotency_key_reused' };
     await press.click();
-    await expectAlert(page, 'We couldn’t tell if this was saved', 'Please check My appointments first. If the booking isn’t there, start again.');
+    await expectAlert(page, 'We couldn’t tell if this was saved', 'Please check your appointments first. If the booking isn’t there, start again.');
+    await deadEnd('We couldn’t tell if this was saved');
+    await checkScreen(page, info, 'pb-01-s2-could-not-tell-no-book-button', LEFT);
+    await page.getByRole('link', { name: 'Start again' }).click();
+    await page.waitForURL('**/portal/book');
+
+    // PB-15: the same for a booking that can't be found.
+    await toCheck(page, name, 'Face-to-face in Binondo');
+    book.next = gone;
+    await press.click();
+    await expectAlert(page, 'We can’t book this here', 'Check your appointments to see what is booked, or message us and we’ll help.');
+    await expect(page.getByRole('alert').filter({ hasText: 'We can’t book this here' })).not.toContainText(/wasn’t saved|couldn’t tell/);
+    await deadEnd('We can’t book this here');
+    await checkScreen(page, info, 's2-08-not-found', FOLLOW);
+    await checkScreen(page, info, 'pb-02-s2-not-found-no-book-button', LEFT);
     expect(problems.filter((x) => !expectedNoise(x)), 'console errors').toEqual([]);
   });
 
@@ -1654,10 +1687,537 @@ test.describe('Second round: texts that are true in every state (spec §9, PB-07
     );
     await page.getByRole('button', { name: 'Send proof' }).click();
     await expect(page.getByRole('heading', { name: 'We couldn’t find this appointment' })).toBeVisible();
-    await expectAlert(page, 'We can’t take a screenshot here', 'Check My appointments to see what is booked, or message us and we’ll help.');
+    await expectAlert(page, 'We can’t take a screenshot here', 'Check your appointments to see what is booked, or message us and we’ll help.');
     const box = page.getByRole('alert').filter({ hasText: 'We can’t take a screenshot here' });
     await expect(box.locator('.ic').first()).toHaveClass('ic ic-alert');
     await expect(page.getByText(/wasn’t added|wasn’t sent|wasn’t saved/)).toHaveCount(0);
     await checkScreen(page, info, 's4-23-refused-not-found', FOLLOW);
+  });
+});
+
+test.describe('The six leftovers (design/parent-booking/leftovers.md)', () => {
+  const CONTINUE = 'Continue with the time you chose';
+  const SERVICES = '**/api/v1/portal/clients/*/services';
+  const SLOTS = '**/api/v1/portal/booking/slots*';
+
+  test('item 2: an online-only service while online booking is closed is "How: Online only", not a question', async ({ page }, info) => {
+    const problems = watchConsole(page);
+    const paid = makePaidType();
+    await therapistFor([paid.id]);
+    const fam = await family(['Tala']);
+    await signInParent(page, fam.email);
+    await page.route(SERVICES, async (route) => {
+      const res = await route.fetch();
+      const body = (await res.json()) as { services: Record<string, unknown>[] };
+      const only = body.services.filter((x) => x.bookingTypeId === paid.id).map((x) => ({ ...x, faceToFace: false, lengthFaceToFaceMinutes: null }));
+      await route.fulfill({ response: res, json: { ...body, services: only, consent: null } });
+    });
+    await page.goto('/portal/book', { waitUntil: 'networkidle' });
+    const how = page.locator('[data-block="how"]');
+    // A label and its value, not an empty group.
+    await expect(how.locator('dt')).toHaveText('How');
+    await expect(how.locator('dd')).toHaveText('Online only');
+    await expect(how.locator('dd .ic')).toHaveClass('ic ic-video');
+    await expect(page.getByRole('group', { name: 'Online or face-to-face?' })).toHaveCount(0);
+    await expect(page.getByRole('radio', { name: /Online|Face-to-face/ })).toHaveCount(0);
+    const box = how.locator('.info-box');
+    await expect(box.locator('.ic').first()).toHaveClass('ic ic-info');
+    await expect(box.locator('b').first()).toHaveText('Online booking isn’t open yet');
+    await expect(box).toContainText(`${paid.name} is an online service, so it can’t be booked here yet. Message us and we’ll help.`);
+    await expect(box).toContainText('NEEDS CLINIC APPROVAL');
+    await expect(box).toContainText('NEEDS SLP APPROVAL');
+    await expect(box.getByRole('link', { name: 'Message us on Messenger' })).toBeVisible();
+    await expect(box.getByRole('link', { name: 'Call the clinic' })).toBeVisible();
+    // No free times, no Continue (item 3, case b); the AAC line stays; Enter in the form does nothing.
+    await expect(page.getByRole('button', { name: CONTINUE })).toHaveCount(0);
+    await expect(page.locator('form button[type=submit]')).toHaveCount(0);
+    await expect(page.locator('#pb-slots')).toHaveCount(0);
+    await expect(page.locator('[data-line="aac"]')).toBeVisible();
+    await expect(page.getByText('Choose online or face-to-face.')).toHaveCount(0);
+    await box.getByRole('link', { name: 'Message us on Messenger' }).focus();
+    await page.keyboard.press('Shift+Tab');
+    expect(new URL(page.url()).pathname).toBe('/portal/book');
+    await checkScreen(page, info, 'pb-03-s1-online-only-closed', LEFT);
+    expect(problems.filter((x) => !expectedNoise(x)), 'console errors').toEqual([]);
+  });
+
+  test('item 3: "Continue" shows only when a free time can be chosen (cases a, c, d, e), and PB-52 says "on the website"', async ({ page }, info) => {
+    const paid = makePaidType();
+    await therapistFor([paid.id]);
+    const fam = await family(['Tala']);
+    await signInParent(page, fam.email);
+    const press = page.getByRole('button', { name: CONTINUE });
+    const submit = page.locator('form button[type=submit]');
+
+    // Case a: nothing to book for this child.
+    await page.route(SERVICES, async (route) => {
+      const res = await route.fetch();
+      await route.fulfill({ response: res, json: { ...((await res.json()) as object), services: [] } });
+    });
+    await page.goto('/portal/book', { waitUntil: 'networkidle' });
+    const none = page.locator('.info-box').filter({ hasText: 'There is nothing to book for Tala on the website right now.' });
+    await expect(none).toContainText('Message us and we’ll help.');
+    await expect(none.getByRole('link', { name: 'Message us on Messenger' })).toBeVisible();
+    await expect(page.getByText('online right now')).toHaveCount(0);
+    await expect(submit).toHaveCount(0);
+    await checkScreen(page, info, 'pb-04-s1-nothing-to-book', LEFT);
+    await page.unroute(SERVICES);
+
+    // Only this test's service, so the page chooses it and asks for the way.
+    await page.route(SERVICES, async (route) => {
+      const res = await route.fetch();
+      const body = (await res.json()) as { services: { bookingTypeId: string }[] };
+      await route.fulfill({ response: res, json: { ...body, services: body.services.filter((x) => x.bookingTypeId === paid.id) } });
+    });
+
+    // Case c: the free times are still loading. Before a way is chosen the button shows, as before.
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let mode: 'hold' | 'empty' | 'fail' | 'real' = 'hold';
+    await page.route(SLOTS, async (route) => {
+      if (mode === 'hold') {
+        await gate;
+        return route.fallback();
+      }
+      if (mode === 'empty') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ slots: [] }) });
+      if (mode === 'fail') return route.abort('connectionreset');
+      return route.fallback();
+    });
+    await page.goto('/portal/book', { waitUntil: 'domcontentloaded' });
+    await chooseService(page, paid.name);
+    await expect(press).toBeVisible();
+    await page.getByRole('radio', { name: 'Face-to-face in Binondo' }).check();
+    await expect(page.locator('#pb-slots')).toContainText('Finding free times…');
+    await expect(submit).toHaveCount(0);
+    await checkScreen(page, info, 'pb-05-s1-times-loading-no-continue', LEFT);
+    release();
+    await expect(times(page).first()).toBeVisible();
+    await expect(press).toBeVisible();
+
+    // Case d: no free times (PB-50 keeps its own Messenger and Call).
+    mode = 'empty';
+    await page.goto('/portal/book', { waitUntil: 'networkidle' });
+    await chooseService(page, paid.name);
+    await page.getByRole('radio', { name: 'Face-to-face in Binondo' }).check();
+    await expect(page.locator('#pb-slots')).toContainText('No free times in');
+    await expect(submit).toHaveCount(0);
+    await checkScreen(page, info, 'pb-06-s1-no-free-times-no-continue', LEFT);
+
+    // Case e: the free times failed to load: the box's own Try again is the one main button.
+    mode = 'fail';
+    await page.goto('/portal/book', { waitUntil: 'networkidle' });
+    await chooseService(page, paid.name);
+    await page.getByRole('radio', { name: 'Face-to-face in Binondo' }).check();
+    const failed = page.getByRole('alert').filter({ hasText: 'We couldn’t load the free times' });
+    await expect(failed).toBeFocused();
+    await expect(submit).toHaveCount(0);
+    await expect(page.locator('main form .btn-primary')).toHaveCount(1);
+    await expect(page.locator('main form .btn-primary')).toHaveText('Try again');
+    await checkScreen(page, info, 'pb-07-s1-times-failed-no-continue', LEFT);
+    mode = 'real';
+    await failed.getByRole('button', { name: 'Try again' }).click();
+    await expect(times(page).first()).toBeVisible();
+    await expect(press).toBeVisible();
+    // With times on the page and none chosen, the button still asks for one.
+    await press.click();
+    await expect(page.locator('.err')).toContainText('Choose a time');
+    await continueWithFirstTime(page);
+  });
+});
+
+test.describe('A parent removes their own waiting payment screenshot (design/parent-booking/withdraw-proof.md; ADR 0057)', () => {
+  const WITHDRAW = '**/api/v1/portal/seats/*/payment-proofs/withdraw';
+  const REMOVE = (id: string) => `/portal/appointment/remove-proof?id=${id}`;
+
+  test.beforeEach(async ({ page }, info) => {
+    test.setTimeout(180_000);
+    // The owner asked for phone pictures at 375 px.
+    if (info.project.name === 'phone') await page.setViewportSize({ width: 375, height: 812 });
+  });
+
+  /** The parent's own upload, written as theirs: the database sets `source` from the uploader's role. */
+  function ownProof(seatId: string, userId: string): string {
+    return sql(
+      `WITH p AS (INSERT INTO lfh.payment (participant_id, uploaded_by_user_id, method, reference_no) VALUES (:'s', :'u', 'gcash', 'SYN OWN 11') RETURNING id),
+            i AS (INSERT INTO lfh.payment_proof (payment_id, content_type, image) SELECT p.id, 'image/png', decode(:'img', 'base64') FROM p RETURNING payment_id)
+       SELECT payment_id FROM i;`,
+      { s: seatId, u: userId, img: PICTURE.buffer.toString('base64') },
+    );
+  }
+  const emails = (seatId: string): string => sql(`SELECT count(*) FROM lfh.notification WHERE participant_id = :'s';`, { s: seatId });
+  const allEmails = (): string => sql(`SELECT count(*) FROM lfh.notification;`);
+
+  async function paidSeat(page: Page, child = 'Mika') {
+    const paid = makePaidType();
+    const t = await therapistFor([paid.id]);
+    const fam = await family([child]);
+    giveConsent(fam.kids[child]!, fam.guardianId, paid.id);
+    const s = seatFor(t, paid.id, fam.kids[child]!, fam.guardianId, weekdayAhead(9), '10:00');
+    await signInParent(page, fam.email);
+    return { ...s, fam, type: paid, therapist: t };
+  }
+  const heading = (page: Page) => page.getByRole('heading', { level: 1, name: 'Remove your payment screenshot?' });
+
+  test('the link on the appointment, the confirm page, Removing…, then "Your screenshot is removed" and upload again', async ({ page }, info) => {
+    const problems = watchConsole(page);
+    const s = await paidSeat(page);
+    const mine = ownProof(s.seatId, s.fam.userId);
+    const before = allEmails();
+    const seatBefore = emails(s.seatId);
+
+    // PP-60: only the last line of the payment card changes, and only for the parent's own screenshot.
+    await page.goto(`/portal/appointment?id=${s.appointmentId}`, { waitUntil: 'networkidle' });
+    const card = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Payment', exact: true }) });
+    await expect(card).toContainText('Sent the wrong picture? Remove this screenshot');
+    const link = card.getByRole('link', { name: 'Remove this screenshot' });
+    await expect(link).toHaveAttribute('href', REMOVE(s.appointmentId));
+    await expect(card).not.toContainText('and we’ll sort it out');
+    await checkScreen(page, info, 'rp-01-appointment-remove-link', LEFT);
+    await link.click();
+    await page.waitForURL(`**${REMOVE(s.appointmentId)}`);
+
+    // The confirm page (PP-61 to PP-68).
+    await expect(heading(page)).toBeVisible();
+    expect(await page.title()).toBe('Remove payment screenshot | Love Faith Hope');
+    await expect(page.locator('.phead p')).toContainText(new RegExp(`^For Mika’s ${s.type.name.replace(/[()]/g, '\\$&')}, \\w{3} \\d{1,2} \\w{3} \\d{4}, 10:00 to 11:00 AM\\.`));
+    await expect(page.getByRole('link', { name: 'Back to the appointment' }).first()).toHaveAttribute('href', `/portal/appointment?id=${s.appointmentId}`);
+    const what = page.locator('section').filter({ has: page.getByRole('heading', { name: 'What happens' }) });
+    await expect(what.getByRole('listitem')).toHaveText([
+      'The clinic stops checking this screenshot.',
+      'Your booking stays. It goes back to Waiting for payment.',
+      'You can upload the right picture straight after.',
+    ]);
+    const main = page.getByRole('main');
+    await expect(main).toContainText('This one still counts.');
+    await expect(main).toContainText('A booking can take 3 screenshots. After you remove this one, you can send 2 more.');
+    await expect(main).toContainText('The picture is deleted later, under the clinic’s rule for how long payment pictures are kept.');
+    await expect(main).toContainText('NEEDS CLINIC APPROVAL');
+    // No picture, method or reference number on this page (§5.26), and no reason is asked.
+    await expect(main.locator('img, input, textarea, select')).toHaveCount(0);
+    await expect(main).not.toContainText(/SYN OWN|GCash|gcash/);
+    const nav = info.project.name === 'phone' ? null : page.getByRole('navigation', { name: 'Family menu' });
+    if (nav) await expect(nav.getByRole('link', { name: 'Appointments' })).toHaveAttribute('aria-current', 'page');
+    const remove = page.getByRole('button', { name: 'Remove screenshot' });
+    const keep = page.getByRole('link', { name: 'Keep it' });
+    await expect(keep).toHaveAttribute('href', `/portal/appointment?id=${s.appointmentId}`);
+    for (const b of [remove, keep]) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(52);
+    if (info.project.name === 'phone') {
+      // Stacked, full width, with room between them for a thumb.
+      const [a, b] = [(await remove.boundingBox())!, (await keep.boundingBox())!];
+      expect(b.y - (a.y + a.height)).toBeGreaterThanOrEqual(10);
+      expect(a.width).toBeGreaterThan(300);
+    }
+    await checkScreen(page, info, 'rp-02-confirm', LEFT);
+
+    // With the keyboard alone: the two buttons in order, each with a visible ring.
+    await heading(page).focus();
+    for (const name of ['Remove screenshot', 'Keep it']) {
+      for (let i = 0; i < 6 && !(await page.locator(':focus').innerText().catch(() => '')).startsWith(name); i += 1) await page.keyboard.press('Tab');
+      await expect(page.locator(':focus')).toHaveText(name);
+      await expectVisibleFocus(page);
+    }
+    await page.keyboard.press('Shift+Tab');
+    await expect(page.locator(':focus')).toHaveText('Remove screenshot');
+
+    // PP-69: sent once, said once; the button can't be pressed twice.
+    let sends = 0;
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(WITHDRAW, async (route) => {
+      sends += 1;
+      await gate;
+      await route.fallback();
+    });
+    await page.keyboard.press('Enter');
+    const busy = page.getByRole('button', { name: 'Removing…' });
+    await expect(busy).toHaveAttribute('aria-disabled', 'true');
+    await expect(page.getByRole('status').filter({ hasText: 'Removing the screenshot.' })).toBeAttached();
+    await busy.click({ force: true });
+    await checkScreen(page, info, 'rp-03-removing', LEFT);
+    release();
+
+    // PP-70: back on the appointment, the banner in focus; the card is the built "Waiting for payment" one.
+    await page.waitForURL(`**/portal/appointment?id=${s.appointmentId}`);
+    const banner = page.getByRole('status').filter({ hasText: 'Your screenshot is removed' });
+    await expect(banner).toBeFocused();
+    await expect(banner).toContainText('The clinic won’t check it. Upload the right picture when you’re ready.');
+    expect(sends).toBe(1);
+    await expect(page.getByRole('heading', { name: 'Waiting for payment' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Upload payment proof' })).toBeVisible();
+    await expect(page.getByText('You can send 2 more screenshots for this booking.')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Remove this screenshot' })).toHaveCount(0);
+    expect(payments(s.seatId)).toBe('portal/withdrawn');
+    expect(sql(`SELECT status::text FROM lfh.payment WHERE id = :'p';`, { p: mine })).toBe('withdrawn');
+    // The booking stays as it was, and nobody is emailed (the owner's decision).
+    expect(seatStatus(s.seatId)).toBe('pending');
+    expect(allEmails()).toBe(before);
+    expect(emails(s.seatId)).toBe(seatBefore);
+    // Nothing about the screenshot in the address, the title or the device (§9.9).
+    expect(page.url()).toMatch(/\/portal\/appointment\?id=[0-9a-f-]+$/);
+    expect(await page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]))).not.toMatch(/remov|screenshot|proof/i);
+    await checkScreen(page, info, 'rp-04-removed', LEFT);
+    await page.unroute(WITHDRAW);
+
+    // The banner shows once; and opening the confirm page again finds nothing to press (PP-74).
+    await page.reload({ waitUntil: 'networkidle' });
+    await expect(page.getByText('Your screenshot is removed')).toHaveCount(0);
+    await page.goto(REMOVE(s.appointmentId), { waitUntil: 'networkidle' });
+    const already = page.getByRole('status').filter({ hasText: 'This screenshot was already removed' });
+    await expect(already).toBeFocused();
+    await expect(already).toContainText('There is nothing more to remove here.');
+    await expect(already.getByRole('link', { name: 'Back to the appointment' })).toHaveClass(/btn-primary/);
+    await expect(page.getByRole('button', { name: 'Remove screenshot' })).toHaveCount(0);
+    await checkScreen(page, info, 'rp-05-already-removed', LEFT);
+    expect(problems.filter((x) => !expectedNoise(x)), 'console errors').toEqual([]);
+  });
+
+  test('the last screenshot the booking can take: the warning first, then "can’t take another screenshot here"', async ({ page }, info) => {
+    const s = await paidSeat(page);
+    for (let i = 0; i < 2; i += 1) review(ownProof(s.seatId, s.fam.userId), 'rejected');
+    ownProof(s.seatId, s.fam.userId);
+    await page.goto(REMOVE(s.appointmentId), { waitUntil: 'networkidle' });
+    const warn = page.locator('.warn-box').filter({ hasText: 'This is the last screenshot this booking can take.' });
+    await expect(warn).toContainText('If you remove it, you can’t upload another one here. You would need to message or call us to finish the booking.');
+    await expect(warn.getByRole('link', { name: 'Message us on Messenger' })).toBeVisible();
+    await expect(page.getByText('This one still counts.')).toHaveCount(0);
+    await checkScreen(page, info, 'rp-06-confirm-last-one', LEFT);
+    await page.getByRole('button', { name: 'Remove screenshot' }).click();
+    await page.waitForURL(`**/portal/appointment?id=${s.appointmentId}`);
+    const banner = page.getByRole('status').filter({ hasText: 'Your screenshot is removed' });
+    await expect(banner).toBeFocused();
+    await expect(banner).toContainText('The clinic won’t check it. This booking can’t take another screenshot here, so message or call us to finish it.');
+    await expect(page.getByRole('button', { name: 'Upload payment proof' })).toHaveCount(0);
+    expect(payments(s.seatId)).toBe('portal/rejected,portal/rejected,portal/withdrawn');
+    await checkScreen(page, info, 'rp-07-removed-none-left', LEFT);
+  });
+
+  test('no clear answer keeps the key and removes once; still working, too many tries and offline each say so', async ({ page, context }, info) => {
+    const s = await paidSeat(page);
+    ownProof(s.seatId, s.fam.userId);
+    await page.goto(REMOVE(s.appointmentId), { waitUntil: 'networkidle' });
+    const api = await scripted(page, WITHDRAW);
+
+    // PP-80: offline, the button doesn't send.
+    await context.setOffline(true);
+    await expect(page.getByText('You’re offline.')).toBeVisible();
+    await expect(page.getByRole('main')).toContainText('You’re offline. You can remove it when you’re back online.');
+    const remove = page.getByRole('button', { name: 'Remove screenshot' });
+    await expect(remove).toHaveAttribute('aria-disabled', 'true');
+    await remove.click({ force: true });
+    expect(api.keys).toHaveLength(0);
+    await shot(page, info, 'rp-08-offline', true, LEFT);
+    await context.setOffline(false);
+    await expect(page.getByText('You’re offline.')).toHaveCount(0);
+
+    // PP-78: the first try is still running.
+    api.next = { status: 409, code: 'request_in_progress' };
+    await remove.click();
+    const working = page.getByRole('status').filter({ hasText: 'Still working on it' });
+    await expect(working).toBeFocused();
+    await expect(working).toContainText('Please wait a moment, then press the button again. It won’t be removed twice.');
+    await expect(working.locator('.ic').first()).toHaveClass('ic ic-clock');
+    await checkScreen(page, info, 'rp-09-still-working', LEFT);
+    await expect(remove).not.toHaveAttribute('aria-disabled', 'true', { timeout: 10_000 });
+
+    // PP-79: too many tries.
+    api.next = { status: 429, code: 'too_many_requests' };
+    await remove.click();
+    const wait = page.getByRole('status').filter({ hasText: 'Please wait a few minutes' });
+    await expect(wait).toBeFocused();
+    await expect(wait).toContainText('Then try again. Nothing was removed.');
+    await checkScreen(page, info, 'rp-10-wait-a-few-minutes', LEFT);
+    expect(payments(s.seatId)).toBe('portal/submitted');
+
+    // PP-77: the reply is lost after the API removed it; the same key goes again and it is removed once.
+    await page.unroute(WITHDRAW);
+    const keys: string[] = [];
+    let lost = false;
+    await page.route(WITHDRAW, async (route) => {
+      keys.push(route.request().headers()['idempotency-key'] ?? '');
+      if (lost) return route.fallback();
+      lost = true;
+      await route.fetch();
+      await route.abort('connectionreset');
+    });
+    await remove.click();
+    const unsure = page.getByRole('alert').filter({ hasText: 'We couldn’t tell if it was removed' });
+    await expect(unsure).toBeFocused();
+    await expect(unsure).toContainText('Check your signal or Wi-Fi, then try again. It won’t be removed twice.');
+    await expect(unsure.locator('.ic').first()).toHaveClass('ic ic-wifioff');
+    const again = page.getByRole('button', { name: 'Try removing again' });
+    await expect(again).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Keep it' })).toBeVisible();
+    await checkScreen(page, info, 'rp-11-could-not-tell', LEFT);
+    await again.click();
+    // A repeat of the parent's own successful request is a success (PP-70), not "already removed".
+    await page.waitForURL(`**/portal/appointment?id=${s.appointmentId}`);
+    await expect(page.getByRole('status').filter({ hasText: 'Your screenshot is removed' })).toBeFocused();
+    expect(keys).toHaveLength(2);
+    expect(keys[0]).toBe(keys[1]);
+    expect(payments(s.seatId)).toBe('portal/withdrawn');
+  });
+
+  test('it changed while the page was open, or there is nothing to remove: a box in focus and no button (PP-72 to PP-76)', async ({ page }, info) => {
+    const s = await paidSeat(page);
+    const mine = ownProof(s.seatId, s.fam.userId);
+    const none = async () => {
+      await expect(page.getByRole('button', { name: /Remove screenshot|Try removing again/ })).toHaveCount(0);
+      await expect(page.getByRole('heading', { name: 'What happens' })).toHaveCount(0);
+      await expect(page.getByRole('link', { name: 'Keep it' })).toHaveCount(0);
+      await expect(heading(page)).toBeVisible();
+    };
+
+    // PP-72: the clinic approved it while the confirm page was open. The API refuses, the page reads again.
+    await page.goto(REMOVE(s.appointmentId), { waitUntil: 'networkidle' });
+    await expect(page.getByRole('button', { name: 'Remove screenshot' })).toBeVisible();
+    review(mine, 'approved');
+    sql(`UPDATE lfh.appointment_participant SET status = 'confirmed' WHERE id = :'s';`, { s: s.seatId });
+    await page.getByRole('button', { name: 'Remove screenshot' }).click();
+    const approved = page.getByRole('status').filter({ hasText: 'The clinic already approved it' });
+    await expect(approved).toBeFocused();
+    await expect(approved).toContainText('Your booking is confirmed, so there is nothing to remove. If the picture was wrong, message us and we’ll sort it out.');
+    await expect(approved.getByRole('link', { name: 'Back to the appointment' })).toHaveClass(/btn-primary/);
+    await expect(approved.getByRole('link', { name: 'Message us on Messenger' })).toBeVisible();
+    await none();
+    expect(payments(s.seatId)).toBe('portal/approved');
+    expect(seatStatus(s.seatId)).toBe('confirmed');
+    await checkScreen(page, info, 'rp-12-already-approved', LEFT);
+
+    // PP-73: not accepted.
+    const b = await paidSeat(page, 'Gab');
+    review(ownProof(b.seatId, b.fam.userId), 'rejected');
+    await page.goto(REMOVE(b.appointmentId), { waitUntil: 'networkidle' });
+    const checked = page.getByRole('status').filter({ hasText: 'The clinic already checked it' });
+    await expect(checked).toBeFocused();
+    await expect(checked).toContainText('It wasn’t accepted, so there is nothing to remove. Open the appointment to see why and to send another.');
+    await none();
+    await checkScreen(page, info, 'rp-13-already-checked', LEFT);
+
+    // PP-75: a screenshot the clinic added is waiting, also after the parent's own was decided. Nothing of it shows.
+    staffProof(b.seatId);
+    await page.goto(REMOVE(b.appointmentId), { waitUntil: 'networkidle' });
+    const clinic = page.getByRole('status').filter({ hasText: 'This one can’t be removed here' });
+    await expect(clinic).toBeFocused();
+    await expect(clinic).toContainText('The clinic added this screenshot to your booking from a message or email you sent. If it was the wrong picture, message us and we’ll sort it out.');
+    await expect(clinic.getByRole('link', { name: 'Message us on Messenger' })).toHaveClass(/btn-primary/);
+    await expect(clinic.getByRole('link', { name: 'Back to the appointment' })).toBeVisible();
+    await expect(page.getByRole('main')).not.toContainText(/SYN STAFF|bank/i);
+    await none();
+    await checkScreen(page, info, 'rp-14-clinic-added', LEFT);
+    // The appointment page keeps PP-05 for it, with no remove link (ADR 0047).
+    await page.goto(`/portal/appointment?id=${b.appointmentId}`, { waitUntil: 'networkidle' });
+    await expect(page.getByText('Sent us the wrong picture?')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Remove this screenshot' })).toHaveCount(0);
+    // And the API removes nothing of the clinic's, whatever the page does.
+    const direct = await page.request.post(`/api/v1/portal/seats/${b.seatId}/payment-proofs/withdraw`, {
+      data: {},
+      headers: { 'Idempotency-Key': randomUUID(), 'Content-Type': 'application/json', Origin: new URL(page.url()).origin },
+    });
+    expect(direct.status()).toBe(409);
+    expect(payments(b.seatId)).toBe('portal/rejected,staff/submitted');
+
+    // PP-76: no screenshot at all; and a cancelled booking.
+    const c = await paidSeat(page, 'Rina');
+    await page.goto(REMOVE(c.appointmentId), { waitUntil: 'networkidle' });
+    const nothing = page.getByRole('status').filter({ hasText: 'There is no screenshot to remove here' });
+    await expect(nothing).toBeFocused();
+    await expect(nothing).toContainText('Open the appointment to see where your booking stands.');
+    await none();
+    await checkScreen(page, info, 'rp-15-nothing-to-remove', LEFT);
+    ownProof(c.seatId, c.fam.userId);
+    sql(`UPDATE lfh.appointment_participant SET status = 'cancelled', cancelled_at = now() WHERE id = :'s';
+         UPDATE lfh.appointment SET status = 'cancelled' WHERE id = :'a' AND status <> 'cancelled';`, { s: c.seatId, a: c.appointmentId });
+    await page.goto(REMOVE(c.appointmentId), { waitUntil: 'networkidle' });
+    await expect(page.getByRole('status').filter({ hasText: 'There is no screenshot to remove here' })).toBeFocused();
+    await none();
+  });
+
+  test('cases 1 and 15: another family’s appointment, an unknown one and no ID all look the same, and nothing is removed', async ({ page }, info) => {
+    const other = await paidSeat(page, 'Lia');
+    ownProof(other.seatId, other.fam.userId);
+    // Signed in as a different parent now.
+    await page.context().clearCookies();
+    const me = await paidSeat(page, 'Mika');
+    const texts: string[] = [];
+    for (const q of [`?id=${other.appointmentId}`, `?id=${randomUUID()}`, '']) {
+      await page.goto(`/portal/appointment/remove-proof${q}`, { waitUntil: 'networkidle' });
+      await expect(page.getByRole('heading', { name: 'We couldn’t find this appointment' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Remove screenshot' })).toHaveCount(0);
+      texts.push(await page.getByRole('main').innerText());
+    }
+    expect(new Set(texts).size).toBe(1);
+    await expect(page.getByRole('main')).not.toContainText('Lia');
+    await checkScreen(page, info, 'rp-16-not-found', LEFT);
+    // Through the API with the other family's seat ID: the same "not found", and their screenshot still waits.
+    const res = await page.request.post(`/api/v1/portal/seats/${other.seatId}/payment-proofs/withdraw`, {
+      data: {},
+      headers: { 'Idempotency-Key': randomUUID(), 'Content-Type': 'application/json', Origin: new URL(page.url()).origin },
+    });
+    expect(res.status()).toBe(404);
+    expect(payments(other.seatId)).toBe('portal/submitted');
+    expect(payments(me.seatId)).toBe('none');
+  });
+
+  test('the clinic sees why the booking is back: the "removed by the family" row note and the review page (SU-80 to SU-83)', async ({ page: parentPage, browser }, info) => {
+    const s = await paidSeat(parentPage);
+    /** The family removes their waiting screenshot, through the API as the page does. */
+    const removeOwn = async () => {
+      const res = await parentPage.request.post(`/api/v1/portal/seats/${s.seatId}/payment-proofs/withdraw`, {
+        data: {},
+        headers: { 'Idempotency-Key': randomUUID(), 'Content-Type': 'application/json', Origin: new URL(parentPage.url()).origin },
+      });
+      expect(res.status()).toBe(200);
+    };
+    const first = ownProof(s.seatId, s.fam.userId);
+    await removeOwn();
+    const surname = sql(`SELECT family_name FROM lfh.client WHERE id = :'c';`, { c: s.fam.kids.Mika! });
+    const staff = await browser.newContext({ viewport: parentPage.viewportSize() ?? undefined, isMobile: info.project.name === 'phone', hasTouch: info.project.name === 'phone' });
+    await ownClientIp(staff);
+    const page = await staff.newPage();
+    await signInStaff(page, await createStaff('coordinator'));
+
+    // SU-80: back under "No proof yet", with the reason.
+    await page.goto('/staff/payments', { waitUntil: 'networkidle' });
+    const found = async () => {
+      await page.getByLabel('Find a family').fill(surname);
+      await expect(page.getByRole('link', { name: new RegExp(`^Add payment screenshot for Mika ${surname}`) })).toBeVisible();
+      await expect(page.locator('.pp-note')).toHaveCount(1);
+    };
+    await found();
+    await expect(page.locator('.pp-note')).toHaveText('1 screenshot removed by the family. 2 more allowed.');
+    await checkScreen(page, info, 'rp-17-clinic-list-removed-by-the-family', LEFT);
+
+    // SU-82: the review page of the removed screenshot says what happened, with nothing to approve or reject.
+    await page.goto(`/staff/payments?proof=${first}`, { waitUntil: 'networkidle' });
+    await expect(page.getByText('Removed by the family').first()).toBeVisible();
+    await expect(page.getByText('The family removed this screenshot before it was reviewed, so there is nothing to approve or reject here.')).toBeVisible();
+    await expect(page.getByText('This proof was already reviewed')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /^Approve|^Reject/ })).toHaveCount(0);
+    await checkScreen(page, info, 'rp-18-clinic-review-removed', LEFT);
+
+    // SU-81: one not accepted and one removed.
+    review(ownProof(s.seatId, s.fam.userId), 'rejected');
+    await page.goto('/staff/payments', { waitUntil: 'networkidle' });
+    await found();
+    await expect(page.locator('.pp-note')).toHaveText('1 not accepted, 1 removed by the family. 1 more allowed.');
+
+    // SU-83: the family removes it while the coordinator has the review page open, then Approve is pressed.
+    const live = ownProof(s.seatId, s.fam.userId);
+    await page.goto(`/staff/payments?proof=${live}`, { waitUntil: 'networkidle' });
+    const approve = page.getByRole('button', { name: 'Approve and confirm seat' });
+    await expect(approve).toBeVisible();
+    await removeOwn();
+    await approve.click();
+    await expect(page.getByText('This proof isn’t waiting for review any more')).toBeVisible();
+    await expect(page.getByRole('main')).toContainText('Someone reviewed it a moment ago, the family removed it, or the booking changed. Nothing was changed by you. Its status is shown below.');
+    await checkScreen(page, info, 'rp-19-clinic-review-removed-meanwhile', LEFT);
+    // Removing never confirms or cancels the seat, and the refused approval confirmed nothing (case 16).
+    expect(seatStatus(s.seatId)).toBe('pending');
+    expect(payments(s.seatId)).toBe('portal/withdrawn,portal/rejected,portal/withdrawn');
+    await staff.close();
   });
 });

@@ -11,6 +11,7 @@ import { type TherapistAccount, createTherapist, manilaDate, setUsualHours, sign
 // apps/api/test/permissions-account-details.test.ts and db/tests/42, 43; these tests hold what the screens do.
 
 const SHOTS = fileURLToPath(new URL('../../../qa/dev-screens/account-details-and-links', import.meta.url));
+const LEFTOVER_SHOTS = fileURLToPath(new URL('../../../qa/dev-screens/launch-2-leftovers', import.meta.url));
 const ACCOUNT_API = /\/api\/v1\/portal\/account$/;
 const PHONE_API = /\/api\/v1\/portal\/account\/phone$/;
 const LINK_API = /\/api\/v1\/staff\/links\/[0-9a-f-]+$/;
@@ -212,24 +213,192 @@ test('too many wrong passwords: the time it reopens, and nothing changes', async
   expect(sql(`SELECT mobile_phone FROM lfh.guardian WHERE id = :'g';`, { g: p.guardianId })).toBe('+15550119876');
 });
 
-test('the email: the password, a code to the new address, then changed', async ({ page }, info) => {
+// ---- Change your email, after the designer's review (design/account-details-and-links/email-change-review.md) ----
+
+const EMAIL_API = /\/api\/v1\/auth\/email$/;
+const EMAIL_CONFIRM_API = /\/api\/v1\/auth\/email\/confirm$/;
+/** No line may say a code or an email was sent, is on its way or will be sent to the new address (the review's rule). */
+const PROMISES = /we sent|we send|we’ll send|we will send|on its way|was sent|has been sent|is sent|emailed you/i;
+const leftover = (page: Page, info: TestInfo, name: string): Promise<void> => screen(page, info, name, LEFTOVER_SHOTS);
+const fulfilOnce = async (page: Page, url: RegExp, status: number, headers: Record<string, string> = {}): Promise<void> => {
+  let done = false;
+  await page.route(url, async (route) => {
+    if (done) return route.fallback();
+    done = true;
+    await route.fulfill({ status, headers, contentType: 'application/problem+json', body: JSON.stringify({ type: 'about:blank', title: 'Error', status, code: status === 429 ? 'too_many_attempts' : 'internal_error' }) });
+  });
+};
+
+test('the email: what step 1 says first, the code step, a 6-digit check, then "You now sign in with" (review 1, 2, 4, 7, 8)', async ({ page }, info) => {
   const p = await parent('Ana');
   await signInFamily(page, p.email);
   await page.goto('/portal/account/email');
+  const main = page.getByRole('main');
+
+  // Step 1 (finding 7): what will happen is said before the button, in this order.
+  await expect(h1(page)).toBeFocused();
+  await expect(page.locator('.phead p')).toHaveText('This is the email you sign in with. The clinic’s emails go to it too.');
+  await expect(main).toContainText(`Your email now: ${p.email}`);
+  await expect(main).toContainText('You’ll need a 6-digit code from your new email’s inbox. Your email changes only after you type that code here.');
   await expect(page.getByLabel('New email')).toHaveAttribute('autocomplete', 'email');
-  await shoot(page, info, 'b-parent-12-change-email');
+  await expect(page.locator('#ad-password-hint')).toHaveText('We ask for it again to keep your child’s details safe.');
+  await expect(page.getByRole('link', { name: 'Forgot your password?' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'I already have a code' })).toBeVisible();
+  await expect(main).toContainText('We’ll tell your old email once it changes.');
+  const order = await main.evaluate((el) => {
+    const text = el.textContent ?? '';
+    return ['Your email now:', 'You’ll need a 6-digit code', 'New email', 'Your password', 'Forgot your password?', 'I already have a code', 'Send the code', 'Cancel', 'We’ll tell your old email'].map((t) => text.indexOf(t));
+  });
+  expect(order.every((n) => n >= 0), `every part is there: ${order.join(',')}`).toBe(true);
+  expect([...order].sort((a, b) => a - b)).toEqual(order);
+  expect(await main.innerText()).not.toMatch(PROMISES);
+  await leftover(page, info, 'ec-01-step-1');
+
   const next = `ana.new.${Date.now()}@example.test`;
   await page.getByLabel('New email').fill(next);
   await page.getByLabel('Your password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Send the code' }).click();
-  await expect(page.getByLabel('Code from the email')).toBeFocused();
-  await shoot(page, info, 'b-parent-13-email-code');
-  await page.getByLabel('Code from the email').fill(latestCode(p.userId, 'change_email_code'));
+
+  // Step 2 (findings 2, 4, 8): where a code would arrive and what to do when none comes; never "we sent".
+  const code = page.getByLabel('6-digit code from the email');
+  await expect(code).toBeFocused();
+  await expect(code).toHaveAttribute('inputmode', 'numeric');
+  await expect(code).toHaveAttribute('autocomplete', 'one-time-code');
+  await expect(code).not.toHaveAttribute('autocapitalize', /.*/);
+  await expect(code).not.toHaveAttribute('maxlength', /.*/);
+  await expect(page.locator('#ad-code-hint')).toHaveText('It works for 15 minutes.');
+  await expect(page.locator('.phead p')).toHaveCount(0);
+  await expect(main).toContainText('Check your email');
+  await expect(main).toContainText(`Look in ${next} for a 6-digit code, then type it here. Your email changes only once you type the code.`);
+  await expect(main).toContainText('No email after a few minutes? Check your spam folder and the spelling of the address. An address that another account already uses can’t get a code. You can go back and try a different email.');
+  await expect(main).toContainText(`Changed your mind? Press Cancel. Your email stays ${p.email}.`);
+  await expect(page.getByRole('button', { name: 'Ask for a new code or use a different email' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Use a different email', exact: true })).toHaveCount(0);
+  expect(await main.innerText()).not.toMatch(PROMISES);
+  await leftover(page, info, 'ec-02-step-2-code');
+
+  // A code of the wrong length is not sent, so it uses up no try (finding 4).
+  const sent: string[] = [];
+  page.on('request', (q) => {
+    if (EMAIL_CONFIRM_API.test(q.url())) sent.push(q.postData() ?? '');
+  });
+  await code.fill('12345');
+  await page.getByRole('button', { name: 'Change my email' }).click();
+  await expect(page.locator('#ad-code-err')).toContainText('The code has 6 digits. Check it and type it again.');
+  expect(sent).toEqual([]);
+  await leftover(page, info, 'ec-03-code-not-6-digits');
+
+  // A wrong code: how to fix it, with a control that is on the page.
+  const good = latestCode(p.userId, 'change_email_code');
+  await code.fill(good === '000000' ? '111111' : '000000');
+  await page.getByRole('button', { name: 'Change my email' }).click();
+  await expect(page.locator('#ad-code-err')).toContainText('That code isn’t right, or it has run out. Check it and type it again, or ask for a new one.');
+  expect(sent).toHaveLength(1);
+  await leftover(page, info, 'ec-04-wrong-code');
+
+  // Pasted with a space in the middle: the spaces are dropped, nothing is cut.
+  await code.fill(`${good.slice(0, 3)} ${good.slice(3)}`);
   await page.getByRole('button', { name: 'Change my email' }).click();
   await page.waitForURL('**/portal/account');
-  await expect(status(page, 'Your email is changed')).toBeFocused();
+  const done = status(page, 'Your email is changed');
+  await expect(done).toBeFocused();
+  // Finding 1: the notice went to the old address, so the banner never says the new one was emailed.
+  await expect(done).toContainText(`You now sign in with ${next}. The clinic’s emails go there from now on. We also told your old email about the change.`);
+  await expect(done).not.toContainText('We emailed');
   await expect(page.locator('dl')).toContainText(next);
-  await shoot(page, info, 'b-parent-14-email-saved');
+  expect(sql(`SELECT count(*) FROM lfh.notification WHERE kind = 'change_email_notice' AND recipient_user_id = :'u';`, { u: p.userId })).toBe('1');
+  await leftover(page, info, 'ec-05-email-changed');
+});
+
+test('the email: "I already have a code" after the tab reloaded, also from another browser; and back to step 1 (review 3, 4)', async ({ page, browser }, info) => {
+  const p = await parent('Ana');
+  await signInFamily(page, p.email);
+  await page.goto('/portal/account/email');
+  const next = `ana.other.${Date.now()}@example.test`;
+  await page.getByLabel('New email').fill(next);
+  await page.getByLabel('Your password').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Send the code' }).click();
+  await expect(page.getByLabel('6-digit code from the email')).toBeFocused();
+
+  // "Ask for a new code or use a different email": step 1 again, the address still filled in, the password empty.
+  await page.getByRole('button', { name: 'Ask for a new code or use a different email' }).click();
+  await expect(page.getByLabel('New email')).toHaveValue(next);
+  await expect(page.getByLabel('Your password')).toHaveValue('');
+  await expect(page.locator('.phead p')).toHaveText('This is the email you sign in with. The clinic’s emails go to it too.');
+
+  // The phone reloads the tab while the parent reads the email: step 1 again, nothing kept on the device (§9.9).
+  await page.reload();
+  await expect(page.getByLabel('New email')).toHaveValue('');
+  await page.getByRole('button', { name: 'I already have a code' }).click();
+  const code = page.getByLabel('6-digit code from the email');
+  await expect(code).toBeFocused();
+  const main = page.getByRole('main');
+  await expect(main).toContainText('Type the 6-digit code you have. Your email changes only once you type it here.');
+  await expect(main).toContainText('No email after a few minutes?');
+  await expect(main).not.toContainText('Look in');
+  expect(await main.innerText()).not.toMatch(PROMISES);
+  await leftover(page, info, 'ec-06-already-have-a-code');
+
+  // The code is the account's, not the tab's: it also works in another browser signed in to the same account.
+  const other = await browser.newContext({ viewport: page.viewportSize() ?? undefined });
+  await ownClientIp(other);
+  const second = await other.newPage();
+  await signInFamily(second, p.email);
+  await second.goto('/portal/account/email');
+  await second.getByRole('button', { name: 'I already have a code' }).click();
+  await second.getByLabel('6-digit code from the email').fill(latestCode(p.userId, 'change_email_code'));
+  await second.getByRole('button', { name: 'Change my email' }).click();
+  await second.waitForURL('**/portal/account');
+  await expect(second.getByRole('status').filter({ hasText: 'Your email is changed' })).toContainText(`You now sign in with ${next}.`);
+  await other.close();
+});
+
+test('the email: an unclear answer at step 1 has no Try again; step 2 says "Too many tries", not passwords (review 5, 6)', async ({ page }, info) => {
+  const p = await parent('Ana');
+  await signInFamily(page, p.email);
+  await page.goto('/portal/account/email');
+  const next = `ana.unsure.${Date.now()}@example.test`;
+
+  // Step 1, a server error: nothing is "saved" here, and the password box is empty again.
+  await fulfilOnce(page, EMAIL_API, 500);
+  await page.getByLabel('New email').fill(next);
+  await page.getByLabel('Your password').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Send the code' }).click();
+  const unsure = alertBox(page, 'We couldn’t tell if your request went through');
+  await expect(unsure).toBeFocused();
+  await expect(unsure).toContainText('Check your connection. If an email with a code arrives, choose ‘I already have a code’. If not, type your password and press Send the code again.');
+  await expect(unsure.getByRole('button')).toHaveCount(0);
+  await expect(page.getByLabel('Your password')).toHaveValue('');
+  await expect(page.getByLabel('New email')).toHaveValue(next);
+  await leftover(page, info, 'ec-07-step-1-not-sure');
+  await page.unroute(EMAIL_API);
+
+  await page.getByLabel('Your password').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Send the code' }).click();
+  const code = page.getByLabel('6-digit code from the email');
+  await expect(code).toBeFocused();
+
+  // Step 2, a server error: the built box and button, with words about the email.
+  await fulfilOnce(page, EMAIL_CONFIRM_API, 500);
+  await code.fill(latestCode(p.userId, 'change_email_code'));
+  await page.getByRole('button', { name: 'Change my email' }).click();
+  const unsure2 = alertBox(page, 'We couldn’t tell if it was saved');
+  await expect(unsure2).toBeFocused();
+  await expect(unsure2).toContainText('Check your connection, then try again. Your email won’t be changed twice.');
+  await expect(unsure2.getByRole('button', { name: 'Try again' })).toBeVisible();
+  await leftover(page, info, 'ec-08-step-2-not-sure');
+  await page.unroute(EMAIL_CONFIRM_API);
+
+  // Step 2, too many tries: codes were typed, not passwords.
+  await fulfilOnce(page, EMAIL_CONFIRM_API, 429, { 'Retry-After': '600' });
+  await unsure2.getByRole('button', { name: 'Try again' }).click();
+  const locked = alertBox(page, 'Too many tries');
+  await expect(locked).toBeFocused();
+  await expect(locked).toContainText(/You can try again at \d{1,2}:\d{2}.*\. Your email hasn’t changed\./);
+  await expect(page.getByText('Too many wrong passwords')).toHaveCount(0);
+  await leftover(page, info, 'ec-09-step-2-too-many-tries');
+  await page.unroute(EMAIL_CONFIRM_API);
+  expect(sql(`SELECT email FROM lfh.app_user WHERE id = :'u';`, { u: p.userId })).toBe(p.email);
 });
 
 test('an adult who is their own contact: no name change here; ask the clinic (Decision 13)', async ({ page }, info) => {

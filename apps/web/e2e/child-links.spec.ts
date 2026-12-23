@@ -446,7 +446,7 @@ test('unclear replies: the same key again, one link; loading, could not load, no
   await screen(page, info, '69-clinic-21-loading');
   list.go();
   await expect(page.getByText('No requests waiting')).toBeVisible();
-  await expect(page.getByRole('main').getByRole('link', { name: 'Back to Today' })).toHaveAttribute('href', '/staff');
+  await expect(page.getByRole('main').getByRole('link', { name: 'Back to my calendar' })).toHaveAttribute('href', '/staff/calendar');
   await screen(page, info, '70-clinic-21-nothing-waiting');
   await page.unrouteAll({ behavior: 'wait' });
   await page.getByRole('link', { name: 'Not approved' }).click();
@@ -475,7 +475,7 @@ test('case 5: a therapist has no menu item, no page and no answer from the API',
   page.on('request', (q) => {
     if (q.url().includes('/child-links')) asked.push(q.url());
   });
-  await page.goto('/staff');
+  await page.goto('/staff/calendar');
   const nav = await menu(page, info, 'Staff menu');
   await expect(nav.getByRole('link', { name: 'Payment proofs' })).toBeVisible();
   await expect(nav.getByRole('link', { name: /Child links/ })).toHaveCount(0);
