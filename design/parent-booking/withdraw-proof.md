@@ -7,7 +7,8 @@ Written 2026-12-23 by the UI/UX & Content Designer. Design only: nothing here is
 - **Rule book:** `SKILL.md` §5.23 to §5.29 (payment proofs; §5.29 lets a parent withdraw their own screenshot while it waits), §13 (screens), §14 (wording), §16.68 and §16.59 (open questions). Rules are cited, not copied.
 - **Decisions it rests on:** ADR 0046 and ADR 0047 (screenshots the clinic adds for a family; the parent must not be able to remove those), ADR 0051 (the My children withdraw page, whose pattern this reuses).
 - **Mockup (clickable, made-up data):** `design/parent-booking/withdraw-proof/mockup.html`
-- **Screenshots:** 16 taken, at 375px and 1366×900 (list in section 10). **They are not in this folder yet.** The screenshot tool can only save inside the main project folder's git-ignored `.playwright-mcp/` folder, so they are there as `withdraw-proof-NN-….png` and need one copy into `design/parent-booking/withdraw-proof/screens/` (section 10).
+- **Research:** `design/parent-booking/withdraw-proof/research-comparison.md` (`SKILL.md` §13.14).
+- **Screenshots:** 16, at 375px and 1366×900, in `design/parent-booking/withdraw-proof/screens/` (list in section 10).
 - **Every new text:** `NEEDS CLINIC APPROVAL`. IDs continue the payment series: PP-60 to PP-80 for the parent, SU-80 to SU-84 for the clinic.
 
 ---
@@ -41,14 +42,16 @@ Written 2026-12-23 by the UI/UX & Content Designer. Design only: nothing here is
 
 ## 2. Research (`SKILL.md` §13.14)
 
-**Judgement: the full research step does not apply.** This is a small change that reuses an approved pattern from our own site (the My children withdraw page and the Cancel page), which §13.14 exempts. I did a light check anyway, two searches, **search summaries only, pages not opened**, with nothing about the clinic in the queries:
+**The research is in `design/parent-booking/withdraw-proof/research-comparison.md`:** the sources with their URLs, the findings, which findings each option uses, and what could not be seen. The remove-screenshot page is a new screen with its own route, so §13.14 applies to it.
 
-| Source | What the summary says | Used how |
-|---|---|---|
-| Nielsen Norman Group, "Confirmation dialogs can prevent user errors, if not overused" | Confirm only actions that can't be undone; a vague "Are you sure?" gets a reflex yes; name the action on the button; undo is better where possible. | Undo isn't possible here (a withdrawn screenshot is final and counts toward 3), so one confirm step is justified. The button says "Remove screenshot", not "Yes" or "Confirm", and the page says what will happen. |
-| UK government design systems, file upload (HMRC, DWP) | Each uploaded file gets a "Remove" link, with hidden text naming the file. No confirm step is described; those files are removed before submitting. | The link sits beside the thing it removes and its name says what it removes. Ours differs because the picture has already been sent to the clinic. |
+In short:
 
-Sources: [NN/g confirmation dialogs](https://www.nngroup.com/articles/confirmation-dialog/) · [HMRC file upload](https://design.tax.service.gov.uk/hmrc-design-patterns/file-upload) · [DWP file upload](https://design-system.dwp.gov.uk/contribute/file-upload). Patterns only; no text copied (`SKILL.md` §13.13). The UXKIN comparison tool was not used (not connected).
+- A confirm step is right for an action that can't be undone, and one step is enough. The page says what is removed and what happens next, and the buttons are named by what they do ("Remove screenshot", "Keep it"), not "Yes" or "Confirm".
+- The link sits beside the thing it removes, and its text says what it removes.
+- After the removal the parent is told it happened and can send the right picture straight away.
+- **One finding goes against Option 1:** most design systems confirm in a dialog, not on a page of its own. Option 1 keeps the page because every other confirm step on this site is one, and for the reasons in section 3.
+
+**Said plainly:** the options below were drawn after a light search only (two searches, summaries read, pages not opened). The research file was written afterwards, the same day, after the owner picked Option 1. Nothing in it changes that choice. Patterns only; no text copied (`SKILL.md` §13.13).
 
 ## 3. The two options
 
@@ -241,7 +244,7 @@ Left as it is, for the developer to match to the build rather than to my drawing
 
 Phone is a 375px-wide window (the pictures are 360px wide where the page is long enough to scroll, because the scrollbar takes 15px); desktop is 1366×900. All data is made up.
 
-**Where they are now:** `C:\Users\SOIT\Desktop\Love Faith Hope Speech Therapy\.playwright-mcp\`, each file name below with `withdraw-proof-` in front. That folder is git-ignored tool scratch space; it is the only place the screenshot tool is allowed to save. **Where they belong:** `design/parent-booking/withdraw-proof/screens/` in this worktree, under the names below. I have no tool that can copy a picture, so the Chief AI needs to copy them.
+**Where they are:** `design/parent-booking/withdraw-proof/screens/`, all 16, under the names below.
 
 | File | Shows |
 |---|---|

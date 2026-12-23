@@ -119,7 +119,7 @@ Items already on the list are only referred to: S5, S19 (clinic Q41), Q18, Q68, 
 
 Phone 390 × 844 (parent), laptop 1366 × 900 (clinic). `all-` = the same in every option (taken from A).
 
-**Where they are:** the browser tool may only write inside the main repository folder, so the PNGs are in `C:\Users\SOIT\Desktop\Love Faith Hope Speech Therapy\.playwright-mcp\aac-requests\screens\` (git-ignored). They belong in `design/aac-requests/screens/` in this worktree, and the Chief AI copies them there. The mockups also opened on a blank page with the same CSS and script loaded through the browser, because it blocks `file:` addresses.
+**Where they are:** the browser tool may only write inside the main repository folder, so the PNGs are in `.playwright-mcp\aac-requests\screens\` (git-ignored). They belong in `design/aac-requests/screens/` in this worktree, and the Chief AI copies them there. The mockups also opened on a blank page with the same CSS and script loaded through the browser, because it blocks `file:` addresses.
 
 | File | Shows |
 |---|---|

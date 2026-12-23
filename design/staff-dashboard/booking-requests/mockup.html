@@ -114,7 +114,7 @@ function list(s){
  if(s==='empty')return head+`<div class="stack list"><div class="nar">${box('','check','No bookings waiting','When a family books in the portal, the booking shows here until you answer. '+CL,'<a class="lnk" href="#0">Back to my calendar</a>')}</div>${foot}</div>`;
  const ban=s==='declined'?box('ok','check','Yna’s booking is declined',`The time is free again. An email is on its way to Mila. It doesn’t say why. ${CL}`,'','status'):'';
  const rows=ROWS.filter((r)=>!(s==='declined'&&r.id==='yna')).map((r)=>row(r,r.id==='yna'&&['busy','done','unsure','gone','wait'].includes(s)?s:r.id==='gab'&&s==='moved'?'moved':'')).join('');
- return head+`<div class="stack list">${ban}<ul class="rows">${rows}</ul><section class="gh" aria-labelledby="ph"><h2 id="ph">Time has passed</h2><p>Nobody answered this one before its session time. If the session happened, record it: that confirms it, and no email goes out. If it didn’t, cancel it: the family gets the cancellation email. ${CL}</p></section><ul class="rows">${pastRow(PAST)}</ul>${foot}</div>`;
+ return head+`<div class="stack list">${ban}<ul class="rows">${rows}</ul><section class="gh" aria-labelledby="ph"><h2 id="ph">Time has passed</h2><p>Nobody answered this one before its session time. If the session happened, record it: that confirms it, and no email goes out. If it didn’t, cancel it: the Cancel page says whether the family is emailed. ${CL}</p></section><ul class="rows">${pastRow(PAST)}</ul>${foot}</div>`;
 }
 function decline(s){
  const r=ROWS.find((x)=>x.id===who)||ROWS[0];

@@ -1,6 +1,6 @@
 # Booking requests (staff): spec for Option B
 
-**Date:** 2026-12-23. **Status:** draft. It is final only once the owner picks Option B (`options.md` §7) and the clinic approves the wording. **Decision:** ADR 0056.
+**Date:** 2026-12-23. **Status:** the design is decided: the owner picked Option B on 2026-12-23 (ADR 0056 Amendment 1). The wording is not approved: every text waits for the clinic. **Decision:** ADR 0056 and its Amendment 1.
 **Mockup:** `mockup.html` (use the "Screen and state" list). **Research:** `research-comparison.md`.
 Rules are cited as `SKILL.md §n`, never copied. Every text below is `NEEDS CLINIC APPROVAL`. `{child}` and `{parent}` are first names; `{child short}` and `{parent short}` are the short names staff pages already use.
 
@@ -50,13 +50,13 @@ Every seat waiting for the clinic that needs no payment, on an appointment that 
 | BQ-12 | Row link | Can't confirm |
 | BQ-13 | BQ-12, name for screen readers | Can't confirm {child}'s booking |
 | BQ-14 | Second group heading | Time has passed |
-| BQ-15 | Under BQ-14 | Nobody answered this one before its session time. If the session happened, record it: that confirms it, and no email goes out. If it didn't, cancel it: the family gets the cancellation email. ("this one" becomes "these" for two or more.) |
+| BQ-15 | Under BQ-14 | Replaced by BQ-74 (section 2.5). The old text promised a cancellation email the family may not get. |
 | BQ-16 | Passed row button (outline) | Record it. Screen readers: Record {child}'s session in Session history |
 | BQ-17 | Passed row link | Cancel it. Screen readers: Cancel {child}'s session |
 | BQ-18 | Note under the list (info icon) | Bookings that need payment aren't listed here. They are confirmed when you approve the payment proof. |
 | BQ-19 | Link under BQ-18 | Open Payment proofs |
 
-BQ-15 and BQ-18 depend on `SKILL.md` §5.33 and §5.23–5.25 staying as they are, and on §16.24 (open for the clinic).
+BQ-74 and BQ-18 depend on `SKILL.md` §5.33 and §5.23–5.25 staying as they are, and on §16.24 (open for the clinic).
 
 BQ-16 opens Session history at that session, where recording attendance confirms it (`SKILL.md` §5.33). BQ-17 opens the calendar's built Cancel for that session. **Developer to check:** that both built pages accept a session that has ended and was never confirmed. If one does not, say so before building; the design then needs a different second action.
 
@@ -69,6 +69,23 @@ BQ-16 opens Session history at that session, where recording attendance confirms
 | BQ-22 | Did not load | Box, alert icon. **The list didn't load** / Nothing was changed. Check the connection, then try again. / Button: Try again |
 | BQ-23 | Not for this account (403) | The built "You can't do this" card. Line: Booking requests are answered by the clinic office: the coordinator or the clinic admin. / Button: Back to my calendar |
 | BQ-24 | Signed out (401) | The usual staff sign-in, returning to this page afterwards. No new text. |
+
+### 2.5 Added 2026-12-23: the "Time has passed" note, and a contact whose link has ended
+
+All `NEEDS CLINIC APPROVAL`.
+
+| ID | Where | Text |
+|---|---|---|
+| BQ-74 | Under BQ-14. Replaces BQ-15 | Nobody answered this one before its session time. If the session happened, record it: that confirms it, and no email goes out. If it didn't, cancel it: the Cancel page says whether the family is emailed. ("this one" becomes "these" for two or more.) |
+| BQ-75 | Row of a booking whose contact's link to the client has ended: a note where Confirm would be (info icon) | {parent short}'s link to {child short} has ended, so this booking can't be confirmed. |
+
+**A contact whose link to the client has ended** (`SKILL.md` §8.25): the booking can't be confirmed with that person.
+
+- The row shows **no Confirm button**. It shows BQ-75 and the "Can't confirm" link (BQ-12, BQ-13).
+- The note is text with an icon, not a greyed-out button, so nothing on the row looks pressable and broken.
+- A Confirm that is refused for this reason (the link ended after the list loaded) shows BQ-76 (section 3).
+- The Can't confirm page for such a booking is BQ-77 (section 4).
+- A row under "Time has passed" is unchanged: Record it and Cancel it stay.
 
 ## 3. Confirming (one tap)
 
@@ -87,11 +104,13 @@ Pressing Confirm sends the answer at once. There is no confirm page (`options.md
 | BQ-38 | The session is over | Box, info icon. **This session's time has passed** / Nothing was confirmed. Record it or cancel it below. The list loads again, and the booking shows under "Time has passed". |
 | BQ-39 | Still working (the first try has not finished) | Box above the row, clock icon. **Still working on it** / Wait a moment, then press Confirm again. It won't be confirmed twice. |
 | BQ-40 | Any other refusal | Box above the row, alert icon. **We couldn't confirm this booking** / Nothing was changed. Try again, or open it in your calendar. |
+| BQ-76 | The contact's link to the client has ended (added 2026-12-23) | Box above the row, info icon. **This booking can't be confirmed** / {Parent}'s link to {child} has ended, so the booking can't be confirmed with them. Decline it. If the session should still happen, book it again with a contact who is linked to {child}. / The row loses its Confirm button and shows BQ-75 and the "Can't confirm" link. |
 
 Rules:
 
 - BQ-31, BQ-32, BQ-35 and BQ-36 stay until the page is left or loaded again; they live in memory only, never in the address or on the device.
-- BQ-32 is shown whenever the API reports that nobody was emailed (for example the contact has no email address, or the person's link to the child has ended, `SKILL.md` §8.25). The screen never claims an email it was not told about.
+- BQ-32 is shown whenever the API reports that nobody was emailed (for example the contact has no email address). The screen never claims an email it was not told about. A contact whose link to the child has ended is a different case: the confirm is refused (BQ-76).
+- BQ-76 stays until the page is left or loaded again. The menu count does not change: the booking still waits for an answer.
 - The menu count drops by one after BQ-31, BQ-32, BQ-35 and BQ-36.
 - "Try confirming again" reuses the same Idempotency-Key as the first try (`SKILL.md` §11.5). A new key is made only for a new answer, for example after BQ-34.
 
@@ -112,6 +131,14 @@ Opened by BQ-12. It loads the booking fresh.
 | BQ-58 | Link | Keep it waiting (back to the list; nothing changes) |
 
 When the API reports that nobody will be emailed, item 2 of BQ-54 reads instead: "No email goes out for this one. Please tell the family yourself." The developer must confirm that this is knowable before the answer is sent; if not, the line stays general ("The family is emailed that the clinic could not confirm this booking. It doesn't say why.") and BQ-63 carries the truth.
+
+**Added 2026-12-23.** All `NEEDS CLINIC APPROVAL`.
+
+| ID | Where | Text or rule |
+|---|---|---|
+| BQ-72 | The BQ-55 box, when the API reports that the contact will not be emailed. Same heading, "Would another time work?" | Moving keeps the booking. Nobody is emailed about the new time. It still waits for your answer after the move. |
+| BQ-73 | BQ-54, item 3 ("{parent} can book another time in the portal.") | Shown only when the contact is linked to the client **and** has an account. Otherwise the list has two items. No new text. |
+| BQ-77 | The page for a booking whose contact's link to the client has ended | It offers **Decline this booking** (BQ-56) and **Keep it waiting** (BQ-58) only. No Move: BQ-55, BQ-72 and BQ-57 are not shown. Item 2 of BQ-54 is the no-email line below, and item 3 is not shown (BQ-73). Above the card, a box, info icon, with BQ-76's heading and body. |
 
 | ID | State | What shows |
 |---|---|---|
@@ -141,6 +168,8 @@ The Chief AI writes the contract. The design needs:
 5. **Decline.** Takes the same three things. Coordinator or admin only. Only for a booking still waiting whose session has not ended. It cancels with the existing reason `clinic_declined`, frees the time, and queues the existing cancellation email under the same recipient rules. It returns whether an email was queued. Refusals to tell apart: changed, already confirmed, already cancelled, session over, still running. Whether this is a new action or the built staff cancel accepting `clinic_declined` for a waiting booking is the Chief AI's choice; either way the three built cancel reasons do not gain a fourth choice on the calendar's Cancel page.
 6. **Tests owed** are named in ADR 0056 (API cases 9, 10, 12 and 16). The design adds nothing to them, except that "changed meanwhile" should be tested with a parent move between the list load and the answer.
 
+7. **Added 2026-12-23, for BQ-72 to BQ-77.** The list and the one-booking answer also need: whether the contact's link to the client has ended, and whether the contact is linked and has an account. Confirm must tell apart one more refusal: the contact's link has ended. The Chief AI writes these into the contract.
+
 Optional, not needed for this page: a line in the calendar's session panel for a waiting booking, "Answer it in Booking requests", linking here.
 
 ## 6. Accessibility
@@ -166,5 +195,6 @@ Checked in the mockup by measuring; not checked with a screen reader, by a keybo
 
 ## 8. Known small things
 
+- The mockup shows BQ-74. It does not draw BQ-72, BQ-73 or BQ-75 to BQ-77; for those, this spec is the reference.
 - On desktop the "Time has passed" card's columns do not line up exactly with the cards above it, because each card sizes its own columns. Acceptable; fix only if cheap.
 - A long time range ("Thu 21 Jan, 11:00 AM to 12:00 PM") wraps to two lines on a phone. It stays readable.
