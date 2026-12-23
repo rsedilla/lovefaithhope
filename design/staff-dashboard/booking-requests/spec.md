@@ -130,7 +130,7 @@ Opened by BQ-12. It loads the booking fresh.
 | BQ-57 | Second button (outline) | Move to another time (the built Move page for this session) |
 | BQ-58 | Link | Keep it waiting (back to the list; nothing changes) |
 
-When the API reports that nobody will be emailed, item 2 of BQ-54 reads instead: "No email goes out for this one. Please tell the family yourself." The developer must confirm that this is knowable before the answer is sent; if not, the line stays general ("The family is emailed that the clinic could not confirm this booking. It doesn't say why.") and BQ-63 carries the truth.
+When the API reports that nobody will be emailed and the contact is still linked to the client, item 2 of BQ-54 reads instead (link ended: BQ-78): "No email goes out for this one. Please tell the family yourself." The developer must confirm that this is knowable before the answer is sent; if not, the line stays general ("The family is emailed that the clinic could not confirm this booking. It doesn't say why.") and BQ-63 carries the truth.
 
 **Added 2026-12-23.** All `NEEDS CLINIC APPROVAL`.
 
@@ -138,15 +138,16 @@ When the API reports that nobody will be emailed, item 2 of BQ-54 reads instead:
 |---|---|---|
 | BQ-72 | The BQ-55 box, when the API reports that the contact will not be emailed. Same heading, "Would another time work?" | Moving keeps the booking. Nobody is emailed about the new time. It still waits for your answer after the move. |
 | BQ-73 | BQ-54, item 3 ("{parent} can book another time in the portal.") | Shown only when the contact is linked to the client **and** has an account. Otherwise the list has two items. No new text. |
-| BQ-77 | The page for a booking whose contact's link to the client has ended | It offers **Decline this booking** (BQ-56) and **Keep it waiting** (BQ-58) only. No Move: BQ-55, BQ-72 and BQ-57 are not shown. Item 2 of BQ-54 is the no-email line below, and item 3 is not shown (BQ-73). Above the card, a box, info icon, with BQ-76's heading and body. |
+| BQ-77 | The page for a booking whose contact's link to the client has ended | It offers **Decline this booking** (BQ-56) and **Keep it waiting** (BQ-58) only. No Move: BQ-55, BQ-72 and BQ-57 are not shown. Item 2 of BQ-54 is BQ-78, and item 3 is not shown (BQ-73). Above the card, a box, info icon, with BQ-76's heading and body. |
+| BQ-78 | BQ-54, item 2, on the BQ-77 page, and the last part of BQ-63: the contact's link to the client has ended, with or without an email address on file | No email goes out for this one. Decide who needs to know, then tell them yourself. |
 
 | ID | State | What shows |
 |---|---|---|
 | BQ-60 | Loading | Back link, title without the name ("Can't confirm this booking?"), a grey placeholder card. Screen readers hear "Loading the booking." |
 | BQ-61 | Declining | The main button reads "Declining…" with a spinner and does nothing if pressed again. |
 | BQ-62 | Declined, an email was queued | Back on the list, a box at the top, check icon. **{child}'s booking is declined** / The time is free again. An email is on its way to {parent}. It doesn't say why. |
-| BQ-63 | Declined, no email was queued | Same box. **{child}'s booking is declined** / The time is free again. No email goes out for this one. Please tell the family yourself. |
-| BQ-64 | Not sure | Box above the card, no-connection icon. **We couldn't tell if {child}'s booking was declined** / Check the connection, then try again. It won't be declined twice, and {parent} won't get two emails. / The button reads "Try declining again". Same Idempotency-Key. |
+| BQ-63 | Declined, no email was queued | Same box. **{child}'s booking is declined** / Contact still linked to the client: The time is free again. No email goes out for this one. Please tell the family yourself. / Contact's link ended (added 2026-12-23, `NEEDS CLINIC APPROVAL`): The time is free again. No email goes out for this one. Decide who needs to know, then tell them yourself. |
+| BQ-64 | Not sure | Box above the card, no-connection icon. **We couldn't tell if {child}'s booking was declined** / Check the connection, then try again. It won't be declined twice, and {parent} won't get two emails. / On the BQ-77 page (link ended; added 2026-12-23, `NEEDS CLINIC APPROVAL`), the text is only: Check the connection, then try again. It won't be declined twice. / The button reads "Try declining again". Same Idempotency-Key. |
 | BQ-65 | The family moved it meanwhile | Box above the card, info icon. **{parent} moved this booking** / It is now {day, time range}. Nothing was declined. Check the new time before you answer. BQ-52 shows the new time. |
 | BQ-66 | Already confirmed | Only a box, info icon. **This booking is already confirmed** / It was confirmed a moment ago, maybe in another tab. Nothing was changed just now. To cancel a confirmed session, open it in your calendar. / Button: All booking requests. Link: Open that day in my calendar |
 | BQ-67 | Already cancelled | Only a box, info icon. **This booking was already cancelled** / There is nothing left to answer. Nothing was changed just now. / Button: All booking requests |
@@ -168,7 +169,7 @@ The Chief AI writes the contract. The design needs:
 5. **Decline.** Takes the same three things. Coordinator or admin only. Only for a booking still waiting whose session has not ended. It cancels with the existing reason `clinic_declined`, frees the time, and queues the existing cancellation email under the same recipient rules. It returns whether an email was queued. Refusals to tell apart: changed, already confirmed, already cancelled, session over, still running. Whether this is a new action or the built staff cancel accepting `clinic_declined` for a waiting booking is the Chief AI's choice; either way the three built cancel reasons do not gain a fourth choice on the calendar's Cancel page.
 6. **Tests owed** are named in ADR 0056 (API cases 9, 10, 12 and 16). The design adds nothing to them, except that "changed meanwhile" should be tested with a parent move between the list load and the answer.
 
-7. **Added 2026-12-23, for BQ-72 to BQ-77.** The list and the one-booking answer also need: whether the contact's link to the client has ended, and whether the contact is linked and has an account. Confirm must tell apart one more refusal: the contact's link has ended. The Chief AI writes these into the contract.
+7. **Added 2026-12-23, for BQ-72 to BQ-78.** The list and the one-booking answer also need: whether the contact's link to the client has ended, and whether the contact is linked and has an account. Confirm must tell apart one more refusal: the contact's link has ended. The answer to Decline also says whether the link has ended, because it can end after the page loaded; BQ-63 uses that answer, not what the page loaded. The Chief AI writes these into the contract.
 
 Optional, not needed for this page: a line in the calendar's session panel for a waiting booking, "Answer it in Booking requests", linking here.
 
@@ -195,6 +196,6 @@ Checked in the mockup by measuring; not checked with a screen reader, by a keybo
 
 ## 8. Known small things
 
-- The mockup shows BQ-74. It does not draw BQ-72, BQ-73 or BQ-75 to BQ-77; for those, this spec is the reference.
+- The mockup shows BQ-74. It does not draw BQ-72, BQ-73 or BQ-75 to BQ-78; for those, this spec is the reference.
 - On desktop the "Time has passed" card's columns do not line up exactly with the cards above it, because each card sizes its own columns. Acceptable; fix only if cheap.
 - A long time range ("Thu 21 Jan, 11:00 AM to 12:00 PM") wraps to two lines on a phone. It stays readable.
