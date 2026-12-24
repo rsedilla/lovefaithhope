@@ -112,14 +112,33 @@ export function moveNote(r: Pick<BookingRequest, 'parent' | 'willEmail' | 'conta
     : 'Moving keeps the booking. Nobody is emailed about the new time. It still waits for your answer after the move.';
 }
 
-/** BQ-54, BQ-73: the numbered list of "What declining does". Item 3 only for a contact who can book in the portal. */
+/** BQ-78, and the last part of BQ-63: the contact's link has ended. It names no one to tell; the clinic decides. */
+const ENDED_NO_EMAIL = 'No email goes out for this one. Decide who needs to know, then tell them yourself.';
+const LINKED_NO_EMAIL = 'No email goes out for this one. Please tell the family yourself.';
+
+/** BQ-62, BQ-63: the declined box, from the answer to Decline, never from what the page loaded. */
+export function declinedNote(r: { readonly parent: string; readonly emailQueued: boolean; readonly linkEnded: boolean }): string {
+  if (r.emailQueued) return `The time is free again. An email is on its way to ${r.parent}. It doesn’t say why.`;
+  return `The time is free again. ${r.linkEnded ? ENDED_NO_EMAIL : LINKED_NO_EMAIL}`;
+}
+
+/** BQ-64: a contact whose link has ended gets no email, so none is mentioned. */
+export function unsureDeclineNote(r: Pick<BookingRequest, 'parent' | 'contactLinked'>): string {
+  return r.contactLinked
+    ? `Check the connection, then try again. It won’t be declined twice, and ${r.parent.firstName} won’t get two emails.`
+    : 'Check the connection, then try again. It won’t be declined twice.';
+}
+
+/** BQ-54, BQ-73, BQ-78: the numbered list of "What declining does". Item 3 only for a contact who can book in the portal. */
 export function decliningDoes(r: Pick<BookingRequest, 'parent' | 'willEmail' | 'contactLinked' | 'contactCanBook'>): string[] {
   const parent = r.parent.firstName;
   return [
     'The booking is cancelled, and the time is free again.',
-    r.willEmail && r.contactLinked
-      ? `${parent} gets an email that the clinic could not confirm this booking. It doesn’t say why.`
-      : 'No email goes out for this one. Please tell the family yourself.',
+    !r.contactLinked
+      ? ENDED_NO_EMAIL
+      : r.willEmail
+        ? `${parent} gets an email that the clinic could not confirm this booking. It doesn’t say why.`
+        : LINKED_NO_EMAIL,
     ...(r.contactLinked && r.contactCanBook ? [`${parent} can book another time in the portal.`] : []),
   ];
 }

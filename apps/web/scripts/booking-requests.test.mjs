@@ -6,6 +6,7 @@ import {
   calendarDay,
   cantConfirm,
   daysFromToday,
+  declinedNote,
   decliningDoes,
   endedBody,
   endedRowNote,
@@ -18,6 +19,7 @@ import {
   serviceLine,
   settles,
   shortOf,
+  unsureDeclineNote,
   whenFull,
   whenSpoken,
 } from '../src/lib/booking-requests.ts';
@@ -88,11 +90,12 @@ describe('booking requests: the row’s words', () => {
   });
 });
 
-describe('booking requests: the page never claims an email or a way out the API didn’t give (BQ-54, BQ-72 to BQ-77)', () => {
+describe('booking requests: the page never claims an email or a way out the API didn’t give (BQ-54, BQ-72 to BQ-78)', () => {
   const people = { child: { firstName: 'Yna', initial: 'H' }, parent: { firstName: 'Ana', initial: 'H' } };
   const row = (willEmail, contactLinked, contactCanBook) => ({ ...people, willEmail, contactLinked, contactCanBook });
   const CANCELLED = 'The booking is cancelled, and the time is free again.';
   const NO_EMAIL = 'No email goes out for this one. Please tell the family yourself.';
+  const ENDED = 'No email goes out for this one. Decide who needs to know, then tell them yourself.';
 
   it('BQ-54: linked, with an account and an address: the email and the portal are both named', () => {
     assert.deepEqual(decliningDoes(row(true, true, true)), [
@@ -105,8 +108,19 @@ describe('booking requests: the page never claims an email or a way out the API 
     assert.deepEqual(decliningDoes(row(false, true, false)), [CANCELLED, NO_EMAIL]);
     assert.equal(decliningDoes(row(true, true, false)).length, 2);
   });
-  it('BQ-77: a link that has ended: no email line and no portal line, whatever else is said', () => {
-    for (const r of [row(false, false, false), row(true, false, true)]) assert.deepEqual(decliningDoes(r), [CANCELLED, NO_EMAIL]);
+  it('BQ-77, BQ-78: a link that has ended: no email line and no portal line, whatever else is said', () => {
+    for (const r of [row(false, false, false), row(true, false, true)]) assert.deepEqual(decliningDoes(r), [CANCELLED, ENDED]);
+  });
+  it('BQ-62, BQ-63: the declined box follows the answer: emailed, linked with no email, link ended', () => {
+    const told = (emailQueued, linkEnded) => declinedNote({ parent: 'Ana', emailQueued, linkEnded });
+    assert.equal(told(true, false), 'The time is free again. An email is on its way to Ana. It doesn’t say why.');
+    assert.equal(told(false, false), `The time is free again. ${NO_EMAIL}`);
+    assert.equal(told(false, true), `The time is free again. ${ENDED}`);
+    assert.doesNotMatch(told(false, true), /no email on file|tell the family/i);
+  });
+  it('BQ-64: no email is mentioned to a contact whose link has ended', () => {
+    assert.equal(unsureDeclineNote(row(true, true, true)), 'Check the connection, then try again. It won’t be declined twice, and Ana won’t get two emails.');
+    assert.equal(unsureDeclineNote(row(false, false, false)), 'Check the connection, then try again. It won’t be declined twice.');
   });
   it('BQ-55, BQ-72, BQ-77: Move promises an email only when one goes, and isn’t offered once the link has ended', () => {
     assert.equal(moveNote(row(true, true, true)), 'Moving keeps the booking and emails Ana the new time. It still waits for your answer after the move.');

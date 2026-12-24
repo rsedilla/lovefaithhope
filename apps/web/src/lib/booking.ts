@@ -62,14 +62,54 @@ export function modeWord(mode: SessionMode): string {
 }
 
 /**
- * The contacts of a session who get its emails, and those with no email on file, by first name, each once (add-family
- * spec §10.1). Seats cancelled before are left out. `unknown`: the API doesn't say, because a therapist no longer sees
- * the contact of a session (the link has ended).
+ * Who a move or a cancellation reaches, seat by seat (add-family spec §10.3, first row that fits): `unknown`, the API
+ * doesn't say, because a therapist no longer sees the contact; `ended`, the contact's link to that seat's client has
+ * ended, with or without an address, once for each contact and client, never merged by first name; `unreached`, linked
+ * with no email on file; `reached`, linked with an address. The last two are first names, each once.
  */
-export function byEmail(seats: readonly Pick<StaffSeat, 'state' | 'guardianName' | 'guardianHasEmail'>[]): { reached: string[]; unreached: string[]; unknown: boolean } {
-  const live = seats.filter((s) => s.state !== 'cancelled');
-  const names = (has: boolean) => [...new Set(live.filter((s) => s.guardianHasEmail === has).map((s) => firstWord(s.guardianName)))];
-  return { reached: names(true), unreached: names(false), unknown: live.some((s) => s.guardianHasEmail === null) };
+export function reachOf(seats: readonly EmailSeat[]): Reach {
+  const known = seats.filter((s) => s.guardianHasEmail !== null && s.guardianLinkEnded !== null);
+  const names = (has: boolean) => [
+    ...new Set(known.filter((s) => !s.guardianLinkEnded && s.guardianHasEmail === has).map((s) => firstWord(s.guardianName))),
+  ];
+  const ended = new Map(
+    known
+      .filter((s) => s.guardianLinkEnded)
+      .map((s) => [`${s.guardianId} ${s.clientId}`, { contact: firstWord(s.guardianName), child: s.firstName ?? 'the client' }]),
+  );
+  return {
+    reached: names(true),
+    ended: [...ended].map(([key, who]) => ({ key, ...who })),
+    unreached: names(false),
+    unknown: known.length < seats.length,
+  };
+}
+
+/** The same for the seats that aren't cancelled: Move form, Moved and Cancel form. */
+export function byEmail(seats: readonly EmailSeat[]): Reach {
+  return reachOf(seats.filter((s) => s.state !== 'cancelled'));
+}
+
+type EmailSeat = Pick<StaffSeat, 'state' | 'clientId' | 'firstName' | 'guardianId' | 'guardianName' | 'guardianHasEmail' | 'guardianLinkEnded'>;
+export interface Reach {
+  readonly reached: string[];
+  readonly ended: { readonly key: string; readonly contact: string; readonly child: string }[];
+  readonly unreached: string[];
+  readonly unknown: boolean;
+}
+
+/**
+ * The seats a cancellation cancelled, as its answer describes them: every seat of the answer but those already
+ * cancelled when the page opened. Their facts come from the answer, because a link can end in between (spec §10.3).
+ */
+export function cancelledNow<T extends Pick<StaffSeat, 'seatId' | 'state'>>(before: readonly T[], after: readonly T[]): T[] {
+  const gone = new Set(before.filter((s) => s.state === 'cancelled').map((s) => s.seatId));
+  return after.filter((s) => !gone.has(s.seatId));
+}
+
+/** AF-134: why nobody is emailed. It names no one to tell: the clinic decides. */
+export function endedLine({ contact, child }: { contact: string; child: string }): string {
+  return `${possessive(contact)} link to ${child} has ended, so ${contact} gets no email about ${possessive(child)} session, and nobody is emailed instead. Decide who needs to know, then tell them yourself.`;
 }
 
 /** "Ana gets an email", "Ana and Ben get an email". */

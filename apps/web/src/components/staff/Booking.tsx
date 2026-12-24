@@ -12,6 +12,7 @@ import {
   type ExceptionRule,
   type FamilyChoice,
   RULE_WORDS,
+  type Reach,
   type SessionMode,
   type Slot,
   type StaffAppointment,
@@ -19,6 +20,8 @@ import {
   type StaffServices,
   ageText,
   byEmail,
+  cancelledNow,
+  endedLine,
   firstWord,
   getEmail,
   groupCode,
@@ -27,6 +30,7 @@ import {
   modeWord,
   modesOf,
   possessive,
+  reachOf,
   refusalText,
   seatStatusText,
   spellCode,
@@ -1154,10 +1158,18 @@ function sessionOwner(a: StaffAppointment): string {
   return names.length > 0 ? `${possessive(listWords(names))} session` : 'this session';
 }
 
-/** AF-105, AF-108: one line for each contact the site can't email; AF-129 when the API doesn't say. */
-function Unreached({ to, children }: { to: ReturnType<typeof byEmail>; children: string }) {
+/**
+ * After the email line (spec §10.3): AF-134 for each contact and client whose link has ended, AF-105 or AF-108 for each
+ * linked contact with no address, AF-129 once when the API doesn't say.
+ */
+function Unreached({ to, children }: { to: Reach; children: string }) {
   return (
     <>
+      {to.ended.map((who) => (
+        <p key={who.key} data-ended>
+          {endedLine(who)} <Flag kind="clinic" note="wording" />
+        </p>
+      ))}
       {to.unreached.map((n) => (
         <p key={n}>
           {n} has no email on file. {children} <Flag kind="clinic" note="wording" />
@@ -1379,7 +1391,8 @@ export function StaffCancel() {
   const { data, reload } = useAppointment(session !== null);
   const [cancelled, setCancelled] = useState<StaffAppointment | null>(null);
   const a = typeof data === 'object' ? data : null;
-  const to = byEmail(a?.seats ?? []); // as it was before the cancellation
+  // From the answer, not from what the page loaded: a link can end in between (spec §10.3).
+  const to = reachOf(cancelled ? cancelledNow(a?.seats ?? [], cancelled.seats) : []);
 
   if (!session) return <ShellLoading />;
 

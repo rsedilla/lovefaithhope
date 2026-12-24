@@ -178,7 +178,7 @@ describe('staff: booking for a family (SKILL.md §5.19; PRD FR-30)', () => {
     assert.deepEqual(b.exceptions, []);
     const [seat] = await seatRows(owner, b.id);
     assert.deepEqual(b.seats, [
-      { seatId: seat!.id, clientId: f.clientId, firstName: f.firstName, state: 'confirmed', guardianId: f.guardianId, guardianName: f.guardianName, guardianHasAccount: true, guardianHasEmail: true },
+      { seatId: seat!.id, clientId: f.clientId, firstName: f.firstName, state: 'confirmed', guardianId: f.guardianId, guardianName: f.guardianName, guardianHasAccount: true, guardianHasEmail: true, guardianLinkEnded: false },
     ]);
     const row = (await appointmentRow(owner, b.id))!;
     assert.equal(row.created_by_user_id, admin.id);

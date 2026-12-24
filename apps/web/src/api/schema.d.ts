@@ -2162,6 +2162,8 @@ export interface components {
             guardianHasAccount: boolean;
             /** @description Whether this session’s emails reach the contact: false with no address, and false when the contact’s link to this client has ended (§8.25). Null for a therapist who no longer sees the contact. */
             guardianHasEmail: boolean | null;
+            /** @description The contact’s link to this seat’s client has ended, with or without an address on file; never why. Null for a therapist who no longer sees the contact. */
+            guardianLinkEnded: boolean | null;
         };
         StaffAppointment: {
             /** Format: uuid */
@@ -3841,8 +3843,14 @@ export interface components {
             version: string;
         };
         BookingAnswered: {
-            /** @description Whether an email to the family is in the outbox. False: tell the family yourself. */
+            /** @description Whether an email to the family is in the outbox. */
             emailQueued: boolean;
+        };
+        BookingDeclined: {
+            /** @description Whether an email to the family is in the outbox. */
+            emailQueued: boolean;
+            /** @description The contact’s link to the client has ended, so nobody is emailed. The page gives that reason, never “tell the family”. */
+            linkEnded: boolean;
         };
     };
     responses: never;
@@ -11329,7 +11337,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BookingAnswered"];
+                    "application/json": components["schemas"]["BookingDeclined"];
                 };
             };
             /** @description Problem Details (RFC 9457) */

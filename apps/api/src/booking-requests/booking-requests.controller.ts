@@ -8,7 +8,7 @@ import { CurrentPrincipal } from '../auth/session.guard.js';
 import { IdempotencyHeader, answer, reqIdOf } from '../booking/booking.controller.js';
 import { idempotencyKey } from '../booking/booking.service.js';
 import { AppointmentParams } from '../schedule/schedule.dto.js';
-import { BookingAnswerDto, BookingAnswered, BookingRequest, BookingRequests, BookingRequestsCount } from './booking-requests.dto.js';
+import { BookingAnswerDto, BookingAnswered, BookingDeclined, BookingRequest, BookingRequests, BookingRequestsCount } from './booking-requests.dto.js';
 import { BookingRequestsService } from './booking-requests.service.js';
 
 // /api/v1/staff/booking-requests (SKILL.md §5.35; ADR 0056): the bookings that wait for the clinic's answer and need
@@ -79,7 +79,7 @@ export class StaffBookingRequestsController {
   @Post(':appointmentId/decline')
   @HttpCode(200)
   @IdempotencyHeader()
-  @ApiOkResponse({ type: BookingAnswered })
+  @ApiOkResponse({ type: BookingDeclined })
   @ApiProblems(400, 401, 403, 404, 409, 422, 503)
   async decline(
     @Param() params: AppointmentParams,
@@ -87,7 +87,7 @@ export class StaffBookingRequestsController {
     @Headers('idempotency-key') key: string | undefined,
     @CurrentPrincipal() principal: Principal,
     @Res({ passthrough: true }) res: Response,
-  ): Promise<BookingAnswered> {
+  ): Promise<BookingDeclined> {
     const idem = { key: idempotencyKey(key), route: `POST /staff/booking-requests/${params.appointmentId}/decline`, body };
     return answer(res, await this.requests.decline(principal, reqIdOf(res), params.appointmentId, body.version, idem));
   }

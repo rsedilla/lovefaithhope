@@ -454,6 +454,7 @@ describe('booking says whether an email can go out (design §10.1)', () => {
       for (const r of [booked, moved, gone]) {
         assert.equal(r.status < 300, true, JSON.stringify(r.body));
         assert.equal((r.body as Json).seats[0].guardianHasEmail, want);
+        assert.equal((r.body as Json).seats[0].guardianLinkEnded, false, 'linked, with an address or without one');
         assert.ok(!JSON.stringify(r.body).includes('@'));
       }
     }
@@ -475,14 +476,20 @@ describe('a therapist learns about an email only while they see the contact (cas
     const [one, two] = [made[0]!, made[1]!];
     const has = (r: Answer): unknown => {
       assert.ok(r.status < 300, JSON.stringify(r.body));
-      return (r.body as Json).seats[0].guardianHasEmail;
+      const seat = (r.body as Json).seats[0] as Json;
+      assert.equal(seat.guardianLinkEnded === null, seat.guardianHasEmail === null, 'both answers, or neither');
+      return seat.guardianHasEmail;
     };
     assert.equal(has(await send(therapist, `/staff/appointments/${one.id}/move`, { start: one.start.replace('T09', 'T11') })), true);
     assert.equal(has(await send(therapist, `/staff/appointments/${one.id}/cancel`, { reason: 'other' })), null);
     assert.equal(has(await therapist.get(`/staff/appointments/${one.id}`)), null);
     assert.equal(has(await office.get(`/staff/appointments/${one.id}`)), true, 'the office still knows');
     await owner.query("UPDATE lfh.guardian_client_link SET status = 'revoked', revoked_by_user_id = $2, revoked_at = now(), revoke_reason = 'other' WHERE guardian_id = $1", [two.guardianId, boss.id]);
-    assert.equal(has(await therapist.get(`/staff/appointments/${two.id}`)), null, 'a live seat whose link has ended');
+    const told = await therapist.get(`/staff/appointments/${two.id}`);
+    assert.equal(has(told), null, 'a live seat whose link has ended');
+    assert.equal(((told.body as Json).seats as Json[])[0]!.guardianLinkEnded, null, 'and not told that it ended');
+    const known = ((await office.get(`/staff/appointments/${two.id}`)).body as Json).seats[0] as Json;
+    assert.deepEqual([known.guardianHasEmail, known.guardianLinkEnded], [false, true], 'the office is');
   });
 });
 

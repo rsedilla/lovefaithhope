@@ -8,7 +8,7 @@ import { AppDb } from '../db/app-db.js';
 import type { Queryable } from '../db/pool.js';
 import type { SessionMode } from '../schedule/schedule.dto.js';
 import { clinicIso } from '../schedule/time.js';
-import type { BookingAnswered, BookingRequest, BookingRequests, BookingRequestsCount } from './booking-requests.dto.js';
+import type { BookingAnswered, BookingDeclined, BookingRequest, BookingRequests, BookingRequestsCount } from './booking-requests.dto.js';
 import * as SQL from './booking-requests.sql.js';
 
 // The clinic answers the bookings that wait for it (SKILL.md §5.35; ADR 0056). Office accounts only (§4.23): the
@@ -162,15 +162,21 @@ export class BookingRequestsService {
     return { emailQueued: (await c.query<{ queued: boolean }>(SQL.EMAIL_QUEUED, [appointmentId, kinds])).rows[0]?.queued === true };
   }
 
-  private answer(
+  private async declined(c: Queryable, appointmentId: string): Promise<BookingDeclined> {
+    const { emailQueued } = await this.answered(c, appointmentId, ['appointment_cancelled', 'class_cancelled']);
+    return { emailQueued, linkEnded: (await c.query<{ ended: boolean }>(SQL.LINK_ENDED, [appointmentId])).rows[0]?.ended === true };
+  }
+
+  /** `told` reads what the answer says, after the write and again on a retry with the same key (§11.5). */
+  private answer<T extends BookingAnswered>(
     principal: Principal,
     reqId: string,
     appointmentId: string,
     version: string,
     idem: Idempotency,
     what: 'confirm' | 'decline',
-  ): Promise<Written<BookingAnswered>> {
-    const kinds = what === 'confirm' ? ['booking_confirmed', 'seat_confirmed'] : ['appointment_cancelled', 'class_cancelled'];
+    told: (c: Queryable, id: string) => Promise<T>,
+  ): Promise<Written<T>> {
     return idempotentWrite(
       this.db,
       principal,
@@ -193,19 +199,19 @@ export class BookingRequestsService {
           // The checks above ran under the lock, so this is the database saying no in a way they don't know.
           throw new Error(`booking request ${what}: no row changed`);
         }
-        return { id: appointmentId, value: await this.answered(c, appointmentId, kinds) };
+        return { id: appointmentId, value: await told(c, appointmentId) };
       },
-      (c, id) => this.answered(c, id, kinds),
+      told,
     );
   }
 
   /** Confirms the booking. Never a seat that needs payment; no field of the body can ask for that (§5.18, §11.6). */
   confirm(principal: Principal, reqId: string, appointmentId: string, version: string, idem: Idempotency): Promise<Written<BookingAnswered>> {
-    return this.answer(principal, reqId, appointmentId, version, idem, 'confirm');
+    return this.answer(principal, reqId, appointmentId, version, idem, 'confirm', (c, id) => this.answered(c, id, ['booking_confirmed', 'seat_confirmed']));
   }
 
   /** Declines the booking: the session is cancelled as `clinic_declined` and its time is free again. */
-  decline(principal: Principal, reqId: string, appointmentId: string, version: string, idem: Idempotency): Promise<Written<BookingAnswered>> {
-    return this.answer(principal, reqId, appointmentId, version, idem, 'decline');
+  decline(principal: Principal, reqId: string, appointmentId: string, version: string, idem: Idempotency): Promise<Written<BookingDeclined>> {
+    return this.answer(principal, reqId, appointmentId, version, idem, 'decline', (c, id) => this.declined(c, id));
   }
 }

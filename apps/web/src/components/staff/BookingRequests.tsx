@@ -12,6 +12,7 @@ import {
   bookedText,
   calendarDay,
   cantConfirm,
+  declinedNote,
   decliningDoes,
   endedBody,
   endedRowNote,
@@ -24,6 +25,7 @@ import {
   serviceLine,
   settles,
   shortOf,
+  unsureDeclineNote,
   whenFull,
   whenSpoken,
 } from '@/lib/booking-requests';
@@ -39,7 +41,7 @@ import { leaveIfSignedOut, useQuery } from './ScheduleParts';
 // confirm" is a page of its own with Decline, Move and Keep it waiting. Office accounts only (§4.23). The API and the
 // database decide everything: each answer names the version the page showed, and the page shows what the API said,
 // never an email it wasn't told about (§8.2, §8.25). A booking whose contact's link to the client has ended can't be
-// confirmed (§5.18): its row has no Confirm, and the page says to decline it (BQ-75 to BQ-77). Result boxes live in memory only; only the booking's ID is ever in an
+// confirmed (§5.18): its row has no Confirm, and the page says to decline it (BQ-75 to BQ-78). Result boxes live in memory only; only the booking's ID is ever in an
 // address (§2.4), and nothing is stored on the device (§9.9).
 
 const TITLE = 'Booking requests, staff | Love Faith Hope';
@@ -48,7 +50,7 @@ const CANT_TITLE = 'Can’t confirm a booking, staff | Love Faith Hope';
 const Words = () => <Flag kind="clinic" note="wording" />;
 
 /** A declined booking, shown once at the top of the list (BQ-62, BQ-63). In memory only. */
-let declined: { child: string; parent: string; emailQueued: boolean } | null = null;
+let declined: { child: string; parent: string; emailQueued: boolean; linkEnded: boolean } | null = null;
 
 type Tone = 'ok' | 'info' | 'warn' | 'alert';
 
@@ -139,6 +141,8 @@ interface Reply {
   readonly status: number;
   readonly code: string | undefined;
   readonly emailQueued: boolean;
+  /** Decline only: the contact's link had ended, as the API says after the decline. */
+  readonly linkEnded: boolean;
 }
 
 async function sendAnswer(what: 'confirm' | 'decline', r: Pick<BookingRequest, 'appointmentId' | 'version'>, key: string): Promise<Reply> {
@@ -148,9 +152,9 @@ async function sendAnswer(what: 'confirm' | 'decline', r: Pick<BookingRequest, '
       what === 'confirm'
         ? await api.POST('/api/v1/staff/booking-requests/{appointmentId}/confirm', init)
         : await api.POST('/api/v1/staff/booking-requests/{appointmentId}/decline', init);
-    return { status: response.status, code: problemOf(error)?.code, emailQueued: data?.emailQueued === true };
+    return { status: response.status, code: problemOf(error)?.code, emailQueued: data?.emailQueued === true, linkEnded: data !== undefined && 'linkEnded' in data && data.linkEnded === true };
   } catch {
-    return { status: 0, code: undefined, emailQueued: false };
+    return { status: 0, code: undefined, emailQueued: false, linkEnded: false };
   }
 }
 
@@ -300,10 +304,7 @@ export function StaffBookingRequests() {
         {banner ? (
           <Box tone="ok" icon="check" title={`${banner.child}’s booking is declined`}>
             <p>
-              {banner.emailQueued
-                ? `The time is free again. An email is on its way to ${banner.parent}. It doesn’t say why.`
-                : 'The time is free again. No email goes out for this one. Please tell the family yourself.'}{' '}
-              <Words />
+              {declinedNote(banner)} <Words />
             </p>
           </Box>
         ) : null}
@@ -609,7 +610,7 @@ export function StaffCantConfirm() {
     const n = answers.current;
     if (a === 'ok') {
       // BQ-62, BQ-63: back on the list, with the box at the top. The message travels in memory only.
-      declined = { child: r.child.firstName, parent: r.parent.firstName, emailQueued: reply.emailQueued };
+      declined = { child: r.child.firstName, parent: r.parent.firstName, emailQueued: reply.emailQueued, linkEnded: reply.linkEnded };
       router.push(LIST);
       return;
     }
@@ -743,7 +744,7 @@ export function StaffCantConfirm() {
             {trouble?.kind === 'unsure' ? (
               <Box tone="alert" icon="wifioff" title={`We couldn’t tell if ${child}’s booking was declined`} again={trouble.n}>
                 <p>
-                  Check the connection, then try again. It won’t be declined twice, and {parent} won’t get two emails. <Words />
+                  {unsureDeclineNote(r)} <Words />
                 </p>
               </Box>
             ) : null}

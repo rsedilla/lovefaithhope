@@ -82,6 +82,11 @@ export class BookingRequestsCount {
 }
 
 export class BookingAnswered {
-  @ApiProperty({ description: 'Whether an email to the family is in the outbox. False: tell the family yourself.' })
+  @ApiProperty({ description: 'Whether an email to the family is in the outbox.' })
   emailQueued!: boolean;
+}
+
+export class BookingDeclined extends BookingAnswered {
+  @ApiProperty({ description: 'The contact’s link to the client has ended, so nobody is emailed. The page gives that reason, never “tell the family”.' })
+  linkEnded!: boolean;
 }

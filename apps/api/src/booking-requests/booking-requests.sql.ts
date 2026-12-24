@@ -98,3 +98,16 @@ export const EMAIL_QUEUED = `
     WHERE n.appointment_id = $1::uuid AND n.channel = 'email' AND n.kind::text = ANY($2::text[])
       AND n.status <> 'cancelled' AND coalesce(lfh.guardian_has_email(p.guardian_id), false)
   ) AND lfh.is_office() AS queued`;
+
+/**
+ * After a decline: the contact's link to the client has ended (§8.25; the same test as lfh.link_ended()), read from the
+ * seat that was declined, the last one to be cancelled. $1 = appointment.
+ */
+export const LINK_ENDED = `
+  SELECT EXISTS (SELECT 1 FROM lfh.guardian_client_link l
+                 WHERE l.guardian_id = p.guardian_id AND l.client_id = p.client_id AND l.status = 'revoked')
+         AND NOT EXISTS (SELECT 1 FROM lfh.guardian_client_link l
+                         WHERE l.guardian_id = p.guardian_id AND l.client_id = p.client_id AND l.status = 'confirmed') AS ended
+  FROM lfh.appointment_participant p
+  WHERE p.appointment_id = $1::uuid AND p.status = 'cancelled' AND lfh.is_office()
+  ORDER BY p.cancelled_at DESC NULLS LAST, p.created_at DESC, p.id LIMIT 1`;

@@ -229,7 +229,8 @@ export const DAYS_OK = `
  * One session in the actor's scope: the own calendar for a therapist, any for the office (§4.2).
  * `guardianHasEmail` is about this session's emails: an address alone isn't enough, because nothing about a client is
  * sent to a person whose link to that client has ended (§8.25; the same test as lfh.link_ended(), which the database
- * applies when it queues the notice). Null stays null: a therapist who no longer sees the contact learns nothing.
+ * applies when it queues the notice). `guardianLinkEnded` is that second reason on its own, so the page never says
+ * "no email on file" of an ended link. Both stay null for a therapist who no longer sees the contact.
  */
 export const STAFF_APPOINTMENT = `
   SELECT a.id, lower(a.slot) AS start_at, upper(a.slot) AS end_at, a.mode::text AS mode, a.status::text AS status,
@@ -250,7 +251,12 @@ export const STAFF_APPOINTMENT = `
                                                  WHERE l.guardian_id = p.guardian_id AND l.client_id = p.client_id AND l.status = 'revoked')
                                          AND NOT EXISTS (SELECT 1 FROM lfh.guardian_client_link l
                                                          WHERE l.guardian_id = p.guardian_id AND l.client_id = p.client_id AND l.status = 'confirmed'))
-                               ELSE lfh.guardian_has_email(p.guardian_id) END)
+                               ELSE lfh.guardian_has_email(p.guardian_id) END,
+                             'guardianLinkEnded', CASE WHEN lfh.guardian_has_email(p.guardian_id) IS NOT NULL
+                               THEN EXISTS (SELECT 1 FROM lfh.guardian_client_link l
+                                            WHERE l.guardian_id = p.guardian_id AND l.client_id = p.client_id AND l.status = 'revoked')
+                                    AND NOT EXISTS (SELECT 1 FROM lfh.guardian_client_link l
+                                                    WHERE l.guardian_id = p.guardian_id AND l.client_id = p.client_id AND l.status = 'confirmed') END)
                            ORDER BY p.created_at, p.id)
                    FROM lfh.appointment_participant p WHERE p.appointment_id = a.id), '[]'::jsonb) AS seats
   FROM lfh.appointment a
