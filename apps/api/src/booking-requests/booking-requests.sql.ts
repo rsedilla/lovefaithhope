@@ -20,8 +20,10 @@ const LINKED = `EXISTS (SELECT 1 FROM lfh.guardian_client_link l
                         WHERE l.guardian_id = p.guardian_id AND l.client_id = p.client_id AND l.status = 'confirmed')`;
 
 /**
- * `will_email`: the contact has an address and their link to this client hasn't ended (§8.25; the same test as
- * lfh.link_ended(), which the database applies itself when it queues the notice). `ended` is the server's clock.
+ * `will_email`: an email about a decline or a move reaches the contact, also after the session has started (what a
+ * confirmation does then is in its answer, EMAIL_QUEUED): they have an address and their link to this client hasn't
+ * ended (§8.25; the same test as lfh.link_ended(), which the database applies itself when it queues the notice).
+ * `ended` is the server's clock.
  * `contact_linked`: the link is live, so the booking can be confirmed (§5.18). `contact_can_book`: linked, and the
  * contact has a portal account that is in use, so "can book another time in the portal" is true of them.
  */
@@ -89,14 +91,18 @@ export const DECLINE = `
 
 /**
  * Whether the answer's email is in the outbox for a contact with an address: read from the rows the database's
- * trigger wrote, never guessed (§8.2). The office reads the outbox without its payload. $1 = appointment, $2 = kinds.
+ * trigger wrote, never guessed (§8.2). Once the session has started the worker sends only a cancellation
+ * (notifications/outbox.worker.ts), so a confirmation queued then is not counted unless it was sent. The office reads
+ * the outbox without its payload. $1 = appointment, $2 = kinds.
  */
 export const EMAIL_QUEUED = `
   SELECT EXISTS (
     SELECT 1 FROM lfh.notification n
     JOIN lfh.appointment_participant p ON p.id = n.participant_id
+    JOIN lfh.appointment a ON a.id = n.appointment_id
     WHERE n.appointment_id = $1::uuid AND n.channel = 'email' AND n.kind::text = ANY($2::text[])
       AND n.status <> 'cancelled' AND coalesce(lfh.guardian_has_email(p.guardian_id), false)
+      AND (n.kind = 'appointment_cancelled' OR n.status = 'sent' OR lower(a.slot) > now())
   ) AND lfh.is_office() AS queued`;
 
 /**

@@ -12748,6 +12748,14 @@
           "canAdd": {
             "type": "boolean",
             "description": "True when a screenshot can be added now."
+          },
+          "willEmail": {
+            "type": "boolean",
+            "description": "True when an approval’s confirmation would reach the contact: linked, an address on file, and a session that has not started (§8.2, §8.25)."
+          },
+          "contactLinked": {
+            "type": "boolean",
+            "description": "The contact’s link to the client is live. False: a screenshot can still be added, but not approved (§5.18)."
           }
         },
         "required": [
@@ -12767,7 +12775,9 @@
           "moreAllowed",
           "state",
           "sessionCancelled",
-          "canAdd"
+          "canAdd",
+          "willEmail",
+          "contactLinked"
         ]
       },
       "StaffProofDto": {
@@ -12961,6 +12971,14 @@
           "sessionCancelled": {
             "type": "boolean",
             "description": "The session was cancelled."
+          },
+          "willEmail": {
+            "type": "boolean",
+            "description": "True when an approval’s confirmation would reach the contact: linked, an address on file, and a session that has not started (§8.2, §8.25)."
+          },
+          "contactLinked": {
+            "type": "boolean",
+            "description": "The contact’s link to the client is live. False: the proof can’t be approved, only rejected (§5.18)."
           }
         },
         "required": [
@@ -12987,7 +13005,9 @@
           "number",
           "imageKept",
           "state",
-          "sessionCancelled"
+          "sessionCancelled",
+          "willEmail",
+          "contactLinked"
         ]
       },
       "NextProof": {
@@ -13024,7 +13044,7 @@
           },
           "confirmationQueued": {
             "type": "boolean",
-            "description": "True when the seat’s confirmation email is queued (approve only)."
+            "description": "True when the seat’s confirmation email is queued and can reach the contact (approve only; §8.2, §8.25)."
           },
           "joinWindowMinutes": {
             "type": "number",
@@ -16851,7 +16871,7 @@
           },
           "willEmail": {
             "type": "boolean",
-            "description": "False when an answer would email nobody: no address, or the contact’s link to this client has ended."
+            "description": "False when a decline or a move would email nobody: no address, or the contact’s link to this client has ended."
           },
           "contactLinked": {
             "type": "boolean",
@@ -16912,7 +16932,7 @@
         "properties": {
           "emailQueued": {
             "type": "boolean",
-            "description": "Whether an email to the family is in the outbox."
+            "description": "Whether an email to the family is in the outbox and will go out: a confirmation given after the session has started does not."
           }
         },
         "required": [
@@ -16924,7 +16944,7 @@
         "properties": {
           "emailQueued": {
             "type": "boolean",
-            "description": "Whether an email to the family is in the outbox."
+            "description": "Whether an email to the family is in the outbox and will go out: a confirmation given after the session has started does not."
           },
           "linkEnded": {
             "type": "boolean",

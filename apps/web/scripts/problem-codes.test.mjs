@@ -90,6 +90,7 @@ const UPLOAD = {
   '429 too_many_uploads': 'too_many_uploads',
   '409 proof_not_waiting': 'seat_not_open', // the review routes only
   '409 seat_not_confirmed': 'seat_not_open', // the review routes only
+  '409 link_ended': 'seat_not_open', // approve only: its own refused box (SU-89)
   '503 try_again': 'busy',
 };
 

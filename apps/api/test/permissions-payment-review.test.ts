@@ -56,13 +56,13 @@ async function getImage(b: Browser, payment: string): Promise<{ status: number; 
 
 /** A family with a paid single online session of its own with Therapist 1, and a proof the office added. */
 async function waitingProof(
-  opts: { start?: string; ref?: string; therapist?: CalendarStaff } = {},
+  opts: { start?: string; ref?: string; therapist?: CalendarStaff; account?: boolean; by?: Browser } = {},
 ): Promise<{ family: Family; seat: string; appointmentId: string; paymentId: string }> {
-  const family = await makeFamily(owner);
+  const family = await makeFamily(owner, { account: opts.account });
   await giveConsent(owner, family, paidSolo);
   const made = await makeSeats(owner, paidSolo, (opts.therapist ?? t1).therapistId, [family], coordinator.id, opts.start);
   const seat = made.seats[0]!;
-  const r = await addProof(desk, seat, opts.ref ? { referenceNo: opts.ref } : {});
+  const r = await addProof(opts.by ?? desk, seat, opts.ref ? { referenceNo: opts.ref } : {});
   assert.equal(r.status, 201, JSON.stringify(r.body));
   return { family, seat, appointmentId: made.appointmentId, paymentId: (r.body as Json).paymentId as string };
 }
@@ -83,6 +83,19 @@ async function confirmations(seat: string): Promise<number> {
     [seat],
   );
   return r.rows[0]!.n;
+}
+
+/** The clinic ends the contact's link to the client, on the client's page (ADR 0055). */
+async function endLink(f: Family): Promise<void> {
+  const id = (await owner.query<{ id: string }>('SELECT id FROM lfh.guardian_client_link WHERE guardian_id = $1 AND client_id = $2', [f.guardianId, f.clientId])).rows[0]!.id;
+  assert.equal((await send(desk, `/staff/links/${id}/end`, { reason: 'entered_in_error' })).status, 200);
+}
+
+/** Whether the clinic's email reaches the contact, and whether their link is live, as one answer says it. */
+const reach = (x: Json): [unknown, unknown] => [x.willEmail, x.contactLinked];
+/** The same facts on the review page's proof and on the seat of the add page. */
+async function reachNow(seat: string, paymentId: string): Promise<[unknown, unknown][]> {
+  return [reach((await desk.get(`/staff/payments/${paymentId}`)).body as Json), reach((await desk.get(`/staff/seats/${seat}/payment`)).body as Json)];
 }
 
 async function noticesOf(appointmentId: string): Promise<number> {
@@ -425,6 +438,133 @@ describe('case 16: approving confirms that seat only; rejecting leaves it pendin
     assert.deepEqual(both.map((a) => a.status).sort(), [200, 409], JSON.stringify(both.map((a) => a.body)));
     assert.equal(await seatStatus(owner, seat), 'confirmed');
     assert.equal(await confirmations(seat), 1);
+  });
+});
+
+describe('will the family be emailed (SKILL.md §5.18, §8.2, §8.25; ADR 0055)', () => {
+  const [YES, NO_EMAIL, ENDED] = [
+    [true, true],
+    [false, true],
+    [false, false],
+  ] as const;
+
+  it('case 16: a linked contact with an address: every answer says they will be emailed, and approving queues the email', async () => {
+    const { seat, paymentId } = await waitingProof({ by: boss });
+    assert.deepEqual(await reachNow(seat, paymentId), [YES, YES]);
+    assert.equal((await reject(desk, paymentId, 'unclear')).status, 200);
+    const again = (await addProof(boss, seat)).body as Json;
+    assert.deepEqual(reach(again.seat), YES, 'the answer to Add');
+    const r = (await approve(desk, again.paymentId as string)).body as Json;
+    assert.deepEqual([reach(r.proof), r.confirmationQueued], [YES, true]);
+    assert.equal(await confirmations(seat), 1);
+  });
+
+  it('case 16: a linked contact with no address: the seat is confirmed and no answer promises an email', async () => {
+    const { seat, paymentId } = await waitingProof({ account: false, by: boss });
+    assert.deepEqual(await reachNow(seat, paymentId), [NO_EMAIL, NO_EMAIL]);
+    const key = randomUUID();
+    const r = (await approve(desk, paymentId, key)).body as Json;
+    assert.deepEqual([r.proof.status, reach(r.proof), r.confirmationQueued], ['approved', NO_EMAIL, false]);
+    assert.equal(await seatStatus(owner, seat), 'confirmed');
+    assert.equal(((await approve(desk, paymentId, key)).body as Json).confirmationQueued, false, 'a retry says the same');
+    const other = await waitingProof({ account: false, by: boss });
+    const no = (await reject(desk, other.paymentId, 'unclear')).body as Json;
+    assert.deepEqual([reach(no.proof), no.confirmationQueued], [NO_EMAIL, false]);
+  });
+
+  for (const account of [true, false]) {
+    it(`case 16: the link ended (${account ? 'with' : 'without'} an address): approve is 409 link_ended and changes nothing; adding and rejecting still work; nobody is told`, async () => {
+      const { family, seat, paymentId } = await waitingProof({ account, by: boss });
+      await endLink(family);
+      assert.deepEqual(await reachNow(seat, paymentId), [ENDED, ENDED]);
+      const told = async () =>
+        (await owner.query<{ n: number }>('SELECT count(*)::int AS n FROM lfh.notification WHERE recipient_guardian_id = $1', [family.guardianId])).rows[0]!.n;
+      const before = await told();
+      const mark = await accessMark();
+      const key = randomUUID();
+      const refused = await approve(desk, paymentId, key);
+      assert.deepEqual([refused.status, refused.body?.code], [409, 'link_ended'], JSON.stringify(refused.body));
+      assert.deepEqual(await accessSince(mark, coordinator.id), [['view', family.clientId, 'allowed']], 'the look stays in the access log (§10.5)');
+      assert.equal((await approve(desk, paymentId, key)).body?.code, 'link_ended', 'the key is free again');
+      assert.deepEqual((await paymentsOf(owner, seat)).map((p) => p.status), ['submitted']);
+      assert.equal(await seatStatus(owner, seat), 'pending');
+      assert.equal(await told(), before);
+      const waits = ((await desk.get('/staff/payments/to-review')).body as Json).proofs as Json[];
+      assert.ok(waits.some((p) => p.paymentId === paymentId), 'still in To review');
+      // The database says no by itself too, and nothing sets it aside (LF022).
+      await assert.rejects(asUser(admin, 'SELECT lfh.approve_payment($1)', [paymentId]), (e: { code?: string }) => e.code === 'LF022');
+
+      const no = await reject(desk, paymentId, 'unclear');
+      assert.equal(no.status, 200, JSON.stringify(no.body));
+      assert.deepEqual([(no.body as Json).proof.status, reach((no.body as Json).proof), (no.body as Json).confirmationQueued], ['rejected', ENDED, false]);
+      const added = await addProof(boss, seat);
+      assert.equal(added.status, 201, JSON.stringify(added.body));
+      assert.deepEqual([reach((added.body as Json).seat), (added.body as Json).seat.state], [ENDED, 'waiting_for_payment']);
+      assert.equal(await told(), before, 'nothing of any kind for them (§8.25)');
+      // A proof already decided is "not waiting" first, whatever the link is.
+      assert.equal((await approve(desk, paymentId)).body?.code, 'proof_not_waiting');
+    });
+  }
+
+  it('case 16: the link ends while an approval waits its turn: the database refuses, and the answer is still link_ended', async () => {
+    const { family, seat, appointmentId, paymentId } = await waitingProof({ by: boss });
+    const c = await owner.connect();
+    try {
+      await c.query('BEGIN');
+      const holder = (await c.query<{ pid: number }>('SELECT pg_backend_pid() AS pid')).rows[0]!.pid;
+      await c.query('SELECT 1 FROM lfh.appointment WHERE id = $1 FOR UPDATE', [appointmentId]);
+      const sent = approve(desk, paymentId);
+      let waits = 0;
+      for (let i = 0; i < 200 && waits === 0; i += 1) {
+        await new Promise((r) => setTimeout(r, 25));
+        waits = (await owner.query<{ n: number }>('SELECT count(DISTINCT l.pid)::int AS n FROM pg_locks l WHERE NOT l.granted AND $1 = ANY(pg_blocking_pids(l.pid))', [holder])).rows[0]!.n;
+      }
+      assert.equal(waits, 1, 'the approval passed its own check and waits for the session');
+      await owner.query(
+        "UPDATE lfh.guardian_client_link SET status = 'revoked', revoked_by_user_id = $3, revoked_at = now(), revoke_reason = 'other' WHERE guardian_id = $1 AND client_id = $2",
+        [family.guardianId, family.clientId, admin.id],
+      );
+      await c.query('COMMIT');
+      const r = await sent;
+      assert.deepEqual([r.status, r.body?.code], [409, 'link_ended'], JSON.stringify(r.body));
+    } finally {
+      await c.query('ROLLBACK').catch(() => undefined);
+      c.release();
+    }
+    assert.deepEqual((await paymentsOf(owner, seat)).map((p) => p.status), ['submitted']);
+    assert.equal(await seatStatus(owner, seat), 'pending');
+    assert.equal(await confirmations(seat), 0);
+  });
+
+  it('case 16: a session that has started can still be approved, but no email goes out then, so none is promised', async () => {
+    const { seat, paymentId } = await waitingProof({ start: new Date(Date.now() - 20 * 60_000).toISOString(), therapist: await makeTherapist(owner, 'therapist', [paidSolo]), by: boss });
+    assert.deepEqual(await reachNow(seat, paymentId), [NO_EMAIL, NO_EMAIL]);
+    const r = await approve(desk, paymentId);
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.deepEqual([reach((r.body as Json).proof), (r.body as Json).confirmationQueued], [NO_EMAIL, false]);
+    assert.equal(await seatStatus(owner, seat), 'confirmed');
+  });
+
+  it('case 15: neither fact reaches a parent or a therapist, nor the lists of the office', async () => {
+    const { family, seat, paymentId } = await waitingProof({ by: boss });
+    const parent = await signedIn(server, family.parent!);
+    const clinic = await parent.get(`/portal/seats/${seat}/clinic-proof`);
+    assert.deepEqual(Object.keys(clinic.body as Json), ['status']);
+    assert.equal((await reject(desk, paymentId, 'unclear')).status, 200);
+    const own = await send(parent, `/portal/seats/${seat}/payment-proofs`, { method: 'gcash', image: PICTURE });
+    assert.equal(own.status, 201, JSON.stringify(own.body));
+    assert.deepEqual(Object.keys(own.body as Json).sort(), ['appointmentId', 'paymentId']);
+    for (const who of [parent, b1, b2]) {
+      for (const path of [`/staff/payments/${(own.body as Json).paymentId}`, `/staff/seats/${seat}/payment`]) {
+        const r = await who.get(path);
+        assert.equal(r.status, 403, path);
+        assert.ok(!/willEmail|contactLinked/.test(JSON.stringify(r.body)), path);
+      }
+      assert.equal((await approve(who, (own.body as Json).paymentId as string)).status, 403);
+    }
+    for (const list of ['to-review', 'no-proof']) {
+      assert.ok(!/willEmail|contactLinked/.test(JSON.stringify((await desk.get(`/staff/payments/${list}`)).body)), list);
+    }
   });
 });
 

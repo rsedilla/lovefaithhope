@@ -1281,6 +1281,10 @@
   .pp-facts .pp-h2 { margin-top: 20px; }
   .pp-facts .pp-dl { gap: 8px 18px; }
   .pp-lead { margin-top: 14px; }
+  .pp-ended > div { overflow-wrap: anywhere; }
+  .pp-ended h2, .pp-facts .pp-ended h2 { font-size: 19px; color: var(--head); }
+  .pp-ended p { margin: 6px 0 0; }
+  .pp-ended .row-actions { gap: 4px 18px; align-items: center; }
   .pp-check { margin-top: 16px; padding: 14px 16px; border-radius: var(--radius-md); background: var(--surf2); }
   .pp-check .pp-checks { margin-top: 8px; }
   .pp-acts { display: grid; gap: 10px; margin-top: 16px; }

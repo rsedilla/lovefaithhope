@@ -2488,6 +2488,10 @@ export interface components {
             approvedAt?: string | null;
             /** @description True when a screenshot can be added now. */
             canAdd: boolean;
+            /** @description True when an approval’s confirmation would reach the contact: linked, an address on file, and a session that has not started (§8.2, §8.25). */
+            willEmail: boolean;
+            /** @description The contact’s link to the client is live. False: a screenshot can still be added, but not approved (§5.18). */
+            contactLinked: boolean;
         };
         StaffProofDto: {
             /**
@@ -2565,6 +2569,10 @@ export interface components {
             state: "confirmed" | "waiting_for_payment" | "waiting_for_clinic" | "waitlisted" | "cancelled" | "attended" | "no_show";
             /** @description The session was cancelled. */
             sessionCancelled: boolean;
+            /** @description True when an approval’s confirmation would reach the contact: linked, an address on file, and a session that has not started (§8.2, §8.25). */
+            willEmail: boolean;
+            /** @description The contact’s link to the client is live. False: the proof can’t be approved, only rejected (§5.18). */
+            contactLinked: boolean;
         };
         NextProof: {
             /** Format: uuid */
@@ -2576,7 +2584,7 @@ export interface components {
         ReviewDecision: {
             /** @description The proof and its seat after the decision. */
             proof: components["schemas"]["PaymentReview"];
-            /** @description True when the seat’s confirmation email is queued (approve only). */
+            /** @description True when the seat’s confirmation email is queued and can reach the contact (approve only; §8.2, §8.25). */
             confirmationQueued: boolean;
             /** @description For an approved online seat: how many minutes before the session the Join button shows (a setting, §7.4). */
             joinWindowMinutes?: number | null;
@@ -3827,7 +3835,7 @@ export interface components {
             bookedAt: string;
             /** @description The session’s end time has passed, by the server’s clock: it can only be recorded or cancelled. */
             sessionEnded: boolean;
-            /** @description False when an answer would email nobody: no address, or the contact’s link to this client has ended. */
+            /** @description False when a decline or a move would email nobody: no address, or the contact’s link to this client has ended. */
             willEmail: boolean;
             /** @description The contact’s link to this client is live. False: the link has ended, so Confirm answers 409 `link_ended` (§5.18); the booking can only be declined. */
             contactLinked: boolean;
@@ -3843,11 +3851,11 @@ export interface components {
             version: string;
         };
         BookingAnswered: {
-            /** @description Whether an email to the family is in the outbox. */
+            /** @description Whether an email to the family is in the outbox and will go out: a confirmation given after the session has started does not. */
             emailQueued: boolean;
         };
         BookingDeclined: {
-            /** @description Whether an email to the family is in the outbox. */
+            /** @description Whether an email to the family is in the outbox and will go out: a confirmation given after the session has started does not. */
             emailQueued: boolean;
             /** @description The contact’s link to the client has ended, so nobody is emailed. The page gives that reason, never “tell the family”. */
             linkEnded: boolean;

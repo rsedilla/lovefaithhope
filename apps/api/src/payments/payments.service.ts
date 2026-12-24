@@ -50,6 +50,10 @@ export function uploadLimiter(): SlidingWindowLimiter {
 
 const notFound = (): ProblemException => new ProblemException(404, 'not_found', 'We couldn’t find that.');
 
+/** The database confirms no seat for a contact without a confirmed link (LF022, never set aside; §5.18). */
+const linkEnded = (): ProblemException =>
+  new ProblemException(409, 'link_ended', 'This contact’s link to the client has ended, so the seat can’t be confirmed. The proof is still waiting.');
+
 /** A refusal to answer with after the transaction commits, so its access-log row stays (§10.5). */
 class After {
   constructor(readonly problem: ProblemException) {}
@@ -81,6 +85,8 @@ interface PaymentSeatRow extends SeatRow {
   waiting: { paymentId: string; source: ProofSource; at: string } | null;
   approved_at: Date | null;
   open_for_proof: boolean;
+  will_email: boolean;
+  contact_linked: boolean;
 }
 
 interface ReviewRow extends SeatRow {
@@ -105,6 +111,8 @@ interface ProofReviewRow extends ReviewRow {
   seat_status: PaymentSeatRow['seat_status'];
   payment_required: boolean;
   session_cancelled: boolean;
+  will_email: boolean;
+  contact_linked: boolean;
 }
 
 export type Decision = { kind: 'approve' } | { kind: 'reject'; reason: RejectReason };
@@ -136,6 +144,8 @@ function paymentSeat(r: PaymentSeatRow): PaymentSeat {
     waiting: r.waiting ? { paymentId: r.waiting.paymentId, source: r.waiting.source, addedAt: clinicIso(new Date(r.waiting.at)) } : null,
     approvedAt: r.approved_at ? clinicIso(r.approved_at) : null,
     canAdd: r.open_for_proof && r.more_allowed > 0,
+    willEmail: r.will_email,
+    contactLinked: r.contact_linked,
   };
 }
 
@@ -155,6 +165,8 @@ function paymentReview(r: ProofReviewRow): PaymentReview {
     imageKept: r.image_kept,
     state: seatState(r.seat_status, r.payment_required),
     sessionCancelled: r.session_cancelled,
+    willEmail: r.will_email,
+    contactLinked: r.contact_linked,
   };
 }
 
@@ -198,6 +210,10 @@ function decisionRefusal(error: unknown, principal: Principal, decision: Decisio
   }
   if (decision.kind !== 'approve') {
     return error;
+  }
+  if (state === 'LF022') {
+    // The link ended after decide() read it, while this approval waited for its turn.
+    return linkEnded();
   }
   // Approving confirms the seat, so the seat's own rules run (capacity, overlap, consent, booking rules): the
   // booking words say which. Any other refusal of the confirm is still a refusal, never a 500 with half a change.
@@ -599,6 +615,12 @@ export class PaymentsService {
           // The refusal commits for its access-log row; the key must not stay behind half-done.
           await c.query(BOOKING.IDEM_PURGE_OWN, [idem.key]);
           return row;
+        }
+        // Said in words here instead of as the confirm's refusal. Only for a proof that could be approved otherwise: one
+        // no longer waiting is the database's `proof_not_waiting`. Rejecting stays possible.
+        if (decision.kind === 'approve' && !row.contact_linked && row.status === 'submitted' && row.seat_status === 'pending') {
+          await c.query(BOOKING.IDEM_PURGE_OWN, [idem.key]);
+          return new After(linkEnded());
         }
         const done =
           decision.kind === 'approve'

@@ -469,6 +469,19 @@ test('a linked contact with no account and no email: Move promises no email, and
   await shotOf(page, info, 'bq-26-cant-confirm-no-account-no-email');
 });
 
+test('a session that has started can still be confirmed, and no email is promised: the worker sends none then', async ({ page }) => {
+  const f = await family(['Yna']);
+  const id = await session(f, 'Yna', { start: '-20 minutes', seat: 'pending' });
+  await signInStaff(page, await createStaff('coordinator'));
+  await openList(page);
+  await row(page, id).getByRole('button').click();
+  const box = page.getByRole('status').filter({ hasText: 'Yna’s booking is confirmed' });
+  await expect(box).toBeFocused();
+  await expect(box).toContainText(NO_EMAIL);
+  await expect(box).not.toContainText('on its way');
+  expect(sessionState(id)).toBe('confirmed confirmed 1');
+});
+
 /** AF-134 (add-family spec §10.3), word for word. */
 const ENDED_LINK =
   'Ana’s link to Yna has ended, so Ana gets no email about Yna’s session, and nobody is emailed instead. Decide who needs to know, then tell them yourself.';

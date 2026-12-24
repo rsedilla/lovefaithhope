@@ -3,7 +3,9 @@ import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { crc32, deflateSync } from 'node:zlib';
 import { createParent, ownClientIp, sql } from './account-kit';
+import { tab } from './children-kit';
 import { expectNoAxeViolations, shot, watchConsole } from './helpers';
+import { phoneAt375 } from './leftovers-kit';
 import { type TherapistAccount, createTherapist, manilaDate, setUsualHours, signInStaff } from './schedule-kit';
 
 // The staff payment screenshot upload in the browser (design/staff-proof-upload/spec.md, Option B with Option
@@ -81,13 +83,17 @@ function makePaidType(): string {
 
 const letters = (n: number) => String(n).replace(/\d/g, (d) => 'klmnopqrst'[Number(d)]!);
 let familyNo = 0;
-/** A family the clinic knows by phone, with an online seat that needs payment in the therapist's calendar. */
-function seatFor(t: TherapistAccount, typeId: string, parentFirst: string, childFirst: string, date: string, time: string) {
+/**
+ * A family without an account, with an online seat that needs payment in the therapist's calendar. The contact has an
+ * email address unless `email` is false.
+ */
+function seatFor(t: TherapistAccount, typeId: string, parentFirst: string, childFirst: string, date: string, time: string, o: { email?: boolean } = {}) {
   familyNo += 1;
   const surname = `Halimbawa${letters(familyNo)}${letters(Math.floor(Math.random() * 1e6))}`;
   const out = sql(
     `WITH co AS (SELECT id FROM lfh.app_user WHERE email = 'coordinator@example.invalid'),
-          g AS (INSERT INTO lfh.guardian (full_name, mobile_phone, created_by_user_id) SELECT :'parent', '+15550119876', co.id FROM co RETURNING id),
+          g AS (INSERT INTO lfh.guardian (full_name, mobile_phone, contact_email, created_by_user_id)
+                SELECT :'parent', '+15550119876', nullif(:'email', ''), co.id FROM co RETURNING id),
           c AS (INSERT INTO lfh.client (given_name, family_name, date_of_birth, created_by_user_id)
                 SELECT :'child', :'surname', ((now() AT TIME ZONE 'Asia/Manila')::date - interval '4 years 1 month')::date, co.id FROM co RETURNING id),
           l AS (INSERT INTO lfh.guardian_client_link (guardian_id, client_id, relationship, status, requested_by_user_id, confirmed_by_user_id, confirmed_at)
@@ -99,7 +105,7 @@ function seatFor(t: TherapistAccount, typeId: string, parentFirst: string, child
           p AS (INSERT INTO lfh.appointment_participant (appointment_id, client_id, guardian_id, booked_by_user_id, telepractice_consent_id)
                 SELECT a.id, tc.client_id, tc.guardian_id, co.id, tc.id FROM a, tc, co RETURNING id)
      SELECT p.id || ' ' || a.id FROM p, a;`,
-    { parent: `${parentFirst} ${surname}`, child: childFirst, surname, type: typeId, t: t.therapistId, start: `${date}T${time}:00+08:00` },
+    { email: o.email === false ? '' : `${surname.toLowerCase()}@example.invalid`, parent: `${parentFirst} ${surname}`, child: childFirst, surname, type: typeId, t: t.therapistId, start: `${date}T${time}:00+08:00` },
   );
   const [seatId, appointmentId] = out.split(' ');
   return { seatId: seatId!, appointmentId: appointmentId!, surname, child: `${childFirst} ${surname}`, parent: `${parentFirst} ${surname}` };
@@ -124,9 +130,9 @@ function proofFor(seatId: string, uploaderId: string, method: 'gcash' | 'bank_tr
   );
 }
 
-/** Gives the seat's guardian a portal account. */
+/** Gives the seat's guardian a portal account; from then on the clinic writes to the account's address (guardian_email_or_acct). */
 function linkAccount(seatId: string, userId: string): void {
-  sql(`UPDATE lfh.guardian SET user_id = :'u' WHERE id = (SELECT guardian_id FROM lfh.appointment_participant WHERE id = :'s');`, { s: seatId, u: userId });
+  sql(`UPDATE lfh.guardian SET user_id = :'u', contact_email = NULL WHERE id = (SELECT guardian_id FROM lfh.appointment_participant WHERE id = :'s');`, { s: seatId, u: userId });
 }
 
 function proofState(paymentId: string): string {
@@ -554,7 +560,7 @@ test.describe('Payment proofs: review, approve and reject (SKILL.md §5.25, §5.
     await page.getByRole('button', { name: 'Approve and confirm seat' }).click();
     const approved = page.getByRole('heading', { name: 'Approved. Sofia’s seat is confirmed.' });
     await expect(approved).toBeFocused();
-    await expect(page.locator('.pp-result')).toContainText('We emailed Carla.');
+    await expect(page.locator('.pp-result')).toContainText('An email is on its way to Carla.');
     await expect(page.locator('.pp-result')).not.toContainText('Join button', { useInnerText: true });
     expect(proofState(pSofia)).toBe('approved/-');
     expect(seatStatus(sofia.seatId)).toBe('confirmed');
@@ -829,5 +835,309 @@ test.describe('staff upload: what the server or the device refuses, one test eac
     await expect(page.locator('#pp-file-err')).toContainText('NEEDS CLINIC APPROVAL: wording (SU-54b)');
     await check('staff-13-unreadable-file');
     expect(problems, 'console').toEqual([]);
+  });
+});
+
+// ---- will the family be emailed? (design/staff-proof-upload/spec.md §5, SU-85 to SU-99; SKILL.md §5.18, §8.2, §8.25) ----
+
+const EMAIL_SHOTS = fileURLToPath(new URL('../../../qa/dev-screens/launch-2-leftovers/payment-email', import.meta.url));
+
+/** The clinic ends the contact's link to the child (ADR 0055), as the client's page does. */
+function endLinkOf(seatId: string): void {
+  sql(
+    `UPDATE lfh.guardian_client_link l SET status = 'revoked', revoked_at = now(), revoke_reason = 'custody_change',
+            revoked_by_user_id = (SELECT id FROM lfh.app_user WHERE email = 'coordinator@example.invalid')
+     FROM lfh.appointment_participant p WHERE p.id = :'s' AND l.guardian_id = p.guardian_id AND l.client_id = p.client_id;`,
+    { s: seatId },
+  );
+}
+
+/** Every outbox row for the seat's contact, of any kind and channel. */
+function queuedFor(seatId: string): string {
+  return sql(`SELECT count(*) FROM lfh.notification WHERE recipient_guardian_id = (SELECT guardian_id FROM lfh.appointment_participant WHERE id = :'s');`, { s: seatId });
+}
+
+test.describe('Payment proofs: will the family be emailed? (SKILL.md §5.18, §8.2, §8.25)', () => {
+  const NO_EMAIL = 'No email goes out for this one. Please tell the family yourself.';
+  const TODO = 'Cancel the session in your calendar. If it should still happen, book it again with a contact who is linked to Mika.';
+  const REVIEW_ENDED = `Ana’s link to Mika has ended, so this screenshot can’t be approved. ${TODO}`;
+  const IF_MADE = 'the clinic decides what happens with it. The website does nothing about it by itself.';
+  /** Never true of a contact whose link has ended: an email, a message, or to message them. */
+  const NOT_FOR_ENDED = /emails Ana|We emailed|on its way|Message or call|message or call|tell the family|hasn’t been emailed|couldn’t find that proof/;
+  const approve = (page: Page) => page.getByRole('button', { name: 'Approve and confirm seat' });
+  /** Fit and targets at 320 px too. This file's own target check: the picker's label is the target, not its hidden input. */
+  const shoot = async (page: Page, info: TestInfo, name: string, wholePage = true) => {
+    const size = page.viewportSize()!;
+    await page.setViewportSize({ width: 320, height: 800 });
+    await noSidewaysScroll(page, `${name} at 320 px`);
+    await expectTargets(page);
+    await page.setViewportSize(size);
+    await noSidewaysScroll(page, name);
+    await expectTargets(page);
+    await expectNoAxeViolations(page);
+    if (!wholePage) await page.evaluate(() => window.scrollTo(0, 0)); // a result above a long list: the window is enough
+    await shot(page, info, name, wholePage, EMAIL_SHOTS);
+  };
+
+  test.beforeEach(async ({ page }, info) => {
+    test.setTimeout(180_000);
+    page.setDefaultTimeout(15_000);
+    await phoneAt375(page, info);
+  });
+
+  async function office(page: Page): Promise<{ t: TherapistAccount; typeId: string }> {
+    const typeId = makePaidType();
+    const t = await createTherapist('admin', 'Admin Test E. (synthetic)');
+    setUsualHours(t);
+    await signInStaff(page, t);
+    return { t, typeId };
+  }
+  const openProof = (page: Page, id: string) => page.goto(`/staff/payments?proof=${id}`, { waitUntil: 'networkidle' });
+
+  test('approving: an email is on its way, or none goes out and the page says so before and after (SU-87, SU-88)', async ({ page }, info) => {
+    const problems = watchConsole(page);
+    const { t, typeId } = await office(page);
+    const day = dayFor(info);
+    const none = seatFor(t, typeId, 'Ana', 'Mika', day, '09:00', { email: false });
+    const some = seatFor(t, typeId, 'Ana', 'Mika', day, '11:00');
+    const parent = await createParent();
+    linkAccount(some.seatId, parent.id);
+    const pNone = proofFor(none.seatId, t.id, 'gcash', '');
+    const pSome = proofFor(some.seatId, parent.id, 'gcash', '');
+
+    await openProof(page, pNone);
+    await expect(page.getByText(`Approving confirms Mika’s seat. ${NO_EMAIL}`)).toBeVisible();
+    await expect(page.getByRole('main')).not.toContainText('emails Ana');
+    await expect(page.locator('.pp-ended')).toHaveCount(0);
+    await shoot(page, info, '01-review-no-email');
+    await approve(page).click();
+    await expect(page.getByRole('heading', { name: 'Approved. Mika’s seat is confirmed.' })).toBeFocused();
+    await expect(page.locator('.pp-result')).toContainText(NO_EMAIL);
+    await expect(page.locator('.pp-result')).not.toContainText(/emailed|on its way|could be queued|Join button/);
+    expect([proofState(pNone), seatStatus(none.seatId)]).toEqual(['approved/-', 'confirmed']);
+    await shoot(page, info, '04-approved-no-email', false);
+
+    await openProof(page, pSome);
+    await expect(page.getByText('Approving confirms Mika’s seat and emails Ana.')).toBeVisible();
+    await expect(page.getByRole('main')).not.toContainText('No email goes out');
+    await approve(page).click();
+    await expect(page.getByRole('heading', { name: 'Approved. Mika’s seat is confirmed.' })).toBeFocused();
+    await expect(page.locator('.pp-result')).toContainText(/An email is on its way to Ana\. The Join button shows in the portal \d+ minutes before the session\./);
+    await expect(page.locator('.pp-result')).not.toContainText('We emailed');
+    expect(confirmations(some.seatId)).toBe(1);
+    await shoot(page, info, '03-approved-emailed', false);
+    expect(problems, 'console').toEqual([]);
+  });
+
+  test('a session that has started: it can be approved, and no email is promised', async ({ page }) => {
+    const { t, typeId } = await office(page);
+    const seat = seatFor(t, typeId, 'Ana', 'Mika', manilaDate(1), '10:00');
+    sql(`UPDATE lfh.appointment SET slot = tstzrange(now() - interval '20 minutes', now() + interval '40 minutes') WHERE id = :'a';`, { a: seat.appointmentId });
+    const proof = proofFor(seat.seatId, t.id, 'gcash', '');
+    await openProof(page, proof);
+    await expect(page.getByText(`Approving confirms Mika’s seat. ${NO_EMAIL}`)).toBeVisible();
+    await approve(page).click();
+    await expect(page.locator('.pp-result')).toContainText(NO_EMAIL);
+    await expect(page.locator('.pp-result')).not.toContainText('on its way');
+    expect(seatStatus(seat.seatId)).toBe('confirmed');
+  });
+
+  test('the link has ended: no Approve, the reason and what to do; Reject by keyboard tells nobody (SU-85, SU-86, SU-90 to SU-92)', async ({ page }, info) => {
+    const problems = watchConsole(page);
+    const { t, typeId } = await office(page);
+    const day = dayFor(info);
+    const a = seatFor(t, typeId, 'Ana', 'Mika', day, '09:00');
+    const proof = proofFor(a.seatId, t.id, 'gcash', 'SYN 0000 9901');
+    endLinkOf(a.seatId);
+    const before = queuedFor(a.seatId);
+    await openProof(page, proof);
+    const box = page.locator('.pp-ended');
+    await expect(box.getByRole('heading', { name: 'This seat can’t be confirmed' })).toBeVisible();
+    await expect(box).toContainText(REVIEW_ENDED);
+    await expect(box).toContainText(`If this payment was made, ${IF_MADE}`);
+    await expect(box, 'not an alert').not.toHaveAttribute('role', 'alert');
+    await expect(approve(page)).toHaveCount(0);
+    await expect(page.getByText('Check before you approve')).toHaveCount(0);
+    await expect(page.locator('.pp-lead')).toHaveCount(0);
+    await expect(page.getByText('You can still reject it if something is wrong with the screenshot itself.')).toBeVisible();
+    await expect(page.getByText('Opening this proof is recorded in the access log.')).toBeVisible();
+    await expect(page.locator('img.pp-img')).toBeVisible();
+    await expect(page.getByRole('main')).not.toContainText(NOT_FOR_ENDED);
+    const link = box.getByRole('link', { name: 'Open Mika’s session' });
+    await expect(link).toHaveAttribute('href', `/staff/calendar?view=day&date=${day}`);
+    await shoot(page, info, '02-review-link-ended');
+
+    // The keyboard: Rotate, the session link, Reject; each with a visible ring.
+    await page.getByRole('button', { name: 'Rotate' }).focus();
+    expect([await tab(page), await tab(page)]).toEqual(['Open Mika’s session', 'Reject']);
+    await page.keyboard.press('Enter');
+    await expect(page.locator('h1')).toHaveText('Reject Mika’s proof');
+    await expect(page.locator('#pr-hint')).toContainText('Only the clinic sees this reason.');
+    await expect(page.locator('#pr-hint')).not.toContainText('gets no email');
+    await page.getByRole('radio', { name: 'Not a payment screenshot' }).check();
+    await expect(page.locator('.pp-preview-msg')).toHaveCount(0);
+    await expect(page.locator('.info-box')).toContainText('Ana isn’t told about this, because Ana’s link to Mika has ended. Decide who needs to know, then tell them yourself.');
+    await expect(page.locator('.pp-acts .pp-small')).toHaveText('Mika’s seat stays waiting for payment.');
+    await expect(page.getByRole('button', { name: 'Reject and tell the family' })).toHaveCount(0);
+    await expect(page.getByRole('main')).not.toContainText(NOT_FOR_ENDED);
+    await shoot(page, info, '09-reject-step-link-ended');
+    await page.getByRole('button', { name: 'Reject screenshot' }).click();
+    await expect(page.getByRole('heading', { name: 'Not accepted. Mika’s seat is still waiting for payment.' })).toBeFocused();
+    const result = page.locator('.pp-result');
+    await expect(result).toContainText('No message went to anyone. Decide who needs to know, then tell them yourself.');
+    await expect(result).not.toContainText(/more screenshot|Messenger|Ana/);
+    expect([proofState(proof), seatStatus(a.seatId), queuedFor(a.seatId)]).toEqual(['rejected/not_a_payment', 'pending', before]);
+    await shoot(page, info, '08-rejected-link-ended', false);
+    expect(problems, 'console').toEqual([]);
+  });
+
+  test('the link ends while the page is open: Approve is refused with the real reason and the proof still waits (SU-89); Reject answers for an ended link', async ({ page }, info) => {
+    const problems = watchConsole(page);
+    const { t, typeId } = await office(page);
+    const day = dayFor(info);
+    const a = seatFor(t, typeId, 'Ana', 'Mika', day, '09:00');
+    const b = seatFor(t, typeId, 'Ana', 'Mika', day, '11:00');
+    const parent = await createParent();
+    linkAccount(b.seatId, parent.id);
+    const pa = proofFor(a.seatId, t.id, 'gcash', '');
+    const pb = proofFor(b.seatId, parent.id, 'gcash', '');
+    await openProof(page, pa);
+    await expect(page.getByText('Approving confirms Mika’s seat and emails Ana.')).toBeVisible();
+    endLinkOf(a.seatId);
+    const before = queuedFor(a.seatId);
+    await approve(page).click();
+    const box = page.locator('.pp-alert');
+    await expect(page.getByRole('heading', { name: 'Not approved: the seat couldn’t be confirmed' })).toBeFocused();
+    await expect(box).toContainText('Nothing was changed. The proof is still waiting and no email was sent.');
+    await expect(box).toContainText('Why: Ana’s link to Mika has ended.');
+    await expect(box.locator('.ic').first()).toHaveClass('ic ic-alert');
+    await expect(page.locator('.pp-ended')).toContainText(REVIEW_ENDED);
+    await expect(approve(page)).toHaveCount(0);
+    await expect(page.getByRole('main')).not.toContainText(NOT_FOR_ENDED);
+    expect([proofState(pa), seatStatus(a.seatId), queuedFor(a.seatId)]).toEqual(['submitted/-', 'pending', before]);
+    await shoot(page, info, '05-approve-refused-link-just-ended');
+    expect([await tab(page), await tab(page)]).toEqual(['Open Mika’s session', 'Back to the proof']);
+    await page.keyboard.press('Enter');
+    await expect(box).toHaveCount(0);
+    await expect(page.locator('h1')).toHaveText('Mika’s payment proof');
+    await page.getByRole('button', { name: 'All proofs' }).click();
+    await expect(page.locator('.pp-review li').filter({ hasText: a.child }), 'still in To review').toBeVisible();
+
+    // A screenshot the parent sent: the reject step was opened before the link ended; the answer decides the words.
+    await openProof(page, pb);
+    await page.getByRole('button', { name: 'Reject', exact: true }).click();
+    await page.getByRole('radio', { name: 'Not a payment screenshot' }).check();
+    endLinkOf(b.seatId);
+    await page.getByRole('button', { name: 'Reject and tell the family' }).click();
+    await expect(page.locator('.pp-result')).toContainText('No message went to anyone. Decide who needs to know, then tell them yourself.');
+    expect(problems.filter((p) => !p.includes('status of 409')), 'console').toEqual([]);
+  });
+
+  test('a cancelled session comes first: neither the ended-link box nor a promise of an email', async ({ page }, info) => {
+    const { t, typeId } = await office(page);
+    for (const [time, ends] of [['09:00', false], ['11:00', true]] as const) {
+      const a = seatFor(t, typeId, 'Ana', 'Mika', dayFor(info), time);
+      const proof = proofFor(a.seatId, t.id, 'gcash', '');
+      sql(`UPDATE lfh.appointment SET status = 'cancelled', cancellation_reason = 'other' WHERE id = :'a';`, { a: a.appointmentId });
+      if (ends) endLinkOf(a.seatId);
+      await openProof(page, proof);
+      await expect(page.getByText('The session was cancelled, so this proof can’t confirm a seat. You can still reject it.')).toBeVisible();
+      await expect(page.locator('.pp-ended')).toHaveCount(0);
+      await expect(page.getByRole('main')).not.toContainText(/Approving confirms|emails Ana|No email goes out/);
+      await expect(approve(page)).toBeDisabled();
+    }
+  });
+
+  test('adding for an ended link: the box above the form, picture errors, after adding, and 3 already (SU-93 to SU-99)', async ({ page }, info) => {
+    const problems = watchConsole(page);
+    const { t, typeId } = await office(page);
+    const day = dayFor(info);
+    const a = seatFor(t, typeId, 'Ana', 'Mika', day, '09:00');
+    endLinkOf(a.seatId);
+    const before = queuedFor(a.seatId);
+    const open = (from = 'list') => page.goto(`/staff/payments/add?seat=${a.seatId}&from=${from}`, { waitUntil: 'networkidle' });
+    await open();
+    const box = page.locator('.pp-ended');
+    await expect(box).toContainText('This seat can’t be confirmed');
+    await expect(box).toContainText('Ana’s link to Mika has ended, so a screenshot for this seat can’t be approved. You can still add one to keep it on record.');
+    await expect(box).toContainText(TODO);
+    await expect(box).toContainText(`If a payment was made, ${IF_MADE}`);
+    await expect(box).not.toBeFocused();
+    const above = (await box.boundingBox())!;
+    expect(above.y, 'above the seat card').toBeLessThan((await page.locator('.pp-seat').boundingBox())!.y);
+    await expect(page.locator('#pp-note')).toContainText('Adding doesn’t confirm the seat. The screenshot waits in To review, but it can’t be approved.');
+    await expect(page.getByText(/Ana isn’t emailed when you add it\./)).toBeVisible();
+    await expect(page.getByRole('main')).not.toContainText(NOT_FOR_ENDED);
+    await shoot(page, info, '06-adding-link-ended');
+    await page.getByRole('link', { name: 'No proof yet' }).focus();
+    expect([await tab(page), await tab(page)]).toEqual(['Open Mika’s session', 'GCash']);
+
+    // SU-99: nobody is asked for another picture. The box stays above the error summary.
+    await page.locator('#pp-file').setInputFiles(PDF);
+    await expect(page.locator('#pp-file-err')).toContainText('This file is a PDF. Choose a PNG, JPG or WebP picture.');
+    await expect(page.locator('#pp-file-err')).not.toContainText('ask');
+    await page.getByRole('button', { name: 'Add to Mika’s seat' }).click();
+    await expect(page.locator('.err-summary')).toBeFocused();
+    expect((await box.boundingBox())!.y).toBeLessThan((await page.locator('.err-summary').boundingBox())!.y);
+
+    await page.locator('#pp-file').setInputFiles(PICTURE);
+    await page.getByRole('radio', { name: 'GCash' }).check();
+    await page.getByRole('button', { name: 'Add to Mika’s seat' }).click();
+    await expect(page.getByRole('heading', { name: 'Screenshot added to Mika’s seat' })).toBeFocused();
+    await expect(page.locator('.pp-done')).toContainText('Mika’s seat is still waiting for payment. Nothing is confirmed yet, and no email was sent.');
+    await expect(box).toContainText('so a screenshot for this seat can’t be approved.');
+    await expect(box).not.toContainText('You can still add one');
+    await expect(page.getByRole('heading', { name: 'Next' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Review now' })).toHaveCount(0);
+    await expect(page.getByRole('main')).not.toContainText(NOT_FOR_ENDED);
+    await shoot(page, info, '07-added-link-ended');
+    expect([await tab(page), await tab(page)]).toEqual(['Open Mika’s session', 'Back to No proof yet']);
+    expect([paymentOf(a.seatId), queuedFor(a.seatId)]).toEqual(['staff/submitted/true', before]);
+
+    // SU-98: 3 already; the closed box alone.
+    sql(`UPDATE lfh.payment SET status = 'rejected', reject_reason = 'unclear', reviewed_by_user_id = :'u', reviewed_at = now() WHERE participant_id = :'s';`, { s: a.seatId, u: t.id });
+    for (let i = 0; i < 2; i += 1) {
+      const p = proofFor(a.seatId, t.id, 'gcash', '');
+      sql(`UPDATE lfh.payment SET status = 'rejected', reject_reason = 'unclear', reviewed_by_user_id = :'u', reviewed_at = now() WHERE id = :'p';`, { p, u: t.id });
+    }
+    await open('session');
+    await expect(page.getByRole('heading', { name: 'This seat already has 3 screenshots' })).toBeFocused();
+    const closed = page.locator('.pp-alert');
+    await expect(closed).toContainText('so no more can be added here. Ana’s link to Mika has ended, so this seat can’t be confirmed.');
+    await expect(closed).toContainText(TODO);
+    await expect(closed.getByRole('link')).toHaveText(['Open Mika’s session', 'Back to the session']);
+    await expect(box).toHaveCount(0);
+    await expect(page.getByRole('main')).not.toContainText(NOT_FOR_ENDED);
+    await shoot(page, info, '10-three-already-link-ended');
+    expect(problems, 'console').toEqual([]);
+  });
+
+  test('adding for a contact with no email; and a link that ends while the form is open', async ({ page }, info) => {
+    const { t, typeId } = await office(page);
+    const day = dayFor(info);
+    const none = seatFor(t, typeId, 'Ana', 'Mika', day, '09:00', { email: false });
+    const ends = seatFor(t, typeId, 'Ana', 'Mika', day, '11:00');
+    const add = async (seatId: string, note: string) => {
+      await page.goto(`/staff/payments/add?seat=${seatId}&from=list`, { waitUntil: 'networkidle' });
+      await expect(page.locator('#pp-note')).toContainText(note);
+      await expect(page.locator('.pp-ended')).toHaveCount(0);
+      await page.locator('#pp-file').setInputFiles(PICTURE);
+      await page.getByRole('radio', { name: 'GCash' }).check();
+    };
+    const send = async () => {
+      await page.getByRole('button', { name: 'Add to Mika’s seat' }).click();
+      await expect(page.getByRole('heading', { name: 'Screenshot added to Mika’s seat' })).toBeFocused();
+    };
+    await add(none.seatId, 'only that confirms Mika’s seat. No email goes out when you approve it, so please tell the family yourself then.');
+    await send();
+    await expect(page.locator('.pp-done')).toContainText('Nothing is confirmed yet, and no email was sent.');
+    await expect(page.locator('.pp-next')).toContainText('Approving it confirms Mika’s seat. No email goes out, so please tell the family yourself then.');
+    await expect(page.getByRole('main')).not.toContainText(/emails Ana|hasn’t been emailed/);
+
+    await add(ends.seatId, 'only that confirms Mika’s seat and emails Ana.');
+    endLinkOf(ends.seatId);
+    await send();
+    await expect(page.locator('.pp-ended')).toContainText('Ana’s link to Mika has ended');
+    await expect(page.getByRole('main')).not.toContainText(NOT_FOR_ENDED);
   });
 });

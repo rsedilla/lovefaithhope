@@ -140,6 +140,15 @@ export class PaymentSeat extends ProofSeat {
 
   @ApiProperty({ description: 'True when a screenshot can be added now.' })
   canAdd!: boolean;
+
+  @ApiProperty({
+    description:
+      'True when an approval’s confirmation would reach the contact: linked, an address on file, and a session that has not started (§8.2, §8.25).',
+  })
+  willEmail!: boolean;
+
+  @ApiProperty({ description: 'The contact’s link to the client is live. False: a screenshot can still be added, but not approved (§5.18).' })
+  contactLinked!: boolean;
 }
 
 export class AddedProof {
@@ -266,6 +275,15 @@ export class PaymentReview extends ReviewProof {
 
   @ApiProperty({ description: 'The session was cancelled.' })
   sessionCancelled!: boolean;
+
+  @ApiProperty({
+    description:
+      'True when an approval’s confirmation would reach the contact: linked, an address on file, and a session that has not started (§8.2, §8.25).',
+  })
+  willEmail!: boolean;
+
+  @ApiProperty({ description: 'The contact’s link to the client is live. False: the proof can’t be approved, only rejected (§5.18).' })
+  contactLinked!: boolean;
 }
 
 export class NextProof {
@@ -283,7 +301,7 @@ export class ReviewDecision {
   @ApiProperty({ type: PaymentReview, description: 'The proof and its seat after the decision.' })
   proof!: PaymentReview;
 
-  @ApiProperty({ description: 'True when the seat’s confirmation email is queued (approve only).' })
+  @ApiProperty({ description: 'True when the seat’s confirmation email is queued and can reach the contact (approve only; §8.2, §8.25).' })
   confirmationQueued!: boolean;
 
   @ApiPropertyOptional({

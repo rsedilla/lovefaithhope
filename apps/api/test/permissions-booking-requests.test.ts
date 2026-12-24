@@ -431,12 +431,22 @@ describe('declining (§5.35)', () => {
 });
 
 describe('a booking nobody answered before its time (§5.35, §5.33)', () => {
+  it('declining a session that has started still emails the family: the list says so and so does the answer', async () => {
+    const p = await parent();
+    const id = await waitingAt(p, pastStart(false));
+    const row = (await rowOf(id))!;
+    assert.equal(row.willEmail, true);
+    assert.deepEqual((await decline(office, id, row.version as string)).body, { emailQueued: true, linkEnded: false });
+    assert.equal(await emails(id, 'appointment_cancelled'), 1);
+  });
+
   it('until the end time it can still be confirmed', async () => {
     const p = await parent();
     const id = await waitingAt(p, pastStart(false));
     const row = (await rowOf(id))!;
     assert.equal(row.sessionEnded, false);
-    assert.deepEqual((await confirm(office, id, row.version as string)).body, { emailQueued: true });
+    // The worker sends nothing but a cancellation once a session has started (outbox.worker.ts), so no email is promised.
+    assert.deepEqual((await confirm(office, id, row.version as string)).body, { emailQueued: false });
     assert.equal((await stateOf(id)).seat, 'confirmed');
   });
 

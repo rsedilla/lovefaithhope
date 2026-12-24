@@ -58,7 +58,7 @@ export class BookingRequest {
   @ApiProperty({ description: 'The session’s end time has passed, by the server’s clock: it can only be recorded or cancelled.' })
   sessionEnded!: boolean;
 
-  @ApiProperty({ description: 'False when an answer would email nobody: no address, or the contact’s link to this client has ended.' })
+  @ApiProperty({ description: 'False when a decline or a move would email nobody: no address, or the contact’s link to this client has ended.' })
   willEmail!: boolean;
 
   @ApiProperty({
@@ -82,7 +82,7 @@ export class BookingRequestsCount {
 }
 
 export class BookingAnswered {
-  @ApiProperty({ description: 'Whether an email to the family is in the outbox.' })
+  @ApiProperty({ description: 'Whether an email to the family is in the outbox and will go out: a confirmation given after the session has started does not.' })
   emailQueued!: boolean;
 }
 

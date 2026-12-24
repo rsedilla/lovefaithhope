@@ -65,11 +65,21 @@ export function checkPicture(head: Uint8Array, size: number): PictureCheck {
   return { ok: true, type };
 }
 
-/** SU-51 field text. */
-export function typeError(kind: string | null): string {
-  return kind
-    ? `This file is a ${kind}. Choose a PNG, JPG or WebP picture. If the family sent a ${kind}, ask them for a screenshot of the success screen.`
-    : 'This file isn’t a picture we can use. Choose a PNG, JPG or WebP picture.';
+/**
+ * Whether the clinic's email reaches the seat's contact (spec "Will the family be emailed?"), from the two facts the
+ * API gives: `ended` when their link to the client isn't live (the seat can't be confirmed then, whatever address is
+ * on file), else `emailed` or `no_email`.
+ */
+export type Reach = 'emailed' | 'no_email' | 'ended';
+export function reachOf(s: Pick<PaymentSeat, 'willEmail' | 'contactLinked'>): Reach {
+  return !s.contactLinked ? 'ended' : s.willEmail ? 'emailed' : 'no_email';
+}
+
+/** SU-51 field text; SU-99 when the contact's link has ended (nobody is asked for another picture). */
+export function typeError(kind: string | null, ended = false): string {
+  if (!kind) return 'This file isn’t a picture we can use. Choose a PNG, JPG or WebP picture.';
+  const choose = `This file is a ${kind}. Choose a PNG, JPG or WebP picture.`;
+  return ended ? choose : `${choose} If the family sent a ${kind}, ask them for a screenshot of the success screen.`;
 }
 
 /** SU-51 summary link. */
@@ -77,16 +87,18 @@ export function typeSummary(kind: string | null): string {
   return kind ? `The file is a ${kind}: choose a picture` : 'The file isn’t a picture: choose a PNG, JPG or WebP';
 }
 
-/** SU-52 field text. */
-export function sizeError(mb: string): string {
-  return `This picture is ${mb} MB. The limit is 5 MB. Crop it, or ask the family for a screenshot instead of a camera photo.`;
+const cropIt = (ended: boolean): string =>
+  ended ? 'Crop it, or choose a smaller picture.' : 'Crop it, or ask the family for a screenshot instead of a camera photo.';
+
+/** SU-52 field text; SU-99 when the contact's link has ended. */
+export function sizeError(mb: string, ended = false): string {
+  return `This picture is ${mb} MB. The limit is 5 MB. ${cropIt(ended)}`;
 }
 
-/** SU-52b: the server found the picture too big although the browser's check passed. */
-export const SERVER_SIZE = {
-  summary: 'The picture is too big',
-  text: 'The system couldn’t take the picture at this size. Crop it, or ask the family for a screenshot instead of a camera photo.',
-};
+/** SU-52b: the server found the picture too big although the browser's check passed; SU-99 when the link has ended. */
+export function serverSize(ended = false): { summary: string; text: string } {
+  return { summary: 'The picture is too big', text: `The system couldn’t take the picture at this size. ${cropIt(ended)}` };
+}
 
 /** SU-55: letters, digits, spaces and dashes, up to 40, or empty. Same pattern as the API. */
 export function referenceOk(value: string): boolean {
@@ -323,9 +335,85 @@ export function proofStatusText(p: Pick<PaymentReview, 'status' | 'reviewedAt' |
   return 'Removed by the family';
 }
 
-/** Why the seat couldn't be confirmed (design screen 21), from the API's Problem code. */
-export function approveRefusedWhy(code: string | undefined, child: string): string {
+type Names = Pick<ProofSeat, 'childFirstName' | 'parentName'>;
+
+/** "Ana's link to Mika has ended": the reason of every ended-link text (SU-85, SU-89, SU-90, SU-96, SU-98). */
+const linkEnded = (s: Names): string => `${firstNameOf(s.parentName)}’s link to ${s.childFirstName} has ended`;
+
+const NO_EMAIL = 'No email goes out for this one. Please tell the family yourself.';
+const TELL_WHO = 'Decide who needs to know, then tell them yourself.';
+
+/** SU-87: the line under Approve. Not shown for an ended link or a cancelled session. */
+export function approvingDoes(s: Names & Pick<PaymentSeat, 'willEmail'>): string {
+  return s.willEmail
+    ? `Approving confirms ${s.childFirstName}’s seat and emails ${firstNameOf(s.parentName)}.`
+    : `Approving confirms ${s.childFirstName}’s seat. ${NO_EMAIL}`;
+}
+
+/** What to do with a session whose contact's link has ended (SU-85, SU-96, SU-98). */
+export function endedTodo(s: Names): string {
+  return `Cancel the session in your calendar. If it should still happen, book it again with a contact who is linked to ${s.childFirstName}.`;
+}
+
+/** SU-85: a waiting screenshot that can't be approved, one paragraph each. */
+export function endedReview(s: Names): string[] {
+  return [
+    `${linkEnded(s)}, so this screenshot can’t be approved. ${endedTodo(s)}`,
+    'If this payment was made, the clinic decides what happens with it. The website does nothing about it by itself.',
+  ];
+}
+
+/** SU-96: above the open form, and after adding (then without "You can still add one"). */
+export function endedAdd(s: Names, added: boolean): string[] {
+  return [
+    `${linkEnded(s)}, so a screenshot for this seat can’t be approved.${added ? '' : ' You can still add one to keep it on record.'}`,
+    endedTodo(s),
+    'If a payment was made, the clinic decides what happens with it. The website does nothing about it by itself.',
+  ];
+}
+
+/** SU-60 and SU-98: 3 screenshots already. */
+export function limitText(s: Names & Pick<PaymentSeat, 'contactLinked'>): string[] {
+  const most = 'That is the most one seat can take, whoever sent them, so no more can be added here.';
+  return s.contactLinked
+    ? [`${most} Message or call ${firstNameOf(s.parentName)} directly to sort out the payment.`]
+    : [`${most} ${linkEnded(s)}, so this seat can’t be confirmed.`, endedTodo(s)];
+}
+
+/** SU-28, SU-93: the note beside the form, after "Adding doesn't confirm the seat." */
+export function addingNote(s: Names & Pick<PaymentSeat, 'willEmail' | 'contactLinked'>): string {
+  const reach = reachOf(s);
+  if (reach === 'ended') return 'The screenshot waits in To review, but it can’t be approved.';
+  const step = `The screenshot waits in To review. Approving it is a separate step, and only that confirms ${s.childFirstName}’s seat`;
+  return reach === 'emailed'
+    ? `${step} and emails ${firstNameOf(s.parentName)}.`
+    : `${step}. No email goes out when you approve it, so please tell the family yourself then.`;
+}
+
+/** SU-42, SU-94: under "Screenshot added". */
+export function addedNote(s: Names & Pick<PaymentSeat, 'willEmail' | 'contactLinked'>): string {
+  const still = `${s.childFirstName}’s seat is still waiting for payment. Nothing is confirmed yet, and`;
+  return reachOf(s) === 'emailed' ? `${still} ${firstNameOf(s.parentName)} hasn’t been emailed.` : `${still} no email was sent.`;
+}
+
+/** SU-44, SU-95: item 2 of "Next" after adding. An ended link has no "Next". */
+export function addedNext(s: Names & Pick<PaymentSeat, 'willEmail'>): string {
+  return s.willEmail
+    ? `Approving it confirms ${s.childFirstName}’s seat and emails ${firstNameOf(s.parentName)}.`
+    : `Approving it confirms ${s.childFirstName}’s seat. No email goes out, so please tell the family yourself then.`;
+}
+
+/** SU-90: the box on the reject step of an ended link; the first part is bold. */
+export function endedReject(s: Names): { lead: string; text: string } {
+  return { lead: `${firstNameOf(s.parentName)} isn’t told about this,`, text: `because ${linkEnded(s)}. ${TELL_WHO}` };
+}
+
+/** Why the seat couldn't be confirmed (design screen 21; SU-89 for `link_ended`), from the API's Problem code. */
+export function approveRefusedWhy(code: string | undefined, seat: Names): string {
+  const child = seat.childFirstName;
   switch (code) {
+    case 'link_ended':
+      return `${linkEnded(seat)}.`;
     case 'consent_required':
       return `${child} needs the online-session consent first. Ask the family to give it, then approve again.`;
     case 'slot_taken':
@@ -350,25 +438,28 @@ export function nextText(next: NonNullable<ReviewDecision['next']>): string {
   return `Next: ${next.childFirstName}, ${dayTime(next.start)}`;
 }
 
-/** The banner after a decision (design screens 19-20; ADR 0047 Decision 5 for a staff-added rejection). */
+/** The banner after a decision, from its answer (design screens 19-20; SU-88, SU-92; ADR 0047 Decision 5 for a staff-added rejection). */
 export function decisionBanner(d: ReviewDecision): { title: string; text: string } {
   const p = d.proof;
   const parent = firstNameOf(p.parentName);
   if (p.status === 'approved') {
-    const emailed = d.confirmationQueued ? `We emailed ${parent}.` : `No confirmation email could be queued for ${parent}.`;
+    const emailed = d.confirmationQueued ? `An email is on its way to ${parent}.` : NO_EMAIL;
     const join =
       p.mode === 'online' && p.hasAccount && d.joinWindowMinutes !== null
         ? ` The Join button shows in the portal ${d.joinWindowMinutes} minutes before the session.`
         : '';
     return { title: `Approved. ${p.childFirstName}’s seat is confirmed.`, text: `${emailed}${join}` };
   }
+  const title = `Not accepted. ${p.childFirstName}’s seat is still waiting for payment.`;
+  // No count of screenshots left: none could be approved.
+  if (!p.contactLinked) return { title, text: `No message went to anyone. ${TELL_WHO}` };
   const more = p.moreAllowed === 1 ? '1 more screenshot' : `${p.moreAllowed} more screenshots`;
   const tell =
     p.addedBy.source === 'staff'
       ? `No message went to ${parent}. Tell them yourself by Messenger or phone.`
       : `No email went to ${parent}. The reason is kept with the screenshot.`;
   return {
-    title: `Not accepted. ${p.childFirstName}’s seat is still waiting for payment.`,
+    title,
     text: `${tell} ${p.moreAllowed > 0 ? `This seat can take ${more}.` : 'This seat can’t take more screenshots.'}`,
   };
 }

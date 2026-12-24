@@ -14,8 +14,11 @@ import {
   type ReviewDecision,
   addedByText,
   approveRefusedWhy,
+  approvingDoes,
   childFull,
   decisionBanner,
+  endedReject,
+  endedReview,
   firstNameOf,
   nextText,
   ordinalText,
@@ -59,6 +62,35 @@ export function ModeChip({ mode }: { mode: ProofSeat['mode'] }) {
   );
 }
 
+/**
+ * SU-85, SU-96: the seat can't be confirmed, because its contact's link to the client has ended (§5.18). Not an alert
+ * and it takes no focus: it is part of the page. `children` = more links beside "Open {child}'s session".
+ */
+export function SeatEndedBox({ seat, text, note, children }: { seat: ProofSeat; text: readonly string[]; note: string; children?: ReactNode }) {
+  return (
+    <div className="info-box pp-ended">
+      <Icon name="info" />
+      <div>
+        <h2>This seat can’t be confirmed</h2>
+        {text.map((t, i) => (
+          <p key={t}>
+            {t} {i === text.length - 1 ? <Flag kind="clinic" note={note} /> : null}
+          </p>
+        ))}
+        <p className="row-actions">
+          <a className="link-btn" href={sessionHref(seat)}>
+            Open {seat.childFirstName}’s session
+          </a>
+          {children}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/** The day of the seat's session in the calendar. */
+export const sessionHref = (seat: Pick<ProofSeat, 'start'>): string => `/staff/calendar?view=day&date=${dateOf(seat.start)}`;
+
 /** The link that opens one proof on the review screen. */
 export const reviewHref = (paymentId: string): string => `/staff/payments?proof=${paymentId}`;
 
@@ -70,7 +102,9 @@ export function DecisionBanner({ decision, onNext }: { decision: ReviewDecision;
       <Icon name="check" />
       <div>
         <FocusHeading className="pp-done-h">{title}</FocusHeading>
-        <p>{text}</p>
+        <p>
+          {text} <Flag kind="clinic" note={decision.proof.status === 'approved' ? 'SU-88' : 'SU-92'} />
+        </p>
         {decision.next ? (
           <p className="row-actions">
             <a
@@ -91,7 +125,8 @@ export function DecisionBanner({ decision, onNext }: { decision: ReviewDecision;
 }
 
 type Loaded<T> = T | 'loading' | 'error' | 'missing';
-type Refusal = { kind: 'refused'; why: string } | { kind: 'not_waiting' } | { kind: 'network' } | { kind: 'failed' } | { kind: 'reason' };
+/** `linkEnded`: the contact's link to the client ended, so nobody is named to message (SU-89). */
+type Refusal = { kind: 'refused'; why: string; linkEnded: boolean } | { kind: 'not_waiting' } | { kind: 'network' } | { kind: 'failed' } | { kind: 'reason' };
 
 /** The picture, from the API only; Full size opens it in a dialog, Rotate turns it a quarter each press. */
 function Picture({ proof, compact }: { proof: PaymentReview; compact?: boolean }) {
@@ -190,7 +225,9 @@ function RefusedBox({ refusal, proof, onBack }: { refusal: Refusal; proof: Payme
     text = (
       <>
         <p>Nothing was changed. The proof is still waiting and no email was sent.</p>
-        <p>Why: {refusal.why}</p>
+        <p>
+          Why: {refusal.why} {refusal.linkEnded ? <Flag kind="clinic" note="SU-89" /> : null}
+        </p>
       </>
     );
   } else if (refusal.kind === 'not_waiting') {
@@ -216,7 +253,7 @@ function RefusedBox({ refusal, proof, onBack }: { refusal: Refusal; proof: Payme
         {text}
         <p className="row-actions">
           {refusal.kind === 'refused' ? (
-            <a className="link-btn" href={`/staff/calendar?view=day&date=${dateOf(proof.start)}`}>
+            <a className="link-btn" href={sessionHref(proof)}>
               Open {proof.childFirstName}’s session
             </a>
           ) : null}
@@ -224,7 +261,7 @@ function RefusedBox({ refusal, proof, onBack }: { refusal: Refusal; proof: Payme
             {refusal.kind === 'refused' ? `Back to the proof` : 'Close'}
           </button>
         </p>
-        {refusal.kind === 'refused' ? <p className="pp-small">You can also message or call {parent} about it.</p> : null}
+        {refusal.kind === 'refused' && !refusal.linkEnded ? <p className="pp-small">You can also message or call {parent} about it.</p> : null}
       </div>
     </div>
   );
@@ -323,7 +360,10 @@ export function ReviewScreen({
         setRefusal({ kind: 'not_waiting' });
         setTick((t) => t + 1);
       } else if (answer.response.status === 409) {
-        setRefusal({ kind: 'refused', why: approveRefusedWhy(p?.code, proof.childFirstName) });
+        const linkEnded = p?.code === 'link_ended';
+        setRefusal({ kind: 'refused', why: approveRefusedWhy(p?.code, proof), linkEnded });
+        // The proof is read again, so the page under the box shows that it can't be approved (SU-85).
+        if (linkEnded) setTick((t) => t + 1);
         if (step === 'reject') onStep('view');
       } else {
         setRefusal({ kind: 'failed' });
@@ -380,8 +420,12 @@ export function ReviewScreen({
   const waiting = proof.status === 'submitted';
   const lead = staffAddedLead(proof);
   const staffAdded = proof.addedBy.source === 'staff';
+  const linkEnded = !proof.contactLinked;
+  // A waiting proof that can't be approved because the link ended; a cancelled session comes first (SU-85).
+  const cantConfirm = waiting && linkEnded && !proof.sessionCancelled;
 
   if (step === 'reject' && waiting) {
+    const endedNote = linkEnded ? endedReject(proof) : null;
     const chosen = REJECT_REASONS.find((r) => r.id === reason) ?? null;
     const submit = (e: FormEvent) => {
       e.preventDefault();
@@ -407,7 +451,7 @@ export function ReviewScreen({
             <fieldset className="field" aria-describedby={`pr-hint${refusal?.kind === 'reason' ? ' pr-err' : ''}`}>
               <legend className="pp-legend">Why can’t you accept it?</legend>
               <p className="hint" id="pr-hint">
-                {staffAdded
+                {staffAdded || linkEnded
                   ? 'Only the clinic sees this reason.'
                   : `${parent} gets no email about it. The reason is kept with the screenshot.`}{' '}
                 <Flag kind="clinic" note="reason list" />
@@ -437,13 +481,20 @@ export function ReviewScreen({
                 ))}
               </div>
             </fieldset>
-            {chosen && !staffAdded ? (
+            {chosen && !staffAdded && !linkEnded ? (
               <div className="pp-preview-msg" aria-live="polite">
                 <b>{parent} will see</b>
                 <span>{parentReason(chosen.id, proof.moreAllowed > 0)}</span>
               </div>
             ) : null}
-            {staffAdded ? (
+            {endedNote ? (
+              <div className="info-box">
+                <Icon name="info" />
+                <p>
+                  <b>{endedNote.lead}</b> {endedNote.text} <Flag kind="clinic" note="SU-90" />
+                </p>
+              </div>
+            ) : staffAdded ? (
               <div className="info-box">
                 <Icon name="info" />
                 <p>
@@ -454,14 +505,16 @@ export function ReviewScreen({
             <div className="pp-acts">
               <button className="btn btn-primary btn-block" type="submit" disabled={busy !== null}>
                 {busy === 'reject' ? <span className="spinner" aria-hidden="true" /> : null}
-                {staffAdded ? 'Reject screenshot' : 'Reject and tell the family'}
+                {staffAdded || linkEnded ? 'Reject screenshot' : 'Reject and tell the family'}
               </button>
               <button className="btn btn-ghost btn-block" type="button" onClick={() => onStep('view')} disabled={busy !== null}>
                 Back
               </button>
               <p className="pp-small">
                 {child}’s seat stays waiting for payment.{' '}
-                {proof.moreAllowed > 0
+                {linkEnded
+                  ? null
+                  : proof.moreAllowed > 0
                   ? `${staffAdded ? 'The seat' : parent} can take ${proof.moreAllowed === 1 ? '1 more screenshot' : `${proof.moreAllowed} more screenshots`}.`
                   : 'This was the last screenshot this seat can take.'}
               </p>
@@ -515,7 +568,7 @@ export function ReviewScreen({
             <dt>Added by</dt>
             <dd>{addedByText(proof)}</dd>
           </dl>
-          {lead ? (
+          {lead && !cantConfirm ? (
             <div className="info-box pp-lead">
               <Icon name="info" />
               <p>
@@ -523,7 +576,19 @@ export function ReviewScreen({
               </p>
             </div>
           ) : null}
-          {waiting ? (
+          {cantConfirm ? (
+            <>
+              <SeatEndedBox seat={proof} text={endedReview(proof)} note="SU-85" />
+              <div className="pp-acts">
+                <button className="btn btn-ghost btn-block" type="button" onClick={() => onStep('reject')} disabled={busy !== null}>
+                  Reject
+                </button>
+                <p className="pp-small">
+                  You can still reject it if something is wrong with the screenshot itself. <Flag kind="clinic" note="SU-86" />
+                </p>
+              </div>
+            </>
+          ) : waiting ? (
             <>
               <div className="pp-check">
                 <b>Check before you approve</b>
@@ -553,9 +618,12 @@ export function ReviewScreen({
                 <button className="btn btn-ghost btn-block" type="button" onClick={() => onStep('reject')} disabled={busy !== null}>
                   Reject
                 </button>
-                <p className="pp-small" role="status">
-                  {busy === 'approve' ? `Approving and confirming ${child}’s seat…` : `Approving confirms ${child}’s seat and emails ${parent}.`}
-                </p>
+                {proof.sessionCancelled ? null : (
+                  <p className="pp-small" role="status">
+                    {busy === 'approve' ? `Approving and confirming ${child}’s seat…` : approvingDoes(proof)}{' '}
+                    {proof.willEmail || busy === 'approve' ? null : <Flag kind="clinic" note="SU-87" />}
+                  </p>
+                )}
               </div>
             </>
           ) : (
