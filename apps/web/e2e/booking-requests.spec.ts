@@ -565,6 +565,32 @@ test('the link ends while the page is open: Moved, Cancelled and the declined bo
   await screen(page, info, '07-declined-link-ended-meanwhile', ENDED_SHOTS);
 });
 
+test('"Time has passed" with an ended link: "Record it" records the session in Session history and emails nobody (BQ-74)', async ({ page }, info) => {
+  const problems = watchConsole(page);
+  const f = await family(['Paolo']);
+  const id = await session(f, 'Paolo', { start: '-3 hours', seat: 'pending' });
+  endLink(f, 'Paolo');
+  const queued = () => sql(`SELECT count(*) FROM lfh.notification WHERE recipient_guardian_id = :'g';`, { g: f.guardianId });
+  const before = queued();
+  await signInStaff(page, await createStaff('admin'));
+  await openList(page);
+  const group = page.getByRole('region', { name: 'Time has passed' });
+  await group.getByRole('link', { name: 'Record Paolo’s session in Session history' }).click();
+  await page.waitForURL(`**/staff/history?client=${f.kids.Paolo}`);
+  await page.getByRole('button', { name: /^Record Paolo H\./ }).click();
+  const dialog = page.getByRole('dialog', { name: 'Record a session' });
+  await dialog.getByLabel('Attended', { exact: true }).check();
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole('status').filter({ hasText: 'Paolo' })).toBeVisible();
+  expect(sessionState(id)).toBe('confirmed attended 1');
+  expect(queued(), 'nothing new for the contact').toBe(before);
+  await screen(page, info, '09-recorded-link-ended', ENDED_SHOTS);
+  await openList(page);
+  await expect(page.getByRole('region', { name: 'Time has passed' })).toHaveCount(0);
+  expect(problems, 'console errors').toEqual([]);
+});
+
 test('BQ-64 on the page of a booking whose link ended: no email is mentioned, the same key goes again', async ({ page }, info) => {
   const b = await waiting('Yna', 2);
   endLink(b.f, 'Yna');
