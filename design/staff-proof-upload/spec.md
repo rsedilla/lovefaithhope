@@ -128,7 +128,7 @@ Tags: **DRAFT** = designer wording, needs the owner's OK. **NEEDS CLINIC APPROVA
 | SU-25c | Option C step 1 only, instead of the first check: "The name or number on it, to find the family next." | DRAFT |
 | SU-26 | Desktop preview side card: "The picture you chose" / "Shown from this device only. Nothing is sent until you press Add." | DRAFT |
 | SU-27 | Reference label "Reference number (optional)"; hint "If you can read it on the screenshot. Letters, numbers, spaces and dashes only." | DRAFT |
-| SU-28 | Note: "**Adding doesn't confirm the seat.** The screenshot waits in To review. Approving it is a separate step, and only that confirms {child}'s seat and emails {parent}." | DRAFT |
+| SU-28 | Note: "**Adding doesn't confirm the seat.** The screenshot waits in To review. Approving it is a separate step, and only that confirms {child}'s seat and emails {parent}." Only when {parent} will be emailed; else SU-93 | DRAFT |
 | SU-29 | Primary button "Add to {child}'s seat"; secondary "Cancel" | DRAFT |
 | SU-30 | Under the buttons: "The change log keeps who added it, when, and the method. Never the picture or the reference number. {parent} isn't emailed when you add it." | DRAFT |
 | SU-31 | b-add side card: "Where this comes from" / "Save the picture the family sent on Messenger or by email to this device, then choose it here." | DRAFT |
@@ -140,9 +140,9 @@ Tags: **DRAFT** = designer wording, needs the owner's OK. **NEEDS CLINIC APPROVA
 |---|---|---|
 | SU-40 | "Adding the screenshot to {child}'s seat" / "On slow data this can take up to a minute. Keep this page open." | DRAFT |
 | SU-41 | Success heading "Screenshot added to {child}'s seat" | DRAFT |
-| SU-42 | "{child}'s seat is still waiting for payment. Nothing is confirmed yet, and {parent} hasn't been emailed." | DRAFT |
+| SU-42 | "{child}'s seat is still waiting for payment. Nothing is confirmed yet, and {parent} hasn't been emailed." Only when {parent} will be emailed on approval; else SU-94 | DRAFT |
 | SU-43 | Seat card label "Added to"; status chip "Proof waiting for review" | DRAFT |
-| SU-44 | "Next" / "1. Review the screenshot: check the payment is in the clinic's GCash or bank history." / "2. Approving it confirms {child}'s seat and emails {parent}." | DRAFT |
+| SU-44 | "Next" / "1. Review the screenshot: check the payment is in the clinic's GCash or bank history." / "2. Approving it confirms {child}'s seat and emails {parent}." Item 2 only when {parent} will be emailed; else SU-95; link ended: SU-96 in place of "Next" | DRAFT |
 | SU-45 | Buttons "Review now" (primary), "Back to No proof yet" | DRAFT |
 | SU-46 | Option A panel: "Screenshot added" / "The seat is still waiting for payment. Nothing is confirmed yet, and {parent} hasn't been emailed." / footnote "Approving is a separate step in Payment proofs. Only approving confirms the seat and emails {parent}." | DRAFT |
 
@@ -201,9 +201,78 @@ The reject screen is `design/payment-proof/` screen 17/18; only these strings di
 | ID | Text | Tag |
 |---|---|---|
 | SU-72 | Under "Why can't you accept it?": "Only the clinic sees this reason." (in place of the parent-upload hint "{parent} sees this reason in the portal and can upload again."); the reason list's `NEEDS CLINIC APPROVAL` flag stays | DRAFT |
-| SU-73 | No "{parent} will see" preview box. Info box instead: "**No message goes to {parent}.** Tell them yourself by Messenger or phone, as you do for screenshots they send you." | DRAFT; decided (ADR 0047 Decision 5) |
+| SU-73 | No "{parent} will see" preview box. Info box instead: "**No message goes to {parent}.** Tell them yourself by Messenger or phone, as you do for screenshots they send you." Link ended: SU-90 | DRAFT; decided (ADR 0047 Decision 5) |
 | SU-74 | Button "Reject screenshot" (parent upload keeps "Reject and tell the family") | DRAFT |
-| SU-75 | After rejecting: "No message went to {parent}. Tell them yourself by Messenger or phone. This seat can take 1 more screenshot." / "… 2 more screenshots." (at 3: "This seat has 3 screenshots, so no more can be added. Message or call {parent} directly to sort out the payment.", as SU-60) | DRAFT |
+| SU-75 | After rejecting: "No message went to {parent}. Tell them yourself by Messenger or phone. This seat can take 1 more screenshot." / "… 2 more screenshots." (at 3: "This seat has 3 screenshots, so no more can be added. Message or call {parent} directly to sort out the payment.", as SU-60). Link ended: SU-92 | DRAFT |
+
+### Will the family be emailed? Added 2026-12-24
+
+`SKILL.md` §5.18, §8.2, §8.25. Every text here is `NEEDS CLINIC APPROVAL`; none is drawn. Where it differs from a row above or from `design/payment-proof/`, this section wins.
+
+**Three cases,** from two facts the API gives for the seat (the names Booking requests uses):
+
+| Case | `contactLinked` | `willEmail` |
+|---|---|---|
+| **Emailed** | true | true |
+| **No email** | true | false |
+| **Link ended** | false | not used, whether or not an address is on file |
+
+**Review page, proof waiting, session not cancelled**
+
+| ID | Where | Emailed | No email | Link ended |
+|---|---|---|---|---|
+| SU-87 | Line under the buttons | As built: "Approving confirms {child}'s seat and emails {parent}." | "Approving confirms {child}'s seat. No email goes out for this one. Please tell the family yourself." | Not shown |
+| SU-85 | Box, info icon, where "Check before you approve" and "Approve and confirm seat" are | – | – | "**This seat can't be confirmed**" / "{parent}'s link to {child} has ended, so this screenshot can't be approved. Cancel the session in your calendar. If it should still happen, book it again with a contact who is linked to {child}." / "If this payment was made, the clinic decides what happens with it. The website does nothing about it by itself." / link "Open {child}'s session" |
+| SU-86 | Line under "Reject" | – | – | "You can still reject it if something is wrong with the screenshot itself." |
+
+- **Link ended:** the Approve button, the check list and the SU-71 note are not drawn at all, not greyed out. "Reject" stays, as the outline button. The picture, the booking facts and the access-log line stay. Focus stays on the page title; SU-85 is not an alert.
+- **Session cancelled** comes first, whatever the case: the built line ("The session was cancelled, so this proof can't confirm a seat…") shows, and neither SU-85 nor SU-87's line does. Today the line that promises an email also shows there; it must not.
+
+**After approving, and an approval that is refused**
+
+| ID | When | Text |
+|---|---|---|
+| SU-88 | Approved, and the answer's `confirmationQueued` is false | "**Approved. {child}'s seat is confirmed.**" / "No email goes out for this one. Please tell the family yourself." It replaces "No confirmation email could be queued for {parent}.", which sounds like a fault and doesn't say what to do. When it is true: "An email is on its way to {parent}." in place of "We emailed {parent}.", because the page can't know that it arrived (`design/add-family/spec.md` §10.1). The Join button sentence and the "Next" link follow as built |
+| SU-89 | Approve refused with `409 link_ended`: the link ended after the page loaded. Alert icon, takes focus, as the built refused box. Never the "We couldn't find that proof" page: the proof is still in To review | Title and first line as built: "Not approved: the seat couldn't be confirmed" / "Nothing was changed. The proof is still waiting and no email was sent." Then: "Why: {parent}'s link to {child} has ended." Links as built: "Open {child}'s session", "Back to the proof". **Leave out** "You can also message or call {parent} about it." The proof is read again, so the page under the box shows SU-85 and no Approve button |
+
+**Rejecting, link ended** (whoever added the screenshot). Emailed and No email stay as built, SU-72 to SU-75 included: a linked parent sees the reason in the portal, or staff tell them.
+
+| ID | Where | Text |
+|---|---|---|
+| SU-90 | Info box, in place of "{parent} will see" and of SU-73 | "**{parent} isn't told about this,** because {parent}'s link to {child} has ended. Decide who needs to know, then tell them yourself." |
+| | Hint under "Why can't you accept it?" | SU-72, "Only the clinic sees this reason." |
+| | Button | SU-74, "Reject screenshot", never "Reject and tell the family" |
+| SU-91 | Line under the buttons | "{child}'s seat stays waiting for payment." No count of screenshots left, because none can be approved |
+| SU-92 | After rejecting | Title as built: "Not accepted. {child}'s seat is still waiting for payment." Text: "No message went to anyone. Decide who needs to know, then tell them yourself." No count |
+
+**Adding page**
+
+| ID | Where | Emailed | No email | Link ended |
+|---|---|---|---|---|
+| SU-93 | Note beside the form | SU-28 | "**Adding doesn't confirm the seat.** The screenshot waits in To review. Approving it is a separate step, and only that confirms {child}'s seat. No email goes out when you approve it, so please tell the family yourself then." | "**Adding doesn't confirm the seat.** The screenshot waits in To review, but it can't be approved." |
+| SU-94 | After adding, under the title | SU-42 | "{child}'s seat is still waiting for payment. Nothing is confirmed yet, and no email was sent." | The same as No email |
+| SU-95 | "Next", item 2 | SU-44 | "Approving it confirms {child}'s seat. No email goes out, so please tell the family yourself then." | No "Next" card: SU-96's box in its place |
+| SU-96 | Box, info icon, **above the form; the form stays** | – | – | "**This seat can't be confirmed**" / "{parent}'s link to {child} has ended, so a screenshot for this seat can't be approved. You can still add one to keep it on record." / "Cancel the session in your calendar. If it should still happen, book it again with a contact who is linked to {child}." / "If a payment was made, the clinic decides what happens with it. The website does nothing about it by itself." / link "Open {child}'s session". **After adding:** the same, without "You can still add one to keep it on record.", and with the back link SU-45 or "Back to the session" beside it; no "Review now" |
+| SU-98 | 3 screenshots already | SU-60 | SU-60 | Title of SU-60. Text: "That is the most one seat can take, whoever sent them, so no more can be added here. {parent}'s link to {child} has ended, so this seat can't be confirmed." / "Cancel the session in your calendar. If it should still happen, book it again with a contact who is linked to {child}." / links "Open {child}'s session" and the back link. Never "Message or call {parent}" |
+| SU-99 | Picture errors SU-51, SU-52, SU-52b | As they are | As they are | Without "ask the family". SU-51: "This file is a {kind}. Choose a PNG, JPG or WebP picture." SU-52: "This picture is {n} MB. The limit is 5 MB. Crop it, or choose a smaller picture." SU-52b: "The system couldn't take the picture at this size. Crop it, or choose a smaller picture." |
+
+SU-97 is not used.
+
+- **When the seat can't take a screenshot,** its own box replaces the form as today, in the built order: SU-57, SU-58, SU-59, SU-60 (link ended: SU-98), SU-61. SU-96 does not show with any of them; it shows only above an open form, and after adding. SU-59 stays as it is: its "Review the waiting one" opens the page with SU-85.
+- SU-96 stands above the seat card, and above any error box. It is not an alert and doesn't take focus.
+- After adding, the page uses the seat in the answer, not the one it loaded, because the link can end while the form is open.
+- SU-30 ("{parent} isn't emailed when you add it") is true in all three cases and stays.
+- "Add screenshot" in No proof yet, on the calendar and on the client's page stays.
+- SU-46 (the panel version) is not built. If it ever is, it follows this table.
+
+**What the API must give**
+
+1. `contactLinked` and `willEmail` on the review page's proof, on the adding page's seat, and in the answers to add, approve and reject.
+2. `409 link_ended` when Approve fails because the link ended, as in Booking requests. (Tested 2026-12-24: it answers `404` today, so the page wrongly says the proof may have been removed.)
+3. `confirmationQueued` is true only when the email can reach the contact. (Tested 2026-12-24: today it is also true for a contact with no email.)
+4. `willEmail` is true only if approving now would really send the email. To check: a seat whose session has already started.
+
+**Open for the clinic (`clinic-questions.md` item 102):** when a family has paid and the contact's link then ended, what happens with the payment, and may the same screenshot be used if the session is booked again with another contact? No reject reason fits a good payment that can't be approved, so SU-86 doesn't suggest rejecting. Related: `SKILL.md` §16.65 and §16.90, and item 101.
 
 ### Parent portal: a screenshot the clinic added (ADR 0047 Decision 2)
 
@@ -319,3 +388,4 @@ The project owner answered 3, 4, 5, 7, 10 and 11 on 2026-12-14 (ADR 0047). Quest
 | 2026-12-16 | Second round, after the texts were built: SU-57, SU-58, SU-60 and SU-68 no longer say whether this try was added; Join gate noted | UI/UX & Content Designer |
 | 2026-12-17 | SU-69 on sending no longer says "Nothing was added" (Guardian run 1) | UI/UX & Content Designer |
 | 2026-12-17 | PP-04: the join minutes come from the API. PP-06 and the Join gate note point to `design/join-session/spec.md` (ADR 0050) | UI/UX & Content Designer |
+| 2026-12-24 | §5 "Will the family be emailed?": SU-85 to SU-99, for a contact with no email and a contact whose link to the client has ended (`SKILL.md` §8.25) | UI/UX & Content Designer |
