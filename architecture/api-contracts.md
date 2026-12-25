@@ -203,7 +203,7 @@ ADR 0054; `SKILL.md` §3.17, §3.22, §5.34. Office only (§4.23): a therapist o
 | `PUT /staff/clients/:clientId/details` (key) | Office | Corrects the client's name and birth date, at the `version` the page showed. `outsideAge` lists the coming sessions the age rule no longer allows; none is moved or cancelled | 200; 400; 404; 409 `details_changed`, `nothing_changed` |
 | `PUT /staff/guardians/:guardianId/contact` (key) | Office | Corrects the name and phone of a contact with no account, at the `version` shown | 200; 400 (field `phone`: `emailOrPhone`); 404; 409 `has_account`, `own_contact` (a name change for an adult's own contact: correct the client's name, which changes both; nothing is saved), `details_changed`, `nothing_changed` |
 
-`GET /staff/clients/:clientId` also gives the office `onFile` (with its `version`), `family[].version` and `upcoming[].outsideAge`, and everyone `family[].hasEmail`. `GET /staff/guardians/:guardianId/contact` also gives `name` and `version`. One staff appointment, and the booked, moved and cancelled answers, give `seats[].guardianHasEmail` (whether this session's emails reach the contact: false with no address, and false when their link to that seat's client has ended, §8.25) and `seats[].guardianLinkEnded` (that link has ended, so the page gives the true reason and never "no email on file"; it never says why the link ended). Both are `null` for a therapist who no longer sees that contact: the page says it can't tell. The cancelled answer gives them for the seats it cancelled too. They also give `seats[].seatId` for "Add payment screenshot", so the page doesn't have to open the client's record (and log a visit) to find it.
+`GET /staff/clients/:clientId` also gives the office `onFile` (with its `version`), `family[].version` and `upcoming[].outsideAge`, and everyone `family[].hasEmail`. `GET /staff/guardians/:guardianId/contact` also gives `name` and `version`. One staff appointment, and the booked, moved and cancelled answers, give `seats[].guardianHasEmail` (whether this session's emails reach the contact: false with no address, and false when their link to that seat's client has ended, §8.25) and `seats[].guardianLinkEnded` (that link has ended, so the page gives the true reason and never "no email on file"; it never says why the link ended). Both are `null` for a therapist who no longer sees that contact or that seat's client, even when they still see the contact through another client: the page says it can't tell. The cancelled answer gives them for the seats it cancelled too. They also give `seats[].seatId` for "Add payment screenshot", so the page doesn't have to open the client's record (and log a visit) to find it.
 
 ## Routes (Launch 2: Account details and link fixes)
 
@@ -321,6 +321,7 @@ Field codes inside `validation_failed`: `not_https`, `too_long`, `not_a_link` (l
 | 409 | `proof_waiting` | A screenshot for this seat is already waiting for review (one at a time) |
 | 409 | `proof_limit` | The seat already holds 3 screenshots, staff uploads included (ADR 0047 Decision 3) |
 | 409 | `proof_not_waiting` | Approve or reject: the proof was decided a moment ago, or is no longer waiting. Nothing was changed |
+| 409 | `link_ended` | Approve: the contact's link to the client has ended, so the seat can't be confirmed (§5.18). The proof still waits; it can be rejected. Nothing was changed |
 | 409 | `seat_not_confirmed` | Approve: the seat could not be confirmed, so the proof was not approved. Nothing was changed. Where the seat's own rule is known, the booking code is given instead (for example `appointment_full`, `child_already_booked`, `consent_required`) |
 | 429 | `too_many_uploads` | More than 30 uploads in an hour from this account. `Retry-After` gives the wait in seconds |
 | 503 | `try_again` | The database refused after one retry (deadlock) |
@@ -376,7 +377,7 @@ Raised by booking (Increment 3):
 |---|---|
 | `23P01` on `appointment_therapist_no_overlap` or `appointment_room_no_overlap` | 409 `slot_taken` |
 | `23P01` on `participant_client_no_overlap` | 409 `child_already_booked` |
-| `42501`, `LF022` | 404 `not_found` |
+| `42501`, `LF022` | 404 `not_found` (`LF022` on Booking requests Confirm: 409 `link_ended`) |
 | `LF001`, `LF021` | Parent: 404 `not_found`. Staff: 409 `appointment_full` |
 | `LF002` | 409 `mode_not_allowed` |
 | `LF004` | 409 `rule_not_met`, field code `age` |
@@ -404,6 +405,7 @@ Raised by payment screenshots (migrations 0007 and 0016):
 | `23514` on the image checks | 400 `validation_failed`, field `image`: `not_an_image` |
 | `LF032` on upload | 409 `already_paid`, `session_cancelled` or `seat_not_open`: the API reads the seat again to say which |
 | `LF032` on approve or reject | 409 `proof_not_waiting` |
+| `LF022` on approve | 409 `link_ended` (the link ended while the approval waited its turn) |
 | Any other `LFxxx` or `23xxx` on approve | the booking answer above where one is listed, else 409 `seat_not_confirmed` |
 | `40P01` | 503 `try_again` |
 
