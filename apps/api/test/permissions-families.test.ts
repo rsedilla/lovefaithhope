@@ -491,6 +491,51 @@ describe('a therapist learns about an email only while they see the contact (cas
     const known = ((await office.get(`/staff/appointments/${two.id}`)).body as Json).seats[0] as Json;
     assert.deepEqual([known.guardianHasEmail, known.guardianLinkEnded], [false, true], 'the office is');
   });
+
+  it('case 5: a contact seen through another client: after cancelling the only session of one client, null about that client, link ended or not', async () => {
+    const born = `${Number(manilaDate().slice(0, 4)) - 5}-01-01`;
+    const facts = (r: Answer): unknown[] => {
+      assert.ok(r.status < 300, JSON.stringify(r.body));
+      const seat = (r.body as Json).seats[0] as Json;
+      return [seat.guardianHasEmail, seat.guardianLinkEnded];
+    };
+    for (const [day, ended] of [[24, true], [25, false]] as const) {
+      // Ana is the contact of A1 and A2, both seen by the therapist through one coming session each.
+      const a1 = await added(newFamily({ dateOfBirth: born }));
+      const a2 = await added(newFamily({ dateOfBirth: born }));
+      await owner.query(
+        `INSERT INTO lfh.guardian_client_link (guardian_id, client_id, relationship, status, requested_by_user_id, confirmed_by_user_id, confirmed_at)
+         VALUES ($1, $2, 'mother', 'confirmed', $3, $3, now())`,
+        [a1.guardianId, a2.clientId, boss.id],
+      );
+      const ids: string[] = [];
+      for (const [clientId, time] of [[a1.clientId, '09:00'], [a2.clientId, '11:00']] as const) {
+        const r = await send(office, `/staff/therapists/${therapistStaff.therapistId}/appointments`, {
+          clientId, guardianId: a1.guardianId, bookingTypeId: plain.id, mode: 'face_to_face', start: at(manilaDate(day), time),
+        });
+        assert.equal(r.status, 201, JSON.stringify(r.body));
+        ids.push((r.body as Json).id as string);
+      }
+      const [one, two] = [ids[0]!, ids[1]!];
+      if (ended) {
+        const link = (await owner.query<{ id: string }>('SELECT id FROM lfh.guardian_client_link WHERE guardian_id = $1 AND client_id = $2', [a1.guardianId, a1.clientId])).rows[0]!.id;
+        assert.equal((await send(office, `/staff/links/${link}/end`, { reason: 'entered_in_error' })).status, 200);
+      }
+      const truth = [!ended, ended];
+      assert.deepEqual(facts(await therapist.get(`/staff/appointments/${one}`)), truth, 'positive control: A1 is still on the caseload');
+      const key = randomUUID();
+      assert.deepEqual(facts(await send(therapist, `/staff/appointments/${one}/cancel`, { reason: 'other' }, key)), [null, null], 'the cancelled answer');
+      assert.deepEqual(facts(await send(therapist, `/staff/appointments/${one}/cancel`, { reason: 'other' }, key)), [null, null], 'a retry says the same');
+      assert.deepEqual(facts(await therapist.get(`/staff/appointments/${one}`)), [null, null], 'reading it again');
+      assert.deepEqual(facts(await therapist.get(`/staff/appointments/${two}`)), [true, false], 'the contact is still seen through A2');
+      assert.deepEqual(facts(await office.get(`/staff/appointments/${one}`)), truth, 'the office still knows');
+      const told = await owner.query(
+        "SELECT 1 FROM lfh.notification WHERE recipient_guardian_id = $1 AND appointment_id = $2 AND kind = 'appointment_cancelled' AND channel = 'email'",
+        [a1.guardianId, one],
+      );
+      assert.equal(told.rowCount, ended ? 0 : 1, 'nothing is queued about A1 once the link has ended (§8.25)');
+    }
+  });
 });
 
 describe('two saves at the same moment and retries (§11.5, case 12)', () => {

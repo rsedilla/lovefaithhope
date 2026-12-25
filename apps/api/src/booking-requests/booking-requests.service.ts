@@ -5,7 +5,7 @@ import { ProblemException } from '../common/problem.js';
 import { After, type Idempotency, type Written, fromDatabase, idempotentWrite, paymentNeeded } from '../booking/booking.service.js';
 import { ACCESS_LOG } from '../booking/booking.sql.js';
 import { AppDb } from '../db/app-db.js';
-import type { Queryable } from '../db/pool.js';
+import { type Queryable, sqlState } from '../db/pool.js';
 import type { SessionMode } from '../schedule/schedule.dto.js';
 import { clinicIso } from '../schedule/time.js';
 import type { BookingAnswered, BookingDeclined, BookingRequest, BookingRequests, BookingRequestsCount } from './booking-requests.dto.js';
@@ -167,6 +167,15 @@ export class BookingRequestsService {
     return { emailQueued, linkEnded: (await c.query<{ ended: boolean }>(SQL.LINK_ENDED, [appointmentId])).rows[0]?.ended === true };
   }
 
+  private async confirmSeat(c: Queryable, seatId: string): Promise<{ rowCount: number | null }> {
+    try {
+      return await c.query(SQL.CONFIRM, [seatId]);
+    } catch (error) {
+      // The link ended after STATE read it, while this confirm waited for its turn. Thrown, so nothing is kept.
+      throw sqlState(error) === 'LF022' ? REFUSALS.link_ended() : error;
+    }
+  }
+
   /** `told` reads what the answer says, after the write and again on a retry with the same key (§11.5). */
   private answer<T extends BookingAnswered>(
     principal: Principal,
@@ -194,7 +203,7 @@ export class BookingRequestsService {
         if (refusal) {
           return new After(REFUSALS[refusal]());
         }
-        const done = what === 'confirm' ? await c.query(SQL.CONFIRM, [s!.seat_id]) : await c.query(SQL.DECLINE, [appointmentId]);
+        const done = what === 'confirm' ? await this.confirmSeat(c, s!.seat_id!) : await c.query(SQL.DECLINE, [appointmentId]);
         if (done.rowCount !== 1) {
           // The checks above ran under the lock, so this is the database saying no in a way they don't know.
           throw new Error(`booking request ${what}: no row changed`);

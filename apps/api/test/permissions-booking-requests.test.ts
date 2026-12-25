@@ -564,6 +564,40 @@ describe('who is emailed (§8.25; answer (d))', () => {
     assert.equal(await emails(b.id, 'appointment_cancelled'), 0);
   });
 
+  it('case 3: the link ends while a confirm waits its turn: the database refuses, and the answer is still link_ended', async () => {
+    const p = await parent();
+    const b = await booked(p);
+    const mark = await queuedFor(p);
+    const seat = (await stateOf(b.id)).seat_id;
+    const c = await owner.connect();
+    try {
+      await c.query('BEGIN');
+      const holder = (await c.query<{ pid: number }>('SELECT pg_backend_pid() AS pid')).rows[0]!.pid;
+      // Only the seat is held: the confirm takes the session, reads the link as live, then waits to write the seat.
+      await c.query('SELECT 1 FROM lfh.appointment_participant WHERE id = $1 FOR UPDATE', [seat]);
+      const sent = confirm(office, b.id, '1');
+      let waits = 0;
+      for (let i = 0; i < 200 && waits === 0; i += 1) {
+        await new Promise((r) => setTimeout(r, 25));
+        waits = (await owner.query<{ n: number }>('SELECT count(DISTINCT l.pid)::int AS n FROM pg_locks l WHERE NOT l.granted AND $1 = ANY(pg_blocking_pids(l.pid))', [holder])).rows[0]!.n;
+      }
+      assert.equal(waits, 1, 'the confirm passed its own check and waits for the seat');
+      await owner.query(
+        "UPDATE lfh.guardian_client_link SET status = 'revoked', revoked_by_user_id = $3, revoked_at = now(), revoke_reason = 'other' WHERE guardian_id = $1 AND client_id = $2",
+        [p.guardianId, p.clientId, boss.id],
+      );
+      await c.query('COMMIT');
+      assert.equal(codeOf(await sent), '409 link_ended');
+    } finally {
+      await c.query('ROLLBACK').catch(() => undefined);
+      c.release();
+    }
+    const s = await stateOf(b.id);
+    assert.deepEqual([s.appointment, s.seat], ['pending', 'pending'], 'nothing changed');
+    assert.equal(await emails(b.id, 'booking_confirmed'), 0);
+    assert.equal(await queuedFor(p), mark, 'nothing of any kind was queued for them (§8.25)');
+  });
+
   it('a contact with no email address: confirming reports that nobody was emailed', async () => {
     const f = await makeFamily(owner, { account: false });
     await giveConsent(owner, f, plain);

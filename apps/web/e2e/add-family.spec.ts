@@ -475,6 +475,26 @@ test('AF-129: a therapist who no longer sees the contact is told only that, once
   await only();
 });
 
+test('AF-129 after Cancel: the contact is still seen through another client, but this client no longer is (§10.3)', async ({ page }) => {
+  const t = await staff(page, 'therapist');
+  const ana = `Ana ${surname()}`;
+  const [f, g] = ['Pia', 'Gab'].map((given) => heldFamily({ given, family: surname(), born: yearsAgo(8) }, ana)) as [ReturnType<typeof heldFamily>, ReturnType<typeof heldFamily>];
+  // Pia's Ana is also Gab's contact, and Gab stays on the therapist's calendar.
+  sql(
+    `INSERT INTO lfh.guardian_client_link (guardian_id, client_id, relationship, status, requested_by_user_id, confirmed_by_user_id, confirmed_at)
+     VALUES (:'g', :'c', 'mother', 'confirmed', ${coordinator}, ${coordinator}, now());`,
+    { g: f.guardianId, c: g.clientId },
+  );
+  const a = session(t, [f], { day: weekday(14), time: '09:00' });
+  session(t, [{ clientId: g.clientId, guardianId: f.guardianId }], { day: weekday(14), time: '13:00' });
+  endLink(f.guardianId, f.clientId);
+  await page.goto(`/staff/cancel?id=${a}`);
+  await expect(page.locator('main [data-ended]')).toContainText(endedLine('Ana', 'Pia'));
+  await page.getByRole('button', { name: 'Cancel the session' }).click();
+  await expect(status(page, 'Cancelled.')).toContainText('You can’t see whether an email reaches this family. Ask the clinic office to tell them.');
+  await expect(status(page, 'Cancelled.')).not.toContainText(/on its way|has ended|no email on file|tell the family/i);
+});
+
 test('the client is on record already: use it, add the contact to it, or a different child', async ({ page }, info) => {
   const problems = watchConsole(page);
   await staff(page);

@@ -230,7 +230,9 @@ export const DAYS_OK = `
  * `guardianHasEmail` is about this session's emails: an address alone isn't enough, because nothing about a client is
  * sent to a person whose link to that client has ended (§8.25; the same test as lfh.link_ended(), which the database
  * applies when it queues the notice). `guardianLinkEnded` is that second reason on its own, so the page never says
- * "no email on file" of an ended link. Both stay null for a therapist who no longer sees the contact.
+ * "no email on file" of an ended link. Both are null for a therapist who no longer sees the contact or this client:
+ * the contact may still be seen through another client, but row-level security then hides this client's links, so
+ * "not ended" would be a guess (§4.2).
  */
 export const STAFF_APPOINTMENT = `
   SELECT a.id, lower(a.slot) AS start_at, upper(a.slot) AS end_at, a.mode::text AS mode, a.status::text AS status,
@@ -246,13 +248,14 @@ export const STAFF_APPOINTMENT = `
                              'guardianId', p.guardian_id,
                              'guardianName', (SELECT g.full_name FROM lfh.guardian g WHERE g.id = p.guardian_id),
                              'guardianHasAccount', (SELECT g.user_id IS NOT NULL FROM lfh.guardian g WHERE g.id = p.guardian_id),
-                             'guardianHasEmail', CASE WHEN lfh.guardian_has_email(p.guardian_id)
+                             'guardianHasEmail', CASE WHEN NOT lfh.can_see_client(p.client_id) THEN NULL
+                               WHEN lfh.guardian_has_email(p.guardian_id)
                                THEN NOT (EXISTS (SELECT 1 FROM lfh.guardian_client_link l
                                                  WHERE l.guardian_id = p.guardian_id AND l.client_id = p.client_id AND l.status = 'revoked')
                                          AND NOT EXISTS (SELECT 1 FROM lfh.guardian_client_link l
                                                          WHERE l.guardian_id = p.guardian_id AND l.client_id = p.client_id AND l.status = 'confirmed'))
                                ELSE lfh.guardian_has_email(p.guardian_id) END,
-                             'guardianLinkEnded', CASE WHEN lfh.guardian_has_email(p.guardian_id) IS NOT NULL
+                             'guardianLinkEnded', CASE WHEN lfh.can_see_client(p.client_id) AND lfh.guardian_has_email(p.guardian_id) IS NOT NULL
                                THEN EXISTS (SELECT 1 FROM lfh.guardian_client_link l
                                             WHERE l.guardian_id = p.guardian_id AND l.client_id = p.client_id AND l.status = 'revoked')
                                     AND NOT EXISTS (SELECT 1 FROM lfh.guardian_client_link l
