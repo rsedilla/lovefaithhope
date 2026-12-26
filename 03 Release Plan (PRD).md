@@ -266,7 +266,7 @@ Measurement: form counts and bookings from the database; Google Search Console; 
 - [ ] Parent Persona Tester run done; all blocking findings fixed.
 - [ ] Privacy notice published (counsel-reviewed).
 - [ ] Sitemap submitted to Google Search Console; Google Business Profile created and linked; Facebook page links to the site.
-- [ ] Keeping visitor access logs (they hold IP addresses) for 14 days approved by the clinic and counsel (`SKILL.md` §10.9, §16.27).
+- [ ] Keeping visitor access logs (they hold IP addresses) for 14 days approved by the clinic and counsel (`SKILL.md` §10.9, §16.27, ADR 0059).
 - [ ] Backups running and one restore tested; uptime monitor alerting the owner.
 - [ ] Clinic owner and project owner approve in writing → Chief AI releases (`lfh-deploy`) → smoke checks pass.
 
@@ -288,7 +288,7 @@ Measurement: form counts and bookings from the database; Google Search Console; 
 - [ ] Audit log records views and changes of appointments, children, links and Zoom links.
 - [ ] QA release gate PASS: functional, OWASP Top 10:2025, Data Privacy Act, WCAG 2.2 AA, phone speed.
 - [ ] 8 parent personas tested; 3–5 real parents complete a booking.
-- [ ] Retention periods of the **database** approved by the clinic and counsel (`SKILL.md` §16.27) before accounts open on production, and the job that applies them running. At Launch 1 production's database holds no family data (accounts are off, form requests are not stored), so this does not hold Launch 1 back (the Chief AI's reading, for the project owner to confirm).
+- [ ] Retention periods of the **database** approved by the clinic and counsel (`SKILL.md` §16.27, §16.59) before accounts open on production and before its database holds any family data, and the job that applies them running. At Launch 1 production's database holds no family data (accounts are off, form requests are not stored), so this does not hold Launch 1 back (project owner, ADR 0059).
 - [ ] After a restore, staff can put right what an old copy undid while families can't sign in and no email goes out, and that way of working was tried once on staging (the restore itself runs only on production; `SKILL.md` §16.94, ADR 0058).
 - [ ] Backblaze's data processing agreement settled before backups hold family data (`SKILL.md` §16.36).
 - [ ] Privacy checklist done: DPO named, NPC registration checked, Privacy Impact Assessment, 72-hour breach plan, updated privacy notice.
@@ -330,3 +330,4 @@ Measurement: form counts and bookings from the database; Google Search Console; 
 | 2026-12-21 | ADR 0054: J3a, FR-21, FR-30 and FR-35, adding a family, another child or parent, and correcting details | Chief AI |
 | 2026-12-23 | ADR 0056: FR-35, no "Today" page, a small "Booking requests" page, "Emails not sent" stays planned | Chief AI |
 | 2026-12-26 | Done when: Launch 2: database retention periods, staff-only work after a restore, Backblaze's agreement; Done when: Launch 1: access-log retention (ADR 0058; all named rules already existed or are open in `SKILL.md` §16) | Chief AI |
+| 2026-12-26 | ADR 0059: the visitor logs' retention is approved before Launch 1, every other retention period before Launch 2 | Chief AI |
