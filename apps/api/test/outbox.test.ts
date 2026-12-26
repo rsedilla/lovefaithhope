@@ -33,7 +33,7 @@ import {
 } from '../src/notifications/outbox.worker.js';
 import { Browser, NEW_PASSWORD, PASSWORD, createAccount, createInvite, createUnclaimedStaff, syntheticEmail } from './auth-kit.js';
 import { type FakeSmtp, closedPort, startFakeSmtp } from './fake-smtp.js';
-import { ORIGIN, type TestServer, apiDbEnv, loginPool, ownerPool, startServer, testDbEnv } from './helpers.js';
+import { ORIGIN, type TestServer, apiDbEnv, holdsCode, loginPool, ownerPool, startServer, testDbEnv } from './helpers.js';
 
 // The outbox worker for code emails (ADR 0038; SKILL.md §8.5, §8.6, §8.8, §8.24; DM 3.7), against PostgreSQL
 // on the real lfh_worker login and a fake SMTP server on this machine (ADR 0038 Decision 8). Nothing is sent
@@ -1196,9 +1196,6 @@ describe('permission cases 13 and 14 for the outbox worker', () => {
     for (const event of ['outbox.sent', 'outbox.retry', 'outbox.failed', 'outbox.cancelled']) {
       assert.ok(logText.includes(`"event":"${event}"`), `the logs searched include ${event}`);
     }
-    // A code never sits inside a longer run of hex digits (a UUID can hold six digits in a row by chance).
-    // Not after a '.': a timestamp's microseconds ("16:15:11.770029") are not a code (a code is stored as a string, "770029").
-    const holdsCode = (text: string, code: string): boolean => new RegExp(`(?<![0-9a-f.])${code}(?![0-9a-f])`).test(text);
 
     const errorCodes = await owner.query<{ last_error_code: string }>(
       `SELECT DISTINCT last_error_code FROM lfh.notification

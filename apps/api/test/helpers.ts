@@ -180,6 +180,22 @@ export async function postRequest(
   });
 }
 
+/**
+ * What holds digits by chance in a log line or a row: a UUID, a full date and time with its zone, a SHA-256 or 128-bit
+ * value in hex, a link's fingerprint and a transaction number (both by field name). Each pattern takes exactly that value,
+ * so digits glued to one stay. db/tests/09_case14_logs.sql has the same list.
+ */
+const RANDOM_VALUES: readonly RegExp[] = [
+  /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi,
+  /\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}(?::\d{2})?)/g,
+  /(?<![0-9a-f])(?:[0-9a-f]{64}|[0-9a-f]{32})(?![0-9a-f])/gi,
+  /"sha256_12": ?"[0-9a-f]{12}"/g,
+  /"txid": ?"?\d+"?/g,
+];
+
+/** Whether a text holds a six-digit code in any form, whatever touches it, once the values above are taken out. */
+export const holdsCode = (text: string, code: string): boolean => RANDOM_VALUES.reduce((t, random) => t.replace(random, '#'), text).includes(code);
+
 /** Everything a person could type, to search logs and the family's email for. */
 export const PERSONAL_VALUES = [
   SYNTHETIC.name,
