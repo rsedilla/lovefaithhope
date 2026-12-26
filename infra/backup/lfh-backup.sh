@@ -222,10 +222,11 @@ list_backups() {
     [[ "$line" =~ \"(nightly|pre-deploy)\" ]] && label="${BASH_REMATCH[1]}"
     bytes=0
     [[ "$line" =~ \"total_bytes_processed\":([0-9]+) ]] && bytes="${BASH_REMATCH[1]}"
-    epoch="$(date -d "$at" +%s 2>/dev/null)" || continue
+    epoch="$(date -d "$at" '+%s %N' 2>/dev/null)" || continue      # seconds, then the fraction, for the sort only
     printf '%s %s %s %s\n' "$epoch" "$id" "$label" "$bytes" >>"$WORK/unsorted"
   done < <(tr -d '\r\n' <"$WORK/out" | sed 's/{"time":/\n&/g')
-  sort -n "$WORK/unsorted" >"$WORK/list"
+  # By the full time: two backups in one second must still have a right "newest", never the higher ID.
+  sort -k1,1n -k2,2n "$WORK/unsorted" | cut -d' ' -f1,3- >"$WORK/list"
 }
 
 # --- init ----------------------------------------------------------------------------------------------------

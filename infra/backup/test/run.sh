@@ -265,6 +265,17 @@ if command -v flock >/dev/null && [[ -z "${NO_FLOCK:-}" ]]; then
   wait $!
 fi
 
+if [[ "$MODE" == stand-in ]]; then
+  # Two backups in the same second: the newest is the later one, also when its ID sorts first.
+  same="$T/same-second"; BACKUP_STORE="$same" bash "$SCRIPT" init >/dev/null 2>&1
+  for v in "1 f" "9 0"; do
+    d="$same/s/1766700000${v% *}00000000-$(printf "%064d" 0 | tr 0 "${v#* }")"; mkdir "$d"; : >"$d/data"
+    printf '{"time":"2025-12-25T22:00:00.%s00000000Z","paths":["/lfh.dump"],"tags":["lfh-db","nightly"],"id":"%s"}' "${v% *}" "${d##*-}" >"$d/meta"
+  done
+  OUT="$(BACKUP_STORE="$same" bash "$SCRIPT" status 2>&1)"
+  is '[[ "$(grep -oE "^lfh-backup:   [0-9a-f]{8}" <<<"$OUT" | tr -d "\n")" == "lfh-backup:   fffffffflfh-backup:   00000000" ]]' "two backups in one second are listed by their full time, not by ID"
+fi
+
 echo "restore test"
 run restore-test
 is '[[ $RC == 0 && "$OUT" == *"restore test: PASSED"* ]]' "the restore test passes"
@@ -395,6 +406,10 @@ run restore-test
 is '[[ $RC != 0 && "$OUT" == *"could not be restored"* && ! -e "$STATE/restore-test-passed" ]] && no_leftovers' "a backup of an empty database fails"
 
 echo "a stop signal"
+# Reading the backup waits a while, so the signal always arrives in the middle of a restore test, however fast the
+# machine is.
+printf '#!/usr/bin/env bash\n[[ "$1" != dump ]] || sleep 15\nexec "%s" "$@"\n' "${LFH_RESTIC:-$(command -v restic)}" >"$T/bin/slow-restic"
+chmod +x "$T/bin/slow-restic"
 # The throwaway server's own log and pid file: initdb also makes a pid file, for a moment, before there is a server.
 server_started() {
   started=""
@@ -404,7 +419,7 @@ server_started() {
   done
 }
 bash "$SCRIPT" backup pre-deploy >/dev/null 2>&1
-bash "$SCRIPT" restore-test >"$T/stopped" 2>&1 & p=$!
+LFH_RESTIC="$T/bin/slow-restic" bash "$SCRIPT" restore-test >"$T/stopped" 2>&1 & p=$!
 server_started
 sleep 1; pgpid="$(head -n 1 "$T"/work/lfhb.*/pg/postmaster.pid 2>/dev/null | tr -d '\r-')"   # Windows writes it as a negative number
 kill -TERM "$p"; wait "$p"; RC=$?; OUT="$(cat "$T/stopped")"; cat "$T/stopped" >>"$ALL"
@@ -418,7 +433,7 @@ is '[[ $RC != 0 && "$OUT" != *"restore test FAILED"* ]] && cmp -s "$T/marker" "$
 if [[ -n "${NO_FLOCK:-}" ]]; then FAKE_LOCKED=1 run restore-test
 else ( flock 8; sleep 6 ) 8>"$STATE/lock" & h=$!; sleep 1; run restore-test; wait "$h"; fi
 is '[[ $RC != 0 && "$OUT" == *"still running"* && "$OUT" != *"restore test FAILED"* ]] && cmp -s "$T/marker" "$STATE/restore-test-passed"' "another job is running: the same"
-bash "$SCRIPT" restore-test >"$T/killed" 2>&1 & p=$!
+LFH_RESTIC="$T/bin/slow-restic" bash "$SCRIPT" restore-test >"$T/killed" 2>&1 & p=$!
 server_started
 kill -KILL "$p"; wait "$p" 2>/dev/null; RC=$?; OUT="$(cat "$T/killed")"; cat "$T/killed" >>"$ALL"
 is '[[ $RC == 137 && -n "$started" && "$OUT" != *FAILED* && "$OUT" != *"stopped by a signal"* ]]' "KILL during a restore test: it had no chance to clean up"
