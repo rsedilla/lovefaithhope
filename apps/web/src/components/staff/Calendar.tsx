@@ -53,6 +53,7 @@ import { FromScreeningRequest } from './Aac';
 import { RecordDialog, type SavedRecord, SavedBox } from './RecordSession';
 import { LinkForm } from './LinkForm';
 import {
+  BookForFamily,
   Dialog,
   LoadError,
   NotATherapist,
@@ -186,6 +187,8 @@ export function StaffCalendar() {
           <h1 tabIndex={-1}>My calendar</h1>
           {who.state === 'none' ? null : <p>You see only your own sessions.</p>}
         </div>
+        {/* Also for an office account with no calendar of its own, so this page is never a dead end (ADR 0056 Decision 16). */}
+        {office ? <BookForFamily /> : null}
       </div>
 
       {who.state === 'none' ? (

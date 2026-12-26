@@ -5,7 +5,7 @@ export type IconName =
   | 'pin' | 'chat' | 'phone' | 'video' | 'home' | 'family' | 'lang' | 'board' | 'peso'
   | 'menu' | 'x' | 'chev' | 'mail' | 'check' | 'info' | 'alert' | 'wifioff' | 'share'
   | 'plus' | 'clock' | 'book'
-  | 'lock' | 'shield' | 'out' | 'cal' | 'users' | 'hist' | 'sun' | 'wallet' | 'link' | 'chatq' | 'today'
+  | 'lock' | 'shield' | 'out' | 'cal' | 'users' | 'hist' | 'sun' | 'wallet' | 'link' | 'chatq'
   | 'heart' | 'image' | 'chevl' | 'chevr' | 'signin' | 'user' | 'tick'
   | 'key' | 'mobile' | 'copy' | 'download' | 'print';
 

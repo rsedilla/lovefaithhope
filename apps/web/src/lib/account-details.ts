@@ -42,6 +42,15 @@ export function phoneProblems(phone: string, password: string): FieldProblem[] {
   return out;
 }
 
+/**
+ * How long an emailed code works, for the hint under the code box. The API owns the number (apps/api/src/auth/limits.ts
+ * EMAIL_CODE_MINUTES, which the email's own text uses); scripts/account-details.test.mjs fails if the two differ.
+ */
+export const EMAIL_CODE_MINUTES = 15;
+
+/** An emailed code is 6 digits. Anything else is not sent: it would use up one of the code's tries (SKILL.md §3.6). */
+export const isEmailCode = (typed: string): boolean => /^[0-9]{6}$/.test(typed);
+
 export const WRONG_PASSWORD = 'That password isn’t right. Type it again, or reset it.';
 
 /** What the API's answer to a change means for the page. */

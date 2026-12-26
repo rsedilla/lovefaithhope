@@ -111,6 +111,7 @@ describe('OpenAPI contract (§11.7)', () => {
       '/api/v1/portal/me',
       '/api/v1/portal/seats/{participantId}/clinic-proof',
       '/api/v1/portal/seats/{participantId}/payment-proofs',
+      '/api/v1/portal/seats/{participantId}/payment-proofs/withdraw',
       '/api/v1/staff/aac-requests',
       '/api/v1/staff/aac-requests/count',
       '/api/v1/staff/aac-requests/{requestId}',
@@ -124,6 +125,11 @@ describe('OpenAPI contract (§11.7)', () => {
       '/api/v1/staff/appointments/{appointmentId}/move',
       '/api/v1/staff/appointments/{appointmentId}/zoom-link',
       '/api/v1/staff/appointments/{appointmentId}/zoom-link/open',
+      '/api/v1/staff/booking-requests',
+      '/api/v1/staff/booking-requests/count',
+      '/api/v1/staff/booking-requests/{appointmentId}',
+      '/api/v1/staff/booking-requests/{appointmentId}/confirm',
+      '/api/v1/staff/booking-requests/{appointmentId}/decline',
       '/api/v1/staff/booking/families/search',
       '/api/v1/staff/child-links',
       '/api/v1/staff/child-links/count',
@@ -167,7 +173,6 @@ describe('OpenAPI contract (§11.7)', () => {
       '/api/v1/staff/therapists/{therapistId}/weekly-hours/{isoWeekday}',
       '/api/v1/staff/therapists/{therapistId}/zoom-link',
       '/api/v1/staff/therapists/{therapistId}/zoom-link/open',
-      '/api/v1/staff/today',
     ]);
     const header = doc.paths['/api/v1/assessment-requests']?.post?.parameters?.find(
       (p) => 'name' in p && p.name === 'Idempotency-Key',
@@ -196,6 +201,9 @@ describe('OpenAPI contract (§11.7)', () => {
       '/api/v1/staff/child-links/{requestId}/link',
       '/api/v1/staff/child-links/{requestId}/refuse',
       '/api/v1/staff/links/{linkId}/end',
+      '/api/v1/staff/booking-requests/{appointmentId}/confirm',
+      '/api/v1/staff/booking-requests/{appointmentId}/decline',
+      '/api/v1/portal/seats/{participantId}/payment-proofs/withdraw',
     ]) {
       const key = doc.paths[path]?.post?.parameters?.find((p) => 'name' in p && p.name === 'Idempotency-Key');
       assert.ok(key && 'required' in key && key.required === true, path);

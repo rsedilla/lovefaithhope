@@ -106,7 +106,12 @@ describe('case 10 and 11: every payment screenshot route is guarded (SKILL.md §
     'POST /staff/payments/:paymentId/approve',
     'POST /staff/payments/:paymentId/reject',
   ];
-  const PORTAL = ['GET /portal/seats/:participantId/clinic-proof', 'POST /portal/seats/:participantId/payment-proofs'];
+  const PORTAL = [
+    'GET /portal/seats/:participantId/clinic-proof',
+    'POST /portal/seats/:participantId/payment-proofs',
+    // A parent removes their own waiting screenshot (ADR 0057; permissions-proof-withdraw.test.ts sends it as every refused caller).
+    'POST /portal/seats/:participantId/payment-proofs/withdraw',
+  ];
 
   it('case 10: the staff routes are coordinator and admin only (never a therapist), the portal route is parent only', () => {
     const rules = routeRules(CONTROLLERS).map((r) => ({ ...r, name: `${RequestMethod[r.method]} ${r.path}` }));

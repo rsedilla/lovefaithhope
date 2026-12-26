@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsIn, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
+import { Equals, IsIn, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
 import { SEAT_STATES, SESSION_MODES, type SeatState, type SessionMode } from '../schedule/schedule.dto.js';
 import { MAX_IMAGE_BASE64 } from './image.js';
 
@@ -98,6 +98,9 @@ export class ProofSeat {
   @ApiProperty({ description: 'How many of them were not accepted (rejected).' })
   notAccepted!: number;
 
+  @ApiProperty({ description: 'How many of them the family removed before the clinic checked them (§5.29). They still count (§16.68).' })
+  removedByFamily!: number;
+
   @ApiProperty({ description: 'How many more this seat can take (the database’s limit of 3 per seat, §5.24).' })
   moreAllowed!: number;
 }
@@ -137,6 +140,15 @@ export class PaymentSeat extends ProofSeat {
 
   @ApiProperty({ description: 'True when a screenshot can be added now.' })
   canAdd!: boolean;
+
+  @ApiProperty({
+    description:
+      'True when an approval’s confirmation would reach the contact: linked, an address on file, and a session that has not started (§8.2, §8.25).',
+  })
+  willEmail!: boolean;
+
+  @ApiProperty({ description: 'The contact’s link to the client is live. False: a screenshot can still be added, but not approved (§5.18).' })
+  contactLinked!: boolean;
 }
 
 export class AddedProof {
@@ -151,6 +163,18 @@ export class ParentAddedProof {
   @ApiProperty({ format: 'uuid' })
   paymentId!: string;
 
+  @ApiProperty({ format: 'uuid', description: 'The session of the seat, to read it again (GET /portal/appointments/{id}).' })
+  appointmentId!: string;
+}
+
+/** The body of a parent's "Remove screenshot": no field (SKILL.md §11.6). Which screenshot is never the caller's to name. */
+export class RemoveOwnProofDto {
+  // Not a field of the API: see PortalCancelDto (booking.dto.ts).
+  @Equals(undefined)
+  readonly paymentId?: undefined;
+}
+
+export class ParentRemovedProof {
   @ApiProperty({ format: 'uuid', description: 'The session of the seat, to read it again (GET /portal/appointments/{id}).' })
   appointmentId!: string;
 }
@@ -251,6 +275,15 @@ export class PaymentReview extends ReviewProof {
 
   @ApiProperty({ description: 'The session was cancelled.' })
   sessionCancelled!: boolean;
+
+  @ApiProperty({
+    description:
+      'True when an approval’s confirmation would reach the contact: linked, an address on file, and a session that has not started (§8.2, §8.25).',
+  })
+  willEmail!: boolean;
+
+  @ApiProperty({ description: 'The contact’s link to the client is live. False: the proof can’t be approved, only rejected (§5.18).' })
+  contactLinked!: boolean;
 }
 
 export class NextProof {
@@ -268,7 +301,7 @@ export class ReviewDecision {
   @ApiProperty({ type: PaymentReview, description: 'The proof and its seat after the decision.' })
   proof!: PaymentReview;
 
-  @ApiProperty({ description: 'True when the seat’s confirmation email is queued (approve only).' })
+  @ApiProperty({ description: 'True when the seat’s confirmation email is queued and can reach the contact (approve only; §8.2, §8.25).' })
   confirmationQueued!: boolean;
 
   @ApiPropertyOptional({

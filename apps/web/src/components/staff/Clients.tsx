@@ -39,7 +39,7 @@ import { AacStatusChip } from './Aac';
 import { Banner } from './Booking';
 import { ClientDialog, ContactDialog, type CorrectedClient } from './CorrectDetails';
 import { DialogBox, OfflineBox, RecordDialog, type SavedRecord, SavedBox } from './RecordSession';
-import { Dialog, LoadError, Skeleton, leaveIfSignedOut, setQuery, useOnce, useQuery } from './ScheduleParts';
+import { BookForFamily, Dialog, LoadError, Skeleton, leaveIfSignedOut, setQuery, useOnce, useQuery } from './ScheduleParts';
 
 // Clients and one client (design/clients-history/spec.md §2, §3, §7; PRD FR-30b, FR-35; ADR 0053, ADR 0025). Any staff
 // account may open them; the API shows a therapist only their own clients and sessions (SKILL.md §4.2) and keeps the
@@ -214,9 +214,12 @@ function ClientList({ office }: { office: boolean }) {
           Clients
         </h1>
         {office ? (
-          <a className="btn btn-primary" href={`${ADD}?from=clients`}>
-            Add a family
-          </a>
+          <div className="phead-acts">
+            <BookForFamily />
+            <a className="btn btn-primary" href={`${ADD}?from=clients`}>
+              Add a family
+            </a>
+          </div>
         ) : null}
       </div>
       <form className="field ch-search" role="search" onSubmit={(e) => e.preventDefault()}>

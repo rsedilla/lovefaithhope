@@ -36,7 +36,7 @@ import { StatusChip } from '../StatusChip';
 import { AppShell, ShellLoading } from '../account/AppShell';
 import { usePrivatePage } from '../account/PrivateGuard';
 import { leaveIfSignedOut } from '../staff/ScheduleParts';
-import { ContactButtons, FreeTimes, HelpLine, Notice, StillNotWorking, Track, useOnline, useTitle } from './parts';
+import { ContactButtons, FreeTimes, HelpLine, Notice, StillNotWorking, type TimesShown, Track, useOnline, useTitle } from './parts';
 import { type Draft, store } from './store';
 
 // S1 Book a session, S2 Check and book, S3 Booked (design/parent-booking/spec.md §3; PRD FR-23 to FR-26, FR-30a).
@@ -87,6 +87,8 @@ export function BookStart() {
   const [svcTries, setSvcTries] = useState(0);
   const online = useOnline();
   const restored = useRef(store.draft());
+  // What the free-times block shows, and for which answers (design/parent-booking/leftovers.md item 3).
+  const [times, setTimes] = useState<{ key: string; shown: TimesShown } | null>(null);
 
   useEffect(() => {
     store.setBack(null);
@@ -171,6 +173,12 @@ export function BookStart() {
   // Online is closed and only face-to-face is left to choose (PB-07, PB-16).
   const onlyF2f = modes.length === 1 && modes[0] === 'face_to_face';
   const today = manilaToday();
+  // An online-only service while online booking is closed: nothing to choose, so it is not a question (leftovers.md item 2).
+  const noWayOpen = !!service && onlineClosed && service.online && modes.length === 0;
+  const timesFor = child && service && mode ? `${child.clientId}|${service.bookingTypeId}|${mode}|${timesKey}` : null;
+  const timesShown: TimesShown | null = timesFor ? (times?.key === timesFor ? times.shown : 'loading') : null;
+  // "Continue" shows only when a free time can be chosen (leftovers.md item 3, cases a to e): never greyed out instead.
+  const nothingToContinue = (!!child && !!svc && svc.services.length === 0) || noWayOpen || (timesShown !== null && timesShown !== 'times');
 
   function change(what: 'child' | 'service' | 'mode') {
     setSlot(null);
@@ -186,6 +194,8 @@ export function BookStart() {
 
   function next(e: FormEvent) {
     e.preventDefault();
+    // No Continue button on the page: Enter in the form does nothing.
+    if (nothingToContinue) return;
     const several = (svc?.services.length ?? 0) > 1;
     const gap: Missing | null = !child ? 'child' : !service && several ? 'service' : !service || !mode ? 'mode' : !slot ? 'time' : null;
     setMissing(gap);
@@ -368,8 +378,10 @@ export function BookStart() {
             <div className="info-box pb-box">
               <Icon name="info" />
               <div>
-                <b>There is nothing to book for {child.firstName} online right now.</b>
-                <p>Message us and we’ll help.</p>
+                <b>There is nothing to book for {child.firstName} on the website right now.</b>
+                <p>
+                  Message us and we’ll help. <Flag kind="clinic" note="PB-52" />
+                </p>
                 <ContactButtons />
               </div>
             </div>
@@ -448,7 +460,32 @@ export function BookStart() {
             </p>
           ) : null}
 
-          {child && service ? (
+          {child && service && noWayOpen ? (
+            <div className="field pb-group" data-block="how">
+              <dl className="pb-how">
+                <dt className="pb-label" id="pb-mode" tabIndex={-1}>
+                  How
+                </dt>
+                <dd className="pb-one-mode">
+                  <Icon name="video" />
+                  Online only
+                </dd>
+              </dl>
+              <div className="info-box pb-box">
+                <Icon name="info" />
+                <div>
+                  <b>Online booking isn’t open yet</b>
+                  <p>
+                    {service.name} is an online service, so it can’t be booked here yet. Message us and we’ll help.{' '}
+                    <Flag kind="clinic" note="PB-06b, PB-06c" /> <Flag kind="slp" note="consent wording (§5.20)" />
+                  </p>
+                  <ContactButtons />
+                </div>
+              </div>
+            </div>
+          ) : null}
+
+          {child && service && !noWayOpen ? (
             <fieldset className="field pb-group" aria-describedby={missing === 'mode' ? missingId : undefined}>
               <legend id="pb-mode" tabIndex={-1}>
                 Online or face-to-face?
@@ -490,12 +527,11 @@ export function BookStart() {
                 <p className="pb-note">
                   <Icon name="clock" />
                   <span>
-                    {modes.length > 0 ? 'Online booking isn’t open yet. Choose face-to-face, or message us and we’ll help.' : 'Online booking isn’t open yet. Message us and we’ll help.'}{' '}
+                    Online booking isn’t open yet. Choose face-to-face, or message us and we’ll help.{' '}
                     <Flag kind="clinic" note="error wording" /> <Flag kind="slp" note="consent wording (§5.20)" />
                   </span>
                 </p>
               ) : null}
-              {onlineClosed && modes.length === 0 ? <ContactButtons /> : null}
             </fieldset>
           ) : null}
 
@@ -526,7 +562,8 @@ export function BookStart() {
                   setSlot(s);
                   setMissing(null);
                 }}
-                reloadKey={`${child.clientId}|${service.bookingTypeId}|${mode}|${timesKey}`}
+                reloadKey={timesFor!}
+                onState={(key, shown) => setTimes({ key, shown })}
                 error={null}
                 windowText={`the next ${periodText(service.aheadMinutes)}`}
                 samples={false}
@@ -537,7 +574,7 @@ export function BookStart() {
             </section>
           ) : null}
 
-          {bookable.length > 0 ? (
+          {bookable.length > 0 && !nothingToContinue ? (
             <>
               <OfflineLine online={online} />
               <p>
@@ -604,6 +641,10 @@ export function BookCheck() {
   const needsConsent = mode === 'online' && !service.consentOnFile;
   const length = lengthOf(service, mode);
   const canF2f = draft.modes.includes('face_to_face');
+  // PB-12 and PB-15: pressing "Book this time" again could only repeat the same refusal (SKILL.md §11.5), so the
+  // button, its offline line and the "Change" links are not shown; the box's own two ways on are the only ones
+  // (design/parent-booking/leftovers.md item 1).
+  const deadEnd = problem?.kind === 'reused' || problem?.kind === 'not_found';
 
   function toS1(focus: 'child' | 'mode' | 'time', refusal: 'taken' | 'child' | 'online_closed' | 'not_open' | null = null) {
     if (refusal === 'taken' && agreed && consent) store.setTick({ clientId: child.clientId, bookingTypeId: service.bookingTypeId, version: consent.version });
@@ -623,6 +664,7 @@ export function BookCheck() {
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    if (deadEnd) return;
     if (busy || paused || !online) return;
     if (needsConsent && !agreed) {
       setConsentError(true);
@@ -694,9 +736,11 @@ export function BookCheck() {
                 <dt>Child</dt>
                 <dd>
                   {child.firstName}
-                  <a className="pb-change" href="/portal/book" aria-label="Change child" onClick={(e) => (e.preventDefault(), toS1('child'))}>
-                    Change
-                  </a>
+                  {deadEnd ? null : (
+                    <a className="pb-change" href="/portal/book" aria-label="Change child" onClick={(e) => (e.preventDefault(), toS1('child'))}>
+                      Change
+                    </a>
+                  )}
                 </dd>
               </div>
               <div>
@@ -710,18 +754,22 @@ export function BookCheck() {
                 <dt>How</dt>
                 <dd>
                   {MODE_LABEL[mode]}
-                  <a className="pb-change" href="/portal/book" aria-label="Change online or face-to-face" onClick={(e) => (e.preventDefault(), toS1('mode'))}>
-                    Change
-                  </a>
+                  {deadEnd ? null : (
+                    <a className="pb-change" href="/portal/book" aria-label="Change online or face-to-face" onClick={(e) => (e.preventDefault(), toS1('mode'))}>
+                      Change
+                    </a>
+                  )}
                 </dd>
               </div>
               <div>
                 <dt>When</dt>
                 <dd>
                   {whenLong(slot.start, slot.end)}
-                  <a className="pb-change" href="/portal/book" aria-label="Change day and time" onClick={(e) => (e.preventDefault(), toS1('time'))}>
-                    Change
-                  </a>
+                  {deadEnd ? null : (
+                    <a className="pb-change" href="/portal/book" aria-label="Change day and time" onClick={(e) => (e.preventDefault(), toS1('time'))}>
+                      Change
+                    </a>
+                  )}
                 </dd>
               </div>
               <div>
@@ -809,7 +857,7 @@ export function BookCheck() {
           {problem?.kind === 'in_progress' ? (
             <Notice kind="alert" icon="clock" title="We’re still saving this" focusKey={problem.n}>
               <p>
-                Please wait a moment. Then check My appointments before you try again, so it isn’t booked twice. <Flag kind="clinic" note="error wording" />
+                Please wait a moment. Then check your appointments before you try again, so it isn’t booked twice. <Flag kind="clinic" note="error wording" />
               </p>
               <p>
                 <a className="link-btn" href="/portal">
@@ -821,7 +869,7 @@ export function BookCheck() {
           {problem?.kind === 'not_found' ? (
             <Notice kind="alert" title="We can’t book this here" focusKey={problem.n}>
               <p>
-                Check My appointments to see what is booked, or message us and we’ll help. <Flag kind="clinic" note="error wording" />
+                Check your appointments to see what is booked, or message us and we’ll help. <Flag kind="clinic" note="error wording" />
               </p>
               <AppointmentsOrStartAgain onStartAgain={startAgain} />
             </Notice>
@@ -829,7 +877,7 @@ export function BookCheck() {
           {problem?.kind === 'reused' ? (
             <Notice kind="alert" title="We couldn’t tell if this was saved" focusKey={problem.n}>
               <p>
-                Please check My appointments first. If the booking isn’t there, start again. <Flag kind="clinic" note="error wording" />
+                Please check your appointments first. If the booking isn’t there, start again. <Flag kind="clinic" note="error wording" />
               </p>
               <AppointmentsOrStartAgain onStartAgain={startAgain} />
             </Notice>
@@ -842,24 +890,26 @@ export function BookCheck() {
             </Notice>
           ) : null}
 
-          <OfflineLine online={online} />
+          {deadEnd ? null : <OfflineLine online={online} />}
           <div role="status" aria-live="polite" className="sr">
             {busy ? 'Booking your time.' : ''}
           </div>
-          <p>
-            <button className="btn btn-primary pb-primary" type="submit" aria-disabled={busy || paused || !online || undefined}>
-              {busy ? (
-                <>
-                  <span className="spinner" aria-hidden="true" />
-                  Booking…
-                </>
-              ) : problem?.kind === 'failed' ? (
-                'Try booking again'
-              ) : (
-                'Book this time'
-              )}
-            </button>
-          </p>
+          {deadEnd ? null : (
+            <p>
+              <button className="btn btn-primary pb-primary" type="submit" aria-disabled={busy || paused || !online || undefined}>
+                {busy ? (
+                  <>
+                    <span className="spinner" aria-hidden="true" />
+                    Booking…
+                  </>
+                ) : problem?.kind === 'failed' ? (
+                  'Try booking again'
+                ) : (
+                  'Book this time'
+                )}
+              </button>
+            </p>
+          )}
         </form>
         <aside className="bk-aside">
           {service.needsPayment ? (
@@ -1000,7 +1050,7 @@ export function BookDone() {
             <>
               {a.mode === 'online' ? (
                 <p>
-                  Join on Zoom shows in My appointments shortly before the session. <Flag kind="clinic" note="JZ-51" />
+                  Join on Zoom shows on the Appointments page shortly before the session. <Flag kind="clinic" note="JZ-51" />
                 </p>
               ) : (
                 <FaceToFaceWhere />
@@ -1023,7 +1073,7 @@ export function BookDone() {
 function JoinLater() {
   return (
     <p>
-      After the clinic confirms, Join on Zoom shows in My appointments shortly before the session. <Flag kind="clinic" note="JZ-50" />
+      After the clinic confirms, Join on Zoom shows on the Appointments page shortly before the session. <Flag kind="clinic" note="JZ-50" />
     </p>
   );
 }

@@ -199,7 +199,7 @@ describe('code email text (SKILL.md §3.5, §8.9, §8.10, §8.14)', () => {
     for (const kind of CODE_EMAIL_KINDS) {
       const mail =
         kind === 'change_email_notice'
-          ? emailChangedNotice('old.address@example.test', CLINIC_INBOX)
+          ? emailChangedNotice('old.address@example.test', new Date(), CLINIC_INBOX)
           : kind === 'recovery_codes_notice'
             ? recoveryCodesNotice('someone@example.test', new Date(), CLINIC_INBOX)
             : kind === 'details_changed_notice'
@@ -221,6 +221,19 @@ describe('code email text (SKILL.md §3.5, §8.9, §8.10, §8.14)', () => {
         assert.ok(mail.text.includes(`${EMAIL_CODE_MINUTES} minutes`), `${kind}: says how long the code works`);
       }
     }
+  });
+
+  it('the changed-email notice says the day, where the clinic’s emails go now and both ways to reach the clinic, never the new address (§3.17)', () => {
+    // 2026-12-23 09:30 in Manila.
+    const mail = emailChangedNotice('old.address@example.test', new Date('2026-12-23T01:30:00Z'), CLINIC_INBOX);
+    for (const part of [mail.text, mail.html]) {
+      assert.match(part, /account was changed on [^.]*23[^.]*\. This address is no longer used to sign in, and the clinic(’|&#39;|&rsquo;)s emails now go to the new address\./);
+      assert.match(part, /If you did this, you don(’|&#39;|&rsquo;)t need to do anything\./);
+      assert.match(part, /If you didn(’|&#39;|&rsquo;)t, call the clinic at .+ or reply to this email straight away\./);
+      assert.doesNotMatch(part, /@/, 'no address at all: not the old one, not the new one');
+      assert.doesNotMatch(part, /\d{1,2}:\d{2}/, 'the day only, not the time');
+    }
+    assert.doesNotMatch(mail.subject, /\d/);
   });
 
   it('the worker and the database agree on how long a code lasts (SKILL.md §3.6)', () => {

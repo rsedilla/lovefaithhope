@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>LFH booking requests mockup</title>
+<!-- The small staff "Booking requests" page (ADR 0056), recommended option B. Mockup only: every name, date,
+     service and number is made up. Words and rules: design/staff-dashboard/booking-requests/spec.md.
+     Open it and use the "Screen and state" list. "Today" in the mockup is Wed 13 Jan 2027. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600&family=Nunito:wght@800;900&display=swap">
+<style>
+:root{--navy:#315166;--sage7:#4a6463;--sage:#647e7d;--ink:#9a5f22;--peach:#e9ba84;--mist:#c7d8da;--cream:#fbf7f2;--white:#fff;--focus:var(--navy)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;font:400 16px/1.55 Lexend,system-ui,sans-serif;color:var(--navy);background:var(--cream);overflow-wrap:break-word}
+h1,h2,h3,p,ul,ol,fieldset{margin:0}
+h1{font:900 32px/1.08 Nunito,system-ui,sans-serif;letter-spacing:-.02em}
+h2{font:800 22px/1.2 Nunito,system-ui,sans-serif}
+b{font-weight:600}button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ic{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mock{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:10px 16px;background:var(--white);border-bottom:2px dashed var(--ink)}
+.mock select{min-height:44px;max-width:100%;font:inherit;color:inherit;padding:0 10px;border:1.5px solid var(--sage);border-radius:12px;background:var(--white)}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:var(--sage7);color:var(--white);--focus:var(--peach)}
+.logo{display:inline-flex;gap:12px;align-items:center;min-height:44px;color:var(--white);text-decoration:none}
+.mk{width:44px;height:44px;border-radius:12px;background:var(--cream);color:var(--sage);display:grid;place-items:center}
+.logo b{display:block;font:900 19px/1.1 Nunito,sans-serif}.logo small{display:block;font-size:14px}
+.mbtn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;background:none;border:2px solid var(--white);color:var(--white);font-weight:600}
+.side,.drawer{background:var(--sage7);color:var(--white);padding:22px 14px;flex-direction:column;gap:2px;--focus:var(--peach)}
+.side{display:none}
+.side .logo,.drawer .logo{padding:4px 10px 16px}
+.nav{display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:0 14px;border:0;border-radius:999px;background:none;color:var(--white);text-decoration:none;font-weight:500;text-align:left}
+.nav .ic{width:20px;height:20px}
+.nav .cnt{margin-left:auto;font-weight:600}.nav[aria-current]{background:var(--cream);color:var(--navy);font-weight:600}
+.me{margin-top:auto;padding:16px 0 0;border-top:1px solid rgba(255,255,255,.25);display:grid;gap:2px}.me p{padding:0 14px 8px}
+.scrim{position:fixed;inset:0;z-index:8;background:rgba(49,81,102,.55);border:0}
+.drawer{position:fixed;z-index:9;inset:0 auto 0 0;width:min(320px,88vw);display:flex;overflow:auto}
+main{padding:20px 16px 40px;min-width:0}
+.head{margin:4px 0 18px;display:grid;gap:8px}.head p{font-size:17px}
+.stack{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);align-content:start}
+.card{background:var(--white);border:1px solid var(--mist);border-radius:22px;padding:18px;box-shadow:0 12px 32px rgba(49,81,102,.08);display:grid;gap:10px;grid-template-columns:minmax(0,1fr);align-content:start}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:8px 22px;border-radius:999px;font-weight:600;font-size:17px;line-height:1.25;text-decoration:none;border:2px solid var(--sage7);cursor:pointer;text-align:center;background:var(--white);color:var(--sage7)}
+.pri{background:var(--sage7);color:var(--white)}.pri:hover{background:var(--navy);border-color:var(--navy)}
+.sm{min-height:44px;font-size:16px;padding:6px 20px}.w{width:100%}
+.btn[aria-disabled=true]{background:var(--cream);color:var(--navy);border-color:var(--mist);cursor:not-allowed}
+.lnk{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 4px;font-weight:600;font-size:16px;color:var(--sage7);text-decoration:underline;text-underline-offset:3px;background:none;border:0;cursor:pointer;text-align:left}
+.flag{display:inline-block;font-size:14px;font-weight:700;color:var(--ink);background:var(--white);border:1px dashed currentColor;border-radius:6px;padding:0 6px;line-height:1.6}
+.box{display:flex;gap:12px;align-items:flex-start;border-radius:16px;padding:14px 16px;background:var(--cream);border:1px solid var(--mist)}
+.box>div{min-width:0;display:grid;gap:6px;justify-items:start}.box>.ic{margin-top:2px}.box b{font-size:17px}
+.al{background:var(--white);border:2px solid var(--ink)}.al>.ic{color:var(--ink)}
+.ok{background:var(--white);border:1.5px solid var(--sage7)}.ok>.ic{color:var(--sage7)}
+.wn{background:#f9ecdd;border:1.5px solid var(--ink)}
+.rows{list-style:none;padding:0;display:grid;gap:14px}
+.when b{display:block;font:800 20px/1.25 Nunito,system-ui,sans-serif}
+.who b{font-size:17px}.who span,.when span{display:block}
+.svc{display:flex;gap:8px;align-items:flex-start}.svc .ic{width:20px;height:20px;margin-top:2px}.svc span span{display:block}
+.act{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding-top:4px}
+.note{display:flex;gap:10px;align-items:flex-start}.note .ic{width:20px;height:20px;margin-top:2px}.note>span{display:grid;gap:4px;justify-items:start}
+.gh{margin-top:12px;display:grid;gap:6px}
+.gh p,.note,.head p{max-width:70ch}
+html.shot{scrollbar-width:none}
+.steps{padding-left:22px;display:grid;gap:6px}
+.sk{height:16px;border-radius:8px;background:var(--mist);opacity:.6}.sk.h{height:26px;width:55%}
+.spin{width:20px;height:20px;border-radius:50%;border:3px solid var(--mist);border-top-color:var(--sage7);animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(1turn)}}
+.nar{max-width:640px}
+.pair{display:grid;gap:12px}
+@media (min-width:900px){
+ .shell{display:grid;grid-template-columns:264px minmax(0,1fr);min-height:900px}.top{display:none}.side{display:flex}
+ main{padding:32px 44px 56px}h1{font-size:40px}.card{border-radius:26px;padding:22px 24px}
+ .rows>li.row{grid-template-columns:1.25fr 1fr 1.25fr auto;gap:8px 20px;align-items:center}
+ .rows>li.row>.box{grid-column:1/-1}
+ .act{padding-top:0;justify-content:flex-end}
+ .list{max-width:1040px}
+ .pair{grid-template-columns:auto auto;justify-content:start}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div id="bar" class="mock"></div><div id="app"></div>
+<script>
+(function MOCK() {
+const P={back:'<path d="M15 6l-6 6 6 6"/>',menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',home:'<path d="M3.5 10.5L12 4l8.5 6.5V20a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1z"/>',cal:'<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',check:'<circle cx="12" cy="12" r="9.5"/><path d="M7.5 12.5l3 3 6-6.5"/>',clock:'<circle cx="12" cy="12" r="9.5"/><path d="M12 7v5l3.5 2"/>',info:'<circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5v.1"/>',alert:'<path d="M12 3l10 18H2zM12 10v5M12 18v.1"/>',link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1"/>',users:'<circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5a6 6 0 0 1 12 0M15.5 5.5a3.2 3.2 0 0 1 0 6.2M17.5 14a6 6 0 0 1 3.5 5.5"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M4 7l8 6 8-6"/>',wallet:'<rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M16 14.500h2"/>',chat:'<path d="M4 5h16v11H9l-5 4z"/><path d="M12 8.500v3M12 13.500v.1"/>',hist:'<path d="M4 12a8 8 0 1 0 2.500-5.800L4 8.500M4 4v4.500h4.500M12 8v4.500l3 1.800"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.500v2.500M12 19v2.500M2.500 12H5M19 12h2.500M5.300 5.300l1.800 1.800M16.900 16.900l1.800 1.800M5.300 18.700l1.800-1.800M16.900 7.100l1.800-1.800"/>',key:'<circle cx="8" cy="15" r="4"/><path d="M11 12l8.500-8.500M16 6.500l2.500 2.500"/>',out:'<path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h9"/>',video:'<rect x="3" y="6.500" width="12" height="11" rx="2.500"/><path d="M15 10.500l6-3v9l-6-3"/>',pin:'<path d="M12 21s7-6.200 7-11.500a7 7 0 0 0-14 0C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>',wifi:'<path d="M3 3l18 18M5 12.500a10 10 0 0 1 3.500-2.300M19 12.500a10 10 0 0 0-5-2.800M8.500 16a5 5 0 0 1 7 0M12 19.500v.1"/>'};
+const ic=(n)=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+const fl=(t)=>`<span class="flag">${t}</span>`, CL=fl('NEEDS CLINIC APPROVAL');
+const box=(c,i,t,p,x='',role='')=>`<div class="box ${c}"${role?` role="${role}" tabindex="-1" data-focus`:''}>${ic(i)}<div><b>${t}</b><p>${p}</p>${x}</div></div>`;
+const ROWS=[
+ {id:'yna',when:'Today, 3:00 to 4:00 PM',date:'Wed 13 Jan 2027',short:'today, 3:00 PM',kid:'Yna',kidS:'Yna S.',par:'Mila',parS:'Mila S.',svc:'Speech Therapy',mode:'online',booked:'Booked Mon 11 Jan'},
+ {id:'gab',when:'Fri 15 Jan, 2:00 to 3:00 PM',date:'In 2 days',short:'Fri 15 Jan, 2:00 PM',kid:'Gab',kidS:'Gab T.',par:'Lou',parS:'Lou T.',svc:'Parent Coaching',mode:'online',booked:'Booked today, 8:12 AM'},
+ {id:'rina',when:'Thu 21 Jan, 11:00 AM to 12:00 PM',date:'In 8 days',short:'Thu 21 Jan, 11:00 AM',kid:'Rina',kidS:'Rina P.',par:'Jo',parS:'Jo P.',svc:'Speech Therapy',mode:'face-to-face',booked:'Booked Tue 12 Jan'}];
+const PAST={id:'pao',when:'Tue 12 Jan, 4:00 to 5:00 PM',date:'Yesterday',kid:'Paolo',kidS:'Paolo D.',par:'Carmi',parS:'Carmi D.',svc:'Speech Therapy',mode:'online',booked:'Booked Sun 10 Jan'};
+const SC={list:'List: 3 waiting, 1 time passed',busy:'List: confirming',done:'List: just confirmed',unsure:'List: not sure it was confirmed',moved:'List: the family moved it meanwhile',gone:'List: cancelled meanwhile',wait:'List: still working on it',declined:'List: just declined',empty:'List: nothing waiting',load:'List: loading',err:'List: could not load',noteam:'List: not for this account',drawer:'Phone menu open',dec:'Can’t confirm: the page',decbusy:'Can’t confirm: declining',decunsure:'Can’t confirm: not sure it was declined',deccon:'Can’t confirm: already confirmed',decgone:'Can’t confirm: already cancelled',decmoved:'Can’t confirm: the family moved it',decload:'Can’t confirm: loading'};
+const root=document.getElementById('app');let cur='list',who='yna';
+const info=(r)=>`<div class="when"><b>${r.when}</b><span>${r.date}</span></div><div class="who"><b>${r.kidS}</b><span>Parent: ${r.parS}</span></div><div class="svc">${ic(r.mode==='online'?'video':'pin')}<span>${r.svc}, ${r.mode}<span>${r.booked}</span></span></div>`;
+function row(r,st){
+ if(st==='done')return `<li>${box('ok','check',`${r.kid}’s booking is confirmed`,`An email with the session details is on its way to ${r.par}. ${CL}`,`<a class="lnk" href="#0">Open that day in my calendar</a>`,'status')}</li>`;
+ if(st==='gone')return `<li>${box('','info',`${r.kid}’s booking was cancelled`,`It was cancelled before you answered, so there is nothing to confirm. Nothing was changed just now. ${CL}`,'','alert')}</li>`;
+ const busy=st==='busy';
+ const moved=st==='moved'?{...r,when:'Mon 18 Jan, 10:00 to 11:00 AM',date:'In 5 days',short:'Mon 18 Jan, 10:00 AM'}:r;
+ const note=st==='unsure'?box('al','wifi',`We couldn’t tell if ${r.kid}’s booking was confirmed`,`Check the connection, then try again. It won’t be confirmed twice, and ${r.par} won’t get two emails. ${CL}`,'','alert')
+  :st==='moved'?box('al','info',`${r.par} moved this booking`,`It is now Mon 18 Jan, 10:00 to 11:00 AM. Nothing was confirmed. Check the new time, then confirm. ${CL}`,'','alert')
+  :st==='wait'?box('wn','clock','Still working on it',`Wait a moment, then press Confirm again. It won’t be confirmed twice. ${CL}`,'','alert'):'';
+ return `<li class="card row">${note}${info(moved)}<div class="act"><button class="btn pri sm" data-confirm="${r.id}"${busy?' aria-disabled="true"':''} aria-label="${busy?'Confirming':st==='unsure'?'Try confirming again:':'Confirm'} ${r.kid}’s booking, ${moved.short}">${busy?'<span class="spin" aria-hidden="true"></span>Confirming…':st==='unsure'?'Try confirming again':'Confirm'}</button>${busy?'<span class="sr" role="status">Confirming.</span>':''}<a class="lnk" href="#0" data-decline="${r.id}" aria-label="Can’t confirm ${r.kid}’s booking">Can’t confirm</a></div></li>`;
+}
+const pastRow=(r)=>`<li class="card row">${info(r)}<div class="act"><a class="btn sm" href="#0" aria-label="Record ${r.kid}’s session in Session history">Record it</a><a class="lnk" href="#0" aria-label="Cancel ${r.kid}’s session">Cancel it</a></div></li>`;
+const count=(s)=>s==='empty'?0:['done','declined','gone','deccon','decgone'].includes(s)?3:4;
+function list(s){
+ const head=`<div class="head"><h1 tabindex="-1" data-h>Booking requests</h1><p>Bookings that wait for your answer. Soonest session first.</p></div>`;
+ if(s==='noteam')return `<div class="card nar" style="justify-items:start"><h1 tabindex="-1" data-h style="font-size:26px">You can’t do this</h1><p>Booking requests are answered by the clinic office: the coordinator or the clinic admin. ${CL}</p><a class="btn sm" href="#0">Back to my calendar</a></div>`;
+ if(s==='load')return head+`<p role="status"><span class="sr">Loading the bookings.</span></p><div class="stack list" aria-hidden="true"><div class="card"><div class="sk h"></div><div class="sk"></div><div class="sk" style="width:70%"></div></div><div class="card"><div class="sk h"></div><div class="sk"></div><div class="sk" style="width:70%"></div></div></div>`;
+ if(s==='err')return head+`<div class="nar">${box('al','alert','The list didn’t load','Nothing was changed. Check the connection, then try again.','<button class="btn pri sm" data-go="list">Try again</button>','alert')}</div>`;
+ const foot=`<p class="note">${ic('info')}<span><span>Bookings that need payment aren’t listed here. They are confirmed when you approve the payment proof. ${CL} ${fl('OPEN SKILL.md §16.24')}</span><a class="lnk" href="#0">Open Payment proofs</a></span></p>`;
+ if(s==='empty')return head+`<div class="stack list"><div class="nar">${box('','check','No bookings waiting','When a family books in the portal, the booking shows here until you answer. '+CL,'<a class="lnk" href="#0">Back to my calendar</a>')}</div>${foot}</div>`;
+ const ban=s==='declined'?box('ok','check','Yna’s booking is declined',`The time is free again. An email is on its way to Mila. It doesn’t say why. ${CL}`,'','status'):'';
+ const rows=ROWS.filter((r)=>!(s==='declined'&&r.id==='yna')).map((r)=>row(r,r.id==='yna'&&['busy','done','unsure','gone','wait'].includes(s)?s:r.id==='gab'&&s==='moved'?'moved':'')).join('');
+ return head+`<div class="stack list">${ban}<ul class="rows">${rows}</ul><section class="gh" aria-labelledby="ph"><h2 id="ph">Time has passed</h2><p>Nobody answered this one before its session time. If the session happened, record it: that confirms it, and no email goes out. If it didn’t, cancel it: the Cancel page says whether the family is emailed. ${CL}</p></section><ul class="rows">${pastRow(PAST)}</ul>${foot}</div>`;
+}
+function decline(s){
+ const r=ROWS.find((x)=>x.id===who)||ROWS[0];
+ const back=`<a class="lnk" href="#0" data-go="list">${ic('back')}All booking requests</a>`;
+ const sub=`<p>${r.svc}, ${r.mode}. ${s==='decmoved'?'Mon 18 Jan, 10:00 to 11:00 AM':r.when}. Parent: ${r.parS}</p>`;
+ const h=`<div class="head"><h1 tabindex="-1" data-h>Can’t confirm ${r.kid}’s booking?</h1>${s==='decload'?'':sub}</div>`;
+ const all='<a class="btn pri sm" href="#0" data-go="list">All booking requests</a>';
+ if(s==='decload')return back+h+`<p role="status"><span class="sr">Loading the booking.</span></p><div class="card nar" aria-hidden="true"><div class="sk h"></div><div class="sk"></div><div class="sk"></div></div>`;
+ if(s==='deccon')return back+h+`<div class="nar">${box('','info','This booking is already confirmed',`It was confirmed a moment ago, maybe in another tab. Nothing was changed just now. To cancel a confirmed session, open it in your calendar. ${CL}`,all+'<a class="lnk" href="#0">Open that day in my calendar</a>','alert')}</div>`;
+ if(s==='decgone')return back+h+`<div class="nar">${box('','info','This booking was already cancelled',`There is nothing left to answer. Nothing was changed just now. ${CL}`,all,'alert')}</div>`;
+ const busy=s==='decbusy';
+ const note=s==='decunsure'?box('al','wifi',`We couldn’t tell if ${r.kid}’s booking was declined`,`Check the connection, then try again. It won’t be declined twice, and ${r.par} won’t get two emails. ${CL}`,'','alert')
+  :s==='decmoved'?box('al','info',`${r.par} moved this booking`,`It is now Mon 18 Jan, 10:00 to 11:00 AM. Nothing was declined. Check the new time before you answer. ${CL}`,'','alert'):'';
+ return back+h+`<div class="stack nar">${note}
+ <section class="card" aria-labelledby="d1"><h2 id="d1">What declining does</h2><ol class="steps"><li>The booking is cancelled, and the time is free again.</li><li>${r.par} gets an email that the clinic could not confirm this booking. It doesn’t say why.</li><li>${r.par} can book another time in the portal.</li></ol><p>${CL} ${fl('email wording: booking-emails E63')}</p></section>
+ ${box('','cal','Would another time work?',`Moving keeps the booking and emails ${r.par} the new time. It still waits for your answer after the move.`)}
+ <div class="pair"><button class="btn pri" data-do${busy?' aria-disabled="true"':''}>${busy?'<span class="spin" aria-hidden="true"></span>Declining…':s==='decunsure'?'Try declining again':'Decline this booking'}</button>${busy?'<span class="sr" role="status">Declining.</span>':''}<a class="btn" href="#0">Move to another time</a></div>
+ <a class="lnk" href="#0" data-go="list">Keep it waiting</a></div>`;
+}
+function draw(s,move){cur=s;const isDec=s.startsWith('dec')&&s!=='declined';
+ const logo=`<a class="logo" href="#0" aria-label="Love Faith Hope, staff. My calendar"><span class="mk">${ic('home')}</span><span><b>Love Faith Hope</b><small>Staff</small></span></a>`;
+ const n=count(s);
+ const items=[['cal','My calendar'],['clock','Booking requests',n],['chat','AAC screening',2],['wallet','Payment proofs',4],['link','Child links',2],['mail','Emails not sent'],['users','Clients'],['hist','Session history'],['sun','Availability']];
+ const menu=(s==='noteam'?items.filter(([,t])=>!['Booking requests','AAC screening','Child links'].includes(t)):items).map(([i,t,c])=>`<a class="nav" href="#0"${t==='Booking requests'?' aria-current="page"':''}>${ic(i)}${t}${c?`<span class="cnt">${c}<span class="sr"> waiting</span></span>`:''}</a>`).join('');
+ const me=`<div class="me"><p>Signed in as <b>Liza T. (sample)</b><br>${s==='noteam'?'Therapist':'Clinic admin'}</p><a class="nav" href="#0">${ic('key')}Sign-in settings</a><button class="nav">${ic('out')}Sign out</button></div>`;
+ const drawer=s==='drawer'?`<button class="scrim" aria-label="Close menu" data-go="list" tabindex="-1"></button><nav class="drawer" aria-label="Staff menu" tabindex="-1" data-focus><div style="display:flex;justify-content:space-between;align-items:flex-start">${logo}<button class="mbtn" aria-label="Close menu" data-go="list" style="padding:0 10px">${ic('x')}</button></div>${menu}${me}</nav>`:'';
+ root.innerHTML=`<div class="shell"${drawer?' inert':''}><header class="top">${logo}<button class="mbtn" data-go="drawer" aria-expanded="false">${ic('menu')}Menu</button></header><nav class="side" aria-label="Staff menu">${logo}${menu}${me}</nav><main>${isDec?decline(s):list(s==='drawer'?'list':s)}</main></div>${drawer}`;
+ const sel=document.getElementById('st');if(sel)sel.value=s;
+ if(move){const f=document.querySelector('[data-focus]')||root.querySelector('[data-h]');if(f){f.focus();f.scrollIntoView({block:'nearest'});}}}
+root.onclick=(e)=>{const t=e.target.closest('a,button');if(!t)return;if(t.matches('[href="#0"]'))e.preventDefault();if(t.getAttribute('aria-disabled'))return;const d=t.dataset;
+ if(d.go)draw(d.go,true);
+ else if(d.confirm){if(d.confirm!=='yna')return;draw('busy');root.querySelector('[data-confirm]').focus();setTimeout(()=>draw('done',true),900);}
+ else if(d.decline){who=d.decline;draw('dec',true);scrollTo(0,0);}
+ else if('do' in d){draw('decbusy');root.querySelector('[data-do]').focus();setTimeout(()=>{who='yna';draw('declined',true);scrollTo(0,0);},900);}};
+const bar=document.getElementById('bar');
+bar.innerHTML=`<b>Mockup. All names and services are made up.</b><label>Screen and state <select id="st">${Object.entries(SC).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label>`;
+bar.onchange=(e)=>{who='yna';draw(e.target.value);};
+draw('list');
+window.shot=(s,move)=>{bar.style.display='none';document.documentElement.classList.add('shot');who='yna';draw(s,move);if(!move)scrollTo(0,0);return document.documentElement.scrollHeight;};
+})();
+</script>
+</body>
+</html>

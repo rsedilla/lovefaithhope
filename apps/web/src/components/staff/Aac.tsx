@@ -99,8 +99,8 @@ function NotForThisAccount() {
         AAC screening requests are handled by the clinic office: the coordinator or the clinic admin. <C />
       </p>
       <p>
-        <a className="btn btn-tonal" href="/staff">
-          Back to Today
+        <a className="btn btn-tonal" href="/staff/calendar">
+          Back to my calendar
         </a>
       </p>
     </section>
@@ -225,8 +225,8 @@ function Requests({ tab, result, onWaiting, onLeave }: { tab: Tab; result: Resul
                 When a family asks for an AAC screening, it shows here. <C />
               </p>
               <p>
-                <a className="link-btn" href="/staff">
-                  Back to Today
+                <a className="link-btn" href="/staff/calendar">
+                  Back to my calendar
                 </a>
               </p>
             </div>

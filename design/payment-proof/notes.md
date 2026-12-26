@@ -8,6 +8,8 @@ Date: 2026-12-04. Status: options for the project owner and clinic owner to judg
 
 > **Note (2026-12-17): the Join button is now designed in `design/join-session/spec.md`** (ADR 0050). It is called "Join on Zoom", and its minutes and times come from the API. The mockup and captures 12 and 26 keep their first wording, as a record.
 
+> **Note (2026-12-24): the clinic's Approve, Reject and refused texts below assume the family gets an email.** When the contact has no email, or the contact's link to the client has ended, `design/staff-proof-upload/spec.md` §5 "Will the family be emailed?" (SU-85 to SU-99) replaces them. After an approval that emails the family, the text is now "An email is on its way to {parent}.", not "We emailed" (SU-88). The mockup and captures 15 to 21 keep their first wording.
+
 Rules this follows: `SKILL.md` §5.18, §5.22–5.29, §6.8, §7.4, §13, §14, §16.58, §16.63; ADR 0011, ADR 0012; PRD FR-30a, FR-30c.
 
 ## Files

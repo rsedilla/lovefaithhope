@@ -7,7 +7,6 @@ import { modeWord } from '@/lib/booking';
 import { attemptKeys } from '@/lib/parent-booking';
 import {
   METHODS,
-  SERVER_SIZE,
   type NoProofList,
   type PaymentMethod,
   type PaymentSeat,
@@ -17,11 +16,17 @@ import {
   type UploadRefusal,
   addLabel,
   addedByText,
+  addedNext,
+  addedNote,
+  addingNote,
   base64Of,
   byDay,
   checkPicture,
   childFull,
   dayTime,
+  endedAdd,
+  limitText,
+  reachOf,
   referenceOk,
   refusalOf,
   rowNote,
@@ -29,6 +34,7 @@ import {
   type SeatClosedReason,
   afterUnsureUpload,
   seatClosedReason,
+  serverSize,
   sizeError,
   sizeText,
   staffAddedLead,
@@ -42,7 +48,7 @@ import { Flag } from '../Flag';
 import { Icon } from '../Icon';
 import { AppShell, ShellLoading } from '../account/AppShell';
 import { usePrivatePage } from '../account/PrivateGuard';
-import { DecisionBanner, FocusHeading, ModeChip, ReviewScreen, reviewHref } from './PaymentReview';
+import { DecisionBanner, FocusHeading, ModeChip, ReviewScreen, SeatEndedBox, reviewHref, sessionHref } from './PaymentReview';
 import { LoadError, Skeleton, leaveIfSignedOut, setQuery, useQuery } from './ScheduleParts';
 
 // Payment proofs for the clinic office (design/staff-proof-upload/spec.md, Option B with Option A's button; ADR
@@ -66,8 +72,8 @@ function NotForThisAccount({ focus = false }: { focus?: boolean }) {
       {focus ? <FocusHeading>You can’t do this</FocusHeading> : <h2>You can’t do this</h2>}
       <p>Payment proofs are handled by the clinic office: the coordinator or the clinic admin.</p>
       <p>
-        <a className="btn btn-tonal" href="/staff">
-          Back to Today
+        <a className="btn btn-tonal" href="/staff/calendar">
+          Back to my calendar
         </a>
       </p>
     </section>
@@ -516,7 +522,7 @@ function SeatCard({ seat, label, chip }: { seat: PaymentSeat; label: string; chi
 }
 
 function backOf(from: string | null, seat: PaymentSeat | null): { href: string; label: string } {
-  if (from === 'session' && seat) return { href: `/staff/calendar?view=day&date=${dateOf(seat.start)}`, label: 'Back to the session' };
+  if (from === 'session' && seat) return { href: sessionHref(seat), label: 'Back to the session' };
   return { href: '/staff/payments', label: 'No proof yet' };
 }
 
@@ -525,11 +531,11 @@ type ClosedReason = SeatClosedReason;
 /** Why the seat as read can't take a screenshot. */
 const closedReason = seatClosedReason;
 
-/** Why a seat can't take a screenshot, in the spec's words (SU-57 to SU-61). */
+/** Why a seat can't take a screenshot, in the spec's words (SU-57 to SU-61; SU-98 at the limit when the link has ended). */
 function Closed({ seat, reason, back }: { seat: PaymentSeat; reason: ClosedReason; back: { href: string; label: string } }) {
-  const parent = seat.parentName.split(/\s+/)[0] ?? 'the family';
   let title: string;
-  let text: ReactNode;
+  let text: string;
+  let more: string | null = null;
   let extra: ReactNode = null;
   // All five are NEEDS CLINIC APPROVAL. They describe the seat only, never whether this try was added: after an
   // unsure 422 the earlier try may have arrived.
@@ -554,8 +560,17 @@ function Closed({ seat, reason, back }: { seat: PaymentSeat; reason: ClosedReaso
     );
   } else if (reason === 'proof_limit') {
     title = 'This seat already has 3 screenshots';
-    text = `That is the most one seat can take, whoever sent them, so no more can be added here. Message or call ${parent} directly to sort out the payment.`;
-    flag = 'SU-60';
+    const [first, then] = limitText(seat);
+    text = first ?? '';
+    more = then ?? null;
+    flag = seat.contactLinked ? 'SU-60' : 'SU-98';
+    if (!seat.contactLinked) {
+      extra = (
+        <a className="link-btn" href={sessionHref(seat)}>
+          Open {seat.childFirstName}’s session
+        </a>
+      );
+    }
   } else {
     title = 'This seat can’t take a screenshot now';
     text = 'It isn’t waiting for a payment screenshot. Open the session to see why.';
@@ -567,8 +582,13 @@ function Closed({ seat, reason, back }: { seat: PaymentSeat; reason: ClosedReaso
       <div>
         <FocusHeading>{title}</FocusHeading>
         <p>
-          {text} <Flag kind="clinic" note={`wording (${flag})`} />
+          {text} {more ? null : <Flag kind="clinic" note={`wording (${flag})`} />}
         </p>
+        {more ? (
+          <p>
+            {more} <Flag kind="clinic" note={`wording (${flag})`} />
+          </p>
+        ) : null}
         <p className="row-actions">
           {extra}
           <a className="link-btn" href={back.href}>
@@ -665,8 +685,10 @@ export function StaffAddProof() {
   );
 }
 
+/** After adding, from the seat in the answer: the link may have ended while the form was open (SU-94 to SU-96). */
 function Added({ seat, from }: { seat: PaymentSeat; from: string | null }) {
-  const parent = seat.parentName.split(/\s+/)[0] ?? 'the family';
+  const reach = reachOf(seat);
+  const back = from === 'session' ? { href: sessionHref(seat), label: 'Back to the session' } : { href: '/staff/payments', label: 'Back to No proof yet' };
   return (
     <div className="bk-done pp-done">
       <div className="alert-box ok" role="status">
@@ -674,41 +696,45 @@ function Added({ seat, from }: { seat: PaymentSeat; from: string | null }) {
         <div>
           <FocusHeading className="pp-done-h">Screenshot added to {seat.childFirstName}’s seat</FocusHeading>
           <p>
-            {seat.childFirstName}’s seat is still waiting for payment. Nothing is confirmed yet, and {parent} hasn’t been emailed.
+            {addedNote(seat)} {reach === 'emailed' ? null : <Flag kind="clinic" note="SU-94" />}
           </p>
         </div>
       </div>
       <div className="card panel">
         <SeatCard seat={seat} label="Added to" chip="review" />
       </div>
-      <section className="card panel" aria-labelledby="next-h">
-        <h2 id="next-h">Next</h2>
-        <ol className="pp-next">
-          <li>Review the screenshot: check the payment is in the clinic’s GCash or bank history.</li>
-          <li>
-            Approving it confirms {seat.childFirstName}’s seat and emails {parent}.
-          </li>
-        </ol>
-        <p className="row-actions">
-          <a className="btn btn-primary" href={seat.waiting ? reviewHref(seat.waiting.paymentId) : '/staff/payments?tab=review'}>
-            Review now
+      {reach === 'ended' ? (
+        <SeatEndedBox seat={seat} text={endedAdd(seat, true)} note="SU-96">
+          <a className="link-btn" href={back.href}>
+            {back.label}
           </a>
-          {from === 'session' ? (
-            <a className="btn btn-ghost" href={`/staff/calendar?view=day&date=${dateOf(seat.start)}`}>
-              Back to the session
+        </SeatEndedBox>
+      ) : (
+        <section className="card panel" aria-labelledby="next-h">
+          <h2 id="next-h">Next</h2>
+          <ol className="pp-next">
+            <li>Review the screenshot: check the payment is in the clinic’s GCash or bank history.</li>
+            <li>
+              {addedNext(seat)} {reach === 'emailed' ? null : <Flag kind="clinic" note="SU-95" />}
+            </li>
+          </ol>
+          <p className="row-actions">
+            <a className="btn btn-primary" href={seat.waiting ? reviewHref(seat.waiting.paymentId) : '/staff/payments?tab=review'}>
+              Review now
             </a>
-          ) : (
-            <a className="btn btn-ghost" href="/staff/payments">
-              Back to No proof yet
+            <a className="btn btn-ghost" href={back.href}>
+              {back.label}
             </a>
-          )}
-        </p>
-      </section>
+          </p>
+        </section>
+      )}
     </div>
   );
 }
 
-function AddForm({ seat, back, onAdded }: { seat: PaymentSeat; back: { href: string; label: string }; onAdded: (s: PaymentSeat) => void }) {
+function AddForm({ seat: opened, back, onAdded }: { seat: PaymentSeat; back: { href: string; label: string }; onAdded: (s: PaymentSeat) => void }) {
+  // The seat as last read: after some refusals it is read again, and the contact's link may have ended meanwhile.
+  const [seat, setSeat] = useState(opened);
   const [method, setMethod] = useState<PaymentMethod | null>(null);
   const [picture, setPicture] = useState<Picture | null>(null);
   const [pickError, setPickError] = useState<{ summary: string; text: string; flag?: string } | null>(null);
@@ -727,6 +753,8 @@ function AddForm({ seat, back, onAdded }: { seat: PaymentSeat; back: { href: str
   }, [summaryTurn]);
   const parent = seat.parentName.split(/\s+/)[0] ?? 'the family';
   const child = seat.childFirstName;
+  const reach = reachOf(seat);
+  const ended = reach === 'ended';
 
   async function onPick(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -747,8 +775,8 @@ function AddForm({ seat, back, onAdded }: { seat: PaymentSeat; back: { href: str
       setPicture(null);
       setPickError(
         check.problem === 'type'
-          ? { summary: typeSummary(check.kind), text: typeError(check.kind) }
-          : { summary: 'The picture is larger than 5 MB', text: sizeError(check.mb) },
+          ? { summary: typeSummary(check.kind), text: typeError(check.kind, ended), flag: ended ? 'SU-99' : undefined }
+          : { summary: 'The picture is larger than 5 MB', text: sizeError(check.mb, ended), flag: ended ? 'SU-99' : undefined },
       );
       e.target.value = '';
       return;
@@ -809,7 +837,7 @@ function AddForm({ seat, back, onAdded }: { seat: PaymentSeat; back: { href: str
       if (uploadSettles(kind)) keys.settle();
       if (kind === 'type' || kind === 'size') {
         // The server's own check disagreed with the browser's: the picture can't be used (SU-51, SU-52b).
-        const why = kind === 'type' ? { summary: typeSummary(null), text: typeError(null) } : { ...SERVER_SIZE, flag: 'SU-52b' };
+        const why = kind === 'type' ? { summary: typeSummary(null), text: typeError(null) } : { ...serverSize(ended), flag: ended ? 'SU-99' : 'SU-52b' };
         setPicture(null);
         setPickError(why);
         setErrors({ picture: why });
@@ -821,6 +849,7 @@ function AddForm({ seat, back, onAdded }: { seat: PaymentSeat; back: { href: str
         // Read the seat again: it shows where the seat stands (and, after an unsure 422, whether it was added).
         const again = await api.GET('/api/v1/staff/seats/{participantId}/payment', { params: { path: { participantId: seat.participantId } } }).catch(() => null);
         fresh = again?.data ?? null;
+        if (fresh) setSeat(fresh);
       }
       if (kind === 'reused') setPicture(null); // a new attempt starts from a new choice of picture
       setRefusal({ kind, seat: fresh, n: Date.now() });
@@ -863,6 +892,7 @@ function AddForm({ seat, back, onAdded }: { seat: PaymentSeat; back: { href: str
   return (
     <div className="bk-grid pp-grid">
       <form className="bk-form" onSubmit={(e) => void submit(e)} noValidate aria-describedby="pp-note">
+        {ended ? <SeatEndedBox seat={seat} text={endedAdd(seat, false)} note="SU-96" /> : null}
         {shown.length > 0 ? (
           <div className="err-summary" role="alert" tabIndex={-1} ref={summaryRef}>
             <h2>
@@ -880,7 +910,8 @@ function AddForm({ seat, back, onAdded }: { seat: PaymentSeat; back: { href: str
         ) : null}
         {refusal && tryAgain ? (
           <div className="warn-box pp-alert" role="alert" key={refusal.n}>
-            <Icon name={refusal.kind === 'network' ? 'wifioff' : 'alert'} />
+            {/* wifioff for a dropped connection, clock for "still being saved" (SU-64), alert for the rest (leftovers.md item 5). */}
+            <Icon name={refusal.kind === 'network' ? 'wifioff' : refusal.kind === 'in_progress' ? 'clock' : 'alert'} />
             <div>
               <FocusHeading>{tryAgain.title}</FocusHeading>
               <p>
@@ -1012,8 +1043,7 @@ function AddForm({ seat, back, onAdded }: { seat: PaymentSeat; back: { href: str
         <div className="info-box" id="pp-note">
           <Icon name="info" />
           <p>
-            <b>Adding doesn’t confirm the seat.</b> The screenshot waits in To review. Approving it is a separate step, and only that confirms {child}’s seat and
-            emails {parent}.
+            <b>Adding doesn’t confirm the seat.</b> {addingNote(seat)} {reach === 'emailed' ? null : <Flag kind="clinic" note="SU-93" />}
           </p>
         </div>
 

@@ -82,8 +82,10 @@ const CODE_NOT_YOU = 'If you did not ask for this code, you can ignore this emai
 
 const NOTICE_SUBJECT = `Your email address was changed - ${CLINIC.shortName}`;
 const NOTICE_PREVIEW = 'The email address for your account was changed.';
-const NOTICE_WHAT = `The email address for your ${CLINIC.shortName} account was changed. This address is no longer used to sign in.`;
-const NOTICE_NOT_YOU = `If you did not make this change, call the clinic at ${CLINIC.phoneDisplay} or reply to this email.`;
+// The body proposed in design/account-details-and-links/email-change-review.md, finding 9: NEEDS CLINIC APPROVAL
+// (ADR 0055, question K5), like the draft it replaces; not shipped as approved (SKILL.md §14).
+const NOTICE_DONT = 'If you did this, you don’t need to do anything.';
+const NOTICE_NOT_YOU = `If you didn’t, call the clinic at ${CLINIC.phoneDisplay} or reply to this email straight away.`;
 
 export const STYLE = 'font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;color:#315166';
 // The preview line as its own hidden first element, so an inbox shows it and not the start of the body (DM 1.9).
@@ -123,10 +125,15 @@ export function codeEmail(kind: CodeKind, to: string, code: string, replyTo: str
   return { to, replyTo, subject: w.subject, text, html };
 }
 
-/** The notice to the old address after a change of email (§3.17). It never names the new address. */
-export function emailChangedNotice(to: string, replyTo: string): OutgoingMail {
-  const text = [GREETING, '', NOTICE_WHAT, '', NOTICE_NOT_YOU, '', CLINIC.name].join('\n');
-  const html = page(NOTICE_PREVIEW, [p(GREETING), p(NOTICE_WHAT), p(NOTICE_NOT_YOU)]);
+/**
+ * The notice to the old address after a change of email (§3.17). It never names the new address. `changedAt` is when
+ * the notice was queued, which is when the change was made; only its day is said.
+ */
+export function emailChangedNotice(to: string, changedAt: Date, replyTo: string): OutgoingMail {
+  const { date } = manilaDateTime(changedAt);
+  const what = `The email address for your ${CLINIC.shortName} account was changed on ${date}. This address is no longer used to sign in, and the clinic’s emails now go to the new address.`;
+  const text = [GREETING, '', what, '', NOTICE_DONT, '', NOTICE_NOT_YOU, '', CLINIC.name].join('\n');
+  const html = page(NOTICE_PREVIEW, [p(GREETING), p(what), p(NOTICE_DONT), p(NOTICE_NOT_YOU)]);
   return { to, replyTo, subject: NOTICE_SUBJECT, text, html };
 }
 

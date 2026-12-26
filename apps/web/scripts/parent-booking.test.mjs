@@ -23,6 +23,9 @@ import {
   periodText,
   rangeTo,
   refusalOf,
+  removeAnswer,
+  removeMoreText,
+  removeState,
   sessionOver,
   settles,
   settlesChange,
@@ -240,5 +243,42 @@ describe('seat state and payment (D6, PP-01 to PP-08b, ADR 0047)', () => {
     assert.equal(paidSomething({ payment: pay(1, 2, { from: 'staff', status: 'submitted' }) }), true);
     assert.equal(paidSomething({ payment: pay(1, 2, { from: 'portal', status: 'rejected' }) }), false);
     assert.equal(paidSomething({ payment: null }), false);
+  });
+});
+
+// A parent removes their own waiting screenshot (design/parent-booking/withdraw-proof.md §4.5, §4.6; ADR 0057).
+describe('remove your payment screenshot', () => {
+  const R = (state, latest, more = 2) => removeState(seat(state, pay(1, more, latest)), false);
+  it('only the parent’s own waiting screenshot gets the confirm page', () => {
+    assert.equal(R('waiting_for_payment', { from: 'portal', status: 'submitted' }), 'confirm');
+    assert.equal(R('waiting_for_payment', { from: 'portal', status: 'submitted' }, 0), 'confirm');
+  });
+  it('every other newest screenshot gets its own box, and nothing to press (PP-72 to PP-76)', () => {
+    assert.equal(R('confirmed', { from: 'portal', status: 'approved' }), 'approved');
+    assert.equal(R('waiting_for_payment', { from: 'portal', status: 'rejected' }), 'rejected');
+    assert.equal(R('waiting_for_payment', { from: 'portal', status: 'withdrawn' }), 'removed');
+    assert.equal(R('waiting_for_payment', { from: 'staff', status: 'submitted' }), 'clinic');
+    assert.equal(R('waiting_for_payment', null), 'none');
+    assert.equal(removeState(seat('waiting_for_payment', null), false), 'none');
+    assert.equal(R('cancelled', { from: 'portal', status: 'submitted' }), 'none');
+  });
+  it('a session that is over or cancelled, or a seat that is not the parent’s own: nothing to remove', () => {
+    const own = seat('waiting_for_payment', pay(1, 2, { from: 'portal', status: 'submitted' }));
+    assert.equal(removeState(own, true), 'none');
+    assert.equal(removeState({ ...own, own: false }, false), 'none');
+  });
+  it('what the API said (PP-77 to PP-79): a definite "no" reads the appointment again, never "couldn’t tell"', () => {
+    assert.equal(removeAnswer(200, undefined), 'ok');
+    assert.equal(removeAnswer(409, 'proof_not_waiting'), 'changed');
+    assert.equal(removeAnswer(403, 'forbidden'), 'changed');
+    assert.equal(removeAnswer(422, 'idempotency_key_reused'), 'changed');
+    assert.equal(removeAnswer(404, 'not_found'), 'missing');
+    assert.equal(removeAnswer(409, 'request_in_progress'), 'working');
+    assert.equal(removeAnswer(429, 'too_many_requests'), 'wait');
+    for (const status of [0, 408, 500, 502, 503, 504]) assert.equal(removeAnswer(status, undefined), 'unsure', String(status));
+    assert.equal(removeAnswer(503, 'try_again'), 'unsure');
+  });
+  it('PP-64: how many more can be sent after this one', () => {
+    assert.equal(removeMoreText(2), 'A booking can take 3 screenshots. After you remove this one, you can send 2 more.');
   });
 });

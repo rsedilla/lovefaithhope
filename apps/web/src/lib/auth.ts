@@ -54,7 +54,8 @@ export function forgetEmailToConfirm(): void {
 export function homeFor(stage: Stage, area: Area): string {
   if (stage === 'second_factor') return '/sign-in/code';
   if (stage === 'enrol') return '/sign-in/code';
-  return area === 'staff' ? '/staff' : '/portal';
+  // Staff land on My calendar (ADR 0056 Decision 1): there is no Today page.
+  return area === 'staff' ? '/staff/calendar' : '/portal';
 }
 
 export type SessionResult = { kind: 'signed_in'; session: SessionInfo } | { kind: 'signed_out' } | { kind: 'error' };

@@ -164,7 +164,7 @@ describe('authenticator set-up: the 5-minute rule (ADR 0044 Decision 2; DM §10 
       assert.match(c, /^[0-9A-HJKMNP-TV-Z]{5}-[0-9A-HJKMNP-TV-Z]{5}$/, 'XXXXX-XXXXX (Crockford)');
     }
     assert.equal((await b.get('/auth/session')).body!.stage, 'ready', 'this session is verified');
-    assert.equal((await b.get('/staff/today')).status, 200, 'staff routes open');
+    assert.equal((await b.get('/staff/therapists')).status, 200, 'staff routes open');
     assert.equal(await codeRows(staff.id), 10);
     assert.equal(await notices(staff.id), 0, 'ADR 0045: the first set queues no notice');
     assert.equal(await events(staff.id, 'recovery_codes_replaced'), 0);

@@ -3,6 +3,7 @@
 import { type ReactNode, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { api } from '@/api/client';
 import { type SessionInfo, currentSession, homeFor } from '@/lib/auth';
+import { Flag } from '../Flag';
 import { Icon } from '../Icon';
 
 // Shared pieces of the staff schedule screens (availability, time off, Zoom links, calendar): the modal dialog,
@@ -144,6 +145,23 @@ export function useOwnSchedule(session: SessionInfo | null): { state: OwnSchedul
     setTick((t) => t + 1);
   }, []);
   return { state: query === null ? 'loading' : state, reload };
+}
+
+/**
+ * "Book for a family": where a booking for a family that called or messaged starts, at the top of My calendar and of
+ * Clients (ADR 0056 Amendment 2, Decision 16). The caller shows it to coordinators and admins only; the menu has no
+ * item for it. The API decides who may book (SKILL.md §4); this is only the way in.
+ */
+export function BookForFamily() {
+  return (
+    <span className="book-family">
+      <a className="btn btn-tonal" href="/staff/book">
+        <Icon name="plus" />
+        Book for a family
+      </a>
+      <Flag kind="clinic" note="wording" />
+    </span>
+  );
 }
 
 /** Shown to a signed-in account that has no therapist row. It offers no way to open someone else's schedule. */

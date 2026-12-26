@@ -410,6 +410,91 @@ test('no email: what she must do herself, on every page, then an email is added'
   expect(problems).toEqual([]);
 });
 
+const endLink = (g: string, c: string) =>
+  sql(
+    `UPDATE lfh.guardian_client_link SET status = 'revoked', revoked_at = now(), revoke_reason = 'entered_in_error', revoked_by_user_id = ${coordinator} WHERE guardian_id = :'g' AND client_id = :'c';`,
+    { g, c },
+  );
+const endedLine = (contact: string, child: string) =>
+  `${contact}’s link to ${child} has ended, so ${contact} gets no email about ${child}’s session, and nobody is emailed instead. Decide who needs to know, then tell them yourself.`;
+
+test('several contacts in one session, some links ended: a line for each contact and client, never merged by first name (§10.3)', async ({ page }) => {
+  const problems = watchConsole(page);
+  const t = await staff(page);
+  // Two different contacts, both called Ana.
+  const [x, y] = ['Pia', 'Gab'].map((given) => heldFamily({ given, family: surname(), born: yearsAgo(8) }, `Ana ${surname()}`)) as [ReturnType<typeof heldFamily>, ReturnType<typeof heldFamily>];
+  for (const k of [x, y]) {
+    sql(
+      `INSERT INTO lfh.client_step_done (client_id, booking_type_id, source, marked_by_user_id) SELECT :'c', b.id, 'marked_by_staff', ${coordinator} FROM lfh.booking_type b WHERE b.code = 'initial_assessment';
+       INSERT INTO lfh.client_eligibility (client_id, booking_type_id, basis, granted_by_user_id)
+       SELECT :'c', b.id, 'existing_client', u.id FROM lfh.booking_type b, lfh.app_user u WHERE b.code = 'social_dyad' AND u.email = 'therapist.1@example.invalid';`,
+      { c: k.clientId },
+    );
+  }
+  const a = session(t, [x, y], { day: weekday(12), time: '15:00', code: 'social_dyad' });
+  endLink(y.guardianId, y.clientId);
+  const ended = page.locator('main [data-ended]');
+  await page.goto(`/staff/cancel?id=${a}`);
+  // One Ana is linked and gets the email; the other Ana's link has ended.
+  await expect(page.locator('main')).toContainText('Ana gets an email about the cancellation.');
+  await expect(ended).toHaveCount(1);
+  await expect(ended).toContainText(endedLine('Ana', 'Gab'));
+  endLink(x.guardianId, x.clientId);
+  await page.reload();
+  await expect(ended).toHaveCount(2);
+  await expect(ended.filter({ hasText: endedLine('Ana', 'Pia') })).toHaveCount(1);
+  await expect(ended.filter({ hasText: endedLine('Ana', 'Gab') })).toHaveCount(1);
+  await expect(page.locator('main')).not.toContainText(/gets? an email|no email on file|tell the family/i);
+  await page.getByRole('button', { name: 'Cancel the session' }).click();
+  await expect(status(page, 'Cancelled.')).toBeVisible();
+  await expect(ended).toHaveCount(2);
+  await expect(page.locator('main')).not.toContainText(/on its way|no email on file|tell the family/i);
+  expect(problems).toEqual([]);
+});
+
+test('AF-129: a therapist who no longer sees the contact is told only that, once, on Move and Cancel, before and after', async ({ page }) => {
+  const t = await staff(page, 'therapist');
+  const unknown = 'You can’t see whether an email reaches this family. Ask the clinic office to tell them.';
+  const only = async () => {
+    await expect(page.getByText(unknown)).toHaveCount(1);
+    await expect(page.locator('main')).not.toContainText(/link to|has ended|no email on file|tell the family|gets an email|on its way/i);
+  };
+  const f = heldFamily({ given: 'Pia', family: surname(), born: yearsAgo(8) }, `Ana ${surname()}`);
+  const a = session(t, [f], { day: weekday(14), time: '09:00' });
+  endLink(f.guardianId, f.clientId);
+  await page.goto(`/staff/move?id=${a}`);
+  await only();
+  await page.getByRole('radio', { name: '11:00 AM', exact: true }).check();
+  await page.getByRole('button', { name: 'Move the session' }).click();
+  await expect(status(page, 'Moved.')).toBeVisible();
+  await only();
+  await page.goto(`/staff/cancel?id=${a}`);
+  await only();
+  await page.getByRole('button', { name: 'Cancel the session' }).click();
+  await expect(status(page, 'Cancelled.')).toBeVisible();
+  await only();
+});
+
+test('AF-129 after Cancel: the contact is still seen through another client, but this client no longer is (§10.3)', async ({ page }) => {
+  const t = await staff(page, 'therapist');
+  const ana = `Ana ${surname()}`;
+  const [f, g] = ['Pia', 'Gab'].map((given) => heldFamily({ given, family: surname(), born: yearsAgo(8) }, ana)) as [ReturnType<typeof heldFamily>, ReturnType<typeof heldFamily>];
+  // Pia's Ana is also Gab's contact, and Gab stays on the therapist's calendar.
+  sql(
+    `INSERT INTO lfh.guardian_client_link (guardian_id, client_id, relationship, status, requested_by_user_id, confirmed_by_user_id, confirmed_at)
+     VALUES (:'g', :'c', 'mother', 'confirmed', ${coordinator}, ${coordinator}, now());`,
+    { g: f.guardianId, c: g.clientId },
+  );
+  const a = session(t, [f], { day: weekday(14), time: '09:00' });
+  session(t, [{ clientId: g.clientId, guardianId: f.guardianId }], { day: weekday(14), time: '13:00' });
+  endLink(f.guardianId, f.clientId);
+  await page.goto(`/staff/cancel?id=${a}`);
+  await expect(page.locator('main [data-ended]')).toContainText(endedLine('Ana', 'Pia'));
+  await page.getByRole('button', { name: 'Cancel the session' }).click();
+  await expect(status(page, 'Cancelled.')).toContainText('You can’t see whether an email reaches this family. Ask the clinic office to tell them.');
+  await expect(status(page, 'Cancelled.')).not.toContainText(/on its way|has ended|no email on file|tell the family/i);
+});
+
 test('the client is on record already: use it, add the contact to it, or a different child', async ({ page }, info) => {
   const problems = watchConsole(page);
   await staff(page);

@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { Principal } from '../common/access.js';
 import { ProblemException } from '../common/problem.js';
 import { SlidingWindowLimiter } from '../assessment-requests/rate-limiter.js';
-import { type Idempotency, type Written, fromDatabase, requestHash } from '../booking/booking.service.js';
+import { After as Refused, type Idempotency, type Written, fromDatabase, idempotentWrite, requestHash } from '../booking/booking.service.js';
 import * as BOOKING from '../booking/booking.sql.js';
 import { AppDb } from '../db/app-db.js';
 import { type Queryable, sqlState } from '../db/pool.js';
@@ -15,6 +15,7 @@ import type {
   ClinicProofState,
   NoProofList,
   ParentAddedProof,
+  ParentRemovedProof,
   PaymentMethod,
   PaymentReview,
   PaymentSeat,
@@ -49,6 +50,10 @@ export function uploadLimiter(): SlidingWindowLimiter {
 
 const notFound = (): ProblemException => new ProblemException(404, 'not_found', 'We couldn’t find that.');
 
+/** The database confirms no seat for a contact without a confirmed link (LF022, never set aside; §5.18). */
+const linkEnded = (): ProblemException =>
+  new ProblemException(409, 'link_ended', 'This contact’s link to the client has ended, so the seat can’t be confirmed. The proof is still waiting.');
+
 /** A refusal to answer with after the transaction commits, so its access-log row stays (§10.5). */
 class After {
   constructor(readonly problem: ProblemException) {}
@@ -67,6 +72,7 @@ interface SeatRow {
   has_account: boolean;
   proofs_sent: number;
   not_accepted: number;
+  removed_by_family: number;
   more_allowed: number;
 }
 
@@ -79,6 +85,8 @@ interface PaymentSeatRow extends SeatRow {
   waiting: { paymentId: string; source: ProofSource; at: string } | null;
   approved_at: Date | null;
   open_for_proof: boolean;
+  will_email: boolean;
+  contact_linked: boolean;
 }
 
 interface ReviewRow extends SeatRow {
@@ -103,6 +111,8 @@ interface ProofReviewRow extends ReviewRow {
   seat_status: PaymentSeatRow['seat_status'];
   payment_required: boolean;
   session_cancelled: boolean;
+  will_email: boolean;
+  contact_linked: boolean;
 }
 
 export type Decision = { kind: 'approve' } | { kind: 'reject'; reason: RejectReason };
@@ -121,6 +131,7 @@ function proofSeat(r: SeatRow): ProofSeat {
     hasAccount: r.has_account,
     proofsSent: r.proofs_sent,
     notAccepted: r.not_accepted,
+    removedByFamily: r.removed_by_family,
     moreAllowed: r.more_allowed,
   };
 }
@@ -133,6 +144,8 @@ function paymentSeat(r: PaymentSeatRow): PaymentSeat {
     waiting: r.waiting ? { paymentId: r.waiting.paymentId, source: r.waiting.source, addedAt: clinicIso(new Date(r.waiting.at)) } : null,
     approvedAt: r.approved_at ? clinicIso(r.approved_at) : null,
     canAdd: r.open_for_proof && r.more_allowed > 0,
+    willEmail: r.will_email,
+    contactLinked: r.contact_linked,
   };
 }
 
@@ -152,6 +165,8 @@ function paymentReview(r: ProofReviewRow): PaymentReview {
     imageKept: r.image_kept,
     state: seatState(r.seat_status, r.payment_required),
     sessionCancelled: r.session_cancelled,
+    willEmail: r.will_email,
+    contactLinked: r.contact_linked,
   };
 }
 
@@ -195,6 +210,10 @@ function decisionRefusal(error: unknown, principal: Principal, decision: Decisio
   }
   if (decision.kind !== 'approve') {
     return error;
+  }
+  if (state === 'LF022') {
+    // The link ended after decide() read it, while this approval waited for its turn.
+    return linkEnded();
   }
   // Approving confirms the seat, so the seat's own rules run (capacity, overlap, consent, booking rules): the
   // booking words say which. Any other refusal of the confirm is still a refusal, never a 500 with half a change.
@@ -321,6 +340,42 @@ export class PaymentsService {
       // 42501): on the parent's own seat that is said in words; on any other seat it stays a 404 (case 15).
       deniedOnOwnSeat: true,
     });
+  }
+
+  /**
+   * A parent takes back the screenshot they sent themselves while it still waits for the clinic's check (§5.29; ADR
+   * 0057). The route names only the seat: which screenshot is never the caller's choice. Another family's seat, or a
+   * child no longer linked, answers 404 (§4.4; case 15). Nothing of the parent's own waiting there (approved, not
+   * accepted, already removed, added by the clinic, none) answers 409 `proof_not_waiting`, and the page reads the
+   * appointment again. The seat is neither confirmed nor cancelled by this; nobody is emailed. A repeat with the same
+   * key answers the same and removes nothing more (§11.5).
+   */
+  removeOwnProof(principal: Principal, reqId: string, participantId: string, idem: Idempotency): Promise<Written<ParentRemovedProof>> {
+    return idempotentWrite<ParentRemovedProof>(
+      this.db,
+      principal,
+      reqId,
+      idem,
+      200,
+      async (c) => {
+        const seat = (await c.query<{ client_id: string; appointment_id: string }>(SQL.PARENT_PAY_SEAT, [participantId])).rows[0];
+        if (!seat) {
+          await c.query(BOOKING.ACCESS_LOG, ['view', 'appointment', null, null, null, 'denied']);
+          return new Refused(notFound());
+        }
+        await c.query(BOOKING.ACCESS_LOG, ['view', 'appointment', seat.client_id, seat.appointment_id, null, 'allowed']);
+        const own = (await c.query<{ id: string }>(SQL.OWN_WAITING_UPLOAD, [participantId])).rows[0];
+        const removed = own ? (await c.query(SQL.WITHDRAW_OWN, [own.id])).rowCount === 1 : false;
+        if (!own || !removed) {
+          return new Refused(new ProblemException(409, 'proof_not_waiting', 'There is no screenshot of yours waiting to be checked here.'));
+        }
+        return { id: own.id, value: { appointmentId: seat.appointment_id } };
+      },
+      async (c, id) => {
+        const r = (await c.query<{ appointment_id: string }>(SQL.OWN_WITHDRAWN, [id])).rows[0];
+        return r ? { appointmentId: r.appointment_id } : null;
+      },
+    );
   }
 
   private async upload<V>(
@@ -560,6 +615,12 @@ export class PaymentsService {
           // The refusal commits for its access-log row; the key must not stay behind half-done.
           await c.query(BOOKING.IDEM_PURGE_OWN, [idem.key]);
           return row;
+        }
+        // Said in words here instead of as the confirm's refusal. Only for a proof that could be approved otherwise: one
+        // no longer waiting is the database's `proof_not_waiting`. Rejecting stays possible.
+        if (decision.kind === 'approve' && !row.contact_linked && row.status === 'submitted' && row.seat_status === 'pending') {
+          await c.query(BOOKING.IDEM_PURGE_OWN, [idem.key]);
+          return new After(linkEnded());
         }
         const done =
           decision.kind === 'approve'

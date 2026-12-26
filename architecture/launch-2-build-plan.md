@@ -20,7 +20,7 @@ Staging updates itself after each merge (ADR 0020). Production stays on the hold
 | 3 | **Booking.** Parent booking, staff booking for a family, move and cancel, Initial Assessment first, telepractice consent, idempotency. | FR-23–27, FR-30, FR-30a | 6, 7, 9, 12 | Service rules and consent wording `NEEDS SLP APPROVAL` (§16.22): built with the sample values, flagged |
 | 4 | **Payment proofs.** Upload (by the client, or by a coordinator or admin for a family, ADR 0046), approve and reject, and the seat confirmed in one step on approval. | FR-30c | 15, 16 | §16.58, §16.59, §16.65–16.68 (clinic): built per the rule-book defaults |
 | 5 | **Parent portal and Join.** Appointments per child; Join only inside the window. | FR-31, FR-32 | 1, 2, 3 | — |
-| 6 | **Staff queues, clients, history.** Today (Home A), booking requests, child links (refused, duplicate check), AAC requests and close reasons, Clients, Session history. | FR-21, FR-29, FR-30b, FR-35 | 4, 5 | AAC reasons (SLP), session numbering (§16.46), inactive clients (§16.72) |
+| 6 | **Staff queues, clients, history.** Booking requests (a small page; no "Today" page, ADR 0056), child links (refused, duplicate check), AAC requests and close reasons, Clients, Session history. | FR-21, FR-29, FR-30b, FR-35 | 4, 5 | AAC reasons (SLP), session numbering (§16.46), inactive clients (§16.72) |
 | 7 | **Notifications.** The outbox, Brevo email, Web Push, reminders, "Emails not sent", generic text. | FR-36–FR-39 | 12, 14 | Brevo account (§16.2, §16.36), email wording (§16.32) |
 | 8 | **Hardening and release gate.** Audit coverage (FR-40), QA & Privacy Reviewer, parent personas, privacy checklist. | FR-40 | all 16 | Clinic, counsel and owner sign-off |
 

@@ -158,7 +158,7 @@ describe('case 10: parents, and staff without the second step, reach no staff ro
   }
 
   it('case 10: the staff routes are found (the list grows with each increment)', () => {
-    assert.ok(staffRoutes.some((r) => r.path === '/staff/today'));
+    assert.ok(staffRoutes.some((r) => r.path === '/staff/therapists'));
   });
 
   it('case 10: a signed-in parent gets 403 on every staff route', async () => {
@@ -198,12 +198,12 @@ describe('case 10: parents, and staff without the second step, reach no staff ro
     }
   });
 
-  it('case 10: after the second step, each staff role reaches GET /staff/today', async () => {
+  it('case 10: after the second step, each staff role reaches GET /staff/therapists', async () => {
     for (const role of ['therapist', 'coordinator', 'admin'] as const) {
       const staff = await createAccount(owner, role);
       const b = new Browser(server);
       await b.signInFully(staff);
-      assert.equal((await b.get('/staff/today')).status, 200, role);
+      assert.equal((await b.get('/staff/therapists')).status, 200, role);
     }
   });
 
@@ -238,8 +238,8 @@ describe('case 11: a signed-out or revoked session is refused on the next reques
     await phone.signInFully(staff);
     await laptop.signInFully(staff);
     assert.equal((await laptop.post('/auth/sign-out-everywhere')).status, 204);
-    assert.equal((await phone.get('/staff/today')).status, 401);
-    assert.equal((await laptop.get('/staff/today')).status, 401);
+    assert.equal((await phone.get('/staff/therapists')).status, 401);
+    assert.equal((await laptop.get('/staff/therapists')).status, 401);
   });
 
   it('case 11: a password reset ends every session of the account', async () => {
@@ -257,7 +257,7 @@ describe('case 11: a signed-out or revoked session is refused on the next reques
     const b = new Browser(server);
     await b.signInFully(staff);
     await owner.query("UPDATE lfh.app_user SET status = 'disabled' WHERE id = $1", [staff.id]);
-    assert.equal((await b.get('/staff/today')).status, 401);
+    assert.equal((await b.get('/staff/therapists')).status, 401);
   });
 
   it('case 11: an expired session is refused, and so is a made-up cookie', async () => {
@@ -278,7 +278,7 @@ describe('case 11: a signed-out or revoked session is refused on the next reques
     const b = new Browser(server);
     await b.signInFully(staff);
     await owner.query("UPDATE lfh.app_user SET role = 'therapist' WHERE id = $1", [staff.id]);
-    assert.equal((await b.get('/staff/today')).status, 401);
+    assert.equal((await b.get('/staff/therapists')).status, 401);
   });
 });
 

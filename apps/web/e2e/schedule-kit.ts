@@ -89,7 +89,7 @@ export function manilaDate(days = 0): string {
   return new Date(Date.now() + 8 * 3_600_000 + days * 86_400_000).toISOString().slice(0, 10);
 }
 
-/** Password, then the authenticator code; ends on the staff home. */
+/** Password, then the authenticator code; ends on the staff home, My calendar (ADR 0056). */
 export async function signInStaff(page: Page, staff: StaffAccount): Promise<void> {
   await page.goto('/sign-in', { waitUntil: 'networkidle' });
   await page.getByLabel('Email').fill(staff.email);
@@ -98,6 +98,6 @@ export async function signInStaff(page: Page, staff: StaffAccount): Promise<void
   await page.waitForURL('**/sign-in/code');
   await page.getByLabel('Code', { exact: true }).fill(await totpNow(staff));
   await page.getByRole('button', { name: 'Continue' }).click();
-  await page.waitForURL('**/staff');
-  await expect(page.locator('h1')).toHaveText('Today');
+  await page.waitForURL('**/staff/calendar');
+  await expect(page.locator('h1')).toHaveText('My calendar');
 }

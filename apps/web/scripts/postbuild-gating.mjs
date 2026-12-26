@@ -1,5 +1,5 @@
 // Post-build step: delete pages this build must not ship (gating.mjs). With zero parent stories the testimonials
-// page and its link are absent (the address answers 404); a production build has no staging-only preview pages, and no account pages unless accounts are on (SKILL.md §3.1).
+// page and its link are absent (the address answers 404); a build has no account pages unless accounts are on (SKILL.md §3.1).
 import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';

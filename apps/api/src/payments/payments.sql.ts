@@ -23,6 +23,8 @@ const SEAT_COLUMNS = `
   g.full_name AS parent_name, g.user_id IS NOT NULL AS has_account,
   (SELECT count(*) FROM lfh.payment p WHERE p.participant_id = s.id)::int AS proofs_sent,
   (SELECT count(*) FROM lfh.payment p WHERE p.participant_id = s.id AND p.status = 'rejected')::int AS not_accepted,
+  (SELECT count(*) FROM lfh.payment p
+   WHERE p.participant_id = s.id AND p.status = 'withdrawn' AND p.source = 'portal')::int AS removed_by_family,
   greatest(0, ${PROOFS_PER_SEAT} - (SELECT count(*) FROM lfh.payment p WHERE p.participant_id = s.id))::int AS more_allowed`;
 
 const SEAT_FROM = `
@@ -31,6 +33,16 @@ const SEAT_FROM = `
   JOIN lfh.booking_type b ON b.id = a.booking_type_id
   JOIN lfh.client c ON c.id = s.client_id
   JOIN lfh.guardian g ON g.id = s.guardian_id`;
+
+/** The seat's contact has a confirmed link to its client now: the only contact the database confirms a seat for (LF022, §5.18). */
+const CONTACT_LINKED = `EXISTS (SELECT 1 FROM lfh.guardian_client_link l
+                        WHERE l.guardian_id = s.guardian_id AND l.client_id = s.client_id AND l.status = 'confirmed')`;
+
+/**
+ * An approval's confirmation would reach the contact: linked, an address on file, and a session that has not started,
+ * because the worker sends nothing but a cancellation after that (notifications/outbox.worker.ts; §8.2, §8.25).
+ */
+const WILL_EMAIL = `(${CONTACT_LINKED} AND coalesce(lfh.guardian_has_email(s.guardian_id), false) AND lower(a.slot) > now())`;
 
 /** Waiting for a screenshot: the seat needs payment, is pending, its session isn't cancelled, nothing waits or was approved (spec A8). */
 const WAITING_FOR_PROOF = `
@@ -66,7 +78,8 @@ export const PAYMENT_SEAT = `
          (SELECT jsonb_build_object('paymentId', p.id, 'source', p.source::text, 'at', p.created_at)
           FROM lfh.payment p WHERE p.participant_id = s.id AND p.status = 'submitted') AS waiting,
          (SELECT p.reviewed_at FROM lfh.payment p WHERE p.participant_id = s.id AND p.status = 'approved') AS approved_at,
-         ${WAITING_FOR_PROOF} AS open_for_proof
+         ${WAITING_FOR_PROOF} AS open_for_proof,
+         ${WILL_EMAIL} AS will_email, ${CONTACT_LINKED} AS contact_linked
   ${SEAT_FROM}
   WHERE s.id = $1::uuid AND lfh.is_office()`;
 
@@ -121,6 +134,28 @@ export const PARENT_PAY_SEAT = `
   WHERE s.id = $1::uuid AND lfh.actor_role() = 'parent' AND s.guardian_id = lfh.actor_guardian_id()
     AND lfh.can_see_client(s.client_id)`;
 
+/**
+ * The screenshot a parent may take back (§5.29): the one they uploaded themselves on this seat that still waits for
+ * the clinic's check. Never one the clinic added, a decided one or another family's: row-level security shows a
+ * parent only their own uploads, and the database's guard refuses anything else (LF034). $1 = seat.
+ */
+export const OWN_WAITING_UPLOAD = `
+  SELECT p.id FROM lfh.payment p
+  WHERE p.participant_id = $1::uuid AND p.uploaded_by_user_id = lfh.actor_id() AND p.source = 'portal'
+    AND p.status = 'submitted'`;
+
+/** $1 = payment. Changes nothing when the clinic decided it a moment ago: the row no longer waits. */
+export const WITHDRAW_OWN = `
+  UPDATE lfh.payment p SET status = 'withdrawn', withdrawn_at = now()
+  WHERE p.id = $1::uuid AND p.uploaded_by_user_id = lfh.actor_id() AND p.source = 'portal' AND p.status = 'submitted'`;
+
+/** For the answer to a repeat with the same key: the session of the parent's own removed screenshot. $1 = payment. */
+export const OWN_WITHDRAWN = `
+  SELECT s.appointment_id FROM lfh.payment p
+  JOIN lfh.appointment_participant s ON s.id = p.participant_id
+  WHERE p.id = $1::uuid AND p.uploaded_by_user_id = lfh.actor_id() AND p.status = 'withdrawn'
+    AND lfh.actor_role() = 'parent' AND s.guardian_id = lfh.actor_guardian_id()`;
+
 /** ADR 0047 Decision 2: only the status of the latest staff-added proof on the own seat. $1 = seat. */
 export const STAFF_PROOF_STATUS = `SELECT lfh.staff_proof_status($1::uuid)::text AS status`;
 
@@ -144,7 +179,8 @@ export const PROOF_REVIEW = `
          (SELECT count(*) FROM lfh.payment q
           WHERE q.participant_id = s.id AND (q.created_at, q.id) <= (p.created_at, p.id))::int AS number,
          s.client_id, s.guardian_id, s.status::text AS seat_status, s.payment_required,
-         a.status = 'cancelled' AS session_cancelled
+         a.status = 'cancelled' AS session_cancelled,
+         ${WILL_EMAIL} AS will_email, ${CONTACT_LINKED} AS contact_linked
   FROM lfh.payment p
   JOIN lfh.appointment_participant s ON s.id = p.participant_id
   JOIN lfh.appointment a ON a.id = s.appointment_id
@@ -164,7 +200,8 @@ export const PROOF_IMAGE = `SELECT content_type, image FROM lfh.payment_proof_im
 
 /**
  * Whether the seat's confirmation email is queued (the database's enqueue trigger writes it when the seat is
- * confirmed, §8.2). The office reads the outbox without its payload. $1 = seat.
+ * confirmed, §8.2) and can reach the contact: it already went out, or it still would (WILL_EMAIL; the row is written
+ * for a contact with no address too). The office reads the outbox without its payload. $1 = seat.
  */
 export const CONFIRMATION_QUEUED = `
   SELECT EXISTS (
@@ -172,7 +209,7 @@ export const CONFIRMATION_QUEUED = `
     JOIN lfh.appointment_participant s ON s.id = n.participant_id
     JOIN lfh.appointment a ON a.id = s.appointment_id
     WHERE n.participant_id = $1::uuid AND n.channel = 'email' AND n.kind IN ('booking_confirmed', 'seat_confirmed')
-      AND n.appointment_revision = a.revision AND n.status <> 'cancelled'
+      AND n.appointment_revision = a.revision AND n.status <> 'cancelled' AND (n.status = 'sent' OR ${WILL_EMAIL})
   ) AND lfh.is_office() AS queued`;
 
 /** How long before an online session the parent's Join button shows (a setting, §7.4), in minutes. */

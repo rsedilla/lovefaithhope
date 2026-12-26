@@ -139,7 +139,7 @@ The two mistakes that matter most here are a wrong person seeing a child (§1.1)
 
 ## 7. Screenshots
 
-**Where they are.** The browser tool may write files only inside the main project folder, not this worktree. All 36 images are in `C:\Users\SOIT\Desktop\Love Faith Hope Speech Therapy\.playwright-mcp\account-details-and-links\` and need moving to `design/account-details-and-links/screens/` in this worktree. **How they were made:** the browser tool can't open local files, so the mockup's own code was injected into a blank page (same CSS and script as `mockup.html`), with the state picker hidden. Phone at 375 × 812, laptop at 1366 × 900.
+**Where they are.** The browser tool may write files only inside the main project folder, not this worktree. All 36 images are in `.playwright-mcp\account-details-and-links\` and need moving to `design/account-details-and-links/screens/` in this worktree. **How they were made:** the browser tool can't open local files, so the mockup's own code was injected into a blank page (same CSS and script as `mockup.html`), with the state picker hidden. Phone at 375 × 812, laptop at 1366 × 900.
 
 | File | Caption |
 |---|---|

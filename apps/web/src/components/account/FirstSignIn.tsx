@@ -374,7 +374,7 @@ export function EnrolFlow() {
           </li>
         </ul>
         <div className="auth-form">
-          <a className="btn btn-primary btn-block" href="/staff">
+          <a className="btn btn-primary btn-block" href="/staff/calendar">
             <Icon name="cal" />
             Open my calendar
           </a>

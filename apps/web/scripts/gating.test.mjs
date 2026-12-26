@@ -10,11 +10,11 @@ describe('build gating (spec-option-b §3.1, PRD FR-06)', () => {
     assert.deepEqual(filesToRemove({ stories: false, production: false }), ['testimonials.html', 'testimonials.txt', 'testimonials']);
     assert.deepEqual(filesToRemove({ stories: true, production: false }), []);
   });
-  it('removes staging-only pages from a production build that has accounts', () => {
-    const list = filesToRemove({ stories: true, production: true, accounts: true });
-    assert.ok(list.includes('staff/preview.html'));
-    assert.ok(!list.includes('sign-in.html'));
-    assert.ok(!list.includes('testimonials.html'));
+  it('a production build that has accounts keeps every account page; the staff Today preview is gone (ADR 0056)', () => {
+    assert.deepEqual(filesToRemove({ stories: true, production: true, accounts: true }), []);
+    for (const gone of ['app/staff/preview/page.tsx', 'content/sample-today.ts', 'components/staff/TodayView.tsx']) {
+      assert.ok(!existsSync(new URL(`../src/${gone}`, import.meta.url)), gone);
+    }
   });
   it('removes every account route when accounts are off (SKILL.md §3.1)', () => {
     const list = filesToRemove({ stories: true, production: true, accounts: false });

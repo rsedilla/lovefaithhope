@@ -670,9 +670,3 @@ test.describe('Join on Zoom, the appointment page only', () => {
   });
 });
 
-test('staff Today: no promise of a time for Open Zoom (spec §9)', async ({ page }, info) => {
-  await page.goto('/staff/preview', { waitUntil: 'networkidle' });
-  await expect(page.getByRole('heading', { name: 'Next session, today' })).toBeVisible();
-  await expect(page.locator('main')).not.toContainText('Open Zoom shows here at');
-  await checkScreen(page, info, 'staff-today');
-});

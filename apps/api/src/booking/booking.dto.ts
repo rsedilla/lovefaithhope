@@ -361,9 +361,18 @@ export class StaffSeat {
   @ApiProperty({
     type: Boolean,
     nullable: true,
-    description: 'As `hasEmail` of a family: the page says whether an email is on its way. Null for a therapist who no longer sees the contact.',
+    description:
+      'Whether this session’s emails reach the contact: false with no address, and false when the contact’s link to this client has ended (§8.25). Null for a therapist who no longer sees the contact or this seat’s client.',
   })
   guardianHasEmail!: boolean | null;
+
+  @ApiProperty({
+    type: Boolean,
+    nullable: true,
+    description:
+      'The contact’s link to this seat’s client has ended, with or without an address on file; never why. Null for a therapist who no longer sees the contact or this seat’s client.',
+  })
+  guardianLinkEnded!: boolean | null;
 }
 
 export const APPOINTMENT_STATUSES = ['pending', 'tentative', 'confirmed', 'cancelled', 'completed'] as const;

@@ -291,7 +291,7 @@ export function SecondStepForm() {
       const body = useRecovery ? { recoveryCode: typed } : { code: typed };
       const { data, error, response } = await api.POST('/api/v1/auth/second-factor', { body });
       if (data) {
-        window.location.replace('/staff');
+        window.location.replace('/staff/calendar');
         return;
       }
       setCode('');

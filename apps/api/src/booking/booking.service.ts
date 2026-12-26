@@ -244,6 +244,7 @@ interface StaffAppointmentRow {
     guardianName: string | null;
     guardianHasAccount: boolean | null;
     guardianHasEmail: boolean | null;
+    guardianLinkEnded: boolean | null;
   }[];
 }
 
@@ -313,6 +314,7 @@ function staffAppointment(a: StaffAppointmentRow, exceptions: ExceptionRule[] = 
       guardianName: s.guardianName,
       guardianHasAccount: s.guardianHasAccount === true,
       guardianHasEmail: s.guardianHasEmail,
+      guardianLinkEnded: s.guardianLinkEnded,
     })),
     exceptions,
   };

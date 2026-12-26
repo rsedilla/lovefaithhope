@@ -7,6 +7,7 @@ Status: **ready to build (2026-12-21).** The project owner chose Option A (ADR 0
 - Checked against migration `0037_add_family.sql` as it stood on 2026-12-21. "The database" below means that file.
 - User: the clinic owner, often on the phone with a parent.
 - Changed 2026-12-22: ADR 0055 Decision 13 (`SKILL.md` §3.17). Correcting the name of an adult who is their own contact now changes the contact's name too (section 4, AF-88).
+- Changed 2026-12-23: Move and Cancel say so when a contact's link to the client has ended (`SKILL.md` §8.25; AF-134, section 10.3).
 
 ## 1. Pages and where they link
 
@@ -202,8 +203,8 @@ A marked place stands between the last card and the buttons: AF-30, `NEEDS COUNS
 | 835, 863 | Payment, for a family with no account | AF-103; for a therapist AF-123. The last "later" sentence goes |
 | 835 | Payment, under the chosen service, for a family with an account | AF-124 |
 | 863 | The general payment note beside the form, for every other case | AF-111: the family or the clinic can add the screenshot (`SKILL.md` §5.24, ADR 0046 Decision 3). For a therapist AF-122, because only the office adds it for a family and approves it (§5.25) |
-| 1093, 1188 | Moved; Move form | With email AF-104 and AF-106, without AF-105 |
-| 1225, 1289 | Cancelled; Cancel form | With email AF-107 and AF-109, without AF-108 |
+| 1093, 1188 | Moved; Move form | With email AF-104 and AF-106, without AF-105. Link ended: section 10.3 |
+| 1225, 1289 | Cancelled; Cancel form | With email AF-107 and AF-109, without AF-108. Link ended: section 10.3 |
 | 1093, 1188, 1225, 1289 | Move and Cancel, a therapist who no longer sees the contact | AF-129. The API answers "unknown", never "no email" |
 
 - **Say "An email is on its way", never "sent".** The page can't know that it arrived.
@@ -218,6 +219,22 @@ A marked place stands between the last card and the buttons: AF-30, `NEEDS COUNS
 - `.hr`: `padding: 10px 6px 0 12px`, stacked, left-aligned, 2 px apart.
 - `.now-tag`: `white-space: nowrap; padding: 0 7px`.
 - The navy line at the left of the row stays. Screenshot 30.
+
+### 10.3 Move and Cancel: which line each contact gets
+Added 2026-12-23 (`SKILL.md` §8.25). Check each seat that isn't cancelled, from the top; the first row that fits decides.
+
+| # | What the API says about that seat's contact | Move form | Moved | Cancel form | Cancelled |
+|---|---|---|---|---|---|
+| 1 | Not known to this user (a therapist who no longer sees the contact) | AF-129 | AF-129 | AF-129 | AF-129 |
+| 2 | Known, and the link to that seat's client has ended, **with or without an address** | AF-134 | AF-134 | AF-134 | AF-134 |
+| 3 | Known, linked, no address on file | AF-105 | AF-105 | AF-108 | AF-108 |
+| 4 | Known, linked, has an address | AF-106 | AF-104 | AF-109 | AF-107 |
+
+- **The API must tell rows 2 and 3 apart:** link ended yes or no, as well as email yes or no. Never the address, or why the link ended.
+- **One AF-134 line for each contact and client,** not for each first name. One parent can be linked to one client in the session and no longer to another; that parent then gets row 4 for the first and row 2 for the second.
+- Order: the email line (row 4), then AF-134, then AF-105 or AF-108, then AF-129 once.
+- **The boxes after use what is true after the change.** Moved and Cancelled take these facts from the answer to the move or the cancel, not from when the page opened, because a link can end in between. Cancelled covers the seats that were live before the cancel.
+- AF-134 names no one to tell and gives no rule about it: the clinic decides. It is the same when the client has no other contact.
 
 ## 11. Words
 
@@ -368,12 +385,13 @@ Curly quotes as written. – = plain screen text, C = `NEEDS CLINIC APPROVAL`, S
 | AF-102 | Booked | Status: {status}. An email is on its way to {contact}. | – |
 | AF-103 | Payment, no account | This booking waits until a payment screenshot is added and you approve it. / {contact} has no portal account, so ask for the screenshot, then add it yourself. | C |
 | AF-104 | Moved | The status stays as it was. An email with the new time is on its way to {contact}. Old reminders are cancelled. | – |
-| AF-105 | Moved; Move form, no email | {contact} has no email on file. Tell the family the new time yourself. | C |
+| AF-105 | Moved; Move form, linked contact with no email | {contact} has no email on file. Tell the family the new time yourself. | C |
 | AF-106 | Move form | {contact} gets an email with the new time. Old reminders are cancelled. The status stays as it is. | – |
 | AF-107 | Cancelled | An email about this is on its way to {contact}. It doesn’t give the reason. The change log records that you cancelled it, with the reason. | – |
-| AF-108 | Cancelled; Cancel form, no email | {contact} has no email on file. Tell the family yourself. | C |
+| AF-108 | Cancelled; Cancel form, linked contact with no email | {contact} has no email on file. Tell the family yourself. | C |
 | AF-109 | Cancel form | {contact} gets an email about the cancellation. It doesn’t give the reason. | – |
 | AF-129 | Move and Cancel, therapist who no longer sees the contact | You can’t see whether an email reaches this family. Ask the clinic office to tell them. | C |
+| AF-134 | Move form; Moved; Cancel form; Cancelled: the contact’s link to the client has ended (section 10.3) | {contact}’s link to {child} has ended, so {contact} gets no email about {child}’s session, and nobody is emailed instead. Decide who needs to know, then tell them yourself. | C |
 | AF-110 | Invite panel, no email | {contact} can sign up with any email and this code. | C |
 | AF-111 | Payment note beside the form | If the service needs payment, the session waits until a payment screenshot is added and you approve it. The family can add it in the portal, or you can add it for them. There is no way to confirm it without that. | C |
 | AF-122 | AF-111 for a therapist | If the service needs payment, the session waits until a payment screenshot is added and the clinic office approves it. The family can add it in the portal, or the office can add it for them. There is no way to confirm it without that. | C |

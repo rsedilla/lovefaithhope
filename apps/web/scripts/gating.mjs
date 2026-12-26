@@ -34,7 +34,6 @@ export function filesToRemove({ stories, production, accounts = !production }) {
   const out = [];
   if (!stories) out.push(...route('testimonials'));
   if (!accounts) for (const r of ACCOUNT_ROUTES) out.push(...route(r));
-  else if (production) out.push(...route('staff/preview'));
   return out;
 }
 

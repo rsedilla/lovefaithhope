@@ -16,7 +16,6 @@ import { AuthController } from './auth/auth.controller.js';
 import { AuthModule } from './auth/auth.module.js';
 import { AppDbModule } from './db/app-db.js';
 import { PortalController } from './portal/portal.controller.js';
-import { StaffController } from './staff/staff.controller.js';
 import { ScheduleController } from './schedule/schedule.controller.js';
 import { ScheduleService } from './schedule/schedule.service.js';
 import { PortalBookingController, StaffBookingController } from './booking/booking.controller.js';
@@ -33,6 +32,8 @@ import { PortalAccountController } from './account/account.controller.js';
 import { AccountService } from './account/account.service.js';
 import { StaffLinksController } from './links/links.controller.js';
 import { LinksService } from './links/links.service.js';
+import { StaffBookingRequestsController } from './booking-requests/booking-requests.controller.js';
+import { BookingRequestsService } from './booking-requests/booking-requests.service.js';
 import { PortalPaymentsController, StaffPaymentsController, UPLOAD_BODY_LIMIT, UPLOAD_PATH } from './payments/payments.controller.js';
 import { PROOF_UPLOAD_LIMITER, PaymentsService, uploadLimiter } from './payments/payments.service.js';
 import { SESSION_COOKIE } from './auth/cookie.js';
@@ -62,7 +63,6 @@ export const CONTROLLERS: readonly Type<unknown>[] = [
   HealthController,
   AssessmentRequestsController,
   AuthController,
-  StaffController,
   ScheduleController,
   PortalController,
   StaffBookingController,
@@ -78,6 +78,7 @@ export const CONTROLLERS: readonly Type<unknown>[] = [
   StaffFamiliesController,
   PortalAccountController,
   StaffLinksController,
+  StaffBookingRequestsController,
 ];
 
 /**
@@ -140,6 +141,7 @@ class AppModule {
         FamiliesService,
         AccountService,
         LinksService,
+        BookingRequestsService,
       ],
     };
   }

@@ -192,8 +192,8 @@ test('first staff sign-in: first password, authenticator app, recovery codes, do
   await expectNoAxeViolations(page);
   await shot(page, info, 'a08-done', true, SHOTS);
   await page.getByRole('link', { name: 'Open my calendar' }).click();
-  await page.waitForURL('**/staff');
-  await expect(page.locator('h1')).toHaveText('Today');
+  await page.waitForURL('**/staff/calendar');
+  await expect(page.locator('h1')).toHaveText('My calendar');
 
   // The database holds 10 hashed codes. The first set replaces nothing, so no notice is queued (ADR 0045: the
   // notice is for a replaced set).
@@ -241,7 +241,7 @@ test('Sign-in settings: codes left, new set with the password, shown once, old c
   await signInPassword(page, staff.email);
   await page.getByLabel('Code', { exact: true }).fill(await totpNow(staff));
   await page.getByRole('button', { name: 'Continue' }).click();
-  await page.waitForURL('**/staff');
+  await page.waitForURL('**/staff/calendar');
 
   // A-10 through the "Signed in as" block.
   if (info.project.name === 'phone') await page.getByRole('button', { name: 'Menu' }).click();

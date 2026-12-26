@@ -4,8 +4,18 @@ import { attemptKeys } from '../src/lib/parent-booking.ts';
 import {
   REJECT_REASONS,
   addLabel,
+  addedNext,
+  addedNote,
+  addingNote,
   approveRefusedWhy,
+  approvingDoes,
   decisionBanner,
+  endedAdd,
+  endedReject,
+  endedReview,
+  limitText,
+  reachOf,
+  serverSize,
   nextText,
   ordinalText,
   pictureAlt,
@@ -110,6 +120,11 @@ describe('the list and review words', () => {
     assert.equal(rowNote({ ...seat, hasAccount: true }), 'Has a portal account');
     assert.equal(rowNote({ ...seat, notAccepted: 1, moreAllowed: 2 }), '1 screenshot not accepted. 2 more allowed.');
     assert.equal(rowNote({ ...seat, notAccepted: 2, moreAllowed: 1 }), '2 screenshots not accepted. 1 more allowed.');
+    // SU-80, SU-81: the ones the family removed themselves (ADR 0057).
+    assert.equal(rowNote({ ...seat, removedByFamily: 1, moreAllowed: 2 }), '1 screenshot removed by the family. 2 more allowed.');
+    assert.equal(rowNote({ ...seat, hasAccount: true, removedByFamily: 2, moreAllowed: 1 }), '2 screenshots removed by the family. 1 more allowed.');
+    assert.equal(rowNote({ ...seat, notAccepted: 1, removedByFamily: 1, moreAllowed: 1 }), '1 not accepted, 1 removed by the family. 1 more allowed.');
+    assert.equal(rowNote({ ...seat, removedByFamily: 0 }), 'No portal account');
     assert.equal(addLabel(seat), 'Add payment screenshot for Mika Halimbawa, Thu 14 Jan, 10:00 AM');
   });
 
@@ -214,6 +229,8 @@ describe('the review step (design/payment-proof screens 15-21; SKILL.md §5.25; 
     imageKept: true,
     state: 'confirmed',
     sessionCancelled: false,
+    willEmail: true,
+    contactLinked: true,
     hasAccount: true,
   };
 
@@ -243,11 +260,14 @@ describe('the review step (design/payment-proof screens 15-21; SKILL.md §5.25; 
   it('after approving: the seat is confirmed, the family emailed, the Join window from the setting (online, with an account)', () => {
     const b = decisionBanner({ proof, confirmationQueued: true, joinWindowMinutes: 15, next: null });
     assert.equal(b.title, 'Approved. Mika’s seat is confirmed.');
-    assert.equal(b.text, 'We emailed Ana. The Join button shows in the portal 15 minutes before the session.');
+    assert.equal(b.text, 'An email is on its way to Ana. The Join button shows in the portal 15 minutes before the session.');
     const noAccount = decisionBanner({ proof: { ...proof, hasAccount: false }, confirmationQueued: true, joinWindowMinutes: 15, next: null });
-    assert.equal(noAccount.text, 'We emailed Ana.');
+    assert.equal(noAccount.text, 'An email is on its way to Ana.');
     const f2f = decisionBanner({ proof: { ...proof, mode: 'face_to_face' }, confirmationQueued: true, joinWindowMinutes: null, next: null });
-    assert.equal(f2f.text, 'We emailed Ana.');
+    assert.equal(f2f.text, 'An email is on its way to Ana.');
+    // SU-88: no email goes out; said as it is, not as a fault, and it says what to do.
+    const none = decisionBanner({ proof: { ...proof, hasAccount: false, willEmail: false }, confirmationQueued: false, joinWindowMinutes: 15, next: null });
+    assert.deepEqual(none, { title: 'Approved. Mika’s seat is confirmed.', text: 'No email goes out for this one. Please tell the family yourself.' });
   });
 
   it('after rejecting: a staff-added proof tells staff to tell the family themselves; a portal one keeps the reason with the screenshot; never an email', () => {
@@ -257,6 +277,14 @@ describe('the review step (design/payment-proof screens 15-21; SKILL.md §5.25; 
     assert.equal(staff.text, 'No message went to Ana. Tell them yourself by Messenger or phone. This seat can take 2 more screenshots.');
     const portal = decisionBanner({ proof: { ...rejected, moreAllowed: 0 }, confirmationQueued: false, joinWindowMinutes: null, next: null });
     assert.equal(portal.text, 'No email went to Ana. The reason is kept with the screenshot. This seat can’t take more screenshots.');
+    // SU-92: the link has ended, whoever added it: nobody is named, and no count.
+    for (const source of ['staff', 'portal']) {
+      const ended = decisionBanner({ proof: { ...rejected, contactLinked: false, willEmail: false, addedBy: { source, name: 'X', you: false } }, confirmationQueued: false, joinWindowMinutes: null, next: null });
+      assert.deepEqual(ended, {
+        title: 'Not accepted. Mika’s seat is still waiting for payment.',
+        text: 'No message went to anyone. Decide who needs to know, then tell them yourself.',
+      });
+    }
   });
 
   it('names the next proof, the screenshot’s number, its status and its text alternative', () => {
@@ -269,8 +297,59 @@ describe('the review step (design/payment-proof screens 15-21; SKILL.md §5.25; 
   });
 
   it('says why an approval was refused (screen 21), with a plain fallback', () => {
-    assert.match(approveRefusedWhy('consent_required', 'Mika'), /online-session consent/);
-    assert.match(approveRefusedWhy('slot_taken', 'Mika'), /another session/);
-    assert.equal(approveRefusedWhy(undefined, 'Mika'), 'Something about the booking changed. Open the session to check it.');
+    assert.match(approveRefusedWhy('consent_required', proof), /online-session consent/);
+    assert.match(approveRefusedWhy('slot_taken', proof), /another session/);
+    assert.equal(approveRefusedWhy('link_ended', proof), 'Ana’s link to Mika has ended.'); // SU-89
+    assert.equal(approveRefusedWhy(undefined, proof), 'Something about the booking changed. Open the session to check it.');
+  });
+});
+
+describe('will the family be emailed: SU-85 to SU-99, word for word', () => {
+  const emailed = { childFirstName: 'Mika', parentName: 'Ana Reyes', willEmail: true, contactLinked: true };
+  const none = { ...emailed, willEmail: false };
+  const ended = { ...none, contactLinked: false };
+  const TODO = 'Cancel the session in your calendar. If it should still happen, book it again with a contact who is linked to Mika.';
+
+  it('three cases; an ended link counts whether or not an address is on file', () => {
+    assert.deepEqual([emailed, none, ended, { ...emailed, contactLinked: false }].map(reachOf), ['emailed', 'no_email', 'ended', 'ended']);
+  });
+  it('the review page (SU-87, SU-85, SU-90)', () => {
+    assert.equal(approvingDoes(emailed), 'Approving confirms Mika’s seat and emails Ana.');
+    assert.equal(approvingDoes(none), 'Approving confirms Mika’s seat. No email goes out for this one. Please tell the family yourself.');
+    assert.deepEqual(endedReview(ended), [
+      `Ana’s link to Mika has ended, so this screenshot can’t be approved. ${TODO}`,
+      'If this payment was made, the clinic decides what happens with it. The website does nothing about it by itself.',
+    ]);
+    assert.deepEqual(endedReject(ended), {
+      lead: 'Ana isn’t told about this,',
+      text: 'because Ana’s link to Mika has ended. Decide who needs to know, then tell them yourself.',
+    });
+  });
+  it('the adding page (SU-28, SU-42, SU-44, SU-93 to SU-96)', () => {
+    const step = 'The screenshot waits in To review. Approving it is a separate step, and only that confirms Mika’s seat';
+    assert.equal(addingNote(emailed), `${step} and emails Ana.`);
+    assert.equal(addingNote(none), `${step}. No email goes out when you approve it, so please tell the family yourself then.`);
+    assert.equal(addingNote(ended), 'The screenshot waits in To review, but it can’t be approved.');
+    assert.equal(addedNote(emailed), 'Mika’s seat is still waiting for payment. Nothing is confirmed yet, and Ana hasn’t been emailed.');
+    for (const s of [none, ended]) assert.equal(addedNote(s), 'Mika’s seat is still waiting for payment. Nothing is confirmed yet, and no email was sent.');
+    assert.equal(addedNext(emailed), 'Approving it confirms Mika’s seat and emails Ana.');
+    assert.equal(addedNext(none), 'Approving it confirms Mika’s seat. No email goes out, so please tell the family yourself then.');
+    const money = 'If a payment was made, the clinic decides what happens with it. The website does nothing about it by itself.';
+    assert.deepEqual(endedAdd(ended, false), [
+      'Ana’s link to Mika has ended, so a screenshot for this seat can’t be approved. You can still add one to keep it on record.',
+      TODO,
+      money,
+    ]);
+    assert.deepEqual(endedAdd(ended, true), ['Ana’s link to Mika has ended, so a screenshot for this seat can’t be approved.', TODO, money]);
+  });
+  it('3 screenshots already (SU-60, SU-98) and the picture errors (SU-51, SU-52, SU-52b, SU-99): an ended link names nobody to ask', () => {
+    const most = 'That is the most one seat can take, whoever sent them, so no more can be added here.';
+    assert.deepEqual(limitText(none), [`${most} Message or call Ana directly to sort out the payment.`]);
+    assert.deepEqual(limitText(ended), [`${most} Ana’s link to Mika has ended, so this seat can’t be confirmed.`, TODO]);
+    assert.equal(typeError('PDF', true), 'This file is a PDF. Choose a PNG, JPG or WebP picture.');
+    assert.equal(typeError(null, true), typeError(null));
+    assert.equal(sizeError('6.2', true), 'This picture is 6.2 MB. The limit is 5 MB. Crop it, or choose a smaller picture.');
+    assert.equal(serverSize(true).text, 'The system couldn’t take the picture at this size. Crop it, or choose a smaller picture.');
+    assert.equal(serverSize().text, 'The system couldn’t take the picture at this size. Crop it, or ask the family for a screenshot instead of a camera photo.');
   });
 });

@@ -185,7 +185,7 @@ test.describe('sign-in (spec §3.3, SKILL.md §3.3)', () => {
 });
 
 test.describe('spec §8 checks', () => {
-  for (const url of ['/', '/request', '/services', '/fees', '/contact', '/sign-in', '/staff/preview']) {
+  for (const url of ['/', '/request', '/services', '/fees', '/contact', '/sign-in']) {
     test(`no sideways scrolling at 320 px and at 200 % zoom: ${url}`, async ({ page }, info) => {
       test.skip(info.project.name !== 'laptop', 'Sizes are set in the test');
       for (const width of [320, 640]) {
@@ -197,27 +197,12 @@ test.describe('spec §8 checks', () => {
     });
   }
 
-  for (const url of ['/', '/request', '/sign-in', '/staff/preview']) {
+  for (const url of ['/', '/request', '/sign-in']) {
     test(`targets are at least 44 x 44 px: ${url}`, async ({ page }) => {
       await page.goto(url, { waitUntil: 'networkidle' });
       await expectTargets(page);
     });
   }
-
-  test('calendar days stay 44 x 44 px on a 360 px screen', async ({ page }, info) => {
-    test.skip(info.project.name !== 'phone', 'Phone size');
-    await page.setViewportSize({ width: 360, height: 800 });
-    await page.goto('/staff/preview', { waitUntil: 'networkidle' });
-    const days = page.locator('.cal-grid button');
-    await expect(days).toHaveCount(31);
-    for (const i of [0, 12, 30]) {
-      const box = await days.nth(i).boundingBox();
-      expect(box!.width).toBeGreaterThanOrEqual(44);
-      expect(box!.height).toBeGreaterThanOrEqual(44);
-    }
-    await expect(page.getByRole('button', { name: '13 January, today, has sessions' })).toHaveAttribute('aria-current', 'date');
-    await noSidewaysScroll(page, 'staff preview at 360px');
-  });
 
   test('focus ring is 3 px on buttons and links', async ({ page }) => {
     await page.goto('/request', { waitUntil: 'networkidle' });
@@ -226,16 +211,6 @@ test.describe('spec §8 checks', () => {
       await page.keyboard.press('Tab');
       const w = await page.evaluate(() => (document.activeElement ? getComputedStyle(document.activeElement).outlineWidth : ''));
       expect(w).toBe('3px');
-    }
-  });
-
-  test('status chips carry an icon and a word, not colour alone', async ({ page }) => {
-    await page.goto('/staff/preview', { waitUntil: 'networkidle' });
-    const chips = page.locator('.chip-status');
-    await expect(chips.first()).toBeVisible();
-    for (const chip of await chips.all()) {
-      await expect(chip.locator('.ic')).toHaveCount(1);
-      expect((await chip.innerText()).trim().length).toBeGreaterThan(3);
     }
   });
 
@@ -262,32 +237,6 @@ test.describe('spec §8 checks', () => {
     const html = await page.content();
     expect(html).not.toMatch(/quicksand/i);
     expect(html).not.toContain('fonts.googleapis.com');
-  });
-});
-
-test.describe('staff Today frame (spec §5)', () => {
-  test('staging preview with synthetic data: tiles, calendar, next session, schedule', async ({ page }, info) => {
-    const problems = watchConsole(page);
-    await page.goto('/staff/preview', { waitUntil: 'networkidle' });
-    await expect(page.locator('h1')).toHaveText('Today');
-    await expect(page.getByText(/SAMPLE LAYOUT/)).toBeVisible();
-    const tiles = page.getByRole('list', { name: 'Waiting for you' });
-    await expect(tiles.getByText('Payment proofs')).toBeVisible();
-    // Payments are counts only, never an amount (F3).
-    expect(await page.locator('main').innerText()).not.toMatch(/₱|PHP\s*\d/);
-    await expect(page.getByRole('heading', { name: 'January 2027' })).toBeVisible();
-    await page.getByRole('button', { name: 'Next month' }).click();
-    await expect(page.getByRole('heading', { name: 'February 2027' })).toBeVisible();
-    await page.getByRole('button', { name: 'Previous month' }).click();
-    await expect(page.locator('.srow.cancelled')).toHaveCount(1);
-    await expectNoAxeViolations(page);
-    await shot(page, info, '41-staff-today-preview');
-    if (info.project.name === 'phone') {
-      await page.getByRole('button', { name: 'Menu' }).click();
-      await expect(page.locator('#staff-drawer')).toBeFocused();
-      await shot(page, info, '42-staff-drawer-preview', false);
-    }
-    expect(problems).toEqual([]);
   });
 });
 
@@ -364,11 +313,6 @@ test.describe('production build (ADR 0029: no samples, no account pages; approva
     expect(problems).toEqual([]);
   });
 
-  test('the staging-only staff preview is not in a production build', async ({ page }) => {
-    const res = await page.goto(`${PROD}/staff/preview`);
-    expect(res?.status()).toBe(404);
-  });
-
   test('Launch 1 has no logins: no Sign in link, no account pages, none in the sitemap or the cache (SKILL.md §3.1)', async ({
     page,
   }, info) => {
@@ -392,7 +336,7 @@ test.describe('production build (ADR 0029: no samples, no account pages; approva
   test('the scripts carry no account screen and no sample data (compiled out, not only unlinked)', async ({}, info) => {
     test.skip(info.project.name !== 'laptop', 'Reads the built files; once is enough');
     // Words from the sign-in, sign-up, portal and staff screens, the sign-in API paths, and the staging samples.
-    const marks = ['paste your password', 'Waiting for you', 'Signed in as', 'sign-in/code', 'Family portal', 'auth/sign-in', 'portal/children', 'staff/child-links', 'Send to the clinic', 'Compare the two, and check who', 'Therapist 1', 'Child A1', '[Parent’s own words'];
+    const marks = ['paste your password', 'Waiting for you', 'Signed in as', 'sign-in/code', 'Family portal', 'auth/sign-in', 'portal/children', 'staff/child-links', 'Send to the clinic', 'Compare the two, and check who', 'Booking requests', '[Parent’s own words'];
     const found = (dir: string): string[] => {
       const root = fileURLToPath(new URL(`../${dir}/_next/static`, import.meta.url));
       const files = (readdirSync(root, { recursive: true }) as string[]).filter((f) => f.endsWith('.js'));
@@ -413,7 +357,6 @@ test.describe('1280 px screenshots (Option B brief)', () => {
     ['01c-home-stories-sample', '/?stories=sample'],
     ['20-request-form', '/request'],
     ['44-sign-in', '/sign-in'],
-    ['41-staff-today-preview', '/staff/preview'],
   ];
   for (const [name, url] of SCREENS) {
     test(`${name} at 1280 px`, async ({ page }, info) => {

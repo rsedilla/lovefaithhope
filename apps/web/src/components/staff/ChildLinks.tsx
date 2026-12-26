@@ -120,8 +120,8 @@ function NotForThisAccount() {
         Child link requests are handled by the clinic office: the coordinator or the clinic admin. <Words />
       </p>
       <p>
-        <a className="btn btn-tonal" href="/staff">
-          Back to Today
+        <a className="btn btn-tonal" href="/staff/calendar">
+          Back to my calendar
         </a>
       </p>
     </section>
@@ -217,8 +217,8 @@ function Requests({ list, result, onWaiting, onLeave }: { list: List; result: Re
                 When a parent adds a child, the request shows here. <Words />
               </p>
               <p>
-                <a className="link-btn" href="/staff">
-                  Back to Today
+                <a className="link-btn" href="/staff/calendar">
+                  Back to my calendar
                 </a>
               </p>
             </div>

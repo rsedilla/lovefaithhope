@@ -243,8 +243,8 @@ describe('accounts off: every other route answers as an unknown one', () => {
       }
     }
     // Why the variants matter: the router takes some of them for the real route when accounts are on.
-    assert.equal((await send(on, 'GET', '/API/V1/STAFF/TODAY/', {})).status, 401);
-    assert.equal((await send(off, 'GET', '/API/V1/STAFF/TODAY/', {})).status, 404);
+    assert.equal((await send(on, 'GET', '/API/V1/STAFF/THERAPISTS/', {})).status, 401);
+    assert.equal((await send(off, 'GET', '/API/V1/STAFF/THERAPISTS/', {})).status, 404);
   });
 });
 

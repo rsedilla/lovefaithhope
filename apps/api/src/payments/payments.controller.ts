@@ -12,10 +12,12 @@ import {
   NoProofList,
   NoProofQuery,
   ParentAddedProof,
+  ParentRemovedProof,
   PaymentParams,
   PaymentReview,
   PaymentSeat,
   RejectDto,
+  RemoveOwnProofDto,
   ReviewDecision,
   ReviewList,
   SeatParams,
@@ -218,6 +220,37 @@ export class PortalPaymentsController {
   ): Promise<ParentAddedProof> {
     const idem = { key: idempotencyKey(key), route: `POST /portal/seats/${params.participantId}/payment-proofs`, body: null };
     const written = await this.payments.addOwnProof(principal, reqIdOf(res), params.participantId, body, idem);
+    if (written.replayed) {
+      res.setHeader('Idempotent-Replayed', 'true');
+    }
+    return written.value;
+  }
+
+  /**
+   * Removes the screenshot you sent yourself for this seat while the clinic hasn't checked it yet (§5.29; ADR 0057).
+   * The body is `{}`. Another family's seat answers 404 (case 15). 409 `proof_not_waiting`: nothing of yours waits
+   * there (approved, not accepted, already removed, or added by the clinic): read the appointment again. It never
+   * confirms or cancels the seat, and no email goes out.
+   */
+  @Post('seats/:participantId/payment-proofs/withdraw')
+  @HttpCode(200)
+  @ApiHeader({
+    name: 'Idempotency-Key',
+    required: true,
+    description: 'A UUID made by the client for this one removal (SKILL.md §11.5). Sending it again never removes twice.',
+    schema: { type: 'string', format: 'uuid' },
+  })
+  @ApiOkResponse({ type: ParentRemovedProof })
+  @ApiProblems(400, 401, 403, 404, 409, 422, 503)
+  async removeOwn(
+    @Param() params: SeatParams,
+    @Body() body: RemoveOwnProofDto,
+    @Headers('idempotency-key') key: string | undefined,
+    @CurrentPrincipal() principal: Principal,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<ParentRemovedProof> {
+    const idem = { key: idempotencyKey(key), route: `POST /portal/seats/${params.participantId}/payment-proofs/withdraw`, body };
+    const written = await this.payments.removeOwnProof(principal, reqIdOf(res), params.participantId, idem);
     if (written.replayed) {
       res.setHeader('Idempotent-Replayed', 'true');
     }
