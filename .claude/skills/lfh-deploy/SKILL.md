@@ -12,7 +12,7 @@ Run this in the **main chat**, step by step, so the owner can follow and step in
 ## 1. Server setup (once per VPS)
 1. Owner buys the Hostinger KVM VPS in **Malaysia** (location can't change later) and the domain (`SKILL.md` §2.9, §16.4).
 2. Harden per `SKILL.md` §2.11 (SSH and the hPanel console, ADR 0016 and 0017): non-root admin user, fail2ban, automatic security updates.
-3. Docker Compose per ADR 0003: `caddy`, `web`, `api`, `postgres`, `backup`. Only `caddy` publishes ports; PostgreSQL on `internal: true` networks (§2.10).
+3. Docker Compose per ADR 0003: `caddy`, `web`, `api`, `postgres`; migrations, backups and restores are one-shot jobs (ADR 0058). Only `caddy` publishes ports; PostgreSQL on `internal: true` networks (§2.10).
 4. PostgreSQL 18: pin an exact 18.x image tag; mount the volume at `/var/lib/postgresql`, **never** `/var/lib/postgresql/data` (§2.2, §2.12).
 5. Run `infra/bootstrap.sql` once as `postgres` to create the logins `lfh_owner`, `lfh_app`, `lfh_worker`, `lfh_auth`, `lfh_backup`. Passwords come from psql variables the owner types, never from Git (§4.7, §12.10).
 6. Secrets: one env file per environment on the server (for example `/opt/lfh/prod/.env`, mode 600). GitHub Actions holds **only** the SSH deploy key and the registry token (§2.17). The list of secrets is in ADR 0003 (open point: the code-hash HMAC key, §16.13).
@@ -27,7 +27,7 @@ Run this in the **main chat**, step by step, so the owner can follow and step in
 ## 3. Release (staging on every merge; production only with QA GO + clinic approval, §2.16)
 Staging updates itself (§2.24, ADR 0020) and installs its own server files: the staging `compose.yaml` and `compose.staging.yaml` and the edge `Caddyfile`, from the deployed SHA, validated first, with automatic rollback (ADR 0049). The owner installs nothing for those files after a merge. A merge that changes `infra/deploy/` still needs the owner's hand install of the script or unit (`infra/README.md` 6.5): give the merge SHA and the `sha256` values read from git at that commit, never typed from memory. A merge that changes the edge `compose.yaml` is also a hand install. After every merge, have the owner check that staging runs the merge commit (`IMAGE_TAG`); after one that changes a server file, also the update's log line for it (`journalctl -u lfh-staging-deploy`, `installed ... (sha256 <old> -> <new>)`). Every server command goes to the owner on one line, alone in its own block, one at a time. The steps below are for production.
 1. Production only in quiet hours. Before the first switch to the real site (`PROD_SITE=site`), the project owner has decided `SKILL.md` §16.80 (does the edge `Caddyfile` keep installing itself from `main`?) and the update is set up to match (`infra/README.md` §3).
-2. Pre-deploy `pg_dump` (§2.15, §2.18).
+2. The pre-deploy backup (§2.15, §2.18; `infra/README.md` §5). No release without it.
 3. If a compose file changed since the version production runs, the owner installs it from the release commit, checking the `sha256` you give, and keeps the old copy for a rollback (`infra/README.md` §5, ADR 0039). Then pull the new images by SHA tag.
 4. One-shot `migrate` container as `lfh_owner` (dbmate).
 5. `up -d api web`.
@@ -35,8 +35,10 @@ Staging updates itself (§2.24, ADR 0020) and installs its own server files: the
 7. **If a smoke check fails: roll back.** If step 3 installed a compose file, put the old one back first (`infra/README.md` §5). Then go back to the previous SHA tag and alert. Rolling back code does not undo a migration: follow that migration's recovery note (§12.2, §12.4).
 
 ## 4. Backups and restore
-- Nightly `pg_dump -Fc` → restic (encrypted) → Backblaze B2; keep 14 daily, 8 weekly, 12 monthly. Staging is not backed up (§2.18).
-- **Monthly restore test** into a scratch database; write the date and result in `RELEASE.md` (§2.19).
+- Nightly `pg_dump -Fc` → restic (encrypted) → Backblaze B2; keep 14 daily, 8 weekly, 12 monthly and the last 3 days. Staging is not backed up (§2.18). Set-up, timers, day-to-day commands and a real restore: `infra/README.md` section 8 (ADR 0058).
+- **Monthly restore test** into a throwaway database, by timer; write the date and result in `RELEASE.md` (§2.19).
+- **Real restore:** only with the owner, `RELEASE.md` section 5 beside `infra/README.md` 8.6. The site stays closed until what was undone since the backup is done again.
+- Installing or changing the timer files is a hand install (`infra/README.md` 8.4): give the commit SHA and `sha256` values read from git.
 - The restic password and B2 keys live in the **owner's password manager**. Lost restic password = backups can't be opened.
 
 ## 5. Monitoring

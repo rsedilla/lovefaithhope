@@ -1,0 +1,13 @@
+# The 1st of every month at 04:30 Manila time, two hours after the nightly backup starts (SKILL.md §2.19, ADR 0058).
+# Persistent: a run missed while the server was off starts when it is back.
+# Pause: sudo systemctl disable --now lfh-backup-restore-test.timer
+[Unit]
+Description=LFH production: monthly restore test (ADR 0058), timer
+
+[Timer]
+OnCalendar=*-*-01 04:30:00 Asia/Manila
+Persistent=true
+Unit=lfh-backup-restore-test.service
+
+[Install]
+WantedBy=timers.target

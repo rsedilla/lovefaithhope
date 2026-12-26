@@ -1,0 +1,52 @@
+# Production's monthly restore test (SKILL.md §2.19, ADR 0058).
+# Started by lfh-backup-restore-test.timer. Install: infra/README.md 8.4. The owner replaces LFH_ADMIN_USER with the
+# admin user's name while installing; the real name never goes in the repo.
+[Unit]
+Description=LFH production: monthly restore test (ADR 0058)
+Documentation=https://github.com/rsedilla/lovefaithhope/blob/main/infra/README.md
+Wants=network-online.target
+After=network-online.target docker.service
+# After a time off both timers may fire at once: the backup goes first, and this one waits for it.
+After=lfh-backup-nightly.service
+
+[Service]
+Type=oneshot
+# The admin user: in the docker group (§2.11) and owner of /opt/lfh/prod/.env, which only compose reads.
+User=LFH_ADMIN_USER
+WorkingDirectory=/opt/lfh/prod
+# A job container lives in the Docker daemon, so killing this client alone would leave it running. It has a fixed
+# name, and it is stopped and removed by that name after every end of this service, a timeout or a stop included
+# (ExecStopPost), and before a start, in case the server went down in the middle. A normal end has already removed
+# it (--rm). docker stop sends TERM, on which lfh-backup cleans up after itself. Quiet: "no such container" is normal.
+ExecStartPre=-/bin/sh -c 'docker rm -f lfh-prod-restore-test >/dev/null 2>&1'
+ExecStart=/usr/bin/docker compose run --rm -T --no-deps --name lfh-prod-restore-test backup restore-test
+ExecStopPost=-/bin/sh -c 'docker stop -t 60 lfh-prod-restore-test >/dev/null 2>&1; docker rm -f lfh-prod-restore-test >/dev/null 2>&1'
+# Backstop only: lfh-backup gives each of its own calls a hard limit; the worst case is 248 minutes
+# (the sums are at the top of the script).
+TimeoutStartSec=290min
+TimeoutStopSec=2min
+UMask=0077
+
+# Hardening, as lfh-staging-deploy.service. Membership of the docker group is root-equivalent through the Docker
+# daemon, so this limits mistakes here, not what the daemon can do. Nothing on the server is writable for it:
+# the job's lock and marker live in the Docker volume lfh-prod_backup-state.
+NoNewPrivileges=yes
+ProtectSystem=strict
+# Read-only, not hidden: docker reads the registry login in ~/.docker/config.json.
+ProtectHome=read-only
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+# Unix socket for Docker, IPv4/IPv6 for GHCR, netlink for name lookups.
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK

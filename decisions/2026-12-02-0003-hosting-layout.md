@@ -154,3 +154,4 @@ Exchange rate: ₱63 per US$ is a planning figure from October 2026 forecasts (*
 | 2026-12-07 | VPS bought on a 12-month term, staging on the same VPS, owner's account until handover: follow-ups marked decided (ADR 0016) | Owner / Chief AI |
 | 2026-12-10 | Status note: "Database roles" amended by ADR 0033 (`lfh_owner` also runs named one-time setup steps) | Owner / Chief AI |
 | 2026-12-11 | Cost note: Brevo stays Free for Launch 2 (ADR 0037) | Owner / Chief AI |
+| 2026-12-26 | Status note: how the backup, restore test and restore run is in ADR 0058 (one-shot jobs with a timer, not a container that always runs; every backup of the last 3 days is kept too) | Chief AI |
