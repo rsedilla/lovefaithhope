@@ -138,12 +138,19 @@ SELECT test.ok((SELECT phone_changed_by_parent_at > now() - interval '1 minute' 
                 FROM lfh.guardian WHERE id = test.gid('parent.a@example.invalid')), 'the database records the new number and that the parent changed it, today');
 SELECT test.is((SELECT count(*) FROM lfh.notification WHERE kind = 'details_changed_notice' AND recipient_user_id = test.uid('parent.a@example.invalid')),
                2::bigint, 'a second change, a second notice');
-SELECT test.is((SELECT count(*) FROM audit.change_log c WHERE c.table_name = 'guardian' AND c::text ~ '4201|Parent A New'), 0::bigint,
+-- The new number (+639170004201), the seeded old one (+15550100001) and both names ("Parent A New ...", "Parent A (synthetic)").
+-- The whole national number, with or without its country code, a leading 0 or separators: a shorter piece ("4201") also
+-- turns up by chance in the random IDs, transaction numbers and times of these rows.
+\set own_values '917[ .-]?000[ .-]?4201|555[ .)-]*010[ .-]?0001|Parent A[^0-9a-z]'
+SELECT test.is((SELECT count(*) FROM audit.change_log c WHERE c.table_name = 'guardian' AND c::text ~ :'own_values'), 0::bigint,
                'case 14: the change log holds no old or new phone or name (redacted)');
+SELECT test.ok((SELECT bool_and(v.r ->> 'full_name' = '[redacted]' AND coalesce(v.r ->> 'mobile_phone', '[redacted]') = '[redacted]')
+                FROM audit.change_log c CROSS JOIN LATERAL (VALUES (c.old_row), (c.new_row)) v(r)
+                WHERE c.table_name = 'guardian' AND v.r IS NOT NULL), 'case 14: no part of a name or phone either: both columns are [redacted] in every contact row');
 SELECT test.is((SELECT count(*) FROM audit.change_log c WHERE c.table_name = 'guardian' AND c.row_id = test.gid('parent.a@example.invalid')
                 AND 'phone_changed_by_parent_at' = ANY (c.changed_columns) AND c.new_row ->> 'phone_changed_by_parent_at' IS NOT NULL), 1::bigint,
                'the date is in the change log (logged in full: no personal value)');
-SELECT test.is((SELECT count(*) FROM lfh.notification n WHERE n::text ~ '4201|Parent A New'), 0::bigint, 'case 14: no outbox row holds the values');
+SELECT test.is((SELECT count(*) FROM lfh.notification n WHERE n::text ~ :'own_values'), 0::bigint, 'case 14: no outbox row holds the values');
 :as_coordinator
 SELECT test.ok(lfh.phone_changed_by_parent(test.gid('parent.a@example.invalid')) IS NOT NULL, 'the office reads the date (Decision 5)');
 :as_therapist_1

@@ -94,7 +94,8 @@ SELECT test.is((SELECT count(*) FROM all_logs WHERE src <> 'outbox' AND (body LI
 SELECT test.is((SELECT count(*) FROM all_logs WHERE body LIKE '%argon2id%' OR body LIKE '%TESTHASHSECRET%'), 0::bigint, 'case 14: no password hash in any log');
 SELECT test.is((SELECT count(*) FROM all_logs WHERE body LIKE '%' || encode(test.h('TESTSESSION'), 'hex') || '%'
                                                  OR body LIKE '%' || encode(test.h('TESTCODE'), 'hex') || '%'
-                                                 OR body LIKE '%918273%'), 0::bigint,
+                                                 -- not inside a longer run of hex digits or after a '.': an ID or a time holds six digits by chance
+                                                 OR body ~ '(^|[^0-9a-f.])918273($|[^0-9a-f])'), 0::bigint,
                'case 14: no session id hash, code hash or sent code in any log or outbox row');
 SELECT test.is((SELECT count(*) FROM audit.change_log WHERE table_name IN ('user_session', 'auth_code', 'mfa_recovery_code', 'idempotency_key', 'notification')),
                0::bigint, 'sessions, codes, recovery codes, idempotency keys and the outbox are not change-logged');

@@ -168,7 +168,7 @@ describe('case 3: a Zoom link goes only to someone in the appointment (SKILL.md 
     for (const a of answers) {
       assert.equal(a.status, 200, JSON.stringify(a.body));
       const text = JSON.stringify(a.body);
-      for (const never of ['9901', '7781', 'synthetic-secret', 'pwd', '/j/', 'https://']) {
+      for (const never of ['t1-usual', 'own-7781', 'synthetic-secret', 'pwd', '/j/', 'https://']) {
         assert.ok(!text.includes(never), `${never} in ${text.slice(0, 80)}`);
       }
     }

@@ -18,7 +18,7 @@ import {
   latestCode,
   syntheticEmail,
 } from './auth-kit.js';
-import { type TestServer, loginPool, ownerPool, startServer } from './helpers.js';
+import { type TestServer, holdsCode, loginPool, ownerPool, startServer } from './helpers.js';
 
 // API permission test suite (CLAUDE.md), the cases Increment 1 touches: 8, 10, 11, 13 (against the database)
 // and 14. Each test names its case. Synthetic accounts only (SKILL.md §1.3).
@@ -460,6 +460,8 @@ describe('case 14: no secret, code, session ID or personal data in logs or audit
       firstTimer.email,
       firstTimer.displayName,
     ];
+    // The six-digit codes are looked for as codes: random IDs and times hold any six digits by chance.
+    const holds = (text: string, value: string): boolean => (/^\d{6}$/.test(value) ? holdsCode(text, value) : text.includes(value));
     const logText = server.logs.slice(start).join('\n');
     assert.ok(logText.length > 0, 'the flows were logged');
     // The busy path's own lines are among the logs searched below (ADR 0035: the locked-row case).
@@ -467,7 +469,7 @@ describe('case 14: no secret, code, session ID or personal data in logs or audit
     assert.match(logText, /"event":"auth\.forgot_password"[^\n]*"outcome":"busy"/);
     assert.match(logText, /"event":"auth\.resend_verification"[^\n]*"outcome":"busy"/);
     for (const value of secrets) {
-      assert.ok(!logText.includes(value), `API logs hold ${value.slice(0, 3)}…`);
+      assert.ok(!holds(logText, value), `API logs hold ${value.slice(0, 3)}…`);
     }
     // No IP address in the logs either (§10.8).
     assert.doesNotMatch(logText, /198\.51\.\d+\.\d+/);
@@ -481,7 +483,7 @@ describe('case 14: no secret, code, session ID or personal data in logs or audit
     ]);
     const changeText = changes.rows.map((r) => r.row).join('\n');
     for (const value of [...secrets, ...hashes.rows.map((h) => h.password_hash)]) {
-      assert.ok(!changeText.includes(value), `change log holds ${value.slice(0, 3)}…`);
+      assert.ok(!holds(changeText, value), `change log holds ${value.slice(0, 3)}…`);
     }
 
     const events = await owner.query<{ row: string }>(
@@ -501,7 +503,7 @@ describe('case 14: no secret, code, session ID or personal data in logs or audit
     }
     const eventText = events.rows.map((r) => r.row).join('\n');
     for (const value of secrets) {
-      assert.ok(!eventText.includes(value), `auth_event holds ${value.slice(0, 3)}…`);
+      assert.ok(!holds(eventText, value), `auth_event holds ${value.slice(0, 3)}…`);
     }
   });
 

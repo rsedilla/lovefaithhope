@@ -180,6 +180,13 @@ export async function postRequest(
   });
 }
 
+/**
+ * Whether a text holds a six-digit code. A code never sits inside a longer run of hex digits (a UUID can hold six digits
+ * in a row by chance), nor after a '.': a timestamp's microseconds ("16:15:11.770029") are not a code (a code is stored
+ * as a string, "770029").
+ */
+export const holdsCode = (text: string, code: string): boolean => new RegExp(`(?<![0-9a-f.])${code}(?![0-9a-f])`).test(text);
+
 /** Everything a person could type, to search logs and the family's email for. */
 export const PERSONAL_VALUES = [
   SYNTHETIC.name,
