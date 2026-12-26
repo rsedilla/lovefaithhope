@@ -1,6 +1,6 @@
 # infra: how the site runs on the VPS
 
-Launch 1 runs three containers behind one Caddy: `web` (the static site), `api` (the request form) and the edge `caddy`. Launch 2 adds `postgres` and the one-shot `migrate` job (section 7), and the one-time step for the staff account's therapist record (section 9). The `backup` job is not built yet (`SKILL.md` §2.9, §2.18); production gets no database until it is. The rules are in `SKILL.md` §2 and the order of work is the `lfh-deploy` runbook (`.claude/skills/lfh-deploy`); this file only gives the commands.
+Launch 1 runs three containers behind one Caddy: `web` (the static site), `api` (the request form) and the edge `caddy`. Launch 2 adds `postgres` and the one-shot `migrate` job (section 7), and the one-time step for the staff account's therapist record (section 9). Production's backups, restore test and restore are one-shot jobs too (section 8; `SKILL.md` §2.18, §2.19, ADR 0058). The rules are in `SKILL.md` §2 and the order of work is the `lfh-deploy` runbook (`.claude/skills/lfh-deploy`); this file only gives the commands.
 
 ## Files
 
@@ -9,11 +9,13 @@ Launch 1 runs three containers behind one Caddy: `web` (the static site), `api` 
 | `caddy/compose.yaml`, `caddy/Caddyfile` | `/opt/lfh/edge/` | Edge Caddy: HTTPS, headers, `/api/*` to api, the rest to web. Only service with ports. The staging update installs the `Caddyfile` from `main` itself (section 6, ADR 0049); `compose.yaml` stays a hand install. |
 | `env/edge.env.example` | `/opt/lfh/edge/.env` | ACME email, staging basic-auth user and hash, `PROD_SITE`. |
 | none | `/opt/lfh/edge/holding/` | The "coming soon" page, copied from the old `lfh-placeholder` container. |
-| `compose.yaml` | `/opt/lfh/prod/` and `/opt/lfh/staging/` | One environment: `web`, `api`, `postgres`, and the one-shot jobs `migrate` and `db-bootstrap`. Keeps accounts off (`LFH_ACCOUNTS`, `SKILL.md` §3.1, ADR 0042). |
+| `compose.yaml` | `/opt/lfh/prod/` and `/opt/lfh/staging/` | One environment: `web`, `api`, `postgres`, and the one-shot jobs `migrate`, `db-bootstrap`, `backup` and `restore` (the last two run on production only). Keeps accounts off (`LFH_ACCOUNTS`, `SKILL.md` §3.1, ADR 0042). |
 | `compose.staging.yaml` | `/opt/lfh/staging/` | Staging CPU and memory limits; turns on accounts (`LFH_ACCOUNTS`) and the synthetic seeds for `migrate`; pins the API's `APP_ENV` to `staging` and is the only file that passes `STAGING_MAIL_ALLOWLIST` to the API (ADR 0043 Decision 2). |
-| `env/prod.env.example`, `env/staging.env.example` | `/opt/lfh/prod/.env`, `/opt/lfh/staging/.env` | Image tag and API settings. |
+| `env/prod.env.example`, `env/staging.env.example` | `/opt/lfh/prod/.env`, `/opt/lfh/staging/.env` | Image tag, API and database settings; production's also the backup settings (section 8). |
 | `web.Dockerfile`, `api.Dockerfile`, `web/Caddyfile` | none | Image recipes. CI builds them, never the VPS or a workstation. |
 | `migrate.Dockerfile`, `db/lfh-db.sh` | none | The database job image: dbmate (pinned, checksum-checked), psql 18, `db/migrations`, `db/seeds`, `bootstrap.sql`, `staff-therapist.sql`, `first-staff-account.sql` and `first-staff-account-undo.sql`. |
+| `backup/lfh-backup.sh`, `backup/restore-*.sql` | inside the `lfh-migrate` image, with restic (pinned, checksum-checked) | Backups, the monthly restore test and a real restore (section 8; ADR 0058). `restore-cleanup.sql` ends sessions, codes, open parent invites and unsent emails after a restore; `restore-checks.sql` and `restore-app-check.sql` check the result. |
+| `backup/lfh-backup-nightly.*`, `backup/lfh-backup-restore-test.*` | `/etc/systemd/system/` | Production's nightly backup and monthly restore test timers (section 8.4). |
 | `bootstrap.sql` | inside the `lfh-migrate` image | Database logins and the database, once per environment (section 7). |
 | `staff-therapist.sql` | inside the `lfh-migrate` image | The one staff account's therapist record, once per environment, started by the operator from the console (section 9; ADR 0033). |
 | `first-staff-account.sql`, `first-staff-account-undo.sql` | inside the `lfh-migrate` image | The first staff account, with no password and no code, and the undo for a wrong address; each started by the operator from the console (section 10; ADR 0034). |
@@ -81,7 +83,8 @@ Only one container can hold ports 80 and 443, so the edge Caddy takes over from 
 **Do not start this section until every item below is done and written down** (`SKILL.md` §2.16; `lfh-deploy` §3). Each item is a decision for the person named in `SKILL.md`; this list does not settle any of them.
 
 - [ ] QA GO from the QA & Privacy Reviewer for this exact image SHA.
-- [ ] The backup job is built and its first restore test is written in `RELEASE.md` (section 8; §2.18, §2.19). `compose.yaml` now includes `postgres`, so production cannot start without a database.
+- [ ] Backups run on production: 8.1 to 8.4 are done, the first restore test passed there and is written in `RELEASE.md`, and the uptime monitor got a heartbeat (section 8; §2.18, §2.19). `compose.yaml` includes `postgres`, so production cannot start without its database. Section 8 needs step 1 below first (the files and `.env`); it starts only the database, not the site. At Launch 1 this database holds no family data (accounts are off, and form requests are not stored), so the database retention periods (§16.27) gate Launch 2, not this step (PRD): the Chief AI's reading, for the project owner to confirm.
+- [ ] The clinic and counsel approved keeping visitor access logs for 14 days (§10.9, §16.27). They hold IP addresses from the first day the site is open.
 - [ ] Written approval from the clinic owner and from the project owner to go live.
 - [ ] Brevo: processor agreement settled and the account owner decided (§16.2, §16.36). Until then production cannot send the request emails.
 - [ ] Production answers none of the account routes while accounts are off (`SKILL.md` §3.1, ADR 0042). Built and tested: `compose.yaml` fixes `LFH_ACCOUNTS` to `off`, and the API then serves only `/api/v1/health` and `/api/v1/assessment-requests` (`apps/api/test/accounts-off.test.ts`, `infra/test/compose-check.sh`). Step 3 below confirms it on the server before the site opens. The approval of the code-email wording is no longer on this list: it is on the PRD "Done when: Launch 2" list, before accounts open on production (§16.32, ADR 0042).
@@ -95,7 +98,7 @@ Only one container can hold ports 80 and 443, so the edge Caddy takes over from 
 
 Then, in quiet hours:
 
-1. Type the production files into `/opt/lfh/prod/`, fill `.env` from `env/prod.env.example`, `chmod 600 .env`.
+1. Type the production files into `/opt/lfh/prod/`, fill `.env` from `env/prod.env.example`, `chmod 600 .env`. Then do 8.1 to 8.4, if they are not done yet.
 2. Start production:
    ```
    cd /opt/lfh/prod && docker compose pull && docker compose up -d
@@ -162,7 +165,7 @@ Staging gets every merge to `main`. Production only after QA GO and clinic appro
    ```
    sudo install -o root -g root -m 644 ~/lfh-prod-install/compose-yaml /opt/lfh/prod/compose.yaml
    ```
-5. Then the commands below. If you roll back (end of this section), put the old file back first:
+5. Then the release steps below, from step 3. If you roll back (end of this section), put the old file back first:
    ```
    sudo install -o root -g root -m 644 ~/lfh-prod-install/old-compose-yaml /opt/lfh/prod/compose.yaml
    ```
@@ -171,15 +174,39 @@ Staging gets every merge to `main`. Production only after QA GO and clinic appro
    rm -r ~/lfh-prod-install
    ```
 
+**Production's release**, one box at a time:
+
+1. The pre-deploy backup, before anything changes (§2.15, §2.18), also before the new `compose.yaml` above goes in. It must end with `pre-deploy backup: done`. **If it does not, stop: no release without it.**
+   ```
+   cd /opt/lfh/prod && docker compose run --rm backup backup pre-deploy
+   ```
+2. The new `compose.yaml`, if it changed (steps 1 to 4 above).
+3. The new version. Replace `<SHA>` with the full 40-character SHA:
+   ```
+   sed -i 's/^IMAGE_TAG=.*/IMAGE_TAG=<SHA>/' /opt/lfh/prod/.env
+   ```
+4. Pull its images, the job image included:
+   ```
+   cd /opt/lfh/prod && docker compose pull && docker compose pull migrate
+   ```
+5. Run the migrations. This must end with `lfh-db: no seeds (not staging)`. **If it fails, stop**: set `IMAGE_TAG` back (step 3) and tell the Chief AI; the site still runs the old version.
+   ```
+   cd /opt/lfh/prod && docker compose run --rm migrate
+   ```
+6. Start it, then do the checks in section 4:
+   ```
+   cd /opt/lfh/prod && docker compose up -d
+   ```
+
+Staging by hand, as a fallback only: set `IMAGE_TAG` in `/opt/lfh/staging/.env`, then:
+
 ```
-cd /opt/lfh/staging     # or /opt/lfh/prod
-# set IMAGE_TAG=<new full sha> in .env
-docker compose pull && docker compose up -d
+cd /opt/lfh/staging && docker compose pull && docker compose up -d
 ```
 
-With the database (section 7), staging's order is: pull, database up, pre-deploy dump, `docker compose run --rm migrate`, then `up -d` (§2.15). The script in section 6 does exactly that. Production does not get the database until the backup job exists (section 8).
+With the database (section 7), staging's order is: pull, database up, pre-deploy dump, `docker compose run --rm migrate`, then `up -d` (§2.15). The script in section 6 does exactly that. Production's order is the same work by hand, with the backup first (above).
 
-**Roll back** on production: if a new `compose.yaml` was installed for this release, put the old one back first (step 5 above); then set `IMAGE_TAG` back to the previous SHA and run the same two commands. On staging, the script's rollback (section 6) puts back the previous images and any server file the same run installed (the two compose files and the edge `Caddyfile`, ADR 0049; 6.4 "Server files"). **Migrations are never rolled back**, by the script or by hand (`dbmate rollback` is not used; §12.13). The previous version keeps working on the newer schema, because every migration is expand-then-contract (§12.4). A wrong migration is fixed by a new migration. On staging, a broken database is recreated instead (section 7.6).
+**Roll back** on production: if a new `compose.yaml` was installed for this release, put the old one back first (step 5 above); then set `IMAGE_TAG` back to the previous SHA, pull and `up -d` again (steps 3, 4 and 6 above, without `migrate`). On staging, the script's rollback (section 6) puts back the previous images and any server file the same run installed (the two compose files and the edge `Caddyfile`, ADR 0049; 6.4 "Server files"). **Migrations are never rolled back**, by the script or by hand (`dbmate rollback` is not used; §12.13). The previous version keeps working on the newer schema, because every migration is expand-then-contract (§12.4). A wrong migration is fixed by a new migration. On staging, a broken database is recreated instead (section 7.6).
 
 **Launch 2: turning accounts on.** Nothing is typed on the server and no `.env` value does it. One reviewed pull request changes all of it, after every item on the PRD's "Done when: Launch 2" list that can be met before opening, and always the wording approvals (`SKILL.md` §16.32), privacy readiness (§16.38), QA's GO and the written approvals (§2.16):
 
@@ -717,9 +744,281 @@ Staging has no backups (`SKILL.md` §2.18). If its database breaks (for example 
    sudo systemctl enable --now lfh-staging-deploy.timer
    ```
 
-## 8. Production database and backups (not yet)
+## 8. Production database and backups
 
-Production gets its database only after the backup job exists, because production data needs the nightly encrypted backup, the extra dump before each deploy and the monthly restore test (`SKILL.md` §2.18, §2.19), and none of that is built yet. When it is, production uses section 7 with `/opt/lfh/prod`: its own passwords (and a master copy in the password manager), no seeds (they run only with `LFH_ENV=staging` and `compose.staging.yaml`), and deploys by hand in quiet hours (section 5).
+Production is backed up every night into Backblaze B2, encrypted on the server by restic before anything leaves it (`SKILL.md` §2.18, §2.19; ADR 0003, ADR 0058). Staging is never backed up: the job refuses to run there. Four jobs, all from the `lfh-migrate` image, none running in between:
+
+| Job | When | What it does |
+|---|---|---|
+| `backup nightly` | every night at 02:30 Manila time, by a timer | Dumps the database into the store, removes old backups (keeps every one of the last 3 days, then 14 daily, 8 weekly, 12 monthly), checks the store, then calls the uptime monitor's heartbeat address. |
+| `backup pre-deploy` | before each release, by hand (section 5) | The same, without the heartbeat. |
+| `restore-test` | the 1st of every month at 04:30, by a timer, and by hand | Restores the newest backup into a throwaway database inside its own container, checks it, and reads the whole store. Never touches the live database. |
+| `restore` | only by a person, 8.6 | Puts a backup into an **empty** production database. Refuses any other. |
+
+The heartbeat goes out only after a good night **and** a restore test that passed in the last 35 days. A restore test takes the last pass away as soon as it starts, and only one that finishes writes a new one, so a test that fails, is stopped or is cut off by a crash stops the heartbeat from the next night on. A restore test that could not begin (another job was still running, a setting is missing) tested nothing: the last pass stays valid for its 35 days. No heartbeat for 26 hours is the alert.
+
+Same rules as section 6: the hPanel web console, signed in as the admin user, **one box at a time**. No secret goes in chat or a screenshot. Do 8.1 to 8.4 in order, before section 3 step 2.
+
+### 8.1 Accounts (project owner)
+
+- **Backblaze B2:** a private bucket used for nothing else, in the region the owner chose (§16.7). An application key limited to that bucket, with read and write access. Note three things: the bucket's **Endpoint**, the **keyID** and the **applicationKey** (Backblaze shows it once). Put them in the password manager.
+- **The bucket's lifecycle setting.** Through this address Backblaze only hides a file that restic removes. With "Keep only the last version of the file" a hidden file is deleted about a day later; with "Keep all versions" (Backblaze's default) it is never deleted, and an erased family's data would stay for good. How long removed backups stay is open (§16.93); ask before choosing anything else than "Keep only the last version".
+- **The uptime monitor:** a heartbeat check that alerts after 26 hours without a call (§2.19, §2.20). Put its address in the password manager. It is a secret: whoever has it can hide a failed backup.
+
+### 8.2 Settings in `.env`
+
+`/opt/lfh/prod/.env` is already filled from `env/prod.env.example` (section 3 step 1).
+
+1. Remove the placeholder lines that the next steps write again:
+   ```
+   sed -i -E '/^(MIGRATE_IMAGE|POSTGRES_PASSWORD|DB_[A-Z_]+|CODE_HMAC_KEY|RECOVERY_HMAC_KEY|TOTP_ENC_KEY)=.*(CHANGE_ME|OWNER)/d; /^DB_PORT=/d; /^BACKUP_[A-Z_]+=.*CHANGE_ME/d' /opt/lfh/prod/.env
+   ```
+2. Do 7.3 steps 1 to 6 with `/opt/lfh/prod` in place of `/opt/lfh/staging` in every box. In step 5, `CHANGE_ME` may still be counted for settings that are not about the database (mail); every other number must match.
+3. The password that encrypts the backups, made on the server:
+   ```
+   printf 'BACKUP_PASSWORD=%s\n' "$(openssl rand -hex 32)" >> /opt/lfh/prod/.env
+   ```
+4. The store's address. It asks, you paste `s3:https://<Endpoint>/<bucket name>` and press Enter. Paste it, do not type it: the console changes typed web addresses.
+   ```
+   read -r -p 'Store address: ' v; printf 'BACKUP_STORE=%s\n' "$v" >> /opt/lfh/prod/.env; unset v
+   ```
+5. The keyID, then the applicationKey, then the heartbeat address, one box each. Nothing shows while you paste, and nothing stays in the shell history:
+   ```
+   read -rs -p 'keyID: ' v; printf 'BACKUP_STORE_KEY_ID=%s\n' "$v" >> /opt/lfh/prod/.env; unset v; echo
+   ```
+   ```
+   read -rs -p 'applicationKey: ' v; printf 'BACKUP_STORE_KEY=%s\n' "$v" >> /opt/lfh/prod/.env; unset v; echo
+   ```
+   ```
+   read -rs -p 'Heartbeat address: ' v; printf 'BACKUP_HEARTBEAT_URL=%s\n' "$v" >> /opt/lfh/prod/.env; unset v; echo
+   ```
+6. Check, without showing a value. These must print `5`, `1`, `1` and `600`:
+   ```
+   grep -cE '^BACKUP_(STORE|STORE_KEY_ID|STORE_KEY|PASSWORD|HEARTBEAT_URL)=.+' /opt/lfh/prod/.env
+   ```
+   ```
+   grep -cE '^BACKUP_STORE=s3:https://[A-Za-z0-9.-]+/[A-Za-z0-9._-]+$' /opt/lfh/prod/.env
+   ```
+   ```
+   grep -cE '^BACKUP_HEARTBEAT_URL=https://[^ ]+$' /opt/lfh/prod/.env
+   ```
+   ```
+   stat -c %a /opt/lfh/prod/.env
+   ```
+   A wrong number: remove that setting's line and do its box again (here `BACKUP_STORE`; change the name for another):
+   ```
+   sed -i '/^BACKUP_STORE=/d' /opt/lfh/prod/.env
+   ```
+7. **Copy every new secret into the password manager (required):** 7.3 step 7 with `/opt/lfh/prod`, entries named `LFH production NAME`, and also this one:
+   ```
+   grep '^BACKUP_PASSWORD=' /opt/lfh/prod/.env
+   ```
+   ```
+   clear
+   ```
+   **Without `BACKUP_PASSWORD` no backup can ever be opened, and nobody can make it again.** If the server is lost, the password manager is the only copy. A restored database also needs the same `TOTP_ENC_KEY`, `CODE_HMAC_KEY` and `RECOVERY_HMAC_KEY`, or the authenticator codes and recovery codes stop working.
+
+### 8.3 Database, store, first backup, first restore test
+
+1. Pull the images:
+   ```
+   cd /opt/lfh/prod && docker compose pull && docker compose pull postgres migrate
+   ```
+2. Start the database. This must end with `database ok`:
+   ```
+   cd /opt/lfh/prod && docker compose up -d --wait postgres && echo "database ok"
+   ```
+3. Create the logins and the database. This must end with `lfh-db: bootstrap done: logins and database lfh created`:
+   ```
+   cd /opt/lfh/prod && docker compose run --rm db-bootstrap
+   ```
+4. Run the migrations. This must end with `lfh-db: no seeds (not staging)`:
+   ```
+   cd /opt/lfh/prod && docker compose run --rm migrate
+   ```
+5. Set up the backup store, once. This must print `lfh-backup: init: the backup store is set up and empty`. If it says `already set up`, a store with this password is there, and nothing changed:
+   ```
+   cd /opt/lfh/prod && docker compose run --rm backup init
+   ```
+6. The first backup. This must print `nightly backup: done`, then `heartbeat: NOT sent: no restore test has passed yet`, which is right at this point:
+   ```
+   cd /opt/lfh/prod && docker compose run --rm backup backup nightly
+   ```
+7. The first restore test. The last line must say `restore test: PASSED`. **Write that line in `RELEASE.md`** (section 3 asks for it):
+   ```
+   cd /opt/lfh/prod && docker compose run --rm backup restore-test
+   ```
+8. A second backup, to test the heartbeat. It must end with `heartbeat: sent`, and the uptime monitor must show the call:
+   ```
+   cd /opt/lfh/prod && docker compose run --rm backup backup nightly
+   ```
+9. Optional: 7.4 step 8 with `/opt/lfh/prod` (take the superuser password out of `.env`).
+
+### 8.4 Turn on the timers
+
+The files come from the repository at one fixed commit. The Chief AI gives you the commit SHA and the four `sha256` values.
+
+1. Download the four files. Replace `<SHA>`; change nothing else:
+   ```
+   curl -fsSL --create-dirs -o ~/lfh-backup-install/#1-#2 "https://$(printf '%s.%s' raw.githubusercontent com)/rsedilla/lovefaithhope/<SHA>/infra/backup/lfh-backup-{nightly,restore-test}.{service,timer}"
+   ```
+2. Check them. It must list `nightly-service`, `nightly-timer`, `restore-test-service` and `restore-test-timer`, each with the Chief AI's value. **If any differs or is missing, stop here.**
+   ```
+   sha256sum ~/lfh-backup-install/*
+   ```
+3. Put the admin user's name in the two service files (your copies only):
+   ```
+   sed -i "s/^User=LFH_ADMIN_USER$/User=$(id -un)/" ~/lfh-backup-install/nightly-service ~/lfh-backup-install/restore-test-service
+   ```
+4. Install them, one command each:
+   ```
+   sudo install -o root -g root -m 644 ~/lfh-backup-install/nightly-service /etc/systemd/system/lfh-backup-nightly.service
+   ```
+   ```
+   sudo install -o root -g root -m 644 ~/lfh-backup-install/nightly-timer /etc/systemd/system/lfh-backup-nightly.timer
+   ```
+   ```
+   sudo install -o root -g root -m 644 ~/lfh-backup-install/restore-test-service /etc/systemd/system/lfh-backup-restore-test.service
+   ```
+   ```
+   sudo install -o root -g root -m 644 ~/lfh-backup-install/restore-test-timer /etc/systemd/system/lfh-backup-restore-test.timer
+   ```
+5. Tell systemd about them:
+   ```
+   sudo systemctl daemon-reload
+   ```
+6. Run the nightly service once by hand, so the service itself is tested. It returns when the backup is done:
+   ```
+   sudo systemctl start lfh-backup-nightly.service
+   ```
+7. Read what it did. It must end with `heartbeat: sent`:
+   ```
+   sudo journalctl -u lfh-backup-nightly -n 20 --no-pager
+   ```
+8. Turn on both timers:
+   ```
+   sudo systemctl enable --now lfh-backup-nightly.timer lfh-backup-restore-test.timer
+   ```
+9. Check. Both must show a time under `NEXT`:
+   ```
+   systemctl list-timers 'lfh-backup-*' --no-pager
+   ```
+10. Remove the downloaded copies:
+    ```
+    rm -r ~/lfh-backup-install
+    ```
+
+These files do not install themselves: after a change to them, do this section again.
+
+### 8.5 Day to day
+
+- **List the backups and the last restore test:**
+  ```
+  cd /opt/lfh/prod && docker compose run --rm backup status
+  ```
+- **What the last nights did:**
+  ```
+  sudo journalctl -u lfh-backup-nightly -n 40 --no-pager
+  ```
+- **What the last restore test did.** Write its last line in `RELEASE.md` each month (§2.19):
+  ```
+  sudo journalctl -u lfh-backup-restore-test -n 40 --no-pager
+  ```
+- **A restore test now:**
+  ```
+  sudo systemctl start lfh-backup-restore-test.service
+  ```
+
+The jobs never print a password, a key, an address or a row, so their lines may be sent to the Chief AI. When the monitor alerts, read the nightly log first:
+
+| The line says | What it means |
+|---|---|
+| `heartbeat: NOT sent: ...` | The backup is fine. The reason follows: no restore test yet, one that failed or did not finish, one older than 35 days, or no usable `BACKUP_HEARTBEAT_URL`. |
+| `heartbeat: FAILED (curl exit ...)` | The backup is fine; the monitor did not answer. |
+| `... the dump failed ...`, `the database could not be reached`, `the database refused the password` | No backup was made. Check `docker compose ps` in `/opt/lfh/prod`. |
+| `the database holds none of our tables` | The database is empty, so nothing was backed up over the good backups. |
+| `the store refused the key`, `the store could not be reached`, `BACKUP_PASSWORD does not open this store`, `there is no backup store at BACKUP_STORE` | Backblaze, the network or a changed `.env`. Never run `init` to make this go away. |
+| `the store is locked by a run that did not end cleanly` | Run it again 30 minutes later. |
+| `another backup, restore test or restore is still running` | Wait for it, then run the job again by hand. If it was the monthly restore test, the next one is a month away. |
+| `CHECK OF THE STORE FAILED`, `the store is damaged`, `restore test FAILED` | The backups may not be usable. Tell the Chief AI the same day. |
+
+**A stopped or killed service** never leaves its job running: the service stops and removes its container by name when it ends in any way. A job started by hand in a console that dropped may still be running; this lists it (nothing printed = none):
+
+```
+docker ps --filter label=com.docker.compose.project=lfh-prod --filter label=com.docker.compose.oneoff=True
+```
+
+### 8.6 A real restore
+
+Only when production's data is lost or wrong, together with the Chief AI, and following `RELEASE.md`. **Everything saved after the backup's time is lost.** The restore goes into a new, empty database next to the old one, so nothing is deleted and a failed restore can simply be done again.
+
+1. Pause the timers:
+   ```
+   sudo systemctl disable --now lfh-backup-nightly.timer lfh-backup-restore-test.timer
+   ```
+2. Stop the site's API, so nothing writes any more:
+   ```
+   cd /opt/lfh/prod && docker compose stop api
+   ```
+   **On a new server** there is nothing to stop. Do sections 1 to 3 step 1 for production, fill `.env` **from the password manager** (never new passwords or keys: the old `BACKUP_PASSWORD` opens the backups), do 8.3 steps 1 and 2, then go to step 5 here. Do not run `init`: the store with the backups is already there. Steps 11 and 12 have one extra part for a new server.
+3. If the database still works, take a last backup of what is there (it can be left out if it fails):
+   ```
+   cd /opt/lfh/prod && docker compose run --rm backup backup pre-deploy
+   ```
+   Every backup of the last 3 days is kept, so this one does not push out last night's good one. But it becomes the newest: if the data in it is wrong, choose an older one by its ID in step 6.
+4. Give the new database its own name. This changes one line of `.env`. The old database stays on the server, untouched:
+   ```
+   sed -i "s/^DB_NAME=.*/DB_NAME=lfh_$(date +%Y%m%d_%H%M)/" /opt/lfh/prod/.env
+   ```
+5. Create it. `POSTGRES_PASSWORD` must be in `.env`; if it was taken out, put the line back from the password manager first. This must end with `bootstrap done`:
+   ```
+   cd /opt/lfh/prod && docker compose run --rm db-bootstrap
+   ```
+6. See the backups, newest last, and choose:
+   ```
+   cd /opt/lfh/prod && docker compose run --rm backup status
+   ```
+7. Restore the newest one:
+   ```
+   cd /opt/lfh/prod && docker compose run --rm restore
+   ```
+   Or another one, by the 8 characters `status` shows for it:
+   ```
+   cd /opt/lfh/prod && docker compose run --rm restore restore <ID>
+   ```
+   It shows the backup's date and asks. Type `restore`. It must end with `restore: DONE`. Write the backup's time down: step 9 needs it.
+
+   The same step also signs everybody out, makes every unused emailed code and every open parent invite useless, and cancels the emails that were waiting, so nobody gets one twice. Reminders still ahead stay. A family that was still waiting to use its invite needs a new one.
+
+   **If it says FAILED, the site must not be started.** Nothing of the restore was kept. Fix the cause it names and do step 7 again. If it then says the database is not empty, start again at step 4 (a new name).
+8. Bring it up to the version production runs:
+   ```
+   cd /opt/lfh/prod && docker compose run --rm migrate
+   ```
+9. **Before the site opens**, do again what was changed or undone since the backup's time. The full list, and what to do about each, is in `RELEASE.md` section 5. What comes back, the most dangerous first:
+   - **old email addresses**: a changed address goes back to the old one, and that mailbox would get sign-in codes and Zoom links;
+   - erased families, and ended parent links;
+   - accounts and roles: accounts that were turned off, old passwords, used recovery codes.
+
+   **If accounts have ever been on in production, or the backup may hold any family's data, stop here: do not do step 10**, even if accounts are off now (the mail worker runs either way). Go on only with the Chief AI. Putting these right needs the running site, and starting it also lets families in and starts the emails; for some of them no way exists yet. This is open (`SKILL.md` §16.94) and must be settled before Launch 2. Only if accounts have never been on does the database hold no family data; then nothing on the list applies, and you go on.
+10. Start the site, then do the checks in section 4:
+    ```
+    cd /opt/lfh/prod && docker compose up -d
+    ```
+11. **On a new server only,** first a restore test: this server has no record of one, and without it no heartbeat goes out. It must end with `restore test: PASSED`; write that line in `RELEASE.md`:
+    ```
+    cd /opt/lfh/prod && docker compose run --rm backup restore-test
+    ```
+    Then, on any server, make a backup of the restored database. It must end with `heartbeat: sent`:
+    ```
+    cd /opt/lfh/prod && docker compose run --rm backup backup nightly
+    ```
+12. **On a new server,** the timers are not installed yet: do 8.4 instead, which also turns them on. Otherwise, turn them on again:
+    ```
+    sudo systemctl enable --now lfh-backup-nightly.timer lfh-backup-restore-test.timer
+    ```
+
+The old database still holds everything it held. It is never removed as part of a restore: the project owner decides the date it goes, and it is written in `RELEASE.md` "Real restores". **While it exists, a family that is erased after the restore must be erased in the old database too.** No tested way to do that exists yet (§16.94), so if a family asks, tell the Chief AI and the project owner; removing the old database settles it.
 
 ## 9. The staff account's therapist record (once per environment)
 

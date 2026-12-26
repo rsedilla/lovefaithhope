@@ -56,3 +56,4 @@
 | 2026-12-10 | First version | Chief AI / project owner |
 | 2026-12-11 | Decision 5: the default set of services the first step links (Guardian run 1, finding 2) | Chief AI / project owner |
 | 2026-12-11 | Status note: "creating the first staff account" decided by ADR 0034 | Chief AI |
+| 2026-12-26 | Status note: `lfh_owner` also runs the restore of a backup into an empty database (ADR 0058 Decision 6) | Chief AI |

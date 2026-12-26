@@ -1,0 +1,13 @@
+# Every night at 02:30 Manila time (SKILL.md §2.18, ADR 0058).
+# Persistent: a run missed while the server was off starts when it is back.
+# Pause: sudo systemctl disable --now lfh-backup-nightly.timer
+[Unit]
+Description=LFH production: nightly encrypted backup (ADR 0058), timer
+
+[Timer]
+OnCalendar=*-*-* 02:30:00 Asia/Manila
+Persistent=true
+Unit=lfh-backup-nightly.service
+
+[Install]
+WantedBy=timers.target

@@ -7,3 +7,7 @@
 !infra/first-staff-account.sql
 !infra/first-staff-account-undo.sql
 !infra/db/lfh-db.sh
+!infra/backup/lfh-backup.sh
+!infra/backup/restore-cleanup.sql
+!infra/backup/restore-checks.sql
+!infra/backup/restore-app-check.sql

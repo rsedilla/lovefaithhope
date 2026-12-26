@@ -248,6 +248,16 @@ jobs:
         run: |
           rm -f infra/.env
           bash infra/test/compose-check.sh
+      # Backup job (SKILL.md §2.18, §2.19, ADR 0058): script syntax and timer files. It runs for real in `images`.
+      - name: Backup script and units
+        run: |
+          bash -n infra/backup/lfh-backup.sh
+          bash -n infra/backup/test/run.sh
+          d="$RUNNER_TEMP/backup-units"; mkdir -p "$d"
+          cp infra/backup/*.service infra/backup/*.timer "$d/"
+          sed -i 's/^User=LFH_ADMIN_USER$/User=runner/' "$d"/*.service
+          [[ "$(cat "$d"/*.service | grep -cx 'User=runner')" == 2 ]]
+          systemd-analyze verify --man=no "$d"/*.service "$d"/*.timer
       # The units with a dummy user (the real name is set only on the server).
       - name: Staging self-update units (systemd-analyze verify)
         run: |
@@ -310,6 +320,20 @@ jobs:
       # Migrations, seeds and bootstrap for the staging deploy's migrate step (SKILL.md §2.15).
       - name: Build migrate
         run: docker build -f infra/migrate.Dockerfile -t "$REG/lfh-migrate:$GITHUB_SHA" .
+      # The real restic and PostgreSQL in the image that ships, against a store in the container's own memory: no
+      # network, no Backblaze. Fails if restic is missing or is not the pinned version (ADR 0058).
+      - name: Backup, restore test and restore with the real restic
+        run: |
+          docker run --rm --init --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+            --tmpfs /tmp:exec,mode=1777 -v lfh-backup-ci:/state -v "$PWD:/repo:ro" \
+            --entrypoint bash "$REG/lfh-migrate:$GITHUB_SHA" /repo/infra/backup/test/run.sh --real-restic
+      # The failures only a stand-in restic can force.
+      - name: Backup failure cases
+        run: |
+          docker run --rm --init --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+            --tmpfs /tmp:exec,mode=1777 -v "$PWD:/repo:ro" \
+            -e PG_BIN=/usr/lib/postgresql/18/bin -e DBMATE=dbmate \
+            --entrypoint bash "$REG/lfh-migrate:$GITHUB_SHA" /repo/infra/backup/test/run.sh
       # On main, hand the exact images that were built here to the publish job.
       - name: Save images (main only)
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'

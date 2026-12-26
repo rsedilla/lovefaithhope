@@ -164,6 +164,71 @@ services:
     networks:
       db: {}
 
+  # Backups and the restore test (2.18, 2.19; ADR 0058; infra/README.md section 8). Production only: the script
+  # refuses anything but LFH_ENV=prod. Without a command it only lists the backups. No depends_on: the restore test
+  # must never touch the live database, and a backup must not start a stopped one.
+  # The BACKUP_ names are optional for compose, because staging installs this file by itself (2.24) and its .env
+  # has none of them; the script refuses to run without them and says which one is missing.
+  # Exact lists, checked by infra/test/compose-check.sh (4.7-4.9, ADR 0026 Decision 5).
+  backup:
+    image: ${MIGRATE_IMAGE:?}:${IMAGE_TAG:?}
+    profiles: [jobs]
+    entrypoint: ["/usr/local/bin/lfh-backup"]
+    command: ["status"]
+    environment:
+      LFH_ENV: ${LFH_ENV:?}
+      DB_NAME: ${DB_NAME:?}
+      DB_BACKUP_PASSWORD: ${DB_BACKUP_PASSWORD:?}
+      BACKUP_STORE: ${BACKUP_STORE:-}
+      BACKUP_STORE_KEY_ID: ${BACKUP_STORE_KEY_ID:-}
+      BACKUP_STORE_KEY: ${BACKUP_STORE_KEY:-}
+      BACKUP_PASSWORD: ${BACKUP_PASSWORD:-}
+      BACKUP_HEARTBEAT_URL: ${BACKUP_HEARTBEAT_URL:-}
+    read_only: true
+    tmpfs:
+      # Memory, never the disk: the restore test's throwaway database lives here and goes with the container.
+      # A database that outgrows it fails the restore test, which stops the heartbeat; raise it then.
+      - /tmp:mode=1777,size=3g
+    volumes:
+      - backup-state:/state
+    stop_grace_period: 60s
+    <<: *hardening
+    logging: *logging
+    networks:
+      db: {}
+      backup-out: {}
+
+  # A real restore into an EMPTY database (ADR 0058 Decision 6), started only by a person, who types a confirmation.
+  # The only backup job with the lfh_owner password (4.7); it gets no other database password.
+  restore:
+    image: ${MIGRATE_IMAGE:?}:${IMAGE_TAG:?}
+    profiles: [jobs]
+    entrypoint: ["/usr/local/bin/lfh-backup"]
+    command: ["restore"]
+    environment:
+      LFH_ENV: ${LFH_ENV:?}
+      DB_NAME: ${DB_NAME:?}
+      DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD:?}
+      BACKUP_STORE: ${BACKUP_STORE:-}
+      BACKUP_STORE_KEY_ID: ${BACKUP_STORE_KEY_ID:-}
+      BACKUP_STORE_KEY: ${BACKUP_STORE_KEY:-}
+      BACKUP_PASSWORD: ${BACKUP_PASSWORD:-}
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777,size=1g
+    # Shared with backup: one lock, so the two never run at the same time.
+    volumes:
+      - backup-state:/state
+    stop_grace_period: 60s
+    <<: *hardening
+    logging: *logging
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      db: {}
+      backup-out: {}
+
 networks:
   edge:
     external: true
@@ -171,6 +236,10 @@ networks:
   # Database traffic only, no way out (2.10). Each compose project gets its own.
   db:
     internal: true
+  # The backup jobs' way out to the backup store and the uptime monitor (ADR 0058 Decision 2). Nothing else is on it.
+  backup-out: {}
 
 volumes:
   pgdata: {}
+  # The jobs' lock and the date of the last good restore test. No personal data and no secret.
+  backup-state: {}
