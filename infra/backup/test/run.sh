@@ -51,6 +51,8 @@ else
 fi
 "$PG_BIN/psql" --version | grep -q ' 18\.' || { echo "psql at $PG_BIN is not PostgreSQL 18" >&2; exit 2; }
 
+LFH_CLEANUP="${LFH_RESTORE_CLEANUP_SQL:-/db/restore-cleanup.sql}"; LFH_CHECKS="${LFH_RESTORE_CHECKS_SQL:-/db/restore-checks.sql}"
+
 T="$(mktemp -d)"; T="$(cd "$T" && { pwd -W 2>/dev/null || pwd; })"     # native Windows programs need C:/...
 mkdir "$T/bin" "$T/state" "$T/work" "$T/sock"
 export LFH_BACKUP_WORK_ROOT="$T/work"
@@ -317,6 +319,25 @@ RESTORE_CONFIRM=restore run restore 'latest;x'; is '[[ $RC != 0 && "$OUT" == *"a
 printf 'SELECT 1/0;\n' >"$T/bad.sql"
 LFH_RESTORE_CLEANUP_SQL="$T/bad.sql" RESTORE_CONFIRM=restore run restore
 is '[[ $RC != 0 && "$OUT" == *"database error 22012"* && "$OUT" == *"must NOT be started"* ]] && empty' "a failed clean-up keeps nothing and says the site must not start"
+# No COMMIT without the clean-up and the checks, whichever file is missing, empty or cut off.
+: >"$T/empty.sql"; head -n 20 "$LFH_CHECKS" >"$T/cut.sql"
+no_commit() {   # $1 = clean-up file, $2 = checks file, $3 = label
+  LFH_RESTORE_CLEANUP_SQL="$1" LFH_RESTORE_CHECKS_SQL="$2" RESTORE_CONFIRM=restore run restore
+  is '[[ $RC != 0 && "$OUT" == *"nothing of it was kept"*"must NOT be started"* && "$OUT" != *DONE* ]] && empty' "$3: nothing is kept"
+}
+no_commit "$LFH_CLEANUP" "$T/none.sql" "checks file missing"
+is '[[ "$OUT" == *"file is missing from this image"* ]]' "and it says so"
+no_commit "$T/none.sql" "$LFH_CHECKS" "clean-up file missing"
+no_commit "$T/none.sql" "$T/none.sql" "both files missing"
+no_commit "$LFH_CLEANUP" "$T/empty.sql" "checks file empty"
+no_commit "$LFH_CLEANUP" "$T/cut.sql" "checks file cut off"
+no_commit "$T/empty.sql" "$LFH_CHECKS" "clean-up file empty"
+# The second lock: a checks file that claims to be done but gives no numbers is never called restored.
+printf '\\set checks_done yes\n' >"$T/liar.sql"; export DB_NAME=lfh_liar
+LFH_PSQL="$PG_BIN/psql" bash "$DBSCRIPT" bootstrap >/dev/null 2>&1 || bad "bootstrap of lfh_liar"
+LFH_RESTORE_CHECKS_SQL="$T/liar.sql" RESTORE_CONFIRM=restore run restore
+is '[[ $RC != 0 && "$OUT" == *"the checks gave no numbers"* && "$OUT" != *DONE* ]]' "checks without numbers: not called restored"
+export DB_NAME=lfh_new
 
 id="$(bash "$SCRIPT" status 2>/dev/null | grep -oE '^lfh-backup:   [0-9a-f]{8}' | tail -n 1 | grep -oE '[0-9a-f]{8}$')"
 ev="$(db "SELECT count(*) FROM audit.auth_event")"
@@ -325,7 +346,7 @@ CLOSED="SELECT count(*) || ' ' || md5(string_agg(i::text, E'\n' ORDER BY i.id)) 
 LOGGED="SELECT count(*) || ' ' || coalesce(md5(string_agg(l::text, E'\n' ORDER BY l.id)), '-') FROM audit.change_log l WHERE NOT (table_name = 'link_invite' AND operation = 'UPDATE')"
 closed="$(db "$CLOSED")"; logged="$(db "$LOGGED")"
 RESTORE_CONFIRM=restore run restore "$id"
-is '[[ $RC == 0 && "$OUT" == *"restore: DONE"*"family erasure"* ]]' "a chosen backup is restored into the empty database"
+is '[[ $RC == 0 && "$OUT" == *"restore: DONE"*"email addresses, family erasures"* ]]' "a chosen backup is restored into the empty database"
 AFTER="$(db "$CONTENT" lfh_new)"
 is '[[ -n "$AFTER" && "$AFTER" == "$BEFORE" ]]' "every other table has the same rows as before, by count and by content"
 is '[[ "$(db "SELECT (SELECT count(*) FROM lfh.user_session) || '\''/'\'' || (SELECT count(*) FROM lfh.push_subscription)" lfh_new)" == 0/0 ]]' "no session and no push subscription is left"
@@ -374,13 +395,42 @@ run restore-test
 is '[[ $RC != 0 && "$OUT" == *"could not be restored"* && ! -e "$STATE/restore-test-passed" ]] && no_leftovers' "a backup of an empty database fails"
 
 echo "a stop signal"
+# The throwaway server's own log and pid file: initdb also makes a pid file, for a moment, before there is a server.
+server_started() {
+  started=""
+  for _ in $(seq 1 600); do
+    if compgen -G "$T/work/lfhb.*/pg.log" >/dev/null && compgen -G "$T/work/lfhb.*/pg/postmaster.pid" >/dev/null; then started=yes; return; fi
+    sleep 0.1
+  done
+}
 bash "$SCRIPT" backup pre-deploy >/dev/null 2>&1
 bash "$SCRIPT" restore-test >"$T/stopped" 2>&1 & p=$!
-for _ in $(seq 1 300); do compgen -G "$T/work/lfhb.*/pg/postmaster.pid" >/dev/null && break; sleep 0.1; done
+server_started
 sleep 1; pgpid="$(head -n 1 "$T"/work/lfhb.*/pg/postmaster.pid 2>/dev/null | tr -d '\r-')"   # Windows writes it as a negative number
 kill -TERM "$p"; wait "$p"; RC=$?; OUT="$(cat "$T/stopped")"; cat "$T/stopped" >>"$ALL"
 alive() { if [[ "$MODE" == real ]]; then kill -0 "$1" 2>/dev/null; else tasklist //FI "PID eq $1" 2>/dev/null | grep -qi postgres || kill -0 "$1" 2>/dev/null; fi; }
 is '[[ $RC == 143 && -n "$pgpid" && "$OUT" == *"stopped by a signal"* ]] && no_leftovers && ! alive "$pgpid"' "TERM during a restore test: it stops, and the throwaway database and its files are gone"
+
+echo "a restore test that never became one, and one killed hard"
+cp "$T/marker" "$STATE/restore-test-passed"
+OUT="$(BACKUP_PASSWORD= bash "$SCRIPT" restore-test 2>&1)"; RC=$?
+is '[[ $RC != 0 && "$OUT" != *"restore test FAILED"* ]] && cmp -s "$T/marker" "$STATE/restore-test-passed"' "a missing setting: nothing was tested, the last pass stays"
+if [[ -n "${NO_FLOCK:-}" ]]; then FAKE_LOCKED=1 run restore-test
+else ( flock 8; sleep 6 ) 8>"$STATE/lock" & h=$!; sleep 1; run restore-test; wait "$h"; fi
+is '[[ $RC != 0 && "$OUT" == *"still running"* && "$OUT" != *"restore test FAILED"* ]] && cmp -s "$T/marker" "$STATE/restore-test-passed"' "another job is running: the same"
+bash "$SCRIPT" restore-test >"$T/killed" 2>&1 & p=$!
+server_started
+kill -KILL "$p"; wait "$p" 2>/dev/null; RC=$?; OUT="$(cat "$T/killed")"; cat "$T/killed" >>"$ALL"
+is '[[ $RC == 137 && -n "$started" && "$OUT" != *FAILED* && "$OUT" != *"stopped by a signal"* ]]' "KILL during a restore test: it had no chance to clean up"
+is '[[ ! -e "$STATE/restore-test-passed" ]]' "and the old pass is gone all the same"
+# In production the container ends with it. Here its database and what still waits for it are ended by hand.
+for _ in $(seq 1 60); do
+  for d in "$T"/work/lfhb.*/pg; do [[ ! -d "$d" ]] || "$PG_BIN/pg_ctl" -D "$d" -m immediate -w -t 10 stop >/dev/null 2>&1; done
+  rm -rf "$T"/work/lfhb.* 2>/dev/null; sleep 1
+  if no_leftovers && { [[ -n "${NO_FLOCK:-}" ]] || flock -n "$STATE/lock" true; }; then break; fi
+done
+n="$(beats)"; run backup nightly
+is '[[ $RC == 0 && "$OUT" == *"NOT sent"*"did not finish"* && "$(beats)" == "$n" ]] && no_leftovers' "the next night: a good backup, no heartbeat"
 
 echo "a damaged store"
 if [[ "$MODE" == real ]]; then

@@ -83,7 +83,8 @@ Only one container can hold ports 80 and 443, so the edge Caddy takes over from 
 **Do not start this section until every item below is done and written down** (`SKILL.md` §2.16; `lfh-deploy` §3). Each item is a decision for the person named in `SKILL.md`; this list does not settle any of them.
 
 - [ ] QA GO from the QA & Privacy Reviewer for this exact image SHA.
-- [ ] Backups run on production: 8.1 to 8.4 are done, the first restore test passed there and is written in `RELEASE.md`, and the uptime monitor got a heartbeat (section 8; §2.18, §2.19). `compose.yaml` includes `postgres`, so production cannot start without its database. Section 8 needs step 1 below first (the files and `.env`); it starts only the database, not the site.
+- [ ] Backups run on production: 8.1 to 8.4 are done, the first restore test passed there and is written in `RELEASE.md`, and the uptime monitor got a heartbeat (section 8; §2.18, §2.19). `compose.yaml` includes `postgres`, so production cannot start without its database. Section 8 needs step 1 below first (the files and `.env`); it starts only the database, not the site. At Launch 1 this database holds no family data (accounts are off, and form requests are not stored), so the database retention periods (§16.27) gate Launch 2, not this step (PRD): the Chief AI's reading, for the project owner to confirm.
+- [ ] The clinic and counsel approved keeping visitor access logs for 14 days (§10.9, §16.27). They hold IP addresses from the first day the site is open.
 - [ ] Written approval from the clinic owner and from the project owner to go live.
 - [ ] Brevo: processor agreement settled and the account owner decided (§16.2, §16.36). Until then production cannot send the request emails.
 - [ ] Production answers none of the account routes while accounts are off (`SKILL.md` §3.1, ADR 0042). Built and tested: `compose.yaml` fixes `LFH_ACCOUNTS` to `off`, and the API then serves only `/api/v1/health` and `/api/v1/assessment-requests` (`apps/api/test/accounts-off.test.ts`, `infra/test/compose-check.sh`). Step 3 below confirms it on the server before the site opens. The approval of the code-email wording is no longer on this list: it is on the PRD "Done when: Launch 2" list, before accounts open on production (§16.32, ADR 0042).
@@ -754,7 +755,7 @@ Production is backed up every night into Backblaze B2, encrypted on the server b
 | `restore-test` | the 1st of every month at 04:30, by a timer, and by hand | Restores the newest backup into a throwaway database inside its own container, checks it, and reads the whole store. Never touches the live database. |
 | `restore` | only by a person, 8.6 | Puts a backup into an **empty** production database. Refuses any other. |
 
-The heartbeat goes out only after a good night **and** a restore test that passed in the last 35 days. A restore test that fails stops it from the next night on. No heartbeat for 26 hours is the alert.
+The heartbeat goes out only after a good night **and** a restore test that passed in the last 35 days. A restore test takes the last pass away as soon as it starts, and only one that finishes writes a new one, so a test that fails, is stopped or is cut off by a crash stops the heartbeat from the next night on. A restore test that could not begin (another job was still running, a setting is missing) tested nothing: the last pass stays valid for its 35 days. No heartbeat for 26 hours is the alert.
 
 Same rules as section 6: the hPanel web console, signed in as the admin user, **one box at a time**. No secret goes in chat or a screenshot. Do 8.1 to 8.4 in order, before section 3 step 2.
 
@@ -932,13 +933,13 @@ The jobs never print a password, a key, an address or a row, so their lines may 
 
 | The line says | What it means |
 |---|---|
-| `heartbeat: NOT sent: ...` | The backup is fine. The reason follows: no restore test yet, one older than 35 days, or no usable `BACKUP_HEARTBEAT_URL`. |
+| `heartbeat: NOT sent: ...` | The backup is fine. The reason follows: no restore test yet, one that failed or did not finish, one older than 35 days, or no usable `BACKUP_HEARTBEAT_URL`. |
 | `heartbeat: FAILED (curl exit ...)` | The backup is fine; the monitor did not answer. |
 | `... the dump failed ...`, `the database could not be reached`, `the database refused the password` | No backup was made. Check `docker compose ps` in `/opt/lfh/prod`. |
 | `the database holds none of our tables` | The database is empty, so nothing was backed up over the good backups. |
 | `the store refused the key`, `the store could not be reached`, `BACKUP_PASSWORD does not open this store`, `there is no backup store at BACKUP_STORE` | Backblaze, the network or a changed `.env`. Never run `init` to make this go away. |
 | `the store is locked by a run that did not end cleanly` | Run it again 30 minutes later. |
-| `another backup, restore test or restore is still running` | Wait for it. |
+| `another backup, restore test or restore is still running` | Wait for it, then run the job again by hand. If it was the monthly restore test, the next one is a month away. |
 | `CHECK OF THE STORE FAILED`, `the store is damaged`, `restore test FAILED` | The backups may not be usable. Tell the Chief AI the same day. |
 
 **A stopped or killed service** never leaves its job running: the service stops and removes its container by name when it ends in any way. A job started by hand in a console that dropped may still be running; this lists it (nothing printed = none):
@@ -959,7 +960,7 @@ Only when production's data is lost or wrong, together with the Chief AI, and fo
    ```
    cd /opt/lfh/prod && docker compose stop api
    ```
-   **On a new server** there is nothing to stop. Do sections 1 to 3 step 1 for production, fill `.env` **from the password manager** (never new passwords or keys: the old `BACKUP_PASSWORD` opens the backups), do 8.3 steps 1 and 2, then go to step 5 here.
+   **On a new server** there is nothing to stop. Do sections 1 to 3 step 1 for production, fill `.env` **from the password manager** (never new passwords or keys: the old `BACKUP_PASSWORD` opens the backups), do 8.3 steps 1 and 2, then go to step 5 here. Do not run `init`: the store with the backups is already there. Steps 11 and 12 have one extra part for a new server.
 3. If the database still works, take a last backup of what is there (it can be left out if it fails):
    ```
    cd /opt/lfh/prod && docker compose run --rm backup backup pre-deploy
@@ -994,21 +995,30 @@ Only when production's data is lost or wrong, together with the Chief AI, and fo
    ```
    cd /opt/lfh/prod && docker compose run --rm migrate
    ```
-9. **Before the site opens**, do what `RELEASE.md` lists for a restore: every family erasure and every ended parent link since the backup's time comes back with it and must be done again. Accounts go back too: recovery codes used since then work again, password changes since then are undone, and accounts disabled since then may be enabled again. `RELEASE.md` says what to do about each.
+9. **Before the site opens**, do again what was changed or undone since the backup's time. The full list, and what to do about each, is in `RELEASE.md` section 5. What comes back, the most dangerous first:
+   - **old email addresses**: a changed address goes back to the old one, and that mailbox would get sign-in codes and Zoom links;
+   - erased families, and ended parent links;
+   - accounts and roles: accounts that were turned off, old passwords, used recovery codes.
+
+   **Once accounts are on, stop here: do not do step 10.** Go on only with the Chief AI. Putting these right needs the running site, and starting it also lets families in and starts the emails. How staff work while families stay out is open (`SKILL.md` §16.94) and must be settled before Launch 2. While accounts are off, the database holds no family data, nothing on the list applies, and you go on.
 10. Start the site, then do the checks in section 4:
     ```
     cd /opt/lfh/prod && docker compose up -d
     ```
-11. Make a backup of the restored database:
+11. **On a new server only,** first a restore test: this server has no record of one, and without it no heartbeat goes out. It must end with `restore test: PASSED`; write that line in `RELEASE.md`:
+    ```
+    cd /opt/lfh/prod && docker compose run --rm backup restore-test
+    ```
+    Then, on any server, make a backup of the restored database. It must end with `heartbeat: sent`:
     ```
     cd /opt/lfh/prod && docker compose run --rm backup backup nightly
     ```
-12. Turn the timers on again:
+12. **On a new server,** the timers are not installed yet: do 8.4 instead, which also turns them on. Otherwise, turn them on again:
     ```
     sudo systemctl enable --now lfh-backup-nightly.timer lfh-backup-restore-test.timer
     ```
 
-The old database still holds families' data. The Chief AI asks the owner when it may go; it is never removed as part of a restore.
+The old database still holds everything it held. It is never removed as part of a restore: the project owner decides the date it goes, and it is written in `RELEASE.md` "Real restores". **While it exists, a family that is erased after the restore must be erased in the old database too.**
 
 ## 9. The staff account's therapist record (once per environment)
 

@@ -74,6 +74,7 @@ SELECT (SELECT count(*) FROM lfh.user_session) = 0
 \endif
 
 SELECT count(*) AS n_tables,
+       true AS checks_done,   -- lfh-backup.sh commits only when this last check set it
        coalesce(sum((xpath('/row/c/text()',
          query_to_xml(format('SELECT count(*) AS c FROM %I.%I', n.nspname, c.relname), false, true, '')))[1]::text::bigint), 0)
          AS n_rows

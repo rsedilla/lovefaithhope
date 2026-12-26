@@ -108,7 +108,7 @@ db_settings() {
 WORK=""
 CHILD=""
 CLUSTER=""        # the throwaway cluster's data folder while it may be running
-TESTING=""        # set while a restore test runs: a failed one takes away the last pass
+TESTING=""        # set while a restore test runs
 STARTED=$SECONDS
 
 # Runs a command with a hard limit. In the background with `wait`, so a stop signal is acted on at once
@@ -141,7 +141,6 @@ cleanup() {
     rm -rf -- "$WORK" || printf 'lfh-backup: could not remove the work folder; it goes with the container\n' >&8
   fi
   if [[ -n "$TESTING" ]]; then
-    rm -f -- "$MARKER" || true
     printf 'lfh-backup: restore test FAILED; no heartbeat is sent until one passes\n' >&8
   fi
   exit "$rc"
@@ -253,7 +252,7 @@ verify_newest() {   # $1 = the ID this run made: it is in the store, the newest,
 
 restore_test_fresh() {   # says why not, in $REASON
   local tested snap id age
-  REASON="no restore test has passed yet (run restore-test)"
+  REASON="no restore test has passed yet, or the last one did not finish (run restore-test)"
   [[ -f "$MARKER" ]] || return 1
   read -r tested snap id <"$MARKER" || true
   REASON="the record of the last restore test cannot be read (run restore-test)"
@@ -361,16 +360,18 @@ choose_backup() {   # $1 = "latest" or the start of an ID. Sets SNAP_ID and SNAP
 
 # The one restore, used by `restore` and `restore-test` alike. Runs in a child bash under `timeout`.
 # Everything is one transaction: the backup, the clean-up after a restore (ADR 0058 Decision 7) and the checks.
-# COMMIT is sent only when restic and pg_restore both ended well, so a cut-off backup leaves nothing behind,
-# and the site can never see restored sessions, codes or unsent emails before they were cleaned up.
+# COMMIT is sent only when restic and pg_restore both ended well and the clean-up and checks files were read to
+# their end, and psql runs it only when the last statement of restore-checks.sql set `checks_done`. So a cut-off
+# backup, or a missing, cut-off or empty file, leaves nothing behind, and the site can never see restored
+# sessions, codes or unsent emails before they were cleaned up.
 apply_backup() {
   set -o pipefail
   {
     printf 'BEGIN;\n'
     if "$RESTIC" dump --no-lock "$SNAP_ID" "/$DUMP_FILE" 2>"$WORK/err.store" \
       | "$PG_BIN/pg_restore" --exit-on-error -L "$WORK/contents" -f - 2>"$WORK/err.pgrestore"; then
-      cat -- "$CLEANUP_SQL" "$CHECKS_SQL"
-      printf '\nCOMMIT;\n\\echo lfh-restore: committed=yes\n'
+      cat -- "$CLEANUP_SQL" "$CHECKS_SQL" 2>"$WORK/err.files" \
+        && printf '\n\\if :{?checks_done}\nCOMMIT;\n\\echo lfh-restore: committed=yes\n\\endif\n'
     fi
   } | "$PG_BIN/psql" -X -q -At -v ON_ERROR_STOP=1 -v VERBOSITY=sqlstate -v image_versions="$IMAGE_VERSIONS" \
       -U lfh_owner -f - >"$WORK/out" 2>"$WORK/err"
@@ -397,9 +398,15 @@ restore_backup() {
   bounded "$T_RESTORE" bash -c apply_backup || rc=$?
   if (( rc != 0 )) || [[ "$(fact committed)" != yes ]]; then
     local why; why="$(fact failed)"
+    if [[ ! -r "$CLEANUP_SQL" || ! -r "$CHECKS_SQL" ]]; then why="the clean-up or checks file is missing from this image"; fi
     if [[ -z "$why" && -s "$WORK/err" ]]; then why="$(why_db "$rc" "$WORK/err")"; fi
     [[ -n "$why" ]] || why="the backup is damaged or could not be read to its end"
     printf 'lfh-backup: the restore FAILED and nothing of it was kept: %s\n' "$why" >&2
+    return 1
+  fi
+  # The checks' own numbers, or it is not called restored. COMMIT above already depends on them; this is the second lock.
+  if [[ ! "$(fact tables)" =~ ^[1-9][0-9]*$ || ! "$(fact rows)" =~ ^[0-9]+$ || ! "$(fact migrations)" =~ ^[1-9][0-9]*\ of\ [1-9][0-9]*$ ]]; then
+    printf 'lfh-backup: the restore FAILED: the checks gave no numbers. The database holds an unchecked copy: do not use it\n' >&2
     return 1
   fi
   log "restored: $(fact tables) tables, $(fact rows) rows; migrations $(fact migrations)"
@@ -409,7 +416,11 @@ restore_backup() {
 cmd_restore_test() {
   store_settings; db_settings
   begin; lock
+  # From here on this is a test, and only one that finishes writes a pass. The last pass goes first, so a run that is
+  # killed with no chance to clean up (out of memory, a server crash) leaves none either. A run that ended before
+  # this line (a missing setting, another job still running) tested nothing: the last pass stays, until its 35 days.
   TESTING=1
+  rm -f -- "$MARKER" || die "restore test: the record of the last pass could not be removed"
   local pw sock pg_owner_pw pg_app_pw rc=0
   random() { od -An -N32 -tx1 /dev/urandom | tr -d ' \n'; }
   store "$T_SHORT" "clear old locks" unlock || die "restore test: could not start"
@@ -466,7 +477,7 @@ CONF
   log "restore test: PASSED on $(when "$(date +%s)") with the backup of $(when "$SNAP_AT") ($(( SECONDS - STARTED )) s). Write this line in RELEASE.md"
 }
 
-NOT_STARTED="The site must NOT be started. Nothing was kept, the database is as empty as before: fix the cause and run restore again. If restore says the database is not empty, start again with a new database name (infra/README.md 8.6)"
+NOT_STARTED="The site must NOT be started. Unless the line above says otherwise, nothing was kept and the database is as empty as before: fix the cause and run restore again. If restore says the database is not empty, start again with a new database name (infra/README.md 8.6)"
 
 cmd_restore() {
   local want="${1:-latest}" confirm="${RESTORE_CONFIRM:-}" state rc=0
@@ -496,7 +507,7 @@ cmd_restore() {
   if ! PGPASSWORD="$DB_OWNER_PASSWORD" restore_backup; then
     die "restore: FAILED. $NOT_STARTED"
   fi
-  log "restore: DONE ($(( SECONDS - STARTED )) s). Before the site starts: run migrate, then do again every family erasure and every ended parent link since $(when "$SNAP_AT") (RELEASE.md)"
+  log "restore: DONE ($(( SECONDS - STARTED )) s). Before the site starts: run migrate, then do again what was changed or undone since $(when "$SNAP_AT"): email addresses, family erasures, ended parent links and the rest (RELEASE.md section 5)"
 }
 
 # --- status --------------------------------------------------------------------------------------------------

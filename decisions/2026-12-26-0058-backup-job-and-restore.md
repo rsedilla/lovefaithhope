@@ -2,7 +2,7 @@
 
 - **Status:** Accepted (2026-12-26): the project owner asked for the backups to be built; the Chief AI for how it is carried out (Decisions 1–10), which the project owner may overrule.
 - **Amends:** ADR 0003 (Backups and restore test: how it runs; where is unchanged; what is kept gains the last 3 days, Decision 4). ADR 0033 (what `lfh_owner` may run: adds the restore, Decision 6).
-- **Changes:** `SKILL.md` §2.7, §2.9, §2.18, §2.19, §4.7, §16.93 (new); `infra/`; `RELEASE.md` (new); the `lfh-deploy` runbook; CI.
+- **Changes:** `SKILL.md` §2.7, §2.9, §2.18, §2.19, §4.7, §16.93 and §16.94 (new); `infra/`; `RELEASE.md` (new); the `lfh-deploy` runbook; CI.
 - **Date:** 2026-12-26
 - **Deciders:** Project owner (build it). Chief AI (Decisions 1–10).
 
@@ -24,7 +24,7 @@
 4. **Nightly at 02:30 Manila time.** The dump streams straight into restic, so no plain copy touches the disk, and a failed dump makes no backup. Then old snapshots are removed (14 daily, 8 weekly, 12 monthly as before, and new: every backup of the last 3 days stays) and the store is checked. Without the 3 days, a second backup on one day would replace the first, and the last backup of a damaged database would remove that night's good one. The dump before a deploy is the same command with another label.
 5. **The restore test is a real restore.** Monthly, by timer: the job starts a throwaway PostgreSQL inside its own container (no network port), runs `infra/bootstrap.sql` with throwaway passwords, restores the newest snapshot by the same code as a real restore, checks it, and is removed with its data. It never connects to the live database. It prints counts and dates only, never a row. The date and result go in `RELEASE.md` (§2.19).
 6. **A real restore** is a separate one-shot service, the only one of these holding the `lfh_owner` password, started only by a person, with a typed confirmation. It refuses a database that already holds our tables, so it can never overwrite one. It runs as `lfh_owner`, which §4.7 now names.
-7. **After a restore, before the site opens,** the same command ends every session, makes unused sign-in codes and open parent invites unusable (an invite the clinic cancelled after the backup would work again), and cancels outbox rows not sent yet, except reminders whose time is still ahead, so nobody gets an email twice (§15.9). Nothing in a history table is deleted (§12.13). `RELEASE.md` tells the person restoring to do again, from the time of the backup on, every family erasure and every ended parent link, and what else an old copy brings back: accounts turned off, roles, passwords, used recovery codes, bookings and payments.
+7. **After a restore, before the site opens,** the same command ends every session, makes unused sign-in codes and open parent invites unusable (an invite the clinic cancelled after the backup would work again), and cancels outbox rows not sent yet, except reminders whose time is still ahead, so nobody gets an email twice (§15.9). Nothing in a history table is deleted (§12.13). `RELEASE.md` tells the person restoring to do again, from the time of the backup on, every family erasure and every ended parent link, and what else an old copy brings back, old email addresses first (the full list is there). Reminders are kept because cancelling them would leave families with none; so the calendar is corrected before the mail worker runs. Once accounts are on, this needs a way for staff to work while families are out and no email goes. None exists: §16.94, a gate for Launch 2.
 8. **One alert covers all of it.** After a night where the dump, the clean-up, the check and the newest snapshot's age are all good, and a restore test passed in the last 35 days, the job calls a secret heartbeat address at the uptime monitor. No call within 26 hours means an alert (§2.19). The call carries no data. The address is a server secret. A first restore test is therefore needed before the first good heartbeat.
 9. **Backblaze through its S3-compatible address,** as restic's own documentation recommends, with a key limited to the one bucket. The region stays the owner's (§16.7).
 10. **Logs** hold names of steps, counts, sizes and times: no password, key, store address, heartbeat address or row (§1.11, §10.8).
@@ -42,6 +42,8 @@
 
 ## Follow-ups / open questions
 - **Project owner:** Backblaze account, bucket and region (§16.7); the uptime monitor, with heartbeats in the plan (§2.20).
+- **Project owner, before Launch 2:** §16.94, staff working on a restored database while families are shut out.
+- **Counsel, before backups hold family data:** Backblaze's data processing agreement (§16.36).
 - **Project owner, with the clinic and counsel:** §16.93, how long removed backups can still be recovered.
 - **Clinic + counsel:** erased data stays in backups up to 12 months (§10.15, §16.27), unchanged.
 
@@ -54,3 +56,4 @@
 | Date | Change | By |
 |---|---|---|
 | 2026-12-26 | First version | Chief AI |
+| 2026-12-26 | Guardian run 1: Decision 7 (why reminders stay, §16.94), follow-ups | Chief AI |

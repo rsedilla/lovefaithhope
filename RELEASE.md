@@ -40,23 +40,34 @@ Only when the live data is lost or wrong, and together with the Chief AI. **Ever
 
 1. Write down what is wrong and since when. That decides which backup to use.
 2. Follow `infra/README.md` 8.6. The backup goes into a new, empty database beside the old one, so nothing is deleted.
-3. **Before the site opens, do again what happened after the backup's time.** An old copy brings back what was undone since. Go through this list with the clinic owner, using emails, messages, the paper calendar and, if it can still be read, the old database:
+3. **Before the site opens, do again what happened after the backup's time.** An old copy brings back what was changed or undone since. Go through this list with the clinic owner, using emails, messages, the paper calendar and, if it can still be read, the old database. First the ones that can show a family's data to the wrong person:
 
    | What comes back | What to do again |
    |---|---|
-   | A family or account that was erased | Erase it again, first of all |
-   | A parent's link to a child that was ended | End it again, before that parent can sign in |
-   | An account that was turned off, or a role that was changed | Turn it off or change it again |
-   | An old password (someone changed it since) | Each person who changed theirs sets a new one with "Forgot password" |
-   | Recovery codes that were already used, or an old set | Staff make a new set in Sign-in settings |
-   | Sessions, moves and cancellations made since | Enter them again; tell the families they concern |
-   | Payments sent, approved or rejected since | Check them against the clinic's own payment records |
+   | An erased family or account | Erase it again, first of all |
+   | A parent's link to a child that was ended | End it again |
+   | **An old email address** (a parent's, a contact's or staff's) | Change it again: the old mailbox would get sign-in codes, booking emails and Zoom links |
+   | An account that was turned off, or a changed role | Turn it off or change it again |
+   | An old password, an old authenticator phone, used or old recovery codes | A new password with "Forgot password"; staff set up the authenticator again and make new codes |
+   | A child request that was refused or withdrawn | Refuse or withdraw it again |
+   | An old Zoom link | Enter the new one again |
 
-   If an erasure or an ended link can't be done yet, the site stays closed.
+   Then the rest, which is missing or old after a restore:
+
+   | What | What to do |
+   |---|---|
+   | Sessions booked, moved or cancelled since | Correct the calendar **before any email goes out**: a kept reminder would name a session that no longer exists. Tell the families |
+   | Payments sent, approved or rejected | Check them against the clinic's own payment records |
+   | New families, children, accounts and links; corrected names, phones and relationships | Enter or correct them again |
+   | Attendance, services opened or closed for a client, AAC requests | Enter them again |
+   | Online-session consents given or withdrawn, and privacy requests | Ask the family again; never enter a consent from memory |
+   | Working hours and time off | Correct them before families can book |
+
+   **Once families have accounts, this step can't be done yet:** staff end links and correct bookings through the site itself, and starting it also lets families in and starts the emails. How staff work while families stay out must be decided and built before accounts open (`SKILL.md` §16.94). Until then, after a restore with family data in it, the site stays closed. Today the live site has no accounts, so nothing on this list applies yet.
 4. The restore itself signs everybody out, cancels unused emailed codes and parent invites, and cancels emails that were waiting, so nobody gets one twice. The clinic sends new invites. Because waiting emails are cancelled, the clinic tells families about any change made just before the backup.
 5. Ask the clinic's Data Protection Officer or counsel whether the loss must be reported. The breach plan works with 72 hours (PRD §6), counted from when it is known, so ask at once.
 6. Add a line to "Real restores" below.
-7. The old database still holds families' data. Decide with the Chief AI when it may go.
+7. The old database still holds families' data. While it exists, a family that asks to be erased must be erased there too. Choose the date it goes, and write it in "Real restores" below.
 
 ## 6. The live site is down
 1. Try it on mobile data as well. If it opens there, your own internet is the problem.
@@ -81,7 +92,7 @@ Do this when one may have been seen by someone else, or when a person with acces
 |---|---|
 | Backblaze key | Make a new key for the same bucket, replace both lines (`infra/README.md` 8.2 step 5), run a backup, then delete the old key at Backblaze |
 | Heartbeat address | Make a new check at the monitor, replace the line (8.2 step 5), run a nightly backup by hand |
-| Brevo key | Make a new one in Brevo, replace it in `.env`, restart the site, then delete the old one |
+| Brevo key | Make a new one in Brevo, replace it in `.env`, start the site again (`cd /opt/lfh/prod && docker compose up -d`; a plain `restart` keeps the old key), then delete the old one |
 | Backup password (`BACKUP_PASSWORD`) | **Never just change the line: the old backups would no longer open.** Only with the Chief AI |
 | Database passwords | Only with the Chief AI: they must change in the database and in `.env` together. No tested command for this exists yet |
 | `CODE_HMAC_KEY`, `RECOVERY_HMAC_KEY`, `TOTP_ENC_KEY` | Only with the Chief AI: changing one breaks unused codes, recovery codes or everyone's authenticator app |
@@ -101,6 +112,6 @@ Once a month the server restores the newest backup into a throwaway database by 
 | none yet | | | | |
 
 ### Real restores
-| Date | Why | Backup used | What was done again | Written by |
-|---|---|---|---|---|
-| none yet | | | | |
+| Date | Why | Backup used | What was done again | Old database goes on | Written by |
+|---|---|---|---|---|---|
+| none yet | | | | | |
