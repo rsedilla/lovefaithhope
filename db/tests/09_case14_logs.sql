@@ -70,6 +70,16 @@ CREATE TEMP TABLE all_logs AS
   UNION ALL SELECT 'access_log', to_jsonb(a)::text FROM audit.access_log a
   UNION ALL SELECT 'auth_event', to_jsonb(e)::text FROM audit.auth_event e
   UNION ALL SELECT 'outbox', to_jsonb(n)::text FROM lfh.notification n;
+-- A body without what holds digits by chance: UUIDs, full dates and times, 64- and 32-digit hex values, link fingerprints
+-- and transaction numbers. Each pattern takes exactly that value, so digits glued to one stay (holdsCode() in
+-- apps/api/test/helpers.ts has the same list).
+CREATE FUNCTION pg_temp.without_random(p_body text) RETURNS text LANGUAGE sql IMMUTABLE AS $$
+  SELECT regexp_replace(regexp_replace(regexp_replace(regexp_replace(regexp_replace(p_body,
+    '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}', '#', 'gi'),
+    '\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}(?::\d{2})?)', '#', 'g'),
+    '(?<![0-9a-f])(?:[0-9a-f]{64}|[0-9a-f]{32})(?![0-9a-f])', '#', 'gi'),
+    '"sha256_12": ?"[0-9a-f]{12}"', '#', 'g'),
+    '"txid": ?"?\d+"?', '#', 'g') $$;
 SELECT test.ok((SELECT count(*) FROM all_logs WHERE src = 'change_log') > 20, 'sanity: the change log has rows to check');
 SELECT test.is((SELECT count(*) FROM all_logs WHERE body LIKE '%TEST-000%'), 0::bigint, 'case 14: no payment reference number in any log or outbox row');
 SELECT test.is((SELECT count(*) FROM all_logs WHERE body ILIKE '%89504e47%' OR body LIKE '%iVBORw0KGgo%' OR body ILIKE '%image/png%'),
@@ -94,8 +104,7 @@ SELECT test.is((SELECT count(*) FROM all_logs WHERE src <> 'outbox' AND (body LI
 SELECT test.is((SELECT count(*) FROM all_logs WHERE body LIKE '%argon2id%' OR body LIKE '%TESTHASHSECRET%'), 0::bigint, 'case 14: no password hash in any log');
 SELECT test.is((SELECT count(*) FROM all_logs WHERE body LIKE '%' || encode(test.h('TESTSESSION'), 'hex') || '%'
                                                  OR body LIKE '%' || encode(test.h('TESTCODE'), 'hex') || '%'
-                                                 -- not inside a longer run of hex digits or after a '.': an ID or a time holds six digits by chance
-                                                 OR body ~ '(^|[^0-9a-f.])918273($|[^0-9a-f])'), 0::bigint,
+                                                 OR strpos(pg_temp.without_random(body), '918273') > 0), 0::bigint,
                'case 14: no session id hash, code hash or sent code in any log or outbox row');
 SELECT test.is((SELECT count(*) FROM audit.change_log WHERE table_name IN ('user_session', 'auth_code', 'mfa_recovery_code', 'idempotency_key', 'notification')),
                0::bigint, 'sessions, codes, recovery codes, idempotency keys and the outbox are not change-logged');

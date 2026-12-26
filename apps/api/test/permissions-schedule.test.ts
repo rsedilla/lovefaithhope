@@ -37,7 +37,7 @@ let b2: Browser;
 let office: Browser;
 let family: Browser;
 
-const T1_USUAL = 'https://example.invalid/j/t1-usual-9901?pwd=synthetic-secret-t1';
+const T1_USUAL = 'https://example.invalid/j/t1-usual-55500009901?pwd=synthetic-secret-t1';
 const T2_USUAL = 'https://example.invalid/j/t2-usual-9902?pwd=synthetic-secret-t2';
 const NIL = '00000000-0000-0000-0000-000000000000';
 
@@ -153,7 +153,7 @@ describe('case 3: a Zoom link goes only to someone in the appointment (SKILL.md 
   });
 
   it('case 3: only the two "open" routes ever answer with a link; every other schedule answer holds none', async () => {
-    const own = 'https://example.invalid/j/own-7781?pwd=synthetic-secret-own';
+    const own = 'https://example.invalid/j/own-link-55500007781?pwd=synthetic-secret-own';
     const answers: Answer[] = [
       await put(b1, `/staff/appointments/${pendingOnline.id}/zoom-link`, { url: own }),
       await b1.get(`/staff/appointments/${pendingOnline.id}/zoom-link`),
@@ -168,7 +168,7 @@ describe('case 3: a Zoom link goes only to someone in the appointment (SKILL.md 
     for (const a of answers) {
       assert.equal(a.status, 200, JSON.stringify(a.body));
       const text = JSON.stringify(a.body);
-      for (const never of ['t1-usual', 'own-7781', 'synthetic-secret', 'pwd', '/j/', 'https://']) {
+      for (const never of ['t1-usual', '55500009901', 'own-link', '55500007781', 'synthetic-secret', 'pwd', '/j/', 'https://']) {
         assert.ok(!text.includes(never), `${never} in ${text.slice(0, 80)}`);
       }
     }

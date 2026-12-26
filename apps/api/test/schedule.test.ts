@@ -402,7 +402,7 @@ describe('the site name shown is the site the link opens (SKILL.md §7.2, §16.1
 
 describe('one session’s own link (SKILL.md §7.2, §7.6, §7.12)', () => {
   const USUAL = 'https://example.invalid/j/usual-5501';
-  const OWN = 'https://example.invalid/j/own-session-8802?pwd=synthetic';
+  const OWN = 'https://example.invalid/j/own-session-55500008802?pwd=synthetic';
   let staff: CalendarStaff;
   let s: Browser;
 
@@ -428,8 +428,8 @@ describe('one session’s own link (SKILL.md §7.2, §7.6, §7.12)', () => {
     const saved = await put(s, path, { url: OWN });
     assert.equal(saved.status, 200, JSON.stringify(saved.body));
     assert.equal((saved.body as Json).source, 'own');
-    // Words of the link, not its four digits: the answer's random IDs can hold those by chance.
-    for (const never of ['own-session', '/j/', 'pwd']) assert.ok(!JSON.stringify(saved.body).includes(never), never);
+    // The link's words and its number, which is as long as a real meeting ID: random IDs don't hold it by chance.
+    for (const never of ['own-session', '55500008802', '/j/', 'pwd']) assert.ok(!JSON.stringify(saved.body).includes(never), never);
     assert.deepEqual((await s.post(`${path}/open`)).body, { url: OWN });
     assert.equal((await put(s, path, { url: OWN })).status, 200, 'saving again is fine');
 
@@ -571,13 +571,13 @@ describe('the calendar (PRD FR-34)', () => {
   it('no calendar answer holds a link, a family name, a payment or a contact detail', async () => {
     const date = freshDay();
     const appt = await makeAppointment(owner, { therapistId: staff.therapistId, child: 'A1', date });
-    await setUsualLink(owner, staff, 'https://example.invalid/j/calendar-usual-3301');
-    await put(s, `/staff/appointments/${appt.id}/zoom-link`, { url: 'https://example.invalid/j/calendar-own-3302' });
+    await setUsualLink(owner, staff, 'https://example.invalid/j/calendar-usual-55500003301');
+    await put(s, `/staff/appointments/${appt.id}/zoom-link`, { url: 'https://example.invalid/j/calendar-own-55500003302' });
     const r = await cal('month', date);
     const text = JSON.stringify(r.body);
     const mine = ((r.body as Json).appointments as Json[]).find((a) => a.id === appt.id)!;
     assert.equal(mine.ownLink, true);
-    for (const never of ['example.invalid', 'calendar-usual', 'calendar-own', '/j/', 'A1', '+1555', 'payment_', 'guardian', 'date_of_birth', 'dateOfBirth']) {
+    for (const never of ['example.invalid', 'calendar-usual', '55500003301', 'calendar-own', '55500003302', '/j/', 'A1', '+1555', 'payment_', 'guardian', 'date_of_birth', 'dateOfBirth']) {
       assert.ok(!text.includes(never), never);
     }
   });

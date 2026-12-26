@@ -181,11 +181,20 @@ export async function postRequest(
 }
 
 /**
- * Whether a text holds a six-digit code. A code never sits inside a longer run of hex digits (a UUID can hold six digits
- * in a row by chance), nor after a '.': a timestamp's microseconds ("16:15:11.770029") are not a code (a code is stored
- * as a string, "770029").
+ * What holds digits by chance in a log line or a row: a UUID, a full date and time with its zone, a SHA-256 or 128-bit
+ * value in hex, a link's fingerprint and a transaction number (both by field name). Each pattern takes exactly that value,
+ * so digits glued to one stay. db/tests/09_case14_logs.sql has the same list.
  */
-export const holdsCode = (text: string, code: string): boolean => new RegExp(`(?<![0-9a-f.])${code}(?![0-9a-f])`).test(text);
+const RANDOM_VALUES: readonly RegExp[] = [
+  /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi,
+  /\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}(?::\d{2})?)/g,
+  /(?<![0-9a-f])(?:[0-9a-f]{64}|[0-9a-f]{32})(?![0-9a-f])/gi,
+  /"sha256_12": ?"[0-9a-f]{12}"/g,
+  /"txid": ?"?\d+"?/g,
+];
+
+/** Whether a text holds a six-digit code in any form, whatever touches it, once the values above are taken out. */
+export const holdsCode = (text: string, code: string): boolean => RANDOM_VALUES.reduce((t, random) => t.replace(random, '#'), text).includes(code);
 
 /** Everything a person could type, to search logs and the family's email for. */
 export const PERSONAL_VALUES = [
