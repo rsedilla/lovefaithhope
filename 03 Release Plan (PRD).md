@@ -287,6 +287,7 @@ Measurement: form counts and bookings from the database; Google Search Console; 
 - [ ] Audit log records views and changes of appointments, children, links and Zoom links.
 - [ ] QA release gate PASS: functional, OWASP Top 10:2025, Data Privacy Act, WCAG 2.2 AA, phone speed.
 - [ ] 8 parent personas tested; 3–5 real parents complete a booking.
+- [ ] Retention periods approved by the clinic and counsel (`SKILL.md` §16.27) before accounts open on production, and the job that applies them running. At Launch 1 production's database holds no family data (accounts are off, form requests are not stored), so this does not hold Launch 1 back.
 - [ ] Privacy checklist done: DPO named, NPC registration checked, Privacy Impact Assessment, 72-hour breach plan, updated privacy notice.
 - [ ] Staff trained on the dashboard.
 - [ ] Clinic owner and project owner approve in writing → Chief AI releases (`lfh-deploy`) → smoke checks pass → one week of monitoring.
@@ -325,3 +326,4 @@ Measurement: form counts and bookings from the database; Google Search Console; 
 | 2026-12-19 | ADR 0053: FR-30b, FR-34 and FR-35, recording and correcting attendance, the Clients page, choosing what a family can book | Chief AI |
 | 2026-12-21 | ADR 0054: J3a, FR-21, FR-30 and FR-35, adding a family, another child or parent, and correcting details | Chief AI |
 | 2026-12-23 | ADR 0056: FR-35, no "Today" page, a small "Booking requests" page, "Emails not sent" stays planned | Chief AI |
+| 2026-12-26 | Done when: Launch 2: retention periods approved and applied before accounts open (was only a note in `STATUS.md`) | Chief AI |

@@ -4,7 +4,7 @@
 # /var/lib/postgresql, the API never holds the superuser, migration or backup password, the API's
 # environment is exactly its allow-list (ADR 0026 Decision 5), no service reads the whole .env, compose
 # works without POSTGRES_PASSWORD after bootstrap (ADR 0026 Decision 4), the synthetic seeds are
-# switched on only by the staging file, and accounts are off on production and on on staging whatever .env
+# switched on only by the staging file, the backup jobs get exactly their names and networks (ADR 0058), and accounts are off on production and on on staging whatever .env
 # says (SKILL.md §3.1, ADR 0042). Needs docker compose and jq.
 # Run from the repo root:  bash infra/test/compose-check.sh
 set -euo pipefail
@@ -30,6 +30,12 @@ API_ENV=(APP_ENV LFH_ACCOUNTS PUBLIC_ORIGIN TRUST_PROXY_HOPS MAIL_TRANSPORT MAIL
 api_want_prod="$(printf '%s\n' "${API_ENV[@]}" | LC_ALL=C sort | paste -sd, -)"
 # Staging also gets the recipient list, from compose.staging.yaml only (ADR 0043 Decision 2); production never does.
 api_want_staging="$(printf '%s\n' "${API_ENV[@]}" STAGING_MAIL_ALLOWLIST | LC_ALL=C sort | paste -sd, -)"
+
+# The backup jobs (SKILL.md 2.10, 2.18, 4.7-4.9; ADR 0058 Decisions 1, 2, 6): exactly these names. A test switch of
+# infra/backup/lfh-backup.sh (LFH_*) must never be passed, and restore is the only one with the owner's password.
+STORE_ENV=(LFH_ENV DB_NAME BACKUP_STORE BACKUP_STORE_KEY_ID BACKUP_STORE_KEY BACKUP_PASSWORD)
+backup_want="$(printf '%s\n' "${STORE_ENV[@]}" DB_BACKUP_PASSWORD BACKUP_HEARTBEAT_URL | LC_ALL=C sort | paste -sd, -)"
+restore_want="$(printf '%s\n' "${STORE_ENV[@]}" DB_OWNER_PASSWORD | LC_ALL=C sort | paste -sd, -)"
 
 echo "source"
 # The production site root must be the production build (out-production -> /srv/prod), never the staging one.
@@ -72,6 +78,22 @@ for envname in prod staging; do
   check "api holds the worker password for the outbox worker" '[[ "$(q ".services.api.environment.DB_WORKER_PASSWORD")" == CHANGE_ME ]]'
   check "api keeps its own login passwords" '[[ "$(q ".services.api.environment.DB_APP_PASSWORD")" == CHANGE_ME ]]'
   check "migrate gets the owner password only" '[[ "$(q ".services.migrate.environment | keys | map(select(test(\"PASSWORD\"))) | join(\",\")")" == DB_OWNER_PASSWORD ]]'
+  check "backup environment is exactly its list" '[[ "$(q ".services.backup.environment | keys | join(\",\")")" == "$backup_want" ]]'
+  check "restore environment is exactly its list" '[[ "$(q ".services.restore.environment | keys | join(\",\")")" == "$restore_want" ]]'
+  check "only db-bootstrap, migrate and restore hold the owner password" \
+    '[[ "$(q "[.services | to_entries[] | select(.value.environment.DB_OWNER_PASSWORD != null) | .key] | sort | join(\",\")")" == db-bootstrap,migrate,restore ]]'
+  check "only the backup jobs hold a BACKUP_ setting" \
+    '[[ "$(q "[.services | to_entries[] | select((.value.environment // {}) | keys | any(startswith(\"BACKUP_\"))) | .key] | sort | join(\",\")")" == backup,restore ]]'
+  check "only the backup jobs are on the backup-out network" \
+    '[[ "$(q "[.services | to_entries[] | select(.value.networks | has(\"backup-out\")) | .key] | sort | join(\",\")")" == backup,restore ]]'
+  for s in backup restore; do
+    check "$s: db and backup-out networks only" '[[ "$(q ".services.$s.networks | keys | join(\",\")")" == backup-out,db ]]'
+    check "$s: read-only, no capabilities, no new privileges, never started by up" \
+      '[[ "$(q ".services.$s | [.read_only, .cap_drop[0], .security_opt[0], .profiles[0]] | join(\",\")")" == "true,ALL,no-new-privileges:true,jobs" ]]'
+    check "$s: one named volume, on /state" '[[ "$(q "[.services.$s.volumes[] | .type + \":\" + .source + \":\" + .target] | join(\",\")")" == volume:backup-state:/state ]]'
+    check "$s runs lfh-backup" '[[ "$(q ".services.$s.entrypoint | join(\" \")")" == /usr/local/bin/lfh-backup ]]'
+  done
+  check "backup never starts another service (the restore test must not touch the database)" '[[ "$(q ".services.backup.depends_on // {} | length")" == 0 ]]'
   want=""; [[ "$envname" == staging ]] && want=yes
   check "seeds switched on only for staging" '[[ "$(q ".services.migrate.environment.LFH_SEED_SYNTHETIC // empty")" == "$want" ]]'
   if [[ "$envname" == staging ]]; then
@@ -95,7 +117,11 @@ for envname in prod staging; do
   # After bootstrap the owner may remove the superuser password from .env (infra/README.md 7.3).
   grep -v '^POSTGRES_PASSWORD=' "env/$envname.env.example" > .env
   check "compose works without POSTGRES_PASSWORD in .env" 'docker compose "${files[@]}" --profile jobs config -q >/dev/null 2>&1'
+  # Staging installs compose.yaml by itself and its .env has no BACKUP_ name (SKILL.md 2.24; ADR 0058 Decision 3).
+  grep -vE '^BACKUP_' "env/$envname.env.example" > .env
+  check "compose works without any BACKUP_ setting in .env" 'docker compose "${files[@]}" --profile jobs config -q >/dev/null 2>&1'
 done
+check "staging's example has no BACKUP_ setting (staging is not backed up, 2.18)" '! grep -qE "^#? ?BACKUP_" env/staging.env.example'
 
 (( fail == 0 )) && echo "compose check passed"
 exit "$fail"
