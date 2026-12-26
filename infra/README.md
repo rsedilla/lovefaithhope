@@ -1000,7 +1000,7 @@ Only when production's data is lost or wrong, together with the Chief AI, and fo
    - erased families, and ended parent links;
    - accounts and roles: accounts that were turned off, old passwords, used recovery codes.
 
-   **Once accounts are on, stop here: do not do step 10.** Go on only with the Chief AI. Putting these right needs the running site, and starting it also lets families in and starts the emails. How staff work while families stay out is open (`SKILL.md` §16.94) and must be settled before Launch 2. While accounts are off, the database holds no family data, nothing on the list applies, and you go on.
+   **If accounts have ever been on in production, or the backup may hold any family's data, stop here: do not do step 10**, even if accounts are off now (the mail worker runs either way). Go on only with the Chief AI. Putting these right needs the running site, and starting it also lets families in and starts the emails; for some of them no way exists yet. This is open (`SKILL.md` §16.94) and must be settled before Launch 2. Only if accounts have never been on does the database hold no family data; then nothing on the list applies, and you go on.
 10. Start the site, then do the checks in section 4:
     ```
     cd /opt/lfh/prod && docker compose up -d
@@ -1018,7 +1018,7 @@ Only when production's data is lost or wrong, together with the Chief AI, and fo
     sudo systemctl enable --now lfh-backup-nightly.timer lfh-backup-restore-test.timer
     ```
 
-The old database still holds everything it held. It is never removed as part of a restore: the project owner decides the date it goes, and it is written in `RELEASE.md` "Real restores". **While it exists, a family that is erased after the restore must be erased in the old database too.**
+The old database still holds everything it held. It is never removed as part of a restore: the project owner decides the date it goes, and it is written in `RELEASE.md` "Real restores". **While it exists, a family that is erased after the restore must be erased in the old database too.** No tested way to do that exists yet (§16.94), so if a family asks, tell the Chief AI and the project owner; removing the old database settles it.
 
 ## 9. The staff account's therapist record (once per environment)
 
