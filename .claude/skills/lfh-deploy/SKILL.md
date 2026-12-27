@@ -52,4 +52,4 @@ Staging updates itself (§2.24, ADR 0020) and installs its own server files: the
 - Monthly cost in ₱ in `decisions/README.md` (§2.23).
 
 ## Open owner decisions this runbook depends on
-Cloudflare in front (§16.5), Backblaze region (§16.7), disk encryption (§16.10). VPS term and staging were decided by ADR 0016 (§16.4); the handover date to the clinic is still open.
+Cloudflare in front (§16.5), disk encryption (§16.10). VPS term and staging were decided by ADR 0016 (§16.4); the handover date to the clinic is still open.

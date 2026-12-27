@@ -762,7 +762,7 @@ Same rules as section 6: the hPanel web console, signed in as the admin user, **
 
 ### 8.1 Accounts (project owner)
 
-- **Backblaze B2:** a private bucket used for nothing else, in the region the owner chose (§16.7). An application key limited to that bucket, with read and write access. Note three things: the bucket's **Endpoint**, the **keyID** and the **applicationKey** (Backblaze shows it once). Put them in the password manager.
+- **Backblaze B2:** when creating the account, choose the region **EU Central** (§2.18). Backblaze sets it at sign-up and it can't be changed after. Then a private bucket used for nothing else; its **Endpoint** names the region (`s3.<region>.backblazeb2.com`). If that is a US or Canada region, stop: the account is in the wrong one. An application key limited to that bucket, with read and write access. Note three things: the bucket's **Endpoint**, the **keyID** and the **applicationKey** (Backblaze shows it once). Put them in the password manager.
 - **The bucket's lifecycle setting.** Through this address Backblaze only hides a file that restic removes. With "Keep only the last version of the file" a hidden file is deleted about a day later; with "Keep all versions" (Backblaze's default) it is never deleted, and an erased family's data would stay for good. How long removed backups stay is open (§16.93); ask before choosing anything else than "Keep only the last version".
 - **The uptime monitor:** a heartbeat check that alerts after 26 hours without a call (§2.19, §2.20). Put its address in the password manager. It is a secret: whoever has it can hide a failed backup.
 
