@@ -438,6 +438,11 @@ export function nextText(next: NonNullable<ReviewDecision['next']>): string {
   return `Next: ${next.childFirstName}, ${dayTime(next.start)}`;
 }
 
+/** The session, or this seat of it, was cancelled: nothing waits for a payment any more. */
+export function bookingCancelled(p: Pick<PaymentReview, 'sessionCancelled' | 'state'>): boolean {
+  return p.sessionCancelled || p.state === 'cancelled';
+}
+
 /** The banner after a decision, from its answer (design screens 19-20; SU-88, SU-92; ADR 0047 Decision 5 for a staff-added rejection). */
 export function decisionBanner(d: ReviewDecision): { title: string; text: string } {
   const p = d.proof;
@@ -450,7 +455,10 @@ export function decisionBanner(d: ReviewDecision): { title: string; text: string
         : '';
     return { title: `Approved. ${p.childFirstName}’s seat is confirmed.`, text: `${emailed}${join}` };
   }
-  const title = `Not accepted. ${p.childFirstName}’s seat is still waiting for payment.`;
+  const cancelled = bookingCancelled(p);
+  const title = cancelled
+    ? `Not accepted. ${p.childFirstName}’s booking was cancelled.` // SU-101
+    : `Not accepted. ${p.childFirstName}’s seat is still waiting for payment.`;
   // No count of screenshots left: none could be approved.
   if (!p.contactLinked) return { title, text: `No message went to anyone. ${TELL_WHO}` };
   const more = p.moreAllowed === 1 ? '1 more screenshot' : `${p.moreAllowed} more screenshots`;
@@ -458,6 +466,7 @@ export function decisionBanner(d: ReviewDecision): { title: string; text: string
     p.addedBy.source === 'staff'
       ? `No message went to ${parent}. Tell them yourself by Messenger or phone.`
       : `No email went to ${parent}. The reason is kept with the screenshot.`;
+  if (cancelled) return { title, text: tell }; // a cancelled booking takes no more screenshots
   return {
     title,
     text: `${tell} ${p.moreAllowed > 0 ? `This seat can take ${more}.` : 'This seat can’t take more screenshots.'}`,

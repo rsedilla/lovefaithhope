@@ -202,6 +202,9 @@ export class ReviewProof extends ProofSeat {
 
   @ApiProperty({ type: AddedBy, description: 'Who added it (ADR 0047 Decision 4).' })
   addedBy!: AddedBy;
+
+  @ApiProperty({ description: 'The contact’s link to the client is live. False: the proof can’t be approved, only rejected (§5.18).' })
+  contactLinked!: boolean;
 }
 
 export class ReviewList {
@@ -281,9 +284,6 @@ export class PaymentReview extends ReviewProof {
       'True when an approval’s confirmation would reach the contact: linked, an address on file, and a session that has not started (§8.2, §8.25).',
   })
   willEmail!: boolean;
-
-  @ApiProperty({ description: 'The contact’s link to the client is live. False: the proof can’t be approved, only rejected (§5.18).' })
-  contactLinked!: boolean;
 }
 
 export class NextProof {
@@ -307,7 +307,7 @@ export class ReviewDecision {
   @ApiPropertyOptional({
     type: Number,
     nullable: true,
-    description: 'For an approved online seat: how many minutes before the session the Join button shows (a setting, §7.4).',
+    description: 'For an approved online seat: how many minutes before the session the Join button shows (a setting, §7.4). Null once the session has started.',
   })
   joinWindowMinutes!: number | null;
 

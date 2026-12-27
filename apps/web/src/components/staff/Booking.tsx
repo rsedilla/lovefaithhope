@@ -108,6 +108,7 @@ export function TimeChoice({
   tick,
   firstDay,
   error,
+  therapistId = OWN,
 }: {
   idp: string;
   bookingTypeId: string;
@@ -118,6 +119,8 @@ export function TimeChoice({
   tick: number;
   firstDay?: string;
   error: string | null;
+  /** Whose free times: the signed-in account's own, or for a move the session's therapist. */
+  therapistId?: string;
 }) {
   const [today] = useState(() => manilaToday());
   const [day, setDay] = useState(firstDay && firstDay >= today ? firstDay : today);
@@ -126,14 +129,14 @@ export function TimeChoice({
   const [answer, setAnswer] = useState<SlotAnswer | null>(null);
   const [again, setAgain] = useState(0);
   const valid = isYmd(day);
-  const key = `${bookingTypeId}|${mode}|${day}|${tick}|${again}`;
+  const key = `${therapistId}|${bookingTypeId}|${mode}|${day}|${tick}|${again}`;
 
   useEffect(() => {
     if (!valid) return;
     let live = true;
     void api
       .GET('/api/v1/staff/therapists/{therapistId}/free-slots', {
-        params: { path: { therapistId: OWN }, query: { bookingTypeId, mode, from: day, to: day } },
+        params: { path: { therapistId }, query: { bookingTypeId, mode, from: day, to: day } },
       })
       .then(({ data, response }) => {
         if (!live || leaveIfSignedOut(response.status)) return;
@@ -143,7 +146,7 @@ export function TimeChoice({
     return () => {
       live = false;
     };
-  }, [bookingTypeId, mode, day, valid, key]);
+  }, [therapistId, bookingTypeId, mode, day, valid, key]);
 
   const current = answer?.key === key ? answer : null;
   const loading = valid && !current;
@@ -180,7 +183,11 @@ export function TimeChoice({
           <LoadError title="The free times didn’t load" text="Check the connection, then try again." onRetry={() => setAgain((n) => n + 1)} />
         ) : null}
         {valid && current && current.slots !== null && slots.length === 0 ? (
-          <p className="bk-none">No free times in your hours on this day. Choose another day, or book another time below.</p>
+          <p className="bk-none">
+            {therapistId === OWN
+              ? 'No free times in your hours on this day. Choose another day, or book another time below.'
+              : 'No free times on this day. Choose another day, or another time below.'}
+          </p>
         ) : null}
         <div className="radios bk-slots">
           {slots.map((s) => (
@@ -1355,6 +1362,7 @@ function MoveForm({ a, onMoved }: { a: StaffAppointment; onMoved: (a: StaffAppoi
       <form className="card panel bk-form bk-narrow" onSubmit={(e) => void submit(e)} noValidate>
         <TimeChoice
           idp="mv-t"
+          therapistId={a.therapistId}
           bookingTypeId={a.bookingTypeId}
           mode={a.mode}
           start={start}

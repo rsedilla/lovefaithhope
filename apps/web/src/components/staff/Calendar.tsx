@@ -5,6 +5,7 @@ import { api } from '@/api/client';
 import { problemOf } from '@/lib/auth';
 import { possessive } from '@/lib/booking';
 import {
+  endedSeatText,
   type AppointmentLink,
   type CalendarAppointment,
   type CalendarBlock,
@@ -709,6 +710,9 @@ function SessionDialog({
   const when = `${shortDayYear(day)}, ${timeRange(clockOf(a.start), clockOf(a.end))}`;
   const live = [...a.confirmedSeats, ...a.unconfirmedSeats];
   const waitingPay = a.unconfirmedSeats.filter((s) => s.state === 'waiting_for_payment');
+  // An ended link: no payment can confirm the seat, and that family has no Join button (SU-102, SU-103).
+  const payable = waitingPay.filter((s) => s.linkEnded !== true);
+  const ended = waitingPay.filter((s) => s.linkEnded === true);
   const cancelled = a.status === 'cancelled';
   const online = a.mode === 'online';
   const canOpen = online && a.status === 'confirmed';
@@ -730,6 +734,7 @@ function SessionDialog({
       <SessionLinkDialog
         appointmentId={a.id}
         names={sessionNames(a)}
+        noJoin={live.length > 0 && live.every((s) => s.linkEnded === true)}
         onClose={onClose}
         onBack={() => setPane('details')}
         onSaved={(text) => {
@@ -796,11 +801,18 @@ function SessionDialog({
         <div className="warn-box">
           <Icon name="wallet" />
           <div>
-            <p>
-              {live.length > 1 ? 'Each seat is confirmed on its own. ' : ''}
-              {waitingPay.map((s) => s.firstName ?? 'This client').join(' and ')}’s family {online ? 'gets no Join button' : 'is not confirmed'} until the
-              clinic approves their payment. <Flag kind="clinic" note="which services need payment" />
-            </p>
+            {payable.length > 0 ? (
+              <p>
+                {live.length > 1 ? 'Each seat is confirmed on its own. ' : ''}
+                {payable.map((s) => s.firstName ?? 'This client').join(' and ')}’s family {online ? 'gets no Join button' : 'is not confirmed'} until the
+                clinic approves their payment. <Flag kind="clinic" note="which services need payment" />
+              </p>
+            ) : null}
+            {ended.map((s, i) => (
+              <p key={i} data-ended>
+                {endedSeatText(s.firstName, live.length === 1)} <Flag kind="clinic" note="SU-102" />
+              </p>
+            ))}
             {office ? (
               <p className="row-actions">
                 {waitingPay.map((s) => (
@@ -887,12 +899,15 @@ function SessionDialog({
 function SessionLinkDialog({
   appointmentId,
   names,
+  noJoin,
   onClose,
   onBack,
   onSaved,
 }: {
   appointmentId: string;
   names: string;
+  /** Every contact's link has ended: no family has a Join button for this session. */
+  noJoin: boolean;
   onClose: () => void;
   onBack: () => void;
   onSaved: (text: string) => void;
@@ -1001,8 +1016,15 @@ function SessionLinkDialog({
               <div className="info-box">
                 <Icon name="info" />
                 <p>
-                  For this one session, the family’s Join button opens this link instead of your usual link. If the session changes to
-                  face-to-face, this link is removed. In Zoom, keep the waiting room and passcode on.
+                  {noJoin ? (
+                    <>
+                      For this one session, Open Zoom uses this link instead of your usual link. The family can’t join from the portal, because
+                      the contact is no longer linked to the client. <Flag kind="clinic" note="SU-103" />
+                    </>
+                  ) : (
+                    'For this one session, the family’s Join button opens this link instead of your usual link.'
+                  )}{' '}
+                  If the session changes to face-to-face, this link is removed. In Zoom, keep the waiting room and passcode on.
                 </p>
               </div>
               {error ? (

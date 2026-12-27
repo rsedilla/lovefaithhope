@@ -287,6 +287,25 @@ describe('the review step (design/payment-proof screens 15-21; SKILL.md §5.25; 
     }
   });
 
+  it('after rejecting for a cancelled booking: no seat waits for payment, and no more screenshots are offered (SU-101)', () => {
+    const rejected = { ...proof, status: 'rejected', rejectReason: 'unclear', state: 'cancelled', sessionCancelled: true, moreAllowed: 2 };
+    const say = (p) => decisionBanner({ proof: p, confirmationQueued: false, joinWindowMinutes: null, next: null });
+    const title = 'Not accepted. Mika’s booking was cancelled.';
+    assert.deepEqual(say({ ...rejected, addedBy: { source: 'staff', name: 'Coordinator Test', you: true } }), {
+      title,
+      text: 'No message went to Ana. Tell them yourself by Messenger or phone.',
+    });
+    assert.deepEqual(say(rejected), { title, text: 'No email went to Ana. The reason is kept with the screenshot.' });
+    // One seat cancelled in a session that goes on; and an ended link still names nobody.
+    assert.equal(say({ ...rejected, sessionCancelled: false }).title, title);
+    assert.deepEqual(say({ ...rejected, contactLinked: false }), { title, text: 'No message went to anyone. Decide who needs to know, then tell them yourself.' });
+  });
+
+  it('approving a session that has started says nothing of the Join button', () => {
+    const begun = decisionBanner({ proof, confirmationQueued: false, joinWindowMinutes: null, next: null });
+    assert.equal(begun.text, 'No email goes out for this one. Please tell the family yourself.');
+  });
+
   it('names the next proof, the screenshot’s number, its status and its text alternative', () => {
     assert.equal(nextText({ paymentId: 'p2', childFirstName: 'Sofia', start: '2027-01-18T14:00:00+08:00' }), 'Next: Sofia, Mon 18 Jan, 2:00 PM');
     assert.equal(ordinalText({ number: 2, proofsSent: 3 }), 'Screenshot 2 of 3 for this seat');

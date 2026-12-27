@@ -14,6 +14,8 @@
 //   checked with FAMILY_PAIR or CAN_SEE_CLIENT in the same transaction; the guard triggers and the WITH CHECK
 //   policies refuse any other (§5.15, §6.10).
 
+import { CONTACT_LINK_ENDED } from '../schedule/schedule.sql.js';
+
 // ---- Idempotency-Key (SKILL.md §11.5, DM 1.1): the key row is written in the transaction it protects ----
 
 export const IDEM_PURGE = `
@@ -255,11 +257,7 @@ export const STAFF_APPOINTMENT = `
                                          AND NOT EXISTS (SELECT 1 FROM lfh.guardian_client_link l
                                                          WHERE l.guardian_id = p.guardian_id AND l.client_id = p.client_id AND l.status = 'confirmed'))
                                ELSE lfh.guardian_has_email(p.guardian_id) END,
-                             'guardianLinkEnded', CASE WHEN lfh.can_see_client(p.client_id) AND lfh.guardian_has_email(p.guardian_id) IS NOT NULL
-                               THEN EXISTS (SELECT 1 FROM lfh.guardian_client_link l
-                                            WHERE l.guardian_id = p.guardian_id AND l.client_id = p.client_id AND l.status = 'revoked')
-                                    AND NOT EXISTS (SELECT 1 FROM lfh.guardian_client_link l
-                                                    WHERE l.guardian_id = p.guardian_id AND l.client_id = p.client_id AND l.status = 'confirmed') END)
+                             'guardianLinkEnded', ${CONTACT_LINK_ENDED})
                            ORDER BY p.created_at, p.id)
                    FROM lfh.appointment_participant p WHERE p.appointment_id = a.id), '[]'::jsonb) AS seats
   FROM lfh.appointment a

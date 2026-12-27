@@ -406,6 +406,9 @@ export class StaffAppointment {
   @ApiProperty({ format: 'uuid' })
   bookingTypeId!: string;
 
+  @ApiProperty({ format: 'uuid', description: 'Whose calendar the session is in: the free times to move it to are this therapist’s.' })
+  therapistId!: string;
+
   @ApiProperty({ description: 'False once the session is cancelled or completed.' })
   canChange!: boolean;
 

@@ -358,6 +358,14 @@ export class CalendarSeat {
 
   @ApiProperty({ enum: SEAT_STATES })
   state!: SeatState;
+
+  @ApiProperty({
+    type: Boolean,
+    nullable: true,
+    description:
+      'The contact’s link to this seat’s client has ended, so the seat can’t be confirmed and the family has no Join button (§5.18, §8.25); never why. Null for a therapist who no longer sees the contact or the client.',
+  })
+  linkEnded!: boolean | null;
 }
 
 export class CalendarAppointment {

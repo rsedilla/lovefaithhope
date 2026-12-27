@@ -111,6 +111,7 @@ interface SeatRow {
   firstName: string | null;
   status: 'pending' | 'confirmed' | 'waitlisted' | 'cancelled' | 'attended' | 'no_show';
   paymentRequired: boolean;
+  linkEnded: boolean | null;
 }
 
 function booked(row: BookedRow): BookedSession {
@@ -543,6 +544,7 @@ export class ScheduleService {
           clientId: s.clientId,
           firstName: s.firstName,
           state: seatState(s.status, s.paymentRequired),
+          linkEnded: s.linkEnded,
         }));
         const is = (...states: SeatState[]) => seats.filter((s) => states.includes(s.state));
         return {

@@ -102,7 +102,7 @@ export const OWN_PAYMENT_SEAT = `
 
 /** Proofs waiting for review (staff review data), with who added them (ADR 0047 Decision 4). */
 export const TO_REVIEW = `
-  SELECT ${SEAT_COLUMNS},
+  SELECT ${SEAT_COLUMNS}, ${CONTACT_LINKED} AS contact_linked,
          p.id AS payment_id, p.method::text AS method, p.created_at AS added_at, p.source::text AS source,
          p.uploaded_by_user_id = lfh.actor_id() AS by_you,
          CASE WHEN p.source = 'staff' THEN (SELECT u.display_name FROM lfh.app_user u WHERE u.id = p.uploaded_by_user_id)
@@ -212,9 +212,14 @@ export const CONFIRMATION_QUEUED = `
       AND n.appointment_revision = a.revision AND n.status <> 'cancelled' AND (n.status = 'sent' OR ${WILL_EMAIL})
   ) AND lfh.is_office() AS queued`;
 
-/** How long before an online session the parent's Join button shows (a setting, §7.4), in minutes. */
+/**
+ * How long before an online session the parent's Join button shows (a setting, §7.4), in minutes. No row once the
+ * session has started: "shows before the session" is over then. $1 = appointment.
+ */
 export const JOIN_WINDOW = `
-  SELECT (extract(epoch FROM s.join_window_before) / 60)::int AS minutes FROM lfh.clinic_setting s`;
+  SELECT (extract(epoch FROM s.join_window_before) / 60)::int AS minutes
+  FROM lfh.clinic_setting s, lfh.appointment a
+  WHERE a.id = $1::uuid AND lower(a.slot) > now()`;
 
 /** The soonest other proof waiting for review, for "Next" after a decision. $1 = the payment just reviewed. */
 export const NEXT_TO_REVIEW = `

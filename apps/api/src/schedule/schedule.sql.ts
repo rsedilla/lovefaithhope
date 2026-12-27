@@ -156,6 +156,16 @@ export const RANGE_INSTANTS = `
   SELECT ($1::date)::timestamp AT TIME ZONE 'Asia/Manila' AS from_ts,
          ($2::date + 1)::timestamp AT TIME ZONE 'Asia/Manila' AS to_ts`;
 
+/**
+ * Whether the contact's link to the client of seat `p` has ended. Null for a therapist who no longer sees the contact
+ * or this client: row-level security then hides the links, so "not ended" would be a guess (§4.2).
+ */
+export const CONTACT_LINK_ENDED = `CASE WHEN lfh.can_see_client(p.client_id) AND lfh.guardian_has_email(p.guardian_id) IS NOT NULL
+                               THEN EXISTS (SELECT 1 FROM lfh.guardian_client_link l
+                                            WHERE l.guardian_id = p.guardian_id AND l.client_id = p.client_id AND l.status = 'revoked')
+                                    AND NOT EXISTS (SELECT 1 FROM lfh.guardian_client_link l
+                                                    WHERE l.guardian_id = p.guardian_id AND l.client_id = p.client_id AND l.status = 'confirmed') END`;
+
 /** One therapist's sessions in a range, each with its seats. No payment or proof row is read (§5.26). */
 export const CALENDAR_APPOINTMENTS = `
   SELECT a.id, lower(a.slot) AS start_at, upper(a.slot) AS end_at, a.mode::text AS mode, a.status::text AS status,
@@ -167,7 +177,8 @@ export const CALENDAR_APPOINTMENTS = `
                              'firstName', (SELECT coalesce(c.preferred_name, c.given_name)
                                            FROM lfh.client c WHERE c.id = p.client_id),
                              'status', p.status::text,
-                             'paymentRequired', p.payment_required)
+                             'paymentRequired', p.payment_required,
+                             'linkEnded', ${CONTACT_LINK_ENDED})
                            ORDER BY p.created_at, p.id)
                    FROM lfh.appointment_participant p WHERE p.appointment_id = a.id), '[]'::jsonb) AS seats
   FROM lfh.appointment a
