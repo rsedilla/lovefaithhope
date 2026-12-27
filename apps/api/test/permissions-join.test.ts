@@ -369,6 +369,24 @@ describe('cases 1, 2 and 4: another family’s session, the shared Dyad, a pendi
     await assertRefused(a.browser, s.id, 'the own seat is confirmed, the session is not');
   });
 
+  it('case 3: the booked contact’s link has ended: they get no Zoom link, and the child’s other linked parent still does (§7.4)', async () => {
+    const booked = await family();
+    const other = await family();
+    await owner.query(
+      `INSERT INTO lfh.guardian_client_link (guardian_id, client_id, relationship, status, requested_by_user_id, confirmed_by_user_id, confirmed_at)
+       VALUES ($1, $2, 'father', 'confirmed', $3, $3, now())`,
+      [other.guardianId, booked.clientId, byUser],
+    );
+    const s = await session([booked], '5 minutes');
+    await owner.query(
+      `UPDATE lfh.guardian_client_link SET status = 'revoked', revoked_at = now(), revoke_reason = 'other', revoked_by_user_id = $3
+       WHERE guardian_id = $1 AND client_id = $2`,
+      [booked.guardianId, booked.clientId, byUser],
+    );
+    await assertRefused(booked.browser, s.id, 'the contact whose link ended');
+    await assertOpens(other.browser, s, 'the other linked parent');
+  });
+
   it('case 4: a parent with only a pending link to the child gets no link, the same 404', async () => {
     const a = await family();
     const s = await session([a], '5 minutes');

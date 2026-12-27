@@ -364,6 +364,19 @@ describe('case 5: Therapist 2 reaches only their own calendar and caseload (SKIL
     assert.equal((await owner.query('SELECT 1 FROM lfh.appointment WHERE therapist_id = $1 AND created_by_user_id = $2', [t1.therapistId, t2.id])).rowCount, 0);
   });
 
+  it('case 5: a session names its own therapist, so the office moves it by that calendar; Therapist 2 gets neither', async () => {
+    const made = await bookFor(b1, 'me', staffBody(famA, plain));
+    assert.equal(made.status, 201, JSON.stringify(made.body));
+    const id = (made.body as Json).id as string;
+    const seen = await desk.get(`/staff/appointments/${id}`);
+    assert.equal((seen.body as Json).therapistId, t1.therapistId);
+    const day = manilaDate(6);
+    const slots = (who: string) => `/staff/therapists/${who}/free-slots?bookingTypeId=${plain.id}&mode=online&from=${day}&to=${day}`;
+    assert.equal((await desk.get(slots('me'))).status, 404, 'the coordinator has no calendar of their own');
+    assert.equal((await desk.get(slots(t1.therapistId))).status, 200);
+    assertLooksNotFound(await b2.get(`/staff/appointments/${id}`), await b2.get(`/staff/appointments/${NIL}`), 'the session');
+  });
+
   it('case 5: Therapist 2 cannot make a client visible by adding a seat for a client not on their caseload', async () => {
     const stranger = await makeFamily(owner); // on nobody's caseload
     const missing = await bookFor(b2, 'me', { ...staffBody(stranger, plain), clientId: NIL });

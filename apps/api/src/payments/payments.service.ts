@@ -90,6 +90,7 @@ interface PaymentSeatRow extends SeatRow {
 }
 
 interface ReviewRow extends SeatRow {
+  contact_linked: boolean;
   payment_id: string;
   method: PaymentMethod;
   added_at: Date;
@@ -296,6 +297,7 @@ export class PaymentsService {
           method: r.method,
           addedAt: clinicIso(r.added_at),
           addedBy: { source: r.source, name: r.added_by_name ?? '', you: r.by_you },
+          contactLinked: r.contact_linked,
         })),
       };
     });
@@ -569,7 +571,7 @@ export class PaymentsService {
       ? ((await c.query<{ queued: boolean }>(SQL.CONFIRMATION_QUEUED, [row.participant_id])).rows[0]?.queued ?? false)
       : false;
     const minutes =
-      approved && row.mode === 'online' ? ((await c.query<{ minutes: number }>(SQL.JOIN_WINDOW, [])).rows[0]?.minutes ?? null) : null;
+      approved && row.mode === 'online' ? ((await c.query<{ minutes: number }>(SQL.JOIN_WINDOW, [row.appointment_id])).rows[0]?.minutes ?? null) : null;
     const next = (await c.query<{ payment_id: string; child_first_name: string; start_at: Date }>(SQL.NEXT_TO_REVIEW, [row.payment_id])).rows[0];
     if (next) {
       // "Next: <child>" names another seat's child: that read is in the access log too (§10.5).

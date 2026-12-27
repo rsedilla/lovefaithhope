@@ -1944,6 +1944,8 @@ export interface components {
             firstName?: string | null;
             /** @enum {string} */
             state: "confirmed" | "waiting_for_payment" | "waiting_for_clinic" | "waitlisted" | "cancelled" | "attended" | "no_show";
+            /** @description The contact’s link to this seat’s client has ended, so a seat not confirmed yet can’t be confirmed with them (§5.18); never why. Another linked parent may still join a confirmed seat (§7.4). Null for a therapist who no longer sees the contact or the client. */
+            linkEnded: boolean | null;
         };
         CalendarAppointment: {
             /** Format: uuid */
@@ -2180,6 +2182,11 @@ export interface components {
             status: "pending" | "tentative" | "confirmed" | "cancelled" | "completed";
             /** Format: uuid */
             bookingTypeId: string;
+            /**
+             * Format: uuid
+             * @description Whose calendar the session is in: the free times to move it to are this therapist’s.
+             */
+            therapistId: string;
             /** @description False once the session is cancelled or completed. */
             canChange: boolean;
             rulesApproved: boolean;
@@ -2435,6 +2442,8 @@ export interface components {
             addedAt: string;
             /** @description Who added it (ADR 0047 Decision 4). */
             addedBy: components["schemas"]["AddedBy"];
+            /** @description The contact’s link to the client is live. False: the proof can’t be approved, only rejected (§5.18). */
+            contactLinked: boolean;
         };
         ReviewList: {
             /** @description Proofs waiting for review, soonest session first; at most 100. */
@@ -2545,6 +2554,8 @@ export interface components {
             addedAt: string;
             /** @description Who added it (ADR 0047 Decision 4). */
             addedBy: components["schemas"]["AddedBy"];
+            /** @description The contact’s link to the client is live. False: the proof can’t be approved, only rejected (§5.18). */
+            contactLinked: boolean;
             /**
              * @description `submitted` = waiting for review.
              * @enum {string}
@@ -2571,8 +2582,6 @@ export interface components {
             sessionCancelled: boolean;
             /** @description True when an approval’s confirmation would reach the contact: linked, an address on file, and a session that has not started (§8.2, §8.25). */
             willEmail: boolean;
-            /** @description The contact’s link to the client is live. False: the proof can’t be approved, only rejected (§5.18). */
-            contactLinked: boolean;
         };
         NextProof: {
             /** Format: uuid */
@@ -2586,7 +2595,7 @@ export interface components {
             proof: components["schemas"]["PaymentReview"];
             /** @description True when the seat’s confirmation email is queued and can reach the contact (approve only; §8.2, §8.25). */
             confirmationQueued: boolean;
-            /** @description For an approved online seat: how many minutes before the session the Join button shows (a setting, §7.4). */
+            /** @description For an approved online seat: how many minutes before the session the Join button shows (a setting, §7.4). Null once the session has started. */
             joinWindowMinutes?: number | null;
             /** @description The soonest other proof waiting for review. */
             next?: components["schemas"]["NextProof"] | null;

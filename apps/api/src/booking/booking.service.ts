@@ -303,6 +303,7 @@ function staffAppointment(a: StaffAppointmentRow, exceptions: ExceptionRule[] = 
     room: a.room,
     status: a.status,
     bookingTypeId: a.booking_type_id,
+    therapistId: a.therapist_id,
     canChange: a.can_change,
     rulesApproved: a.rules_approved,
     seats: a.seats.map((s) => ({

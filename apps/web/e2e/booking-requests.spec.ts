@@ -495,6 +495,11 @@ async function clinicOwner(page: Page): Promise<void> {
   setUsualHours(t);
   await signInStaff(page, t);
 }
+/** Usual hours for the therapist of a session: Move offers that calendar's free times, not the signed-in account's. */
+function hoursFor(appointmentId: string): void {
+  const therapistId = sql(`SELECT therapist_id FROM lfh.appointment WHERE id = :'a';`, { a: appointmentId });
+  setUsualHours({ therapistId } as Parameters<typeof setUsualHours>[0]);
+}
 /** A Tuesday to Friday, `from` days ahead or a little later: a full day of the usual hours. */
 function weekday(from: number): number {
   const dow = new Date(`${manilaDate(from)}T00:00:00Z`).getUTCDay();
@@ -511,6 +516,7 @@ test('Move and Cancel for a contact whose link ended give the true reason, befor
   const problems = watchConsole(page);
   const f = await family(['Yna']);
   const id = await session(f, 'Yna', { start: at('10:00', weekday(6)), seat: 'confirmed' });
+  hoursFor(id);
   await clinicOwner(page);
   // Positive control: while the link is live the page names the email.
   await page.goto(`/staff/cancel?id=${id}`, { waitUntil: 'networkidle' });
@@ -547,6 +553,7 @@ test('Move and Cancel for a contact whose link ended give the true reason, befor
 test('the link ends while the page is open: Moved, Cancelled and the declined box use the answer, not what the page loaded', async ({ page }, info) => {
   const day = weekday(8);
   const [move, cancel, no] = [await waiting('Yna', day), await waiting('Yna', day, '11:00'), await waiting('Yna', day, '15:00')];
+  hoursFor(move.id);
   await clinicOwner(page);
 
   await page.goto(`/staff/move?id=${move.id}`, { waitUntil: 'networkidle' });

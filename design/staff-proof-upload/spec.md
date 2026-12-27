@@ -258,6 +258,19 @@ The reject screen is `design/payment-proof/` screen 17/18; only these strings di
 
 SU-97 is not used.
 
+**A cancelled booking, and the calendar (added 2026-12-27).** All `NEEDS CLINIC APPROVAL`; none is drawn.
+
+| ID | When | Text |
+|---|---|---|
+| SU-100 | Rejecting a screenshot of a cancelled session or seat | Hint SU-72 and button SU-74, whoever added it, and no "{parent} will see" box: a cancelled booking shows no payment in the portal. SU-90 still shows for an ended link, and SU-73 for a screenshot staff added. Line under the buttons: "{child}'s booking was cancelled, so there is no seat to confirm." No count |
+| SU-101 | After rejecting it | "Not accepted. {child}'s booking was cancelled." Then who was told, as SU-75, SU-92 or the built portal line. No count |
+| SU-102 | Session panel on My calendar, a seat waiting for payment whose contact's link has ended; in place of "{child}'s family gets no Join button until…" | "The contact's link to {child} has ended, so this seat can't be confirmed, even with a payment." When it is the session's only seat, also: "Cancel the session. If it should still happen, book it again with a contact who is linked to {child}." "Add payment screenshot" stays |
+| SU-103 | "Use a different link for this session", when every contact's link has ended | "For this one session, this link is used instead of your usual link. A contact who is no longer linked to the client can't join from the portal. Another parent who is linked and has an account can, once the session is confirmed." (`SKILL.md` §7.4) |
+
+- **To review:** the SU-71 note is not on the card of an ended link either.
+- **Session already started:** the Join button sentence after approving (SU-88) is left out.
+- **A therapist** is told only while they still see that contact through another client; otherwise the API gives null and the panel keeps its usual text. Launch 2 has no such account (`SKILL.md` §4.23).
+
 - **When the seat can't take a screenshot,** its own box replaces the form as today, in the built order: SU-57, SU-58, SU-59, SU-60 (link ended: SU-98), SU-61. SU-96 does not show with any of them; it shows only above an open form, and after adding. SU-59 stays as it is: its "Review the waiting one" opens the page with SU-85.
 - SU-96 stands above the seat card, and above any error box. It is not an alert and doesn't take focus.
 - After adding, the page uses the seat in the answer, not the one it loaded, because the link can end while the form is open.
@@ -389,3 +402,4 @@ The project owner answered 3, 4, 5, 7, 10 and 11 on 2026-12-14 (ADR 0047). Quest
 | 2026-12-17 | SU-69 on sending no longer says "Nothing was added" (Guardian run 1) | UI/UX & Content Designer |
 | 2026-12-17 | PP-04: the join minutes come from the API. PP-06 and the Join gate note point to `design/join-session/spec.md` (ADR 0050) | UI/UX & Content Designer |
 | 2026-12-24 | §5 "Will the family be emailed?": SU-85 to SU-99, for a contact with no email and a contact whose link to the client has ended (`SKILL.md` §8.25) | UI/UX & Content Designer |
+| 2026-12-27 | SU-100 to SU-103: rejecting for a cancelled booking, and an ended link on My calendar; SU-71 not on the To review card of an ended link | Chief AI |

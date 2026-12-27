@@ -2,7 +2,7 @@ import { type Page, type TestInfo, expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { crc32, deflateSync } from 'node:zlib';
-import { createParent, ownClientIp, sql } from './account-kit';
+import { createParent, createStaff, ownClientIp, sql } from './account-kit';
 import { tab } from './children-kit';
 import { expectNoAxeViolations, shot, watchConsole } from './helpers';
 import { phoneAt375 } from './leftovers-kit';
@@ -1139,5 +1139,125 @@ test.describe('Payment proofs: will the family be emailed? (SKILL.md §5.18, §8
     await send();
     await expect(page.locator('.pp-ended')).toContainText('Ana’s link to Mika has ended');
     await expect(page.getByRole('main')).not.toContainText(NOT_FOR_ENDED);
+  });
+});
+
+test.describe('Small known problems: what staff read after a decision, for an ended link, and on the Move page', () => {
+  const FIXES = fileURLToPath(new URL('../../../qa/dev-screens/small-fixes', import.meta.url));
+  const look = async (page: Page, info: TestInfo, name: string, wholePage = true) => {
+    await noSidewaysScroll(page, name);
+    await expectTargets(page);
+    await expectNoAxeViolations(page);
+    if (!wholePage) await page.evaluate(() => window.scrollTo(0, 0));
+    await shot(page, info, name, wholePage, FIXES);
+  };
+  async function office(page: Page): Promise<{ t: TherapistAccount; typeId: string }> {
+    test.setTimeout(180_000);
+    page.setDefaultTimeout(15_000);
+    const typeId = makePaidType();
+    const t = await createTherapist('admin', 'Admin Test F. (synthetic)');
+    setUsualHours(t);
+    await signInStaff(page, t);
+    return { t, typeId };
+  }
+
+  test('approving a session that has started never mentions the Join button, also for a family with an account', async ({ page }, info) => {
+    const { t, typeId } = await office(page);
+    const seat = seatFor(t, typeId, 'Ana', 'Mika', manilaDate(2), '10:00');
+    linkAccount(seat.seatId, (await createParent()).id);
+    sql(`UPDATE lfh.appointment SET slot = tstzrange(now() - interval '20 minutes', now() + interval '40 minutes') WHERE id = :'a';`, { a: seat.appointmentId });
+    const proof = proofFor(seat.seatId, t.id, 'gcash', '');
+    await page.goto(`/staff/payments?proof=${proof}`, { waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: 'Approve and confirm seat' }).click();
+    await expect(page.getByRole('heading', { name: 'Approved. Mika’s seat is confirmed.' })).toBeFocused();
+    await expect(page.locator('.pp-result')).toContainText('No email goes out for this one. Please tell the family yourself.');
+    await expect(page.locator('.pp-result')).not.toContainText('Join button');
+    await look(page, info, '1-approved-already-started', false);
+  });
+
+  test('rejecting for a cancelled session: no seat waits for payment and nobody is said to see the reason (SU-100, SU-101)', async ({ page }, info) => {
+    const { t, typeId } = await office(page);
+    const seat = seatFor(t, typeId, 'Ana', 'Mika', dayFor(info), '09:00');
+    const parent = await createParent();
+    linkAccount(seat.seatId, parent.id);
+    const proof = proofFor(seat.seatId, parent.id, 'gcash', '');
+    sql(`UPDATE lfh.appointment SET status = 'cancelled', cancellation_reason = 'other' WHERE id = :'a';`, { a: seat.appointmentId });
+    await page.goto(`/staff/payments?proof=${proof}`, { waitUntil: 'networkidle' });
+    await page.getByRole('button', { name: 'Reject', exact: true }).click();
+    const main = page.getByRole('main');
+    await page.getByLabel('Screenshot is unclear or cut off').check();
+    await expect(main).toContainText('Only the clinic sees this reason.');
+    await expect(main).toContainText('Mika’s booking was cancelled, so there is no seat to confirm.');
+    await expect(main).not.toContainText(/Ana will see|waiting for payment|more screenshot|last screenshot|tell the family/);
+    await look(page, info, '2a-reject-cancelled-session');
+    await page.getByRole('button', { name: 'Reject screenshot' }).click();
+    await expect(page.getByRole('heading', { name: 'Not accepted. Mika’s booking was cancelled.' })).toBeFocused();
+    await expect(page.locator('.pp-result')).not.toContainText(/waiting for payment|more screenshot/);
+    expect(proofState(proof)).toBe('rejected/unclear');
+    await look(page, info, '2b-rejected-cancelled-session', false);
+  });
+
+  test('an ended link: no “Before approving” in To review; the session panel and its Zoom link promise no Join button (SU-102, SU-103)', async ({ page }, info) => {
+    const { t, typeId } = await office(page);
+    const day = dayFor(info);
+    const gone = seatFor(t, typeId, 'Ana', 'Mika', day, '09:00');
+    const live = seatFor(t, typeId, 'Carla', 'Sofia', day, '11:00');
+    for (const s of [gone, live]) proofFor(s.seatId, t.id, 'gcash', '');
+    endLinkOf(gone.seatId);
+    await page.goto('/staff/payments?tab=review', { waitUntil: 'networkidle' });
+    const card = (surname: string) => page.locator('.pp-review > li').filter({ hasText: surname });
+    await expect(card(live.surname)).toContainText('Before approving');
+    await expect(card(gone.surname)).toContainText('Added by');
+    await expect(card(gone.surname)).not.toContainText('Before approving');
+    await card(gone.surname).scrollIntoViewIfNeeded();
+    await look(page, info, '3-to-review-link-ended');
+
+    await page.goto(`/staff/calendar?view=day&date=${day}`, { waitUntil: 'networkidle' });
+    await page.locator('button.sess').filter({ hasText: 'Mika' }).first().click();
+    const panel = page.getByRole('dialog');
+    await expect(panel).toContainText('The contact’s link to Mika has ended, so this seat can’t be confirmed, even with a payment. Cancel the session.');
+    await expect(panel).not.toContainText('Join button');
+    await expect(panel.getByRole('link', { name: /Add payment screenshot/ })).toBeVisible();
+    await look(page, info, '4a-session-link-ended', false);
+    await panel.getByRole('button', { name: 'Use a different link for this session' }).click();
+    await expect(page.getByRole('dialog')).toContainText('A contact who is no longer linked to the client can’t join from the portal. Another parent who is linked and has an account can, once the session is confirmed.');
+    await expect(page.getByRole('dialog')).not.toContainText('Join button');
+    await look(page, info, '4b-zoom-link-link-ended', false);
+
+    await page.goto(`/staff/calendar?view=day&date=${day}`, { waitUntil: 'networkidle' });
+    await page.locator('button.sess').filter({ hasText: 'Sofia' }).first().click();
+    await expect(page.getByRole('dialog')).toContainText('Sofia’s family gets no Join button until the clinic approves their payment.');
+  });
+
+  test('Move shows the free times of the session’s therapist, for an account with no calendar and for another therapist’s hours', async ({ page }, info) => {
+    test.setTimeout(180_000);
+    page.setDefaultTimeout(15_000);
+    const typeId = makePaidType();
+    const t = await createTherapist('therapist', 'Liza T. (synthetic)');
+    setUsualHours(t);
+    const day = dayFor(info);
+    const seat = seatFor(t, typeId, 'Ana', 'Mika', day, '09:00');
+    const idle = await createTherapist('admin', 'Admin Test G. (synthetic)'); // on the calendar, with no hours
+    for (const who of [await createStaff('coordinator'), idle]) {
+      await page.context().clearCookies();
+      await signInStaff(page, who);
+      const asked = page.waitForRequest((r) => r.url().includes('/free-slots'));
+      await page.goto(`/staff/move?id=${seat.appointmentId}`, { waitUntil: 'networkidle' });
+      expect((await asked).url()).toContain(`/therapists/${t.therapistId}/free-slots`);
+      await expect(page.getByText('The free times didn’t load')).toHaveCount(0);
+      const time = page.locator('.bk-slots .radio').filter({ hasNotText: 'Another time' }).last();
+      await expect(time).toBeVisible();
+    }
+    await look(page, info, '5-move-free-times');
+    await page.locator('.bk-slots .radio').filter({ hasNotText: 'Another time' }).last().click();
+    await page.getByRole('button', { name: 'Move the session' }).click();
+    await expect(page.getByText(/^Moved\./)).toBeVisible();
+    expect(sql(`SELECT revision::text FROM lfh.appointment WHERE id = :'a';`, { a: seat.appointmentId })).toBe('2');
+
+    // A day off for that therapist: said without "your hours".
+    await page.goto(`/staff/move?id=${seat.appointmentId}`, { waitUntil: 'networkidle' });
+    sql(`DELETE FROM lfh.therapist_weekly_hours WHERE therapist_id = :'t';`, { t: t.therapistId });
+    await page.reload({ waitUntil: 'networkidle' });
+    await expect(page.getByText('No free times on this day. Choose another day, or another time below.')).toBeVisible();
   });
 });

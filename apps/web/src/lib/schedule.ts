@@ -282,6 +282,16 @@ export function sessionLabel(a: CalendarAppointment): string {
   return `${timeRange(clockOf(a.start), clockOf(a.end))}, ${sessionNames(a)}, ${a.service}, ${modeLine(a).toLowerCase()}${status ? `, ${status.toLowerCase()}` : ''}. Open details.`;
 }
 
+/**
+ * SU-102: a seat waiting for payment whose contact's link has ended, in the session panel. No contact is named: the
+ * calendar doesn't hold the name. What to do only when it is the session's one seat, because it cancels the session.
+ */
+export function endedSeatText(firstName: string | null | undefined, only: boolean): string {
+  const child = firstName ?? 'this client';
+  const why = `The contact’s link to ${child} has ended, so this seat can’t be confirmed, even with a payment.`;
+  return only ? `${why} Cancel the session. If it should still happen, book it again with a contact who is linked to ${child}.` : why;
+}
+
 export interface DaySummary {
   readonly sessions: number;
   readonly waiting: number;

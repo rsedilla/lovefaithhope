@@ -5,6 +5,7 @@ import { api } from '@/api/client';
 import { problemOf } from '@/lib/auth';
 import { modeWord } from '@/lib/booking';
 import {
+  bookingCancelled,
   METHODS,
   type PaymentReview,
   type ProofSeat,
@@ -103,7 +104,7 @@ export function DecisionBanner({ decision, onNext }: { decision: ReviewDecision;
       <div>
         <FocusHeading className="pp-done-h">{title}</FocusHeading>
         <p>
-          {text} <Flag kind="clinic" note={decision.proof.status === 'approved' ? 'SU-88' : 'SU-92'} />
+          {text} <Flag kind="clinic" note={decision.proof.status === 'approved' ? 'SU-88' : bookingCancelled(decision.proof) ? 'SU-101' : 'SU-92'} />
         </p>
         {decision.next ? (
           <p className="row-actions">
@@ -421,6 +422,9 @@ export function ReviewScreen({
   const lead = staffAddedLead(proof);
   const staffAdded = proof.addedBy.source === 'staff';
   const linkEnded = !proof.contactLinked;
+  // Nothing of a cancelled booking's screenshot shows in the portal, so nobody "will see" the reason (SU-100).
+  const cancelled = bookingCancelled(proof);
+  const clinicOnly = staffAdded || linkEnded || cancelled;
   // A waiting proof that can't be approved because the link ended; a cancelled session comes first (SU-85).
   const cantConfirm = waiting && linkEnded && !proof.sessionCancelled;
 
@@ -451,7 +455,7 @@ export function ReviewScreen({
             <fieldset className="field" aria-describedby={`pr-hint${refusal?.kind === 'reason' ? ' pr-err' : ''}`}>
               <legend className="pp-legend">Why can’t you accept it?</legend>
               <p className="hint" id="pr-hint">
-                {staffAdded || linkEnded
+                {clinicOnly
                   ? 'Only the clinic sees this reason.'
                   : `${parent} gets no email about it. The reason is kept with the screenshot.`}{' '}
                 <Flag kind="clinic" note="reason list" />
@@ -481,7 +485,7 @@ export function ReviewScreen({
                 ))}
               </div>
             </fieldset>
-            {chosen && !staffAdded && !linkEnded ? (
+            {chosen && !clinicOnly ? (
               <div className="pp-preview-msg" aria-live="polite">
                 <b>{parent} will see</b>
                 <span>{parentReason(chosen.id, proof.moreAllowed > 0)}</span>
@@ -505,14 +509,20 @@ export function ReviewScreen({
             <div className="pp-acts">
               <button className="btn btn-primary btn-block" type="submit" disabled={busy !== null}>
                 {busy === 'reject' ? <span className="spinner" aria-hidden="true" /> : null}
-                {staffAdded || linkEnded ? 'Reject screenshot' : 'Reject and tell the family'}
+                {clinicOnly ? 'Reject screenshot' : 'Reject and tell the family'}
               </button>
               <button className="btn btn-ghost btn-block" type="button" onClick={() => onStep('view')} disabled={busy !== null}>
                 Back
               </button>
               <p className="pp-small">
-                {child}’s seat stays waiting for payment.{' '}
-                {linkEnded
+                {cancelled ? (
+                  <>
+                    {child}’s booking was cancelled, so there is no seat to confirm. <Flag kind="clinic" note="SU-100" />
+                  </>
+                ) : (
+                  `${child}’s seat stays waiting for payment. `
+                )}
+                {linkEnded || cancelled
                   ? null
                   : proof.moreAllowed > 0
                   ? `${staffAdded ? 'The seat' : parent} can take ${proof.moreAllowed === 1 ? '1 more screenshot' : `${proof.moreAllowed} more screenshots`}.`

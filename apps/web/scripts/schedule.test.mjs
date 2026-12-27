@@ -7,6 +7,7 @@ import {
   blockOnHour,
   blockTimeOnDay,
   daySummary,
+  endedSeatText,
   hourSpan,
   instant,
   isYmd,
@@ -200,5 +201,14 @@ describe('calendar words', () => {
     const span = hourSpan(early, ['2027-01-13']);
     assert.equal(span[0], 7);
     assert.equal(span.at(-1), 19);
+  });
+});
+
+describe('a seat whose contact’s link has ended (SU-102)', () => {
+  it('says the seat can’t be confirmed; what to do only when it is the session’s one seat', () => {
+    const why = 'The contact’s link to Mika has ended, so this seat can’t be confirmed, even with a payment.';
+    assert.equal(endedSeatText('Mika', false), why);
+    assert.equal(endedSeatText('Mika', true), `${why} Cancel the session. If it should still happen, book it again with a contact who is linked to Mika.`);
+    assert.match(endedSeatText(null, false), /link to this client has ended/);
   });
 });

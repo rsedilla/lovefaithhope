@@ -386,7 +386,8 @@ function ReviewPanel({ data, onRetry, onOpen }: { data: Loaded<readonly ReviewPr
       ) : (
         <ul className="pp-review">
           {data.map((p) => {
-            const lead = staffAddedLead(p);
+            // SU-71 isn't drawn for an ended link: nothing can be approved (spec "Will the family be emailed?").
+            const lead = p.contactLinked ? staffAddedLead(p) : null;
             return (
               <li key={p.paymentId} className="card panel">
                 <h2>

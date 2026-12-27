@@ -472,6 +472,37 @@ describe('will the family be emailed (SKILL.md §5.18, §8.2, §8.25; ADR 0055)'
     assert.deepEqual([reach(no.proof), no.confirmationQueued], [NO_EMAIL, false]);
   });
 
+  it('case 16: the Join button’s minutes are given only for an online session that has not started', async () => {
+    const ahead = await waitingProof();
+    assert.equal(typeof ((await approve(desk, ahead.paymentId)).body as Json).joinWindowMinutes, 'number');
+    const begun = await waitingProof();
+    await owner.query("UPDATE lfh.appointment SET slot = tstzrange(now() - interval '20 minutes', now() + interval '40 minutes') WHERE id = $1", [begun.appointmentId]);
+    const r = (await approve(desk, begun.paymentId)).body as Json;
+    // Frees the therapist's time now, which the join-window tests below use.
+    await owner.query("UPDATE lfh.appointment SET status = 'cancelled', cancellation_reason = 'other' WHERE id = $1", [begun.appointmentId]);
+    assert.deepEqual([r.proof.status, r.joinWindowMinutes, r.confirmationQueued], ['approved', null, false]);
+  });
+
+  it('case 15 and 16: To review and the session’s calendar say the link ended to the office; a therapist, who then no longer sees the contact, is not told', async () => {
+    const live = await waitingProof();
+    const gone = await waitingProof();
+    const seen = async (b: Browser, who: string, appointmentId: string) => {
+      const start = (await owner.query<{ d: string }>("SELECT to_char(lower(slot) AT TIME ZONE 'Asia/Manila', 'YYYY-MM-DD') AS d FROM lfh.appointment WHERE id = $1", [appointmentId])).rows[0]!.d;
+      const r = await b.get(`/staff/therapists/${who}/calendar?view=day&date=${start}`);
+      const a = (((r.body as Json).appointments ?? []) as Json[]).find((x) => x.id === appointmentId);
+      return a ? (a.unconfirmedSeats as Json[]).map((s) => s.linkEnded) : r.status;
+    };
+    assert.deepEqual(await seen(b1, 'me', gone.appointmentId), [false]);
+    await endLink(gone.family);
+    const waits = ((await desk.get('/staff/payments/to-review')).body as Json).proofs as Json[];
+    const linked = (id: string) => waits.find((p) => p.paymentId === id)?.contactLinked;
+    assert.deepEqual([linked(live.paymentId), linked(gone.paymentId)], [true, false]);
+    assert.deepEqual(await seen(b1, 'me', live.appointmentId), [false]);
+    assert.deepEqual(await seen(b1, 'me', gone.appointmentId), [null]);
+    assert.deepEqual(await seen(desk, t1.therapistId, gone.appointmentId), [true]);
+    assert.equal(await seen(b2, t1.therapistId, gone.appointmentId), 404, 'case 5: never another therapist');
+  });
+
   for (const account of [true, false]) {
     it(`case 16: the link ended (${account ? 'with' : 'without'} an address): approve is 409 link_ended and changes nothing; adding and rejecting still work; nobody is told`, async () => {
       const { family, seat, paymentId } = await waitingProof({ account, by: boss });
@@ -545,7 +576,7 @@ describe('will the family be emailed (SKILL.md §5.18, §8.2, §8.25; ADR 0055)'
     assert.equal(await seatStatus(owner, seat), 'confirmed');
   });
 
-  it('case 15: neither fact reaches a parent or a therapist, nor the lists of the office', async () => {
+  it('case 15: neither fact reaches a parent or a therapist; of the office’s lists only To review says whether the link is live', async () => {
     const { family, seat, paymentId } = await waitingProof({ by: boss });
     const parent = await signedIn(server, family.parent!);
     const clinic = await parent.get(`/portal/seats/${seat}/clinic-proof`);
@@ -562,9 +593,10 @@ describe('will the family be emailed (SKILL.md §5.18, §8.2, §8.25; ADR 0055)'
       }
       assert.equal((await approve(who, (own.body as Json).paymentId as string)).status, 403);
     }
-    for (const list of ['to-review', 'no-proof']) {
-      assert.ok(!/willEmail|contactLinked/.test(JSON.stringify((await desk.get(`/staff/payments/${list}`)).body)), list);
-    }
+    const list = async (name: string) => JSON.stringify((await desk.get(`/staff/payments/${name}`)).body);
+    assert.ok(!/willEmail|contactLinked/.test(await list('no-proof')), 'no-proof');
+    assert.ok(!/willEmail/.test(await list('to-review')), 'to-review');
+    for (const who of [parent, b1, b2]) assert.equal((await who.get('/staff/payments/to-review')).status, 403);
   });
 });
 

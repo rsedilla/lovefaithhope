@@ -11137,10 +11137,16 @@
               "attended",
               "no_show"
             ]
+          },
+          "linkEnded": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "The contact’s link to this seat’s client has ended, so a seat not confirmed yet can’t be confirmed with them (§5.18); never why. Another linked parent may still join a confirmed seat (§7.4). Null for a therapist who no longer sees the contact or the client."
           }
         },
         "required": [
-          "state"
+          "state",
+          "linkEnded"
         ]
       },
       "CalendarAppointment": {
@@ -11825,6 +11831,11 @@
             "type": "string",
             "format": "uuid"
           },
+          "therapistId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Whose calendar the session is in: the free times to move it to are this therapist’s."
+          },
           "canChange": {
             "type": "boolean",
             "description": "False once the session is cancelled or completed."
@@ -11859,6 +11870,7 @@
           "mode",
           "status",
           "bookingTypeId",
+          "therapistId",
           "canChange",
           "rulesApproved",
           "seats",
@@ -12590,6 +12602,10 @@
                 "$ref": "#/components/schemas/AddedBy"
               }
             ]
+          },
+          "contactLinked": {
+            "type": "boolean",
+            "description": "The contact’s link to the client is live. False: the proof can’t be approved, only rejected (§5.18)."
           }
         },
         "required": [
@@ -12610,7 +12626,8 @@
           "paymentId",
           "method",
           "addedAt",
-          "addedBy"
+          "addedBy",
+          "contactLinked"
         ]
       },
       "ReviewList": {
@@ -12912,6 +12929,10 @@
               }
             ]
           },
+          "contactLinked": {
+            "type": "boolean",
+            "description": "The contact’s link to the client is live. False: the proof can’t be approved, only rejected (§5.18)."
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -12975,10 +12996,6 @@
           "willEmail": {
             "type": "boolean",
             "description": "True when an approval’s confirmation would reach the contact: linked, an address on file, and a session that has not started (§8.2, §8.25)."
-          },
-          "contactLinked": {
-            "type": "boolean",
-            "description": "The contact’s link to the client is live. False: the proof can’t be approved, only rejected (§5.18)."
           }
         },
         "required": [
@@ -13000,14 +13017,14 @@
           "method",
           "addedAt",
           "addedBy",
+          "contactLinked",
           "status",
           "reviewedByYou",
           "number",
           "imageKept",
           "state",
           "sessionCancelled",
-          "willEmail",
-          "contactLinked"
+          "willEmail"
         ]
       },
       "NextProof": {
@@ -13049,7 +13066,7 @@
           "joinWindowMinutes": {
             "type": "number",
             "nullable": true,
-            "description": "For an approved online seat: how many minutes before the session the Join button shows (a setting, §7.4)."
+            "description": "For an approved online seat: how many minutes before the session the Join button shows (a setting, §7.4). Null once the session has started."
           },
           "next": {
             "nullable": true,
