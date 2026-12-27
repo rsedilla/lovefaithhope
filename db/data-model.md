@@ -3385,7 +3385,7 @@ Notes:
 
 ## 6. Retention and erasure
 
-**All periods below are placeholders for discussion: `NEEDS CLINIC APPROVAL` and `NEEDS COUNSEL REVIEW`.** The Full-Stack Developer implements whatever is approved; nothing here is a legal opinion.
+**All periods below are placeholders for discussion: `NEEDS CLINIC APPROVAL` and `NEEDS COUNSEL REVIEW`.** The Full-Stack Developer implements whatever is approved; nothing here is a legal opinion. They are approved before accounts open on production (Launch 2) and before its database holds any family data (`SKILL.md` §10.11, ADR 0059).
 
 ### 6.1 Retention table
 
