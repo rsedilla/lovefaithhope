@@ -710,7 +710,7 @@ function SessionDialog({
   const when = `${shortDayYear(day)}, ${timeRange(clockOf(a.start), clockOf(a.end))}`;
   const live = [...a.confirmedSeats, ...a.unconfirmedSeats];
   const waitingPay = a.unconfirmedSeats.filter((s) => s.state === 'waiting_for_payment');
-  // An ended link: no payment can confirm the seat, and that family has no Join button (SU-102, SU-103).
+  // An ended link: no payment can confirm the seat, so nobody can join for it (SU-102).
   const payable = waitingPay.filter((s) => s.linkEnded !== true);
   const ended = waitingPay.filter((s) => s.linkEnded === true);
   const cancelled = a.status === 'cancelled';
@@ -734,7 +734,7 @@ function SessionDialog({
       <SessionLinkDialog
         appointmentId={a.id}
         names={sessionNames(a)}
-        noJoin={live.length > 0 && live.every((s) => s.linkEnded === true)}
+        contactsEnded={live.length > 0 && live.every((s) => s.linkEnded === true)}
         onClose={onClose}
         onBack={() => setPane('details')}
         onSaved={(text) => {
@@ -899,15 +899,15 @@ function SessionDialog({
 function SessionLinkDialog({
   appointmentId,
   names,
-  noJoin,
+  contactsEnded,
   onClose,
   onBack,
   onSaved,
 }: {
   appointmentId: string;
   names: string;
-  /** Every contact's link has ended: no family has a Join button for this session. */
-  noJoin: boolean;
+  /** Every seat's contact has an ended link. Another linked parent may still join a confirmed seat (§7.4; SU-103). */
+  contactsEnded: boolean;
   onClose: () => void;
   onBack: () => void;
   onSaved: (text: string) => void;
@@ -1016,10 +1016,10 @@ function SessionLinkDialog({
               <div className="info-box">
                 <Icon name="info" />
                 <p>
-                  {noJoin ? (
+                  {contactsEnded ? (
                     <>
-                      For this one session, Open Zoom uses this link instead of your usual link. The family can’t join from the portal, because
-                      the contact is no longer linked to the client. <Flag kind="clinic" note="SU-103" />
+                      For this one session, this link is used instead of your usual link. A contact who is no longer linked to the client can’t join
+                      from the portal. Another parent who is linked and has an account can, once the session is confirmed. <Flag kind="clinic" note="SU-103" />
                     </>
                   ) : (
                     'For this one session, the family’s Join button opens this link instead of your usual link.'

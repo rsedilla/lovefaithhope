@@ -1220,7 +1220,7 @@ test.describe('Small known problems: what staff read after a decision, for an en
     await expect(panel.getByRole('link', { name: /Add payment screenshot/ })).toBeVisible();
     await look(page, info, '4a-session-link-ended', false);
     await panel.getByRole('button', { name: 'Use a different link for this session' }).click();
-    await expect(page.getByRole('dialog')).toContainText('The family can’t join from the portal, because the contact is no longer linked to the client.');
+    await expect(page.getByRole('dialog')).toContainText('A contact who is no longer linked to the client can’t join from the portal. Another parent who is linked and has an account can, once the session is confirmed.');
     await expect(page.getByRole('dialog')).not.toContainText('Join button');
     await look(page, info, '4b-zoom-link-link-ended', false);
 

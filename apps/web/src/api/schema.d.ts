@@ -1944,7 +1944,7 @@ export interface components {
             firstName?: string | null;
             /** @enum {string} */
             state: "confirmed" | "waiting_for_payment" | "waiting_for_clinic" | "waitlisted" | "cancelled" | "attended" | "no_show";
-            /** @description The contact’s link to this seat’s client has ended, so the seat can’t be confirmed and the family has no Join button (§5.18, §8.25); never why. Null for a therapist who no longer sees the contact or the client. */
+            /** @description The contact’s link to this seat’s client has ended, so a seat not confirmed yet can’t be confirmed with them (§5.18); never why. Another linked parent may still join a confirmed seat (§7.4). Null for a therapist who no longer sees the contact or the client. */
             linkEnded: boolean | null;
         };
         CalendarAppointment: {
