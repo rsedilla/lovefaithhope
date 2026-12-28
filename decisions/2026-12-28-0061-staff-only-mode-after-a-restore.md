@@ -3,6 +3,7 @@
 - **Status:** Accepted (2026-12-28): the project owner for Decisions 1 to 4; the Chief AI for Decisions 5 to 10 (how it is carried out), which the project owner may overrule. **Not built.** How the clinic checks a family, and the words families see, are `NEEDS CLINIC APPROVAL`.
 - **Amends:** ADR 0002 (Account recovery: the password and the notice when an account email changes). ADR 0058 Decision 7 (what happens between a restore and the site opening). ADR 0025 Decision 4 and ADR 0054 Decision 6 (who may change a parent's account email). The changes to ADR 0002, 0025 and 0054 apply only to a person on hold after a restore.
 - **Changes:** `SKILL.md` §2.19, §3.17, new §3.25, §8.1, §8.25, §16.94; `RELEASE.md` section 5; `infra/README.md` 8.6; the PRD (Launch 2); the `lfh-deploy` runbook; `clinic-questions.md` items 106 and 107.
+- **Amended by:** ADR 0063 (2026-12-28): where this record says counsel, the clinic owner decides.
 - **Date:** 2026-12-28
 - **Deciders:** Project owner (Decisions 1 to 4). Chief AI (Decisions 5 to 10).
 

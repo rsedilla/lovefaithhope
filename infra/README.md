@@ -84,8 +84,8 @@ Only one container can hold ports 80 and 443, so the edge Caddy takes over from 
 
 - [ ] QA GO from the QA & Privacy Reviewer for this exact image SHA.
 - [ ] Backups run on production: 8.1 to 8.4 are done, the first restore test passed there and is written in `RELEASE.md`, and Healthchecks.io got a heartbeat and its test alert reached both owners (section 8; §2.18, §2.19). `compose.yaml` includes `postgres`, so production cannot start without its database. Section 8 needs step 1 below first (the files and `.env`); it starts only the database, not the site. At Launch 1 this database holds no family data (accounts are off, and form requests are not stored), so the database retention periods (§16.27) gate Launch 2, not this step (PRD; ADR 0059).
-- [ ] The clinic and counsel approved keeping visitor access logs for 14 days (§10.9, §16.27, ADR 0059). They hold IP addresses from the first day the site is open.
-- [ ] The clinic and counsel decided how long the clinic keeps the request emails (§16.95).
+- [ ] The clinic owner approved keeping visitor access logs for 14 days (§10.9, §16.27, ADR 0059). They hold IP addresses from the first day the site is open.
+- [ ] The clinic owner decided how long the clinic keeps the request emails (§16.95).
 - [ ] Written approval from the clinic owner and from the project owner to go live.
 - [ ] Brevo: processor agreement settled and the account owner decided (§16.2, §16.36). Until then production cannot send the request emails.
 - [ ] Production answers none of the account routes while accounts are off (`SKILL.md` §3.1, ADR 0042). Built and tested: `compose.yaml` fixes `LFH_ACCOUNTS` to `off`, and the API then serves only `/api/v1/health` and `/api/v1/assessment-requests` (`apps/api/test/accounts-off.test.ts`, `infra/test/compose-check.sh`). Step 3 below confirms it on the server before the site opens. The approval of the code-email wording is no longer on this list: it is on the PRD "Done when: Launch 2" list, before accounts open on production (§16.32, ADR 0042).
@@ -94,7 +94,7 @@ Only one container can hold ports 80 and 443, so the edge Caddy takes over from 
 - [ ] `SKILL.md` §16.80 decided by the project owner (does the edge `Caddyfile` keep installing itself from `main` once production serves the site?), and the staging update set up to match (ADR 0049 Decision 7).
 - [ ] The PRD's "Done when: Launch 1" items (`03 Release Plan (PRD).md`), in particular:
   - clinical copy approved by the SLP, and the FR-07a pages (Vision and Mission, Our Story, Learning Center, Testimonials, Join our team) marked `SLP APPROVED`;
-  - the privacy notice published after counsel's review;
+  - the privacy notice approved by the clinic owner and published;
   - every approval flag still visible on the site accepted by the owner in writing.
 
 Then, in quiet hours:
@@ -1172,7 +1172,7 @@ A refusal ends with `lfh-db: first-staff-account-undo: refused or failed; nothin
 
 ## Notes
 
-- Logs: Docker logs rotate at 10 MB x 5 files per container. Caddy access logs (they hold IP addresses) are in the `lfh_caddy_logs` volume: a new file every 24 hours, and rolled files older than 14 days are deleted. The 14 days are `NEEDS CLINIC APPROVAL` and `NEEDS COUNSEL REVIEW`, before Launch 1 (§10.9, §16.27, ADR 0059). Caddy rolls on the first request after the 24 hours, so an entry can live up to about a day longer; the uptime monitor (§2.20) keeps requests coming. Both Caddy logs (the access log and Caddy's own log in `docker logs`) cut the query string from the request address and the Referer header, because a search sends a name as `?q=` (`infra/test/caddy-log-check.sh`). The API logs no names, emails or phone numbers (§10.8).
+- Logs: Docker logs rotate at 10 MB x 5 files per container. Caddy access logs (they hold IP addresses) are in the `lfh_caddy_logs` volume: a new file every 24 hours, and rolled files older than 14 days are deleted. The 14 days are `NEEDS CLINIC APPROVAL`, before Launch 1 (§10.9, §16.27, ADR 0059). Caddy rolls on the first request after the 24 hours, so an entry can live up to about a day longer; the uptime monitor (§2.20) keeps requests coming. Both Caddy logs (the access log and Caddy's own log in `docker logs`) cut the query string from the request address and the Referer header, because a search sends a name as `?q=` (`infra/test/caddy-log-check.sh`). The API logs no names, emails or phone numbers (§10.8).
 - Staging uses `MAIL_TRANSPORT=memory`, so it sends no email: code emails stay queued and the API logs `outbox.not_started` once at start-up. It keeps `memory` and sends nothing until all three ADR 0043 conditions are true (`SKILL.md` §2.13):
   - the clinic owner has agreed (done 2026-12-12, ADR 0043 history);
   - the clinic's Brevo account, its sending-domain records and a staging-only SMTP key exist (ADR 0037);

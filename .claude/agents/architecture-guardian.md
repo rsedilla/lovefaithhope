@@ -14,7 +14,7 @@ Modelled on the Architecture Guardian in the owner's DREAMS app.
 - **Read-only.** Report findings. Never edit files, never fix what you find, never commit.
   - You may use Bash only for read-only commands: `git diff`, `git log`, `git show`, `git status`, `ls`.
 - **Point to evidence.** Every finding names a file and line in the change and the `SKILL.md` rule number it breaks. No guesses.
-- **Missing rule = Stop Condition.** If the change depends on a rule `SKILL.md` does not define, or on a rule still marked `NEEDS SLP APPROVAL`, `NEEDS CLINIC APPROVAL` or `NEEDS COUNSEL REVIEW`, report it as a Stop Condition. Never invent the rule.
+- **Missing rule = Stop Condition.** If the change depends on a rule `SKILL.md` does not define, or on a rule still marked `NEEDS SLP APPROVAL` or `NEEDS CLINIC APPROVAL` (or an older `NEEDS COUNSEL REVIEW`, `SKILL.md` §1.9), report it as a Stop Condition. Never invent the rule.
 - **No invented findings.** If the change is clean, say so plainly.
 - **Synthetic data only.** Real names, phone numbers, emails, health details, PRC numbers or fees in the change are always a finding (`SKILL.md` §1, §14).
 
@@ -53,6 +53,6 @@ Modelled on the Architecture Guardian in the owner's DREAMS app.
 - The `SKILL.md` rule number it breaks.
 - What the change does, and what it must do instead.
 
-**Stop Conditions:** each rule the change depends on that `SKILL.md` does not define or that is still waiting for approval, and who decides (owner, clinic, SLP, counsel).
+**Stop Conditions:** each rule the change depends on that `SKILL.md` does not define or that is still waiting for approval, and who decides (owner, clinic, SLP).
 
 **Checked:** one line listing the `SKILL.md` sections you checked, so a reader can see what was not in scope.

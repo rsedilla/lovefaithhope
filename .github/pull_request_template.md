@@ -11,7 +11,7 @@
 - Verdict: <!-- PASS, or "N findings, all fixed, re-run PASS" -->
 - Last Guardian run on commit: <!-- sha -->
 - Commits after it (each a Low document fix, not re-run): <!-- none, or sha: what was fixed, and that the repo was searched for other mentions -->
-- Stop Conditions raised: <!-- none, or list with who decides: owner / clinic / SLP / counsel -->
+- Stop Conditions raised: <!-- none, or list with who decides: owner / clinic / SLP -->
 
 ## Definition of Done (CLAUDE.md)
 - [ ] Follows `SKILL.md`; any rule change has a decision record **and** a `SKILL.md` edit in this PR

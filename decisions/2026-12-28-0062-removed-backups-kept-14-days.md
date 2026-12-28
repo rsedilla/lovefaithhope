@@ -3,6 +3,7 @@
 - **Status:** Accepted (2026-12-28): the project owner for Decisions 1 and 2; the Chief AI for Decisions 3 to 6 (how it is set up and tested), which the project owner may overrule. The clinic owner and counsel must still agree to the 14 days before backups hold family data (§16.93, `NEEDS CLINIC / COUNSEL REVIEW`).
 - **Amends:** ADR 0003 (Backups: how long a removed backup stays). ADR 0058 (Consequences: the accepted risk that the server's key can remove every backup; Decision 9: what the key may do).
 - **Changes:** `SKILL.md` §2.18, §10.15, §16.27, §16.93; `infra/README.md` 8.1, 8.3 and 8.5; `infra/env/prod.env.example` (a comment); `RELEASE.md` sections 4, 7 and 8; the PRD; `db/data-model.md` 6.1; `clinic-questions.md` item 108; the `lfh-deploy` runbook.
+- **Amended by:** ADR 0063 (2026-12-28): where this record says counsel, the clinic owner decides.
 - **Date:** 2026-12-28
 - **Deciders:** Project owner. Chief AI (Decisions 3 to 6).
 
