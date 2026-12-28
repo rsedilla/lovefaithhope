@@ -59,7 +59,7 @@ Current team and flow: `01 Agent Team.md`. Rules: `SKILL.md`.
 - Database: **PostgreSQL** (self-hosted, not Supabase)
 - Hosting: **Hostinger**, which means a **VPS**, because Hostinger supports PostgreSQL only on VPS plans
 - VPS location: **Malaysia** (closest Hostinger VPS region to Manila; fixed after setup)
-- Backups: restic (encrypted) → **Backblaze B2**; external paid uptime monitor
+- Backups: restic (encrypted) → **Backblaze B2**; two free outside monitors (ADR 0060)
 
 ### Teleconsult (owner, 2026-12-02)
 Online sessions use the **therapist's own Zoom**. **No Zoom integration/API**: the website only stores and sends the meeting link.

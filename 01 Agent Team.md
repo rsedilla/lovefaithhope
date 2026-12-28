@@ -32,7 +32,7 @@ Last updated: 2026-12-11 · Rule book: `SKILL.md` · Agent files: `.claude/agent
 Small change (typo) → Designer or Developer + Architecture Guardian + quick QA. New page → Designer, Developer, Guardian, QA, Parent Tester (+ Speech Therapist if clinical). Booking, login or personal data → full flow.
 
 ## Fixed tech decisions
-Same tools as the DREAMS app (ADR 0001): **NestJS** API (`/api/v1`) · **PostgreSQL 18** (self-hosted, SQL migrations, no ORM) · **Next.js** pure client (static export) · **Tailwind** · Hostinger VPS in Malaysia · Teleconsult = therapist's own Zoom link, no integration · **PWA** (installable, offline page; push notifications in Launch 2, email always sent) · Email: **Brevo**, **no SMS** · Backups: restic → Backblaze B2 · Paid external uptime monitor.
+Same tools as the DREAMS app (ADR 0001): **NestJS** API (`/api/v1`) · **PostgreSQL 18** (self-hosted, SQL migrations, no ORM) · **Next.js** pure client (static export) · **Tailwind** · Hostinger VPS in Malaysia · Teleconsult = therapist's own Zoom link, no integration · **PWA** (installable, offline page; push notifications in Launch 2, email always sent) · Email: **Brevo**, **no SMS** · Backups: restic → Backblaze B2 · Free outside monitors (ADR 0060).
 
 ## Still needed from the clinic
 Fees (₱) · therapist names, photos and PRC numbers · clinic hours · cancellation policy · logo and colors · PASP guidelines · real testimonials (with consent) · common parent questions from Messenger · DPO and NPC registration status.

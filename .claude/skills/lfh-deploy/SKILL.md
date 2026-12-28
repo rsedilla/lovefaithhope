@@ -42,7 +42,7 @@ Staging updates itself (§2.24, ADR 0020) and installs its own server files: the
 - The restic password and B2 keys live in the **owner's password manager**. Lost restic password = backups can't be opened.
 
 ## 5. Monitoring
-- Paid external uptime monitor on `/` and `/api/v1/health` every minute (§2.20).
+- UptimeRobot Free on `/` and `/api/v1/health` every 5 minutes; Healthchecks.io for the backup heartbeat (§2.20, ADR 0060).
 - Alerts: nightly backup failed or no snapshot in 26 hours (§2.19); disk, memory, CPU; a reminder more than 30 minutes late in the outbox (§8.7).
 - Logs: structured, no personal data; Docker logs rotate at 10 MB × 5; Caddy access logs kept 14 days (`NEEDS CLINIC APPROVAL`, `NEEDS COUNSEL REVIEW`, before Launch 1) (§10.8, §10.9).
 - PWA: Caddy serves `/sw.js` with `Cache-Control: no-cache`, and `no-store` on `/portal*`, `/staff*`, `/account*` (§9.3, §9.8).

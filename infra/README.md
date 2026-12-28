@@ -83,7 +83,7 @@ Only one container can hold ports 80 and 443, so the edge Caddy takes over from 
 **Do not start this section until every item below is done and written down** (`SKILL.md` §2.16; `lfh-deploy` §3). Each item is a decision for the person named in `SKILL.md`; this list does not settle any of them.
 
 - [ ] QA GO from the QA & Privacy Reviewer for this exact image SHA.
-- [ ] Backups run on production: 8.1 to 8.4 are done, the first restore test passed there and is written in `RELEASE.md`, and the uptime monitor got a heartbeat (section 8; §2.18, §2.19). `compose.yaml` includes `postgres`, so production cannot start without its database. Section 8 needs step 1 below first (the files and `.env`); it starts only the database, not the site. At Launch 1 this database holds no family data (accounts are off, and form requests are not stored), so the database retention periods (§16.27) gate Launch 2, not this step (PRD; ADR 0059).
+- [ ] Backups run on production: 8.1 to 8.4 are done, the first restore test passed there and is written in `RELEASE.md`, and Healthchecks.io got a heartbeat and its test alert reached both owners (section 8; §2.18, §2.19). `compose.yaml` includes `postgres`, so production cannot start without its database. Section 8 needs step 1 below first (the files and `.env`); it starts only the database, not the site. At Launch 1 this database holds no family data (accounts are off, and form requests are not stored), so the database retention periods (§16.27) gate Launch 2, not this step (PRD; ADR 0059).
 - [ ] The clinic and counsel approved keeping visitor access logs for 14 days (§10.9, §16.27, ADR 0059). They hold IP addresses from the first day the site is open.
 - [ ] The clinic and counsel decided how long the clinic keeps the request emails (§16.95).
 - [ ] Written approval from the clinic owner and from the project owner to go live.
@@ -119,6 +119,7 @@ Then, in quiet hours:
    docker compose up -d --force-recreate
    ```
 5. Run the checks in section 4. To go back to the holding page, set `PROD_SITE=holding` and run the same command.
+6. The same day, in the clinic's UptimeRobot account (8.1): add two HTTP checks, every 5 minutes, for `https://lfhspeechtherapy.com/` and `https://lfhspeechtherapy.com/api/v1/health`. Wait until both show as up, send a test alert, and confirm that both owners got it. Until then nothing outside the server watches the site.
 
 ## 4. Check
 
@@ -431,7 +432,7 @@ Run the script only through systemd (`systemctl start`), not by typing `lfh-stag
       ```
   - **Production** still installs its own `compose.yaml` by hand with each release (section 5). The edge `compose.yaml` and every `.env` are never installed by the update.
   - **A merge that needs a new `.env` value** (a compose file or the `Caddyfile` that reads a name the server's staging or edge `.env` does not have yet): the update would install the file the moment the merge reaches `main`. So, before that pull request is merged: pause the timer ("Pause" above), add the value to `/opt/lfh/staging/.env` or `/opt/lfh/edge/.env`, and let the merge happen. For an edge value, once the new `Caddyfile` is in place, recreate the edge by hand (`cd /opt/lfh/edge && docker compose up -d --force-recreate`, after the check in section 3 step 4), because `caddy reload` keeps the old container's environment and never sees a new `.env` value. Then resume the timer. The Chief AI says in the pull request when this applies.
-- **Not watched:** the uptime monitor (§2.20) watches only production. If the timer stops, staging quietly stays on an old version; the checks above show it.
+- **Not watched:** the monitors (§2.20) watch only production. If the timer stops, staging quietly stays on an old version; the checks above show it.
 
 ### 6.5 Changing the script or the timer later
 
@@ -751,7 +752,7 @@ Production is backed up every night into Backblaze B2, encrypted on the server b
 
 | Job | When | What it does |
 |---|---|---|
-| `backup nightly` | every night at 02:30 Manila time, by a timer | Dumps the database into the store, removes old backups (keeps every one of the last 3 days, then 14 daily, 8 weekly, 12 monthly), checks the store, then calls the uptime monitor's heartbeat address. |
+| `backup nightly` | every night at 02:30 Manila time, by a timer | Dumps the database into the store, removes old backups (keeps every one of the last 3 days, then 14 daily, 8 weekly, 12 monthly), checks the store, then calls the heartbeat address at Healthchecks.io. |
 | `backup pre-deploy` | before each release, by hand (section 5) | The same, without the heartbeat. |
 | `restore-test` | the 1st of every month at 04:30, by a timer, and by hand | Restores the newest backup into a throwaway database inside its own container, checks it, and reads the whole store. Never touches the live database. |
 | `restore` | only by a person, 8.6 | Puts a backup into an **empty** production database. Refuses any other. |
@@ -764,7 +765,9 @@ Same rules as section 6: the hPanel web console, signed in as the admin user, **
 
 - **Backblaze B2:** when creating the account, choose the region **EU Central** (§2.18). Backblaze sets it at sign-up and it can't be changed after. Then a private bucket used for nothing else; its **Endpoint** names the region (`s3.<region>.backblazeb2.com`). If that is a US or Canada region, stop: the account is in the wrong one. An application key limited to that bucket, with read and write access. Note three things: the bucket's **Endpoint**, the **keyID** and the **applicationKey** (Backblaze shows it once). Put them in the password manager.
 - **The bucket's lifecycle setting.** Through this address Backblaze only hides a file that restic removes. With "Keep only the last version of the file" a hidden file is deleted about a day later; with "Keep all versions" (Backblaze's default) it is never deleted, and an erased family's data would stay for good. How long removed backups stay is open (§16.93); ask before choosing anything else than "Keep only the last version".
-- **The uptime monitor:** a heartbeat check that alerts after 26 hours without a call (§2.19, §2.20). Put its address in the password manager. It is a secret: whoever has it can hide a failed backup.
+- **Healthchecks.io (free, Hobbyist plan), for the backup heartbeat:** an account the clinic owns, with one check: period 1 day, grace time 2 hours, so it alerts after 26 hours without a call (§2.19, §2.20). Add the clinic owner's and the project owner's email addresses for its alerts. Put the check's address in the password manager. It is a secret: whoever has it can hide a failed backup.
+- **UptimeRobot (Free plan), for the site:** an account the clinic owns, with a mailbox kept only for alerts that both owners can read, or a rule that forwards only UptimeRobot's emails to both (this plan has no extra seats for alerts). **Never share or forward the clinic inbox that receives family requests.** The checks themselves are added on the day the site opens (section 3 step 6).
+- **Test alert:** it must reach both owners: from Healthchecks.io before production starts, and from UptimeRobot on the day it starts (ADR 0060 Decision 5).
 
 ### 8.2 Settings in `.env`
 
@@ -849,7 +852,7 @@ Same rules as section 6: the hPanel web console, signed in as the admin user, **
    ```
    cd /opt/lfh/prod && docker compose run --rm backup restore-test
    ```
-8. A second backup, to test the heartbeat. It must end with `heartbeat: sent`, and the uptime monitor must show the call:
+8. A second backup, to test the heartbeat. It must end with `heartbeat: sent`, and Healthchecks.io must show the call:
    ```
    cd /opt/lfh/prod && docker compose run --rm backup backup nightly
    ```
