@@ -58,7 +58,7 @@ Only when the live data is lost or wrong, and together with the Chief AI. **Ever
    |---|---|
    | Sessions booked, moved or cancelled since | Correct the calendar **before any email goes out**: a kept reminder would name a session that no longer exists. Tell the families |
    | Payments sent, approved or rejected | Check them against the clinic's own payment records |
-   | New families, children, accounts and links; corrected names, phones and relationships | Enter or correct them again |
+   | New families, children and links; corrected relationships; corrected names and phones of contacts who have no account | Enter or correct them again |
    | Attendance, services opened or closed for a client, AAC requests | Enter them again |
    | Working hours and time off | Correct them before families can book |
 
@@ -69,6 +69,8 @@ Only when the live data is lost or wrong, and together with the Chief AI. **Ever
    | The email address of a parent with an account | Check it, and correct it if it is an old one. Only the parent can change it at any other time |
    | Their links to children | Check them |
    | Their old password | The parent sets a new one |
+   | Their name and phone, if corrected since | The parent corrects them after signing in |
+   | A parent account made since the backup | It is gone. Send a new invite after the release |
    | Online-session consents given or withdrawn, and privacy requests | Ask the family again; never enter a consent from memory |
 
    A family that is not back yet gets no reminder and no Zoom link. The clinic calls every family with a session soon.
