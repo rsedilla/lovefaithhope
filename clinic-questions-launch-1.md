@@ -65,6 +65,23 @@ The website sends its emails through a company: your copy of each request, and t
 
 *If you already created a Brevo account, please tell us. We won't use it.*
 
+### When an email does not arrive (item 113)
+If a family's request does not reach your inbox, nobody would know: the website keeps no copy, and the family thinks it was sent. Amazon can email you a short notice when this happens. It is free.
+
+**We recommend:**
+- the notice goes to **two inboxes of yours**: the clinic inbox and a second one, because the clinic inbox may be the one with the problem. Turn on two-step sign-in for both;
+- you delete a notice once you have dealt with it, at the latest in your monthly check, and never keep it longer than 90 days (our suggestion, not a number from the law).
+
+**What you should know:** the notice looks technical. It shows the family's email address, the subject and the reason, not their message. We will give you a one-page guide to reading it. A notice can fail too, so this is a help, not a guarantee.
+
+**Two jobs for you, with our guide:**
+- **Unblocking.** If your clinic inbox refuses an email for good, or somebody marks a website email as spam, Amazon stops sending to that inbox. Later requests are then lost until you unblock it in the Amazon account. Please never mark a website email as spam.
+- **A short test every 3 months,** to check that the notices still arrive. The project owner does it while they help with the Amazon account; after that, it is yours.
+
+- ☐ Yes  ☐ I want to talk about it first
+- Second inbox: ________ Which company is it with? ________ Who can open it? (We recommend: only you.) ________
+- ☐ Delete as you recommend  ☐ Another period: ________
+
 ## 6. The server is in the project owner's account (item 111)
 The website runs on a server rented from Hostinger, in Malaysia, in the project owner's account. It will move to the clinic later. Until then the project owner can reach what is on it. When the website opens, that is the visitor list and the website's keys. Requests pass through the server on their way to your inbox, but are not stored there. If the project owner helps you set up the email service, they can also open that account, which may show families' email addresses and records of what was sent. Family records come only with Launch 2.
 
@@ -88,7 +105,7 @@ Please check three things:
 
 Five points in it need your answer:
 - **The sentence beside the tick box on the form.** Today it says: *"I agree that Love Faith Hope may use these details to reply to my request, as explained in the Privacy notice."* We recommend that it also names the age range, the service, and arranging a first visit, so it matches the notice. ☐ Yes  ☐ Keep it as it is
-- **When a person changes their mind.** We recommend: you stop using their details and delete their emails, your replies too. ☐ Yes  ☐ Change this: ________
+- **When a person changes their mind.** We recommend: you stop using their details and delete their emails, your replies and any notices about them (point 5) too. ☐ Yes  ☐ Change this: ________
 - **When someone asks for another adult.** The notice says we use the details because the person agrees. But that adult has not agreed, and the agreement the law speaks of is theirs. Asking them "if you can" may not be enough. We recommend the line "please send it only if they agreed, or if you are allowed to act for them". ☐ Yes  ☐ Change this: ________
 - **When the request is for a child.** We recommend that a parent or guardian fills in the form. This is part of who may act for a child (point 1). ☐ Yes  ☐ Change this: ________
 - **Job applications sent to your email.** How long do you keep them? We recommend one period for everyone who applies; you choose it. ________
@@ -106,5 +123,6 @@ Five points in it need your answer:
 - Republic Act 10173, the Data Privacy Act, sections 3, 11, 13, 14, 16, 18, 20 and 21: https://lawphil.net/statutes/repacts/ra2012/ra_10173_2012.html
 - Its Implementing Rules, sections 19, 22, 26, 34, 36, 38 to 41 and 43 to 47, in a published copy (not the Commission's own): https://chanrobles.com/laws/republicacts/102_republicacts.php?id=10712
 - Amazon's terms for its email service, section 15: https://aws.amazon.com/service-terms/ · price: https://aws.amazon.com/ses/pricing/ · tax: https://aws.amazon.com/tax-help/philippines/
+- Amazon's notices of undelivered email: https://docs.aws.amazon.com/ses/latest/dg/notification-contents.html · price: https://aws.amazon.com/sns/pricing/
 - Brevo's terms, section 10.4: https://www.brevo.com/legal/termsofuse/
 - Hostinger's data agreement and hosting terms: https://www.hostinger.com/legal/dpa · https://www.hostinger.com/legal/hosting-agreement
