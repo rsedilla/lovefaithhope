@@ -87,7 +87,9 @@ Only one container can hold ports 80 and 443, so the edge Caddy takes over from 
 - [ ] The clinic owner approved keeping visitor access logs for 14 days (§10.9, §16.27, ADR 0059). They hold IP addresses from the first day the site is open.
 - [ ] The clinic owner decided how long the clinic keeps the request emails (§16.95).
 - [ ] Written approval from the clinic owner and from the project owner to go live.
-- [ ] Brevo: processor agreement settled and the account owner decided (§16.2, §16.36). Until then production cannot send the request emails.
+- [ ] The email service, Amazon SES (§2.22, ADR 0064; steps in `email-service-setup.md` at the repository root): the clinic owner opened the Amazon account and accepted its agreement (§16.36), Amazon approved production access, a real test email showed that tracking is off (§16.39), and notices of undelivered email reach a person (§16.99). Until then production cannot send the request emails.
+- [ ] The clinic owner decided under what agreement the project owner holds the clinic's data while the server is in their account (§16.4, `clinic-questions.md` item 111).
+- [ ] The request form's spam counter and double-send check forget their entries on time (one hour, 24 hours), as the privacy notice says. Not built yet (`STATUS.md`).
 - [ ] Production answers none of the account routes while accounts are off (`SKILL.md` §3.1, ADR 0042). Built and tested: `compose.yaml` fixes `LFH_ACCOUNTS` to `off`, and the API then serves only `/api/v1/health` and `/api/v1/assessment-requests` (`apps/api/test/accounts-off.test.ts`, `infra/test/compose-check.sh`). Step 3 below confirms it on the server before the site opens. The approval of the code-email wording is no longer on this list: it is on the PRD "Done when: Launch 2" list, before accounts open on production (§16.32, ADR 0042).
 - [ ] Logo and PWA icons approved. The current icons are an interim crop of `logo.png`, fine for staging only (§16.33).
 - [ ] The Facebook Messenger (`m.me`) link confirmed by the clinic (it carries a `NEEDS CLINIC APPROVAL` flag on the contact page).
@@ -1095,7 +1097,7 @@ Launch 2 has one staff account: the clinic owner's, with role `admin` (`SKILL.md
 **Before you run it:**
 
 - **Staging: a test inbox, never hers.** On staging, type a dedicated test email address the project owner owns (not a personal address), never the clinic owner's or any other real person's, and a made-up display name. Her address is typed only on production (`SKILL.md` §2.13, ADR 0041).
-- **The first code cannot arrive yet.** The outbox worker that sends code emails is built (ADR 0038), but it runs only with `MAIL_TRANSPORT=smtp`, which needs the clinic's Brevo account and the sending-domain records (ADR 0037), and the screens for the first password and the authenticator app are not built. On staging it also waits for the three conditions of ADR 0043 (`SKILL.md` §2.13, listed under "Notes" below): until they are all true, staging keeps `MAIL_TRANSPORT=memory` and sends nothing. Until then the account can be created but not used.
+- **The first code cannot arrive yet.** The outbox worker that sends code emails is built (ADR 0038), but it runs only with `MAIL_TRANSPORT=smtp`, which needs the clinic's Amazon account and the sending-domain records (ADR 0064, `email-service-setup.md`). The screens for the first password and the authenticator app are built (PR #42). On staging it also waits for the three conditions of ADR 0043 (`SKILL.md` §2.13, listed under "Notes" below): until they are all true, staging keeps `MAIL_TRANSPORT=memory` and sends nothing. Until then the account can be created but not used.
 - **On production, accounts must be on first** (section 5, "Launch 2: turning accounts on"; the check in section 4 prints `401`). While they are off, "Forgot your password?" does not exist there and she cannot claim the account.
 - Production: you have her email address exactly, from her, in writing. Staging: you have the project owner's dedicated test address. The step never shows what you typed, so it asks for the email twice.
 - The environment runs an image that has the step. If the command below answers `usage: lfh-db [migrate|bootstrap|staff-therapist]`, it is on an older image.
@@ -1174,8 +1176,8 @@ A refusal ends with `lfh-db: first-staff-account-undo: refused or failed; nothin
 
 - Logs: Docker logs rotate at 10 MB x 5 files per container. Caddy access logs (they hold IP addresses) are in the `lfh_caddy_logs` volume: a new file every 24 hours, and rolled files older than 14 days are deleted. The 14 days are `NEEDS CLINIC APPROVAL`, before Launch 1 (§10.9, §16.27, ADR 0059). Caddy rolls on the first request after the 24 hours, so an entry can live up to about a day longer; the uptime monitor (§2.20) keeps requests coming. Both Caddy logs (the access log and Caddy's own log in `docker logs`) cut the query string from the request address and the Referer header, because a search sends a name as `?q=` (`infra/test/caddy-log-check.sh`). The API logs no names, emails or phone numbers (§10.8).
 - Staging uses `MAIL_TRANSPORT=memory`, so it sends no email: code emails stay queued and the API logs `outbox.not_started` once at start-up. It keeps `memory` and sends nothing until all three ADR 0043 conditions are true (`SKILL.md` §2.13):
-  - the clinic owner has agreed (done 2026-12-12, ADR 0043 history);
-  - the clinic's Brevo account, its sending-domain records and a staging-only SMTP key exist (ADR 0037);
+  - the clinic owner has agreed to staging using the clinic's Amazon account. Open again: the agreement of 2026-12-12 was for Brevo, and it is asked again (`clinic-questions.md` item 110, ADR 0064);
+  - the clinic's Amazon account, its sending-domain records and a staging-only SMTP key exist (ADR 0064; steps in `email-service-setup.md`);
   - the recipient list that limits staging to the test address (`STAGING_MAIL_ALLOWLIST`, next point) is built and tested.
 
   The staging SMTP key is separate from production's, so it can be revoked without touching production. It is typed only on the server, like every secret (`SKILL.md` §2.17).

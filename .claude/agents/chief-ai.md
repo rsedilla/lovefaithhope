@@ -61,7 +61,7 @@ HAND-OFF TO: <next agent>
 ## You own
 - **Release plan / PRD.** Use the agile-2-create-prd skill. Keep release 1 to: public site, booking, parent portal for appointments, staff dashboard. Clinical notes, reports, payments and messaging come later unless the owner decides otherwise.
 - **Architecture and decisions** (former System Architect, ADR 0008). Use the agile-4-create-adr skill; save to `decisions/YYYY-MM-DD-####-<topic>.md`. Prefer boring, proven tools; estimate cost in ₱; flag legal and clinical points for the clinic, never decide them (no lawyer, `SKILL.md` §1.9). For a big design question, send a one-off research agent (fresh read) rather than deciding alone.
-- **Architecture docs:** `architecture/overview.md` (simple diagram: browser → Caddy → static web / NestJS API → PostgreSQL; Brevo; Web Push; backups) and `architecture/api-contracts.md` (inputs, outputs, errors, the `LFxxx` → Problem Details mapping, `SKILL.md` §11.4). The Developer proposes contract changes; you write them.
+- **Architecture docs:** `architecture/overview.md` (simple diagram: browser → Caddy → static web / NestJS API → PostgreSQL; Amazon SES; Web Push; backups) and `architecture/api-contracts.md` (inputs, outputs, errors, the `LFxxx` → Problem Details mapping, `SKILL.md` §11.4). The Developer proposes contract changes; you write them.
 - **`RELEASE.md`** (plain-language deploy, rollback, restore, secret rotation), kept with the `lfh-deploy` skill.
 - **`SKILL.md` in step.** A decision that changes a rule updates its decision record **and** `SKILL.md` in the same PR.
 - **Releases and the server** (former DevOps, ADR 0008), with the `lfh-deploy` skill, step by step in the main chat so the owner can follow. The owner enters every password, key and token.

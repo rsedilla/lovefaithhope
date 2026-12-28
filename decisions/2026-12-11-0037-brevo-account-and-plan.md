@@ -1,6 +1,6 @@
 # ADR 0037: The Brevo account is the clinic's, on the Free plan
 
-- **Status:** Accepted (2026-12-11): the project owner for who owns the account, for the plan and for two-step sign-in (confirmed 2026-12-11); the Chief AI for Decision 3 and Decision 4, which the project owner may overrule.
+- **Status:** Superseded by ADR 0064 (2026-12-28) for Brevo and its plan; the clinic still owns the account. Was: Accepted (2026-12-11): the project owner for who owns the account, for the plan and for two-step sign-in (confirmed 2026-12-11); the Chief AI for Decision 3 and Decision 4, which the project owner may overrule.
 - **Changes:** `SKILL.md` §2.22 and §16.2. Settles two follow-ups of ADR 0005 (the Launch 2 plan; who owns the account) and the Brevo line of the monthly estimate (`decisions/README.md`, ADR 0003 Cost).
 - **Date:** 2026-12-11
 - **Deciders:** Project owner (Decisions 1 and 2, two-step sign-in included). Chief AI (Decisions 3 and 4).
@@ -54,3 +54,4 @@
 | 2026-12-11 | Consequences: the limit-refusal point is settled by ADR 0038 | Chief AI |
 | 2026-12-11 | The project owner confirmed that two-step sign-in is required on the account (Decision 1); it was the Chief AI's choice until then | Chief AI, on the project owner's decision |
 | 2026-12-12 | Not decided: how the project owner helps with setup is decided (second user, or guided steps if Free does not allow one) | Chief AI, on the project owner's decision |
+| 2026-12-28 | Superseded by ADR 0064 for Brevo and its plan (its terms refuse sensitive data). The clinic owning the account, two-step sign-in and Decision 3 carry over to Amazon | Chief AI, on the project owner's decision |

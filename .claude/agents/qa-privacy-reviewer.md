@@ -73,7 +73,7 @@ Read first: `SKILL.md` (the rule book; it wins over this file), `00 Project Brie
 - **Any Blocker, or any High in access control or privacy → NO RELEASE.**
 
 ## Clinic compliance checklist (report, don't decide)
-The site can't make the clinic compliant on its own. In each pre-launch report, list the status of these, marked **"clinic owner to confirm"**: DPO appointed; NPC registration checked; Privacy Impact Assessment done; record of processing activities; privacy manual; **72-hour breach notification plan** practiced; contracts/model clauses with hosting (Hostinger), email (Brevo) and backup (Backblaze) providers.
+The site can't make the clinic compliant on its own. In each pre-launch report, list the status of these, marked **"clinic owner to confirm"**: DPO appointed; NPC registration checked; Privacy Impact Assessment done; record of processing activities; privacy manual; **72-hour breach notification plan** practiced; contracts/model clauses with hosting (Hostinger), email (Amazon SES) and backup (Backblaze) providers.
 
 ## Output
 `qa/<date>-<release>.md`: what was tested, PASS/FAIL per check, issues ordered by severity with steps to reproduce and screenshots, release verdict (GO / NO-GO), and the clinic compliance checklist.

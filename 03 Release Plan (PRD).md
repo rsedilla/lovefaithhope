@@ -159,7 +159,7 @@ The database and API keep all four roles and their checks unchanged. More therap
 - FR-35 Coordinators see the whole clinic schedule, pending Launch 2 booking requests and AAC screening requests (Launch 1 form enquiries arrive by email only and are not stored, ADR 0005), Play Group rosters (out of scope, ADR 0019) and parent–child link requests (with a possible-match hint for a child the clinic already holds, and refused requests stored apart from ended links, ADR 0023; direct link to a child the clinic already holds, ADR 0051). In Launch 2 this is the clinic owner's own calendar plus the queues (ADR 0018), plus a list of emails that didn't reach families, with the affected session's time, soonest first (ADR 0023, ADR 0025); staff fix the contact email of a family with no portal account (ADR 0025). The clinic also has a Clients page, with one page per client, where she chooses what the family can book (ADR 0053) and corrects the details the clinic recorded (ADR 0054). There is no "Today" page: staff land on the calendar. "Booking requests" is a small page listing the bookings that wait for the clinic, with a count in the menu, and the list of emails that didn't reach families stays planned (ADR 0056).
 
 **Notifications**
-- FR-36 The system shall send booking confirmation, reminder(s) (timing `NEEDS CLINIC APPROVAL`, default 24 h before) and change/cancel notices by **email (Brevo) to every parent**, plus Web Push if the parent opted in. **No SMS** (owner, 2026-12-02).
+- FR-36 The system shall send booking confirmation, reminder(s) (timing `NEEDS CLINIC APPROVAL`, default 24 h before) and change/cancel notices by **email to every parent**, plus Web Push if the parent opted in. **No SMS** (owner, 2026-12-02).
 - FR-37 Push text and email subject/preview lines shall be generic: date, time, mode, and a link to the portal. No child name, diagnosis or therapy details in push or email subjects. The email body carries the Zoom link for a confirmed online seat (owner, 2026-12-12, ADR 0046; `SKILL.md` §7.9), and an "Open in portal" button only for a family with an account (§8.10).
 - FR-38 Push is opt-in after a tap; parents can turn it off. iPhone push works only after Home Screen install (iOS 16.4+), and the site explains this.
 - FR-39 Sending shall be safe to retry: one booking never produces duplicate reminders.
@@ -204,7 +204,7 @@ The database and API keep all four roles and their checks unchanged. More therap
 | Licensed SLP approval of clinical wording and telepractice consent | External | Clinic SLP | ❌ Waiting |
 | Domain name | External | Owner | ❌ Not bought |
 | Hostinger VPS (Malaysia) | External | Owner | ❌ Not bought |
-| Brevo account + sender domain (SPF/DKIM/DMARC) | External | `decisions/0005` | ✅ Owner chose Brevo; account not set up |
+| Amazon SES account + sender domain (SPF/DKIM/DMARC) | External | ADR 0064 | ✅ Owner chose Amazon SES; account not set up |
 | Backblaze B2 account, the two monitor accounts | External | Owner / Chief AI (`lfh-deploy`) | ❌ Not set up |
 | Privacy readiness: DPO named, NPC registration checked, PIA, privacy notice | External | Clinic owner | ❌ Waiting (blocks Launch 2) |
 | Home page concept chosen: v3, brand colours (2026-12-05) | Internal | Owner | ✅ Done |
@@ -268,6 +268,9 @@ Measurement: form counts and bookings from the database; Google Search Console; 
 - [ ] Sitemap submitted to Google Search Console; Google Business Profile created and linked; Facebook page links to the site.
 - [ ] Keeping visitor access logs (they hold IP addresses) for 14 days approved by the clinic owner (`SKILL.md` §10.9, §16.27, ADR 0059).
 - [ ] The clinic owner decided how long the clinic keeps the request emails in its inbox (`SKILL.md` §16.95).
+- [ ] The clinic owner accepted the email service's agreement (`SKILL.md` §16.36), Amazon approved sending to families (ADR 0064 Decision 7), a real test email showed that tracking is off (§16.39), and notices of undelivered email reach a person (§16.99).
+- [ ] The clinic owner decided under what agreement the project owner holds the clinic's data (`SKILL.md` §16.4).
+- [ ] The privacy notice's open points are decided (`SKILL.md` §16.98), and what it says about the request form's short-lived memory is true.
 - [ ] Backups running and one restore tested; Healthchecks.io's test alert reached both the clinic owner and the project owner.
 - [ ] Clinic owner and project owner approve in writing → Chief AI releases (`lfh-deploy`) → smoke checks pass → the same day, UptimeRobot watches the site and its test alert reached both owners.
 
@@ -283,7 +286,7 @@ Measurement: form counts and bookings from the database; Google Search Console; 
 - [ ] Telepractice consent (SLP-approved) is required for online bookings and recorded with version and time.
 - [ ] Therapists manage availability, time off and Zoom links; the clinic owner (the only staff user, ADR 0018) sees her full schedule and pending requests.
 - [ ] Confirmation, reminder and change notices arrive by email (always) + push (opt-in), with generic text, and no duplicates on retry.
-- [ ] The booking email wording (`design/booking-emails/spec.md`, E1–E75) approved by the clinic, and the move / cancel notice period they show approved by the SLP (`SKILL.md` §5.3), with every `NEEDS CLINIC APPROVAL` and `NEEDS SLP APPROVAL` tag gone from the emails; and, before a real Zoom link is emailed on production, Brevo click tracking confirmed off or the risk accepted by the project owner (`SKILL.md` §7.9, §16.39; ADR 0046). Migration 0014 turns the email link setting on in every environment.
+- [ ] The booking email wording (`design/booking-emails/spec.md`, E1–E75) approved by the clinic, and the move / cancel notice period they show approved by the SLP (`SKILL.md` §5.3), with every `NEEDS CLINIC APPROVAL` and `NEEDS SLP APPROVAL` tag gone from the emails; and, before a real Zoom link is emailed on production, click tracking confirmed off or the risk accepted by the project owner (`SKILL.md` §7.9, §16.39; ADR 0046). Migration 0014 turns the email link setting on in every environment.
 - [ ] Push works on Android and on iPhone after Home Screen install.
 - [ ] Sign-out clears personal data from the device.
 - [ ] Audit log records views and changes of appointments, children, links and Zoom links.
@@ -336,3 +339,5 @@ Measurement: form counts and bookings from the database; Google Search Console; 
 | 2026-12-28 | Done when: Launch 2: after a restore, staff-only mode, then each family released after a check (ADR 0061) | Chief AI |
 | 2026-12-28 | Done when: Launch 2: the 14 days for removed backups agreed and the Backblaze key tested (ADR 0062) | Chief AI |
 | 2026-12-28 | ADR 0063: no lawyer; the clinic owner decides: FR-17, Dependencies, Done when: Launch 1 and Launch 2 | Chief AI |
+| 2026-12-28 | Done when: Launch 1: the email service, the agreement with the project owner, the notice's open points (`SKILL.md` §16.4, §16.97, §16.98) | Chief AI |
+| 2026-12-28 | ADR 0064: Amazon SES instead of Brevo: FR-36, Dependencies, Done when: Launch 1 and Launch 2 | Chief AI |

@@ -17,7 +17,7 @@ Run this in the **main chat**, step by step, so the owner can follow and step in
 5. Run `infra/bootstrap.sql` once as `postgres` to create the logins `lfh_owner`, `lfh_app`, `lfh_worker`, `lfh_auth`, `lfh_backup`. Passwords come from psql variables the owner types, never from Git (§4.7, §12.10).
 6. Secrets: one env file per environment on the server (for example `/opt/lfh/prod/.env`, mode 600). GitHub Actions holds **only** the SSH deploy key and the registry token (§2.17). The list of secrets is in ADR 0003 (open point: the code-hash HMAC key, §16.13).
 7. Staging: a separate Compose project on the same VPS with its own database and secrets, synthetic data only, basic auth, `noindex` (§2.13).
-8. DNS for email: Brevo code, DKIM, SPF, DMARC (`p=none` first) (§8.14).
+8. DNS for email: Amazon's DKIM records, SPF, DMARC (`p=none` first) (§8.14; steps in `email-service-setup.md`).
 
 ## 2. CI (GitHub Actions)
 - On every PR: lint, type check, unit, API and database tests (including the API permission test suite, §15.16), Playwright with axe, the DM §10 database checks, the precache check (§9.7, §12.11).
