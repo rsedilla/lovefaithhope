@@ -72,7 +72,9 @@ If a family's request does not reach your inbox, nobody would know: the website 
 - the notice goes to **two inboxes of yours**: the clinic inbox and a second one, because the clinic inbox may be the one with the problem. Turn on two-step sign-in for both;
 - you delete a notice once you have dealt with it, at the latest in your monthly check, and never keep it longer than 90 days (our suggestion, not a number from the law).
 
-**What you should know:** the notice looks technical. It shows the family's email address, the subject and the reason, not their message. We will give you a one-page guide to reading it.
+**What you should know:** the notice looks technical. It shows the family's email address, the subject and the reason, not their message. We will give you a one-page guide to reading it. A notice can fail too, so this is a help, not a guarantee.
+
+**One job for you:** if your clinic inbox refuses an email for good, or somebody marks a website email as spam, Amazon stops sending to that inbox. Later requests are then lost until you unblock it in the Amazon account. Our guide will show how. Please never mark a website email as spam.
 
 - ☐ Yes  ☐ I want to talk about it first
 - Second inbox: ________ Which company is it with? ________ Who can open it? (We recommend: only you.) ________

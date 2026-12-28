@@ -30,9 +30,10 @@ Before you start: points 1 and 5 of `clinic-questions-launch-1.md` are answered.
    - Subscribe the two addresses, with the protocol **Email**. Each gets a "Confirm subscription" email. **Nobody clicks the link in it.** The clinic owner copies the link's address from each email, and it is pasted in the Amazon console: Subscriptions, choose the pending one, **Confirm subscription**. Only this way does unsubscribing need the Amazon sign-in; otherwise a mail scanner could stop the notices by itself.
    - In Amazon SES, on the domain's **Notifications** tab, choose the topic for **Bounce** and for **Complaint**, and tick **Include original email headers** for both. Then turn **Email Feedback Forwarding** off.
    - Check that the topic has only these two subscribers, and check it again when the project owner's sign-in is removed.
+   - Repeat the test bounce of step 5 every 3 months, and after any change to the topic or its access: Amazon can go back to sending notices to the sender address, where nobody reads them.
    - Then do Part 1 step 8 with the clinic owner.
 5. While the account is still limited, verify every address staging will email (the test address, and staging's `CLINIC_INBOX` if it is on the list). Never add the **sender** addresses (`staging@…` or the live one) on their own: a separately added sender does not use the domain's settings, so "TLS required" could be lost. Then, **only if the clinic owner said yes to test emails (point 5)**, switch staging to `smtp` (`infra/README.md`, "Notes") and send test emails with made-up data. Check that the links are not rewritten and that no tracking picture is in the email. Then test an undelivered email: in Amazon SES choose **Send test email** on the domain, with the live sender address as the sender and the **Bounce** scenario. This works before Amazon's approval. The notice must reach **both** inboxes from step 4 and show the original headers. Then click the unsubscribe link in one of them: Amazon must refuse it, and both addresses must still be subscribed.
-6. Ask Amazon for **production access**: transactional email, the website's address, only people who asked for it, and how undelivered emails are handled. Describe only what really exists on that day. The first answer comes within 96 hours; they may ask more.
+6. First ask Amazon in writing: is a sender address with no mailbox all right, when bounces and complaints go to its notice service (terms, section 15.4)? If not, stop: the fallback is a mailbox (ADR 0065, option B). Then ask for **production access**: transactional email, the website's address, only people who asked for it, and how undelivered emails are handled. Describe only what really exists on that day. The first answer comes within 96 hours; they may ask more.
 
 ## Before any real family's email is sent
 - [ ] The clinic owner accepted the agreement (`SKILL.md` §16.36).
@@ -40,12 +41,13 @@ Before you start: points 1 and 5 of `clinic-questions-launch-1.md` are answered.
 - [ ] Tracking confirmed off with a real test email (§16.39).
 - [ ] Amazon's test bounce brought a notice to both inboxes, and the unsubscribe link was refused (§8.26).
 - [ ] The clinic owner agreed to the notices, and the second inbox's company and how long notices are kept are settled (§16.99, §16.98).
+- [ ] Amazon answered that a sender address with no mailbox is all right (ADR 0065).
 - [ ] The clinic owner has the one-page guide to reading a notice.
 - [ ] The privacy notice names Amazon and is approved (§16.98).
 
-## If the clinic inbox itself refused an email
-If a notice shows `"bounceType":"Permanent"` and the clinic inbox's address, Amazon has put that inbox on its block list and sends nothing more to it. Every new request is lost until this is done:
-1. Write to the family in the notice (`Reply-To`) and ask for their request again.
-2. Find out why the inbox refused the email, and fix it.
+## If the clinic inbox itself is blocked
+This happens in two cases. A notice about the clinic inbox's address shows `"bounceType":"Permanent"` (the inbox refused an email for good) or `"notificationType":"Complaint"` (an email in it was marked as spam). Amazon has then put that inbox on its block list and sends nothing more to it. Every new request is lost until this is done:
+1. If the inbox refused the email, write to the family in the notice (`Reply-To`) and ask for their request again.
+2. Find out why, and fix it. If the email was marked as spam, mark it as "not spam". Never mark a website email as spam.
 3. In Amazon SES, in Singapore, open the **Suppression list** and remove the clinic inbox's address.
 4. Send a test request with made-up data and check that it arrives.
