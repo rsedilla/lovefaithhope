@@ -38,7 +38,7 @@ Brief = `00 Project Brief.md` · PRD = `03 Release Plan (PRD).md` · ADR 000N = 
 - **1.6** Nothing personal is stored on the phone: no personal data in service-worker caches or browser storage. [ADR 0006 What is NEVER cached; Brief PWA]
 - **1.7** No colour or label judges a child. Status always shows an icon plus a word. [ADR 0001 §5; PRD §6]
 - **1.8** Never invent fees, credentials, clinical claims, outcomes or reviews. Final approval belongs to the project owner and the clinic owner / licensed SLP. [CLAUDE.md; agent:chief-ai Chain of command]
-- **1.9** Legal and clinical points are marked `NEEDS CLINIC APPROVAL` or `NEEDS SLP APPROVAL`. Agents never decide them. No lawyer is asked: the clinic owner decides the legal and privacy points, and the law still applies. An older `NEEDS COUNSEL REVIEW` means `NEEDS CLINIC APPROVAL`. [ADR 0063; decisions/README How to use; agent@phase0:system-architect Rules]
+- **1.9** Legal and clinical points are marked `NEEDS CLINIC APPROVAL` or `NEEDS SLP APPROVAL`. Agents never decide them. No lawyer is asked: the clinic owner decides the legal and privacy points (her agreement: §16.96), and the law still applies. An older `NEEDS COUNSEL REVIEW` means `NEEDS CLINIC APPROVAL`. [ADR 0063; decisions/README How to use; agent@phase0:system-architect Rules]
 - **1.10** Use boring, proven tools a small team can run. A new service or library needs an ADR. [agent@phase0:system-architect Rules; agent@phase0:full-stack-developer Stack]
 - **1.11** No secrets in the repo. Configuration comes from environment variables on the server. The server's address is never written in the repo either; it lives in the owner's password manager. [ADR 0003 Secrets; ADR 0016 Decision 5]
 - **1.12** Every hard-to-reverse choice has an ADR. A decision is never edited away; a change gets a new ADR that says "Supersedes ####". [PRD §6 Maintainability; decisions/README How to use]
@@ -506,3 +506,6 @@ Where the sources are silent or disagree. Do not build a guess. Build behind a s
 
 ### Request emails (ADR 0059, 2026-12-26)
 - **16.95** How long does the clinic keep the assessment request emails from the website (a family's name, phone number, email, who the help is for, the age range, the service, online or face-to-face, and their message)? The website stores no copy (the email is the only one), so the clinic's inbox is where they stay. The privacy notice must say it. Brevo's own log is §16.36. [ADR 0059; `clinic-questions.md` item 104] **Clinic owner. Before Launch 1.**
+
+### No lawyer (ADR 0063, 2026-12-28)
+- **16.96** Does the clinic owner agree to decide the legal and privacy points herself, with no lawyer (§1.9)? The project owner decided it; she has not been asked yet. She is asked first, before the other questions. Until she agrees, every one of those points stays open, with its default and its gate. If she does not agree, it goes back to the project owner. [ADR 0063; `clinic-questions.md` item 109] **Clinic owner. Before Launch 1.**

@@ -264,7 +264,7 @@ Measurement: form counts and bookings from the database; Google Search Console; 
 - [ ] WCAG 2.2 AA spot check passed by QA (keyboard, focus, contrast, tap targets).
 - [ ] Security headers, HTTPS/HSTS in place; QA & Privacy Reviewer gives PASS with no blocking issues.
 - [ ] Parent Persona Tester run done; all blocking findings fixed.
-- [ ] Privacy notice published, approved by the clinic owner (no legal review, ADR 0063).
+- [ ] Privacy notice published, approved by the clinic owner (no legal review, ADR 0063), who agreed to decide the legal and privacy points herself (`SKILL.md` §16.96).
 - [ ] Sitemap submitted to Google Search Console; Google Business Profile created and linked; Facebook page links to the site.
 - [ ] Keeping visitor access logs (they hold IP addresses) for 14 days approved by the clinic owner (`SKILL.md` §10.9, §16.27, ADR 0059).
 - [ ] The clinic owner decided how long the clinic keeps the request emails in its inbox (`SKILL.md` §16.95).
