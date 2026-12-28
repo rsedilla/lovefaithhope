@@ -44,7 +44,7 @@ US$0.16 per 1,000 emails, no monthly minimum: about ₱15 a month at 1,500 email
 ## Follow-ups / open questions
 - **Clinic owner:** agrees to open the account and accept Amazon's agreement (§16.36, item 110). No real family's email is sent before that.
 - **Chief AI:** the set-up steps are in `email-service-setup.md`; not tried on a real account yet. Ask Amazon how long emails and sending records are kept, for the privacy notice.
-- **Before Launch 1 (§16.99):** Amazon sends its notices of undelivered email to the website's sender address, and the domain has no mailbox yet. Someone must be able to receive and read them: if the clinic's copy of a request is not delivered, nothing else shows it, and that copy is the only one (§16.95).
+- **Before Launch 1 (§16.99):** Amazon sends its notices of undelivered email to the website's sender address, and the domain has no mailbox yet. Someone must be able to receive and read them: if the clinic's copy of a request is not delivered, nothing else shows it, and that copy is the only one (§16.95). The notices hold a family's email address, so the mailbox company counts as one that handles family data.
 - **Full-Stack Developer:** the settings examples and the comment in `smtp-mailer.ts` (this change). When the undelivered-email webhook is built: Amazon's notices, the data model's mentions of Brevo, and whether its `email_issue` values fit Amazon's notice types (`db/data-model.md`).
 - **Not checked:** which Amazon company the clinic's contract is with; the current VAT treatment beyond Amazon's page (dated July 2025); Amazon's other way to send over SMTP ("Mail Manager"), which its key page now recommends.
 
@@ -52,7 +52,7 @@ US$0.16 per 1,000 emails, no monthly minimum: about ₱15 a month at 1,500 email
 - Service terms, section 15: https://aws.amazon.com/service-terms/ · acceptable use: https://aws.amazon.com/aup/ · data agreement: https://d1.awsstatic.com/legal/aws-dpa/aws-dpa.pdf (searched for its health and sensitive-data words)
 - HIPAA list: https://aws.amazon.com/compliance/hipaa-eligible-services-reference/
 - Price: https://aws.amazon.com/ses/pricing/ · VAT: https://aws.amazon.com/tax-help/philippines/
-- Regions: https://docs.aws.amazon.com/general/latest/gr/ses.html · approval and starting limit: https://docs.aws.amazon.com/ses/latest/dg/request-production-access.html · key: https://docs.aws.amazon.com/ses/latest/dg/smtp-credentials.html · encryption: https://docs.aws.amazon.com/ses/latest/dg/security-protocols.html · undelivered-email notices: https://docs.aws.amazon.com/ses/latest/dg/monitor-sending-activity-using-notifications-email.html · SPF and DMARC: https://docs.aws.amazon.com/ses/latest/dg/send-email-authentication-spf.html, https://docs.aws.amazon.com/ses/latest/dg/send-email-authentication-dmarc.html · tracking: https://docs.aws.amazon.com/ses/latest/dg/vdm-settings.html
+- Regions: https://docs.aws.amazon.com/general/latest/gr/ses.html · approval and starting limit: https://docs.aws.amazon.com/ses/latest/dg/request-production-access.html · key: https://docs.aws.amazon.com/ses/latest/dg/smtp-credentials.html · encryption: https://docs.aws.amazon.com/ses/latest/dg/security-protocols.html · undelivered-email notices: https://docs.aws.amazon.com/ses/latest/dg/monitor-sending-activity-using-notifications-email.html · test bounce: https://docs.aws.amazon.com/ses/latest/dg/send-an-email-from-console.html · custom MAIL FROM: https://docs.aws.amazon.com/ses/latest/dg/mail-from.html · SPF and DMARC: https://docs.aws.amazon.com/ses/latest/dg/send-email-authentication-spf.html, https://docs.aws.amazon.com/ses/latest/dg/send-email-authentication-dmarc.html · tracking: https://docs.aws.amazon.com/ses/latest/dg/vdm-settings.html
 - Brevo: https://www.brevo.com/legal/termsofuse/ · Resend: https://resend.com/security, https://resend.com/legal/dpa · Postmark: https://postmarkapp.com/terms-of-service · Mailgun and Mailjet: https://www.mailgun.com/legal/terms/ (4.1) · SMTP2GO: https://www.smtp2go.com/terms/ · Zoho: https://www.zoho.com/zeptomail/terms.html
 
 ## Change history
@@ -60,3 +60,4 @@ US$0.16 per 1,000 emails, no monthly minimum: about ₱15 a month at 1,500 email
 |---|---|---|
 | 2026-12-28 | First version | Chief AI, on the project owner's decision |
 | 2026-12-28 | Guardian run 4: who makes the keys (Decision 4), undelivered emails (§16.99), §16.77 in the list of changes | Chief AI |
+| 2026-12-28 | Guardian run 5: the notices hold personal data; sources for the test bounce and custom MAIL FROM | Chief AI |
