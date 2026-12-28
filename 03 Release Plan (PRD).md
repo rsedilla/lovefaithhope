@@ -268,7 +268,7 @@ Measurement: form counts and bookings from the database; Google Search Console; 
 - [ ] Sitemap submitted to Google Search Console; Google Business Profile created and linked; Facebook page links to the site.
 - [ ] Keeping visitor access logs (they hold IP addresses) for 14 days approved by the clinic owner (`SKILL.md` §10.9, §16.27, ADR 0059).
 - [ ] The clinic owner decided how long the clinic keeps the request emails in its inbox (`SKILL.md` §16.95).
-- [ ] The clinic owner accepted the email service's agreement (`SKILL.md` §16.36), Amazon approved sending to families (ADR 0064 Decision 7), a real test email showed that tracking is off (§16.39), and notices of undelivered email reach a person (§16.99).
+- [ ] The clinic owner accepted the email service's agreement (`SKILL.md` §16.36), Amazon approved sending to families (ADR 0064 Decision 7), a real test email showed that tracking is off (§16.39), and a test notice of undelivered email reached both of the clinic owner's inboxes (§8.26, §16.99).
 - [ ] The clinic owner decided under what agreement the project owner holds the clinic's data (`SKILL.md` §16.4).
 - [ ] The privacy notice's open points are decided (`SKILL.md` §16.98), and what it says about the request form's short-lived memory is true.
 - [ ] Backups running and one restore tested; Healthchecks.io's test alert reached both the clinic owner and the project owner.
@@ -341,3 +341,4 @@ Measurement: form counts and bookings from the database; Google Search Console; 
 | 2026-12-28 | ADR 0063: no lawyer; the clinic owner decides: FR-17, Dependencies, Done when: Launch 1 and Launch 2 | Chief AI |
 | 2026-12-28 | Done when: Launch 1: the email service, the agreement with the project owner, the notice's open points (`SKILL.md` §16.4, §16.97, §16.98) | Chief AI |
 | 2026-12-28 | ADR 0064: Amazon SES instead of Brevo: FR-36, Dependencies, Done when: Launch 1 and Launch 2 | Chief AI |
+| 2026-12-28 | ADR 0065: Done when: Launch 1: notices of undelivered email reach both inboxes | Chief AI |
