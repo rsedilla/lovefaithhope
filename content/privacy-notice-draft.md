@@ -1,0 +1,152 @@
+# Privacy notice for Launch 1: first draft
+
+- **Status:** `NEEDS CLINIC APPROVAL`. First draft for the clinic owner to read and correct. It is not on the website.
+- **Date:** 2026-12-28
+- **Please know:** this is not legal advice, and no lawyer reviewed it (ADR 0063).
+- **How to correct it:** write your changes beside the text, or answer item 112 in `clinic-questions-launch-1.md`. Words in [square brackets] are blanks or suggestions, explained in the first table after the notice.
+
+---
+
+# Privacy notice
+
+Last updated: [date the clinic approves this notice]
+
+This notice is about this website and the assessment requests you send through it. It says what we collect, why, who can see it, and what you can ask us to do.
+
+## Who are we?
+Love Faith Hope Speech Therapy e-Clinic, STP Building, Marquina St. cor. Dasmariñas St., Binondo, Manila. The clinic is responsible for the details you send us.
+
+For any question about your details, contact our Data Protection Officer: [name], +63 960 842 3741, [email address].
+
+## What do we collect when you send a request?
+Only what you give us in the form:
+- who the help is for: your child, yourself, or an adult you care for
+- their age range
+- the service you are asking about
+- online, face-to-face, or either
+- your name, mobile number and email
+- a short message, if you want to add one
+- your tick that you agree
+
+We do not ask for your child's name, a diagnosis, reports or files. Please leave medical details out of the message.
+
+Philippine law treats a person's age and health as sensitive personal information. Your request includes an age range, and asking about speech therapy can say something about a person's health. That is why we ask you to agree before you send it.
+
+**If the request is for a child,** a parent or guardian should fill in the form. [If it is for another adult, please ask them first if you can.]
+
+## Why do we use it?
+To reply to you and arrange a first visit. We use it only for this.
+
+We use your details because you agree, by ticking the box. You can change your mind at any time: contact us at the number above. [We will then stop using your details and delete your request emails.]
+
+## What happens after you tap "Send request"?
+The website emails your request to the clinic's inbox. It keeps no copy. You get a confirmation email that does not repeat what you typed.
+
+A person at the clinic reads the requests we receive. No computer decides about your care, and we do not build a profile of you. The form does block spam by itself, and it may refuse a request when too many come from one internet connection in an hour. If that happens, please call us.
+
+## Who can see your details?
+- **The clinic:** [the people who can open the clinic's inbox].
+- **The company that sends our emails:** [company and country]. It handles your request and your confirmation email.
+- **The company that runs our inbox:** [company and country].
+- **The company we rent our server from:** Hostinger. The server is in Malaysia. Your request passes through it, and the visitor list below is kept on it.
+- **The person who looks after the website for the clinic:** [name or role]. They can reach the server and the visitor list.
+
+This means some of your details are handled outside the Philippines.
+
+## What do we note when you visit the website?
+Our server keeps a list of visits: the internet (IP) address, the time, the page, the page you came from, and details about the browser. We cut search words out of the page addresses. We use the list to find problems and attacks. A small error log can hold the same kind of details.
+
+To stop spam and double sending, the form also uses a scrambled form of your IP address, for one hour, and a scrambled fingerprint of your request, for up to 24 hours. We cannot read your request from it. Both stay in the server's working memory and are never saved to a file.
+
+## Do we use cookies or tracking?
+We use no tracking or advertising cookies. Your browser keeps two things on your own device:
+- a count of the pages you opened, so we know when to show "Add to Home Screen". The count is never sent to us
+- copies of our public pages and pictures, so the site can open with a weak signal
+
+Neither holds anything you typed in the form.
+
+Links to Messenger, Facebook and Google Maps take you out of this website. Those companies have their own privacy rules.
+
+## How long do we keep it?
+- **Request emails, if you do not become a client:** [deleted 90 days after our last contact with you].
+- **Request emails, if you become a client:** [we move what we need to your client record, then delete the email].
+- **The email company's own records of sent emails:** [period].
+- **The list of visits:** [about 14 days].
+- **The small error log:** it has a size limit, not a number of days. The oldest lines are deleted when it is full.
+
+## What if you apply for a job?
+There is no job form here. You email the clinic directly, and the website keeps nothing. [How long the clinic keeps applications.]
+
+## What are your rights?
+Under the Data Privacy Act of 2012, you have the right to:
+- be told how your details are used
+- see the details we have about you
+- have mistakes corrected
+- object to how we use them
+- have them blocked or erased
+- get a copy you can take with you
+- be paid for harm caused by wrong use of your details
+
+To use any of these rights, contact our Data Protection Officer at the top of this page. You can also complain to the National Privacy Commission (privacy.gov.ph).
+
+## What if something goes wrong?
+If your details leak and this could cause you real harm, we must tell you and the National Privacy Commission within 72 hours of knowing about it.
+
+## Will this notice change?
+Yes. This website has no accounts, booking or payments yet. We will update this notice before any of those start, and change the date at the top.
+
+---
+
+# Notes for the clinic owner (not part of the notice)
+
+## Blanks for the clinic owner
+"Item" means the number in `clinic-questions.md`. The ones needed before the website opens are also in `clinic-questions-launch-1.md`.
+
+| Blank | What I recommend | Where it is asked |
+|---|---|---|
+| Data Protection Officer: name | You, for now. We could not check whether the owner may hold this role; the National Privacy Commission can tell you | Item 32 |
+| Email address for privacy questions (and is the clinic's phone number right for this?) | One address the clinic checks often. The Gmail address on the website still needs your approval too | Item 32 |
+| "If it is for another adult, please ask them first if you can" | Keep it. The form lets a person send another adult's age range and service, and that adult has not ticked anything | Item 112 |
+| What you do when a person changes their mind | Stop using the details and delete the emails, your replies too. Keep the sentence only if you will do this | Item 112 |
+| Who can open the clinic's inbox | Only you, with two-step sign-in on. If others can, say their role ("our clinic staff") | Item 104 |
+| Company that sends the emails, and its country | **The project owner settles this first.** The plan was Brevo, in Paris, France, with servers in France and Belgium and some support tools in the EU and the USA. Its terms (10.4) say customers must not use it for sensitive data. No name goes in the notice until this is solved | Item 110 (`SKILL.md` §16.97) |
+| How long that company keeps its records of sent emails | The shortest time its settings allow, with saved copies of emails turned off | Item 110 |
+| Company that runs the clinic's inbox, and its country | Tell us which address receives the requests and which company it is with. Probably Gmail; not confirmed | Item 104, on the Launch 1 page |
+| Person who looks after the website | A role is enough, for example "our website manager". A short written agreement with them comes first | Item 111 |
+| How long request emails are kept | 90 days after the last contact if they do not become a client. If they do, copy what is needed, then delete the email. The 90 days is our suggestion, not from the law | Item 104 |
+| How long the list of visits is kept | About 14 days. The server starts a new file each day, so an entry can be up to about a day older | Item 103 |
+| How long job applications are kept | Choose one period you can keep to, and use it for every applicant | Item 112 |
+| "Last updated" date | The day you approve the notice | Item 112 |
+
+Please also check the sentence beside the tick box on the form. It says "to reply to my request". This notice says "reply to you **and arrange a first visit**". I recommend that both say the same, and that the tick box also names the age range and service, because the law counts age and health as sensitive.
+
+## Where each fact comes from
+"IRR" is the Implementing Rules of RA 10173. Section 34(a) lists what a notice must tell people. The law was read by the Chief AI from published copies, not from the Commission's own website (sources in `clinic-questions-launch-1.md`).
+
+| What the notice says | Source | IRR 34(a) point it answers |
+|---|---|---|
+| Clinic name, address, phone | `apps/web/src/content/clinic.ts` | Who is responsible, and contact |
+| What the form collects; no child's name, diagnosis or files | `apps/web/src/components/RequestForm.tsx`; `apps/api/src/assessment-requests/assessment-request.dto.ts` (any other field is refused); `SKILL.md` §14.15 | Description of the data |
+| Age and health are sensitive | RA 10173 s.3(l) | Description of the data |
+| Used to reply and arrange a first visit | `SKILL.md` §8.16; the confirmation email in `apps/api/src/assessment-requests/emails.ts` | Purpose |
+| Based on agreement; can be withdrawn | The required tick box in the form; RA 10173 s.3(b) and s.13(a); IRR s.22 (sensitive personal information, consent) | Basis |
+| Emailed to the clinic, no copy kept, confirmation does not repeat the answers | `assessment-requests.service.ts` and `emails.ts`; `SKILL.md` §8.16, §8.17 | Scope and method |
+| A person reads requests; no decisions about care or profiles | `assessment-requests.service.ts` only sends emails | Automated access and decisions |
+| Spam is blocked; too many requests in an hour are refused | `assessment-requests.service.ts`, `rate-limiter.ts`; `SKILL.md` §8.18 | Automated access and decisions |
+| Hostinger, Malaysia | `SKILL.md` §2.9, §16.4 | Who receives it |
+| The person who looks after the website can reach the server | `SKILL.md` §16.4; `clinic-questions.md` item 111 | Who receives it |
+| List of visits; search words cut out; page you came from; browser details | `infra/caddy/Caddyfile`, `log` blocks. The filter cuts everything after "?" from both addresses | Description, purpose |
+| About 14 days | `infra/caddy/Caddyfile` (`roll_keep_for 336h`, a new file every 24 hours); `SKILL.md` §10.9. **Not approved yet** | How long it is stored |
+| Error log kept by size | `infra/caddy/compose.yaml` (10 MB, 5 files); `SKILL.md` §10.9 | How long it is stored |
+| Scrambled IP address, one hour | `rate-limiter.ts` (memory only). Today an old entry is forgotten only when a later request arrives from the same connection, when the list is full, or when the site restarts. A clean-up is owed before Launch 1 (`STATUS.md`) for "one hour" to be true | Scope and method; how long |
+| Scrambled fingerprint, up to 24 hours | `idempotency.ts` (memory only). Today an old entry is forgotten only when a later request arrives or the site restarts. A clean-up is owed before Launch 1 (`STATUS.md`) for "up to 24 hours" to be true | Scope and method; how long |
+| No tracking cookies | A search of `apps/web/src` found no tracking code. The only cookie in `apps/api/src` is for sign-in, which is not in Launch 1 | Scope and method |
+| Page counter, never sent | `apps/web/src/components/Install.tsx` (kept for the browser tab only) | Scope and method |
+| Copies of public pages and pictures on the device | `apps/web/sw/sw.ts`; `SKILL.md` §9.4, §9.6 | Scope and method |
+| Links leave the site | `clinic.ts` (plain links, nothing embedded) | Who receives it |
+| Job applications go by email | `apps/web/src/app/careers/page.tsx`; `SKILL.md` §14.16 | Scope and method |
+| Rights, and complaints to the Commission | RA 10173 s.16; IRR s.34 | Rights |
+| 72 hours after a leak | IRR s.38 | Not in 34(a); added for families |
+| No accounts, booking or payments yet | `03 Release Plan (PRD).md`, Launch 1; ADR 0042 | Not in 34(a) |
+
+**For the next version of this notice (Launch 2):** it must also cover accounts, children's records, booking, payments, push notices, and erased data that stays in backups for a time (`SKILL.md` §10.15).
