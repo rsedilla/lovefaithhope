@@ -1,10 +1,10 @@
 # ADR 0065: Amazon sends notices of undelivered email to two inboxes the clinic owner owns; no mailbox is bought
 
-- **Status:** Accepted (2026-12-28): the project owner for Decisions 1 and 2; the Chief AI for Decisions 3 to 8, which the project owner may overrule. The clinic owner has not been asked yet (`SKILL.md` §16.99, `clinic-questions.md` item 113). Not set up, and not tried on a real account.
+- **Status:** Accepted (2026-12-28): the project owner for Decisions 1 and 2; the Chief AI for Decisions 3 to 9, which the project owner may overrule. The clinic owner has not been asked yet (`SKILL.md` §16.99, `clinic-questions.md` item 113). Not set up, and not tried on a real account.
 - **Amends:** ADR 0064 Decision 3 (only the email service is used in the clinic's Amazon account: now also its notice service, for this one use) and its follow-up about the sender address.
 - **Changes:** `SKILL.md` §2.22, §16.36, §16.98 and §16.99, and the new §8.26; the PRD ("Done when: Launch 1"); `infra/README.md`; `email-service-setup.md`; the clinic's questions; the privacy notice draft.
 - **Date:** 2026-12-28
-- **Deciders:** Project owner. Chief AI (Decisions 3 to 8).
+- **Deciders:** Project owner. Chief AI (Decisions 3 to 9).
 
 ## Context
 - The website emails each assessment request to the clinic and keeps no copy (`SKILL.md` §8.16). Amazon accepts an email first and reports a failure afterwards, so the site shows "sent" even if the clinic's copy never arrives.
@@ -27,13 +27,14 @@
 6. **Once both notice types go to the topic, Amazon's "email feedback forwarding" is turned off,** because the sender address can't receive mail.
 7. **The domain's no-mail MX record is removed and no other MX is added to the main domain.** Mail systems may reject email from a domain with a no-mail record (RFC 7505, 4.2). The main domain's SPF can stay `-all`, because Amazon sends with the `bounce.` subdomain's own SPF (`email-service-setup.md`).
 8. **When the clinic inbox itself is blocked, it must be unblocked.** Amazon puts an address on a block list when it refused an email for good, or when its owner marked an email as spam, and stops sending to it until someone removes it. So after such a notice about the clinic inbox: fix the cause, remove the address from Amazon's list, and send a test.
+9. **The test bounce is repeated every 3 months, and after any change to the topic or its access.** The project owner does it while they have a sign-in to the Amazon account, then the clinic owner, with the guide.
 
 ## Consequences
 - **Good:** a failed copy of a request reaches a person, by two ways, for free, and the family can still be answered.
 - **Good:** the family's name, phone number, answers and message are not in the notice.
 - **Bad / accepted:** the notice is a block of technical text. The clinic owner gets a one-page guide.
 - **Bad / accepted:** it is not a guarantee. Amazon retries a notice email for about 6 hours, then gives up. An email that arrives in the spam folder makes no notice at all.
-- **Bad / accepted:** the notices can stop later without a word. If the topic is deleted or Amazon SES loses its permission to use it, Amazon goes back to sending notices to the sender address, which has no mailbox. So the test bounce is repeated every 3 months and after any change to the topic or its access.
+- **Bad / accepted:** the notices can stop later without a word. If the topic is deleted or Amazon SES loses its permission to use it, Amazon goes back to sending notices to the sender address, which has no mailbox. The repeated test (Decision 9) is how we would find out.
 - **Bad / accepted:** someone who writes a new email to the sender address gets no answer. A reply goes to the clinic inbox (`Reply-To`, §8.14).
 - **Staging** uses the same domain, so its failed test emails also bring notices to these inboxes. They hold made-up data, and the sender name says staging.
 - **Privacy:** a notice shows an email address and a subject that says it was about the clinic. The company behind the second inbox joins the privacy notice if it is a different one (§16.98). A notice also holds our server's internet address and the Amazon account's number.
@@ -47,7 +48,7 @@
 ## Follow-ups / open questions
 - **Clinic owner (§16.99, item 113):** agrees, names the second inbox and its company, and decides how long notices are kept.
 - **Project owner, with the Chief AI, before asking for production access:** ask Amazon whether a sender address with no mailbox is all right when notices go through its notice service (15.4).
-- **Chief AI, before Launch 1:** the one-page guide "how to read a notice". It includes the unblocking steps and "never mark a website email as spam". It uses a made-up notice: a real one, or a picture of it, is never put in this public repository. Also ask Amazon how long it keeps notices, together with the question in §16.36.
+- **Chief AI, before Launch 1:** the one-page guide "how to read a notice". It includes the unblocking steps, the 3-month test, what `OnAccountSuppressionList` means (the email was never sent, so write to the family), and "never mark a website email as spam". It uses a made-up notice: a real one, or a picture of it, is never put in this public repository. Also ask Amazon how long it keeps notices, together with the question in §16.36.
 - **Company names (§16.36):** the terms (11.2 and 15.1) say parts of both services in Singapore are sold and provided by AMCS SG PRIVATE LIMITED, a company related to Amazon Web Services. To confirm from the agreement.
 - **At set-up:** the test bounce reaches **both** inboxes and shows the headers; the unsubscribe link is refused; the topic has only the two subscribers. When the project owner's sign-in is removed, check the subscribers again.
 - **Not checked:** what a real notice looks like, and whether the clinic owner finds it usable. If not, option B is the fallback.
@@ -65,3 +66,4 @@
 |---|---|---|
 | 2026-12-28 | First version | Chief AI, on the project owner's decision |
 | 2026-12-28 | Guardian run 1: Amazon's terms 15.4, spam complaints also block, notices can stop later, the guide, company names | Chief AI |
+| 2026-12-28 | Guardian run 2: who repeats the test (Decision 9), families after a block, Amazon's answer in §16.99 | Chief AI |

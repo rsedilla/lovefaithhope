@@ -74,7 +74,9 @@ If a family's request does not reach your inbox, nobody would know: the website 
 
 **What you should know:** the notice looks technical. It shows the family's email address, the subject and the reason, not their message. We will give you a one-page guide to reading it. A notice can fail too, so this is a help, not a guarantee.
 
-**One job for you:** if your clinic inbox refuses an email for good, or somebody marks a website email as spam, Amazon stops sending to that inbox. Later requests are then lost until you unblock it in the Amazon account. Our guide will show how. Please never mark a website email as spam.
+**Two jobs for you, with our guide:**
+- **Unblocking.** If your clinic inbox refuses an email for good, or somebody marks a website email as spam, Amazon stops sending to that inbox. Later requests are then lost until you unblock it in the Amazon account. Please never mark a website email as spam.
+- **A short test every 3 months,** to check that the notices still arrive. The project owner does it while they help with the Amazon account; after that, it is yours.
 
 - ☐ Yes  ☐ I want to talk about it first
 - Second inbox: ________ Which company is it with? ________ Who can open it? (We recommend: only you.) ________
