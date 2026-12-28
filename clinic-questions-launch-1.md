@@ -49,16 +49,21 @@ The 90 days is our suggestion, not a number from the law.
 - Who else can open it today? ________
 
 ## 5. The company that sends the website's emails (item 110)
-We planned to use Brevo, a company in France. **We found a problem that the project owner must solve first. You don't need to do anything yet.** Brevo's terms say customers must not use it for sensitive data. A request for speech therapy may count as that.
+The website sends its emails through a company: your copy of each request, and the family's confirmation. We chose **Amazon's email service, sending from Singapore**. We first planned to use Brevo, but its terms say customers must not use it for sensitive data. We found no such ban in the Amazon terms we read.
 
-Please **don't create the Brevo account** until we tell you. If it is still Brevo, you would:
-- create the account yourself, because its terms don't let an account be passed to someone else without its written consent;
-- read its data agreement first. It is part of its terms, so you accept it when you create the account;
-- turn on two-step sign-in;
-- turn off the saved copies of emails in its settings, and choose the shortest time for its sending records;
-- sign in at least every few months, because it may delete an account unused for six months.
+**What it costs:** about ₱17 a month for 1,500 emails, tax included. Before booking starts it will be much less.
 
-- ☐ I understand  ☐ I have already created the account
+**What you should know:** Amazon, or a company working for it, may scan and store emails to block spam. Its pages don't say for how long; we will ask.
+
+**We recommend** that the account is yours, not the project owner's:
+- you open it with your own email address and a bank card. We give you the steps, and the project owner helps you;
+- you read Amazon's agreement and accept it for the clinic. Its data agreement is part of it;
+- you turn on two-step sign-in, and a warning email if the bill goes above US$1 a month.
+
+- ☐ Yes, I will open the account  ☐ I want to talk about it first
+- ☐ Yes, the project owner may also use it for test emails with made-up data  ☐ No
+
+*If you already created a Brevo account, please tell us. We won't use it.*
 
 ## 6. The server is in the project owner's account (item 111)
 The website runs on a server rented from Hostinger, in Malaysia, in the project owner's account. It will move to the clinic later. Until then the project owner can reach what is on it. When the website opens, that is the visitor list and the website's keys. Requests pass through the server on their way to your inbox, but are not stored there. If the project owner helps you set up the email service, they can also open that account, which may show families' email addresses and records of what was sent. Family records come only with Launch 2.
@@ -100,5 +105,6 @@ Five points in it need your answer:
 ## Where this comes from (read 2026-12-28)
 - Republic Act 10173, the Data Privacy Act, sections 3, 11, 13, 14, 16, 18, 20 and 21: https://lawphil.net/statutes/repacts/ra2012/ra_10173_2012.html
 - Its Implementing Rules, sections 19, 22, 26, 34, 36, 38 to 41 and 43 to 47, in a published copy (not the Commission's own): https://chanrobles.com/laws/republicacts/102_republicacts.php?id=10712
-- Brevo's terms, sections 3.4, 10.4 and 17.5 and the data agreement in Appendix 3: https://www.brevo.com/legal/termsofuse/
+- Amazon's terms for its email service, section 15: https://aws.amazon.com/service-terms/ · price: https://aws.amazon.com/ses/pricing/ · tax: https://aws.amazon.com/tax-help/philippines/
+- Brevo's terms, section 10.4: https://www.brevo.com/legal/termsofuse/
 - Hostinger's data agreement and hosting terms: https://www.hostinger.com/legal/dpa · https://www.hostinger.com/legal/hosting-agreement

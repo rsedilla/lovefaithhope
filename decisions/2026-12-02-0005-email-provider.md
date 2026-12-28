@@ -1,6 +1,6 @@
 # ADR 0005: Email provider (no SMS)
 
-- **Status:** Accepted (owner, 2026-12-02) for "**Brevo for email, no SMS in any launch**". The technical details below (SMTP vs API, plan, tracking settings) are the architect's recommendations within that decision.
+- **Status:** Superseded by ADR 0064 (2026-12-28) for Brevo and its plan; the rest stands. Was: Accepted (owner, 2026-12-02) for "**Brevo for email, no SMS in any launch**". The technical details below (SMTP vs API, plan, tracking settings) are the architect's recommendations within that decision.
 - **Date:** 2026-12-02
 - **Deciders:** Project owner. Clinic owner for message wording.
 
@@ -86,7 +86,7 @@
 | 2026-12-02 | Zoom link in email body moved to an owner question (brief unchanged) | Chief AI / System Architect |
 | 2026-12-02 | Section 8: outbox unique key adds appointment revision, reminder offset and recipient; link for Option A fetched at send time, never stored. Accepted from data model review (`db/data-model-review.md`) | System Architect |
 | 2026-12-11 | Status note: the Launch 2 plan (Free) and the account owner (the clinic) decided by ADR 0037 | Owner / Chief AI |
-| 2026-12-28 | Found in Brevo's terms, section 10.4: customers agree not to use the service for sensitive data. Not weighed when Brevo was chosen; open as `SKILL.md` §16.97 (project owner, before Launch 1). Also there: an account unused for six months may be deleted (3.4), an account can't be passed on without Brevo's written consent (17.5), previews of sent emails can be turned off in the settings (Appendix 3) | Chief AI |
+| 2026-12-28 | Found in Brevo's terms, section 10.4: customers agree not to use the service for sensitive data. Not weighed when Brevo was chosen; decided the same day by ADR 0064: Amazon SES instead. Also there: an account unused for six months may be deleted (3.4), an account can't be passed on without Brevo's written consent (17.5), previews of sent emails can be turned off in the settings (Appendix 3) | Chief AI |
 
 ## Sources (checked 2026-12-02)
 - Brevo SMTP relay (host, ports, SMTP key vs API key, designed for transactional): https://developers.brevo.com/docs/smtp-integration

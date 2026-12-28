@@ -19,7 +19,7 @@ Ship in **two launches** so the clinic shows up on Google early while the harder
 | Task | Agent |
 |---|---|
 | Release plan (PRD) for Launch 1 and Launch 2, with "done when" lists | Chief AI |
-| Decision records: stack, login method, hosting layout, VPS region (Malaysia), email provider (Brevo; no SMS), **PWA approach** (service worker, caching rules, push) ✅ | System Architect (now Chief AI) |
+| Decision records: stack, login method, hosting layout, VPS region (Malaysia), email provider (Amazon SES since ADR 0064; no SMS), **PWA approach** (service worker, caching rules, push) ✅ | System Architect (now Chief AI) |
 | Booking rules table per service (draft) | Speech Therapist Advisor |
 | Data model draft (draft 2 done; re-check by Architecture Guardian next) | Database Engineer (now Full-Stack Developer) |
 | `STATUS.md` + list of questions for the clinic | Chief AI |
@@ -69,7 +69,7 @@ Ship in **two launches** so the clinic shows up on Google early while the harder
 | Booking, reschedule, cancel; AAC screening (no Play Group, ADR 0019) | Full-Stack Developer |
 | Parent portal + Join-session (Zoom link) | Full-Stack Developer |
 | Staff dashboard: availability, time off, appointments, Zoom links | Full-Stack Developer |
-| Email notifications (Brevo) | Full-Stack Developer |
+| Email notifications (Amazon SES) | Full-Stack Developer |
 | PWA push notifications (opt-in; email always sent too) | Full-Stack Developer |
 | Review of every PR against `SKILL.md` | Architecture Guardian |
 

@@ -46,10 +46,10 @@ A person at the clinic reads the requests we receive. No computer decides about 
 
 ## Who can see your details?
 - **The clinic:** [the people who can open the clinic's inbox].
-- **The company that sends our emails:** [company and country]. It handles your request and your confirmation email.
+- **The company that sends our emails:** Amazon [exact company name]. Its email service sends from Singapore. It handles your request and your confirmation email. Amazon, or companies working for it, may scan and store these emails to block spam and harmful mail.
 - **The company that runs our inbox:** [company and country].
 - **The company we rent our server from:** Hostinger. The server is in Malaysia. Your request passes through it, and the visitor list below is kept on it.
-- **The person who looks after the website for the clinic:** [name or role]. They can reach the server your request passes through, and the visitor list on it. [While they help set up the email company's account, they can also reach that account, which may show families' email addresses and records of sent emails.]
+- **The person who looks after the website for the clinic:** [name or role]. They can reach the server your request passes through, and the visitor list on it. [While they help set up the clinic's Amazon account, they also have their own sign-in to it, which may show families' email addresses and records of sent emails.]
 
 This means some of your details are handled outside the Philippines.
 
@@ -70,7 +70,7 @@ Links to Messenger, Facebook and Google Maps take you out of this website. Those
 ## How long do we keep it?
 - **Request emails, if you do not become a client:** [deleted 90 days after our last contact with you].
 - **Request emails, if you become a client:** [we move what we need to your client record, then delete the email].
-- **The email company's own records of sent emails:** [period].
+- **Emails and sending records that Amazon keeps:** [how long].
 - **The list of visits:** [about 14 days].
 - **The small error log:** it has a size limit, not a number of days. The oldest lines are deleted when it is full.
 
@@ -110,10 +110,10 @@ Yes. This website has no accounts, booking or payments yet. We will update this 
 | "If it is for another adult, please send it only if they agreed, or if you are allowed to act for them" | Keep it. The agreement the law asks for is that of the person the details are about. The form sends that adult's age range and service, but only the sender ticks the box, so "ask them first if you can" may not be enough | Item 112 (`SKILL.md` §16.98) |
 | What you do when a person changes their mind | Stop using the details and delete the emails, your replies too. Keep the sentence only if you will do this | Item 112 (`SKILL.md` §16.98) |
 | Who can open the clinic's inbox | Only you, with two-step sign-in on. If others can, say their role ("our clinic staff") | Item 104 |
-| Company that sends the emails, and its country | **The project owner settles this first.** The plan was Brevo, in Paris, France, with servers in France and Belgium and some support tools in the EU and the USA. Its terms (10.4) say customers must not use it for sensitive data. No name goes in the notice until this is solved | Item 110 (`SKILL.md` §16.97) |
-| How long that company keeps its records of sent emails | The shortest time its settings allow, with saved copies of emails turned off | Item 110 |
+| Amazon: the exact company name | The project owner chose Amazon's email service on 2026-12-28 (ADR 0064; `SKILL.md` §16.97, decided). You open the account and accept Amazon's agreement; no real family's email is sent before that. The agreement should show which Amazon company it is with. We have not checked this yet | Item 110 (`SKILL.md` §16.36) |
+| How long Amazon keeps emails and sending records | Its terms give no period. We will ask Amazon. If it gives none, the notice should say so plainly | Item 110 (`SKILL.md` §16.36) |
 | Company that runs the clinic's inbox, and its country | Tell us which address receives the requests and which company it is with. Probably Gmail; not confirmed | Item 104, on the Launch 1 page |
-| Person who looks after the website, and what they can reach | A role is enough, for example "our website manager". A short written agreement with them comes first, and it should cover the email company's account too. The plan is that they join that account as a second user to help set it up (ADR 0037). We have not checked what a second user can see there. Remove their access when the setup is done, then take that sentence out | Item 111 |
+| Person who looks after the website, and what they can reach | A role is enough, for example "our website manager". A short written agreement with them comes first, and it should cover the clinic's Amazon account too. They help set it up with a separate sign-in of their own, never yours (ADR 0064). We have not checked what that sign-in can see. Remove it when it is no longer needed, then take that sentence out | Item 111 |
 | How long request emails are kept | 90 days after the last contact if they do not become a client. If they do, copy what is needed, then delete the email. The 90 days is our suggestion, not from the law | Item 104 |
 | How long the list of visits is kept | About 14 days. The server starts a new file each day, so an entry can be up to about a day older | Item 103 |
 | How long job applications are kept | Choose one period you can keep to, and use it for every applicant | Item 112 (`SKILL.md` §16.98) |
@@ -135,7 +135,9 @@ Please also check the sentence beside the tick box on the form. It says "to repl
 | A person reads requests; no decisions about care or profiles | `assessment-requests.service.ts` only sends emails | Automated access and decisions |
 | Spam is blocked; too many requests in an hour are refused | `assessment-requests.service.ts`, `rate-limiter.ts`; `SKILL.md` §8.18 | Automated access and decisions |
 | Hostinger, Malaysia | `SKILL.md` §2.9, §16.4 | Who receives it |
-| The person who looks after the website can reach the server and, during setup, the email company's account | `SKILL.md` §16.4; `clinic-questions.md` item 111; ADR 0037 (second user; what that user sees was not checked) | Who receives it |
+| Amazon's email service sends from Singapore | ADR 0064 Decision 1; `SKILL.md` §2.22 | Who receives it |
+| Amazon, or companies working for it, may scan and store emails | Amazon's service terms, section 15.3 (read 2026-12-28; link in ADR 0064). They give no period | Who receives it; how long it is stored |
+| The person who looks after the website can reach the server and, during set-up, the clinic's Amazon account | `SKILL.md` §16.4; `clinic-questions.md` item 111; ADR 0064 Decision 2 (a separate sign-in; what it can see was not checked) | Who receives it |
 | List of visits; search words cut out; page you came from; browser details | `infra/caddy/Caddyfile`, `log` blocks. The filter cuts everything after "?" from both addresses | Description, purpose |
 | About 14 days | `infra/caddy/Caddyfile` (`roll_keep_for 336h`, a new file every 24 hours); `SKILL.md` §10.9. **Not approved yet** | How long it is stored |
 | Error log kept by size | `infra/caddy/compose.yaml` (10 MB, 5 files); `SKILL.md` §10.9 | How long it is stored |

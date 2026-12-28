@@ -2,7 +2,7 @@ import nodemailer, { type Transporter } from 'nodemailer';
 import type { SmtpSettings } from '../config/config.js';
 import { MailSendError, type Mailer, type OutgoingMail } from './mailer.js';
 
-// Brevo SMTP relay through nodemailer (ADR 0005 §2, SKILL.md §2.22). Host, port and the
+// Amazon SES over SMTP through nodemailer (ADR 0064, SKILL.md §2.22). Host, port and the
 // SMTP key come from the server env only (§1.11). TLS is required: port 465 uses TLS from
 // the start, other ports must upgrade with STARTTLS.
 /**

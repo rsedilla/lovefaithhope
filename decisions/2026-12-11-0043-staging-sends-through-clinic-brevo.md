@@ -41,3 +41,4 @@
 | 2026-12-12 | The clinic owner agreed as the account holder (relayed by the project owner). Sender address `staging@lfhspeechtherapy.com` named in Decision 1 (Chief AI). Decision 2 built on branch `feat/staging-recipient-list` | Chief AI, on the project owner's report |
 | 2026-12-12 | Guardian run 1: the list's format limits and the pinned staging `APP_ENV` named in Decision 2 | Chief AI |
 | 2026-12-12 | Decision 2 settled as built: the list covers direct emails too; production refuses it even when empty; enforced outside production when set; the form answers 503 if the clinic inbox is refused; the server step | Chief AI |
+| 2026-12-28 | Amended by ADR 0064: the account is the clinic's Amazon account, not Brevo. The clinic owner's agreement of 2026-12-12 was for Brevo, so it is asked again | Chief AI, on the project owner's decision |
