@@ -37,7 +37,7 @@ Staging updates itself (§2.24, ADR 0020) and installs its own server files: the
 ## 4. Backups and restore
 - Nightly `pg_dump -Fc` → restic (encrypted) → Backblaze B2; keep 14 daily, 8 weekly, 12 monthly and the last 3 days. Staging is not backed up (§2.18). Set-up, timers, day-to-day commands and a real restore: `infra/README.md` section 8 (ADR 0058).
 - **Monthly restore test** into a throwaway database, by timer; write the date and result in `RELEASE.md` (§2.19).
-- **Real restore:** only with the owner, `RELEASE.md` section 5 beside `infra/README.md` 8.6. The site stays closed until what was undone since the backup is done again.
+- **Real restore:** only with the owner, `RELEASE.md` section 5 beside `infra/README.md` 8.6. The site stays closed to families until what was undone since the backup is done again. With family data in the backup it stays closed completely: staff-only mode is decided but not built (`SKILL.md` §3.25, §16.94).
 - Installing or changing the timer files is a hand install (`infra/README.md` 8.4): give the commit SHA and `sha256` values read from git.
 - The restic password and B2 keys live in the **owner's password manager**. Lost restic password = backups can't be opened.
 

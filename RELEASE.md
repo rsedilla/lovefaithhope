@@ -40,15 +40,15 @@ Only when the live data is lost or wrong, and together with the Chief AI. **Ever
 
 1. Write down what is wrong and since when. That decides which backup to use.
 2. Follow `infra/README.md` 8.6. The backup goes into a new, empty database beside the old one, so nothing is deleted.
-3. **Before the site opens, do again what happened after the backup's time.** An old copy brings back what was changed or undone since. Go through this list with the clinic owner, using emails, messages, the paper calendar and, if it can still be read, the old database. First the ones that can show a family's data to the wrong person:
+3. **Before the site opens to families, do again what happened after the backup's time.** An old copy brings back what was changed or undone since. Go through this list with the clinic owner, using emails, messages, the paper calendar and, if it can still be read, the old database. First the ones that can show a family's data to the wrong person:
 
    | What comes back | What to do again |
    |---|---|
    | An erased family or account | Erase it again, first of all. **No screen or tested command yet** |
    | A parent's link to a child that was ended | End it again |
-   | **An old email address** (a parent's, a contact's or staff's) | The old mailbox would get sign-in codes, booking emails and Zoom links. The clinic can correct a contact who has no account, and nobody but the parent can change a parent's account email: in staff-only mode the clinic can correct it (`SKILL.md` §3.25). **Not built yet** |
+   | An old email address of staff, or of a contact who has no account | The old mailbox would get sign-in codes, booking emails and Zoom links. The clinic can correct a contact's address. **No way yet for a staff account's** |
    | An account that was turned off, or a changed role | Turn it off or change it again. **No screen yet** |
-   | An old password, an old authenticator phone, used or old recovery codes | In staff-only mode, a parent sets a new password when the clinic lets them back in (`SKILL.md` §3.25). **Not built yet.** Staff use "Forgot password" and make new recovery codes. **No way yet to reset an authenticator** |
+   | A staff member's old password, old authenticator phone, used or old recovery codes | They work again, for whoever has them. **No way yet to keep them out before the site opens for staff** (`SKILL.md` §16.94) |
    | A child request that was refused or withdrawn | Refuse or withdraw it again |
    | An old Zoom link | Enter the new one again |
 
@@ -60,11 +60,21 @@ Only when the live data is lost or wrong, and together with the Chief AI. **Ever
    | Payments sent, approved or rejected | Check them against the clinic's own payment records |
    | New families, children, accounts and links; corrected names, phones and relationships | Enter or correct them again |
    | Attendance, services opened or closed for a client, AAC requests | Enter them again |
-   | Online-session consents given or withdrawn, and privacy requests | Ask the family again; never enter a consent from memory |
    | Working hours and time off | Correct them before families can book |
 
+   Last, for each person, when the clinic lets them back in (`SKILL.md` §3.25). **Not built yet:**
+
+   | What | What to do |
+   |---|---|
+   | The email address of a parent with an account | Check it, and correct it if it is an old one. Only the parent can change it at any other time |
+   | Their links to children | Check them |
+   | Their old password | The parent sets a new one |
+   | Online-session consents given or withdrawn, and privacy requests | Ask the family again; never enter a consent from memory |
+
+   A family that is not back yet gets no reminder and no Zoom link. The clinic calls every family with a session soon.
+
    **If accounts have ever been on in the live site, or the backup may hold any family's data, this step can't be done yet**, even if accounts are off now. Staff end links and correct bookings through the site itself, and starting it also lets families in and starts the emails. The way is decided: the site opens for staff only, and each family comes back after the clinic has checked it (`SKILL.md` §3.25, ADR 0061). It must be built, and tried on staging, before accounts open (`SKILL.md` §16.94). Until then, after a restore with family data in it, the site stays closed. Today the live site has never had accounts, so nothing on this list applies yet.
-4. The restore itself signs everybody out, cancels unused emailed codes and parent invites, and cancels emails that were waiting, so nobody gets one twice. The clinic sends new invites. Because waiting emails are cancelled, the clinic tells families about any change made just before the backup.
+4. The restore itself signs everybody out, cancels unused emailed codes and parent invites, and cancels emails that were waiting, so nobody gets one twice. The clinic sends new invites, to a family only after it was let back in. Because waiting emails are cancelled, the clinic tells families about any change made just before the backup.
 5. Ask the clinic's Data Protection Officer or counsel whether the loss must be reported. The breach plan works with 72 hours (PRD §6), counted from when it is known, so ask at once.
 6. Add a line to "Real restores" below.
 7. The old database still holds families' data. While it exists, a family that asks to be erased must be erased there too. There is no tested way to do that yet, so tell the Chief AI; removing the old database settles it. Choose the date it goes, and write it in "Real restores" below.

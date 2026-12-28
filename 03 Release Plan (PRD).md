@@ -290,7 +290,7 @@ Measurement: form counts and bookings from the database; Google Search Console; 
 - [ ] QA release gate PASS: functional, OWASP Top 10:2025, Data Privacy Act, WCAG 2.2 AA, phone speed.
 - [ ] 8 parent personas tested; 3–5 real parents complete a booking.
 - [ ] Retention periods of the **database** approved by the clinic and counsel (`SKILL.md` §16.27, §16.59) before accounts open on production and before its database holds any family data, and the job that applies them ready to run nightly. At Launch 1 production's database holds no family data (accounts are off, form requests are not stored), so this does not hold Launch 1 back (ADR 0059).
-- [ ] After a restore, staff can put right what an old copy undid while families can't sign in and no email goes to them, and each family comes back only after the clinic has checked it (staff-only mode, `SKILL.md` §3.25, ADR 0061). It was tried once on staging (the restore itself runs only on production, ADR 0058), and the open points of §16.94 are settled.
+- [ ] After a restore, staff can put right what an old copy undid while families can't sign in and no email goes out, and each family comes back only after the clinic has checked it (staff-only mode, `SKILL.md` §3.25, ADR 0061). It was tried once on staging (the restore itself runs only on production, ADR 0058), and the open points of §16.94 are settled.
 - [ ] Backblaze's data processing agreement settled before backups hold family data (`SKILL.md` §16.36).
 - [ ] Privacy checklist done: DPO named, NPC registration checked, Privacy Impact Assessment, 72-hour breach plan, updated privacy notice.
 - [ ] Staff trained on the dashboard.
@@ -332,3 +332,4 @@ Measurement: form counts and bookings from the database; Google Search Console; 
 | 2026-12-23 | ADR 0056: FR-35, no "Today" page, a small "Booking requests" page, "Emails not sent" stays planned | Chief AI |
 | 2026-12-26 | Done when: Launch 2: database retention periods, staff-only work after a restore, Backblaze's agreement; Done when: Launch 1: access-log retention (ADR 0058; all named rules already existed or are open in `SKILL.md` §16) | Chief AI |
 | 2026-12-26 | ADR 0059: the visitor logs' retention is approved before Launch 1, every other retention period before Launch 2 | Chief AI |
+| 2026-12-28 | Done when: Launch 2: after a restore, staff-only mode, then each family released after a check (ADR 0061) | Chief AI |
