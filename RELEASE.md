@@ -91,7 +91,7 @@ Do this when one may have been seen by someone else, or when a person with acces
 | What | How |
 |---|---|
 | Backblaze key | Make a new key for the same bucket, replace both lines (`infra/README.md` 8.2 step 5), run a backup, then delete the old key at Backblaze |
-| Heartbeat address | Make a new check at the monitor, replace the line (8.2 step 5), run a nightly backup by hand |
+| Heartbeat address | Make a new check at Healthchecks.io with the same settings and alert addresses (`infra/README.md` 8.1), replace the line (8.2 step 5), run a nightly backup by hand, see the call arrive there, then delete the old check |
 | Brevo key | Make a new one in Brevo, replace it in `.env`, start the site again (`cd /opt/lfh/prod && docker compose up -d`; a plain `restart` keeps the old key), then delete the old one |
 | Backup password (`BACKUP_PASSWORD`) | **Never just change the line: the old backups would no longer open.** Only with the Chief AI |
 | Database passwords | Only with the Chief AI: they must change in the database and in `.env` together. No tested command for this exists yet |

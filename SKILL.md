@@ -419,7 +419,7 @@ Where the sources are silent or disagree. Do not build a guess. Build behind a s
 ### Counsel
 - **16.34** Is a redacted change log (O2) and a Zoom link fingerprint (O8) enough for DPA accountability and FR-40? **Counsel.**
 - **16.35** Age at which an adult AAC client manages their own account (O3); legal minimum retention vs erasure (O4); keeping a guardian's phone after account deletion (O5); AAC request fields as minimal data (O6). **Counsel.**
-- **16.36** Processor agreements and NPC model clauses for Hostinger, Backblaze, Brevo (DPA, sub-processors, log retention) and push services; effect of Malaysian law. [ADR 0004 Follow-ups] **Counsel.**
+- **16.36** Processor agreements and NPC model clauses for Hostinger, Backblaze, Brevo (DPA, sub-processors, log retention), push services, and the two monitors, which hold only the owners' email addresses (§2.20); effect of Malaysian law. [ADR 0004 Follow-ups; ADR 0060] **Counsel.**
 - **16.37** Proposed Philippine data-residency rule for health data: re-check the NPC site and Official Gazette before Launch 2. [ADR 0004 note 4] **Counsel.**
 - **16.38** Privacy readiness blocks Launch 2: DPO named, NPC registration checked, PIA, 72-hour breach plan, privacy notice. [PRD §8, Done when Launch 2] **Clinic + counsel.**
 - **16.39** If Brevo refuses to disable click tracking, links in emails are wrapped by Brevo: record the risk and tell the owner. Since ADR 0046 this includes the Zoom link: no real Zoom link is emailed until tracking is confirmed off or the owner accepts the risk (§7.9). [ADR 0005 §5; ADR 0046 Decision 2] **Chief AI asks Brevo; owner accepts the risk.**

@@ -205,7 +205,7 @@ The database and API keep all four roles and their checks unchanged. More therap
 | Domain name | External | Owner | ❌ Not bought |
 | Hostinger VPS (Malaysia) | External | Owner | ❌ Not bought |
 | Brevo account + sender domain (SPF/DKIM/DMARC) | External | `decisions/0005` | ✅ Owner chose Brevo; account not set up |
-| Backblaze B2 account, uptime monitor | External | Owner / Chief AI (`lfh-deploy`) | ❌ Not set up |
+| Backblaze B2 account, the two monitor accounts | External | Owner / Chief AI (`lfh-deploy`) | ❌ Not set up |
 | Privacy readiness: DPO named, NPC registration checked, PIA, privacy notice | External | Clinic / counsel | ❌ Waiting (blocks Launch 2) |
 | Home page concept chosen: v3, brand colours (2026-12-05) | Internal | Owner | ✅ Done |
 | Booking rules table | Internal | Speech Therapist Advisor | ⏭️ Phase 1 |
@@ -268,8 +268,8 @@ Measurement: form counts and bookings from the database; Google Search Console; 
 - [ ] Sitemap submitted to Google Search Console; Google Business Profile created and linked; Facebook page links to the site.
 - [ ] Keeping visitor access logs (they hold IP addresses) for 14 days approved by the clinic and counsel (`SKILL.md` §10.9, §16.27, ADR 0059).
 - [ ] The clinic and counsel decided how long the clinic keeps the request emails in its inbox (`SKILL.md` §16.95).
-- [ ] Backups running and one restore tested; uptime monitor alerting the owner.
-- [ ] Clinic owner and project owner approve in writing → Chief AI releases (`lfh-deploy`) → smoke checks pass.
+- [ ] Backups running and one restore tested; Healthchecks.io's test alert reached both the clinic owner and the project owner.
+- [ ] Clinic owner and project owner approve in writing → Chief AI releases (`lfh-deploy`) → smoke checks pass → the same day, UptimeRobot watches the site and its test alert reached both owners.
 
 ## Done when: Launch 2 (booking, portal, dashboard, teleconsult, push)
 - [ ] Parent sign-up, verification, sign-in and recovery work; staff use a second factor.

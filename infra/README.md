@@ -119,6 +119,7 @@ Then, in quiet hours:
    docker compose up -d --force-recreate
    ```
 5. Run the checks in section 4. To go back to the holding page, set `PROD_SITE=holding` and run the same command.
+6. The same day, in the clinic's UptimeRobot account (8.1): add two HTTP checks, every 5 minutes, for `https://lfhspeechtherapy.com/` and `https://lfhspeechtherapy.com/api/v1/health`. Wait until both show as up, send a test alert, and confirm that both owners got it. Until then nothing outside the server watches the site.
 
 ## 4. Check
 
@@ -765,7 +766,7 @@ Same rules as section 6: the hPanel web console, signed in as the admin user, **
 - **Backblaze B2:** when creating the account, choose the region **EU Central** (§2.18). Backblaze sets it at sign-up and it can't be changed after. Then a private bucket used for nothing else; its **Endpoint** names the region (`s3.<region>.backblazeb2.com`). If that is a US or Canada region, stop: the account is in the wrong one. An application key limited to that bucket, with read and write access. Note three things: the bucket's **Endpoint**, the **keyID** and the **applicationKey** (Backblaze shows it once). Put them in the password manager.
 - **The bucket's lifecycle setting.** Through this address Backblaze only hides a file that restic removes. With "Keep only the last version of the file" a hidden file is deleted about a day later; with "Keep all versions" (Backblaze's default) it is never deleted, and an erased family's data would stay for good. How long removed backups stay is open (§16.93); ask before choosing anything else than "Keep only the last version".
 - **Healthchecks.io (free, Hobbyist plan), for the backup heartbeat:** an account the clinic owns, with one check: period 1 day, grace time 2 hours, so it alerts after 26 hours without a call (§2.19, §2.20). Add the clinic owner's and the project owner's email addresses for its alerts. Put the check's address in the password manager. It is a secret: whoever has it can hide a failed backup.
-- **UptimeRobot (Free plan), for the site:** an account the clinic owns, with a mailbox both owners can read or that forwards to both (this plan has no extra seats for alerts). Add the checks for `/` and `/api/v1/health` once production is up (section 3).
+- **UptimeRobot (Free plan), for the site:** an account the clinic owns, with a mailbox kept only for alerts that both owners can read, or a rule that forwards only UptimeRobot's emails to both (this plan has no extra seats for alerts). **Never share or forward the clinic inbox that receives family requests.** The checks themselves are added on the day the site opens (section 3 step 6).
 - **Test alert:** it must reach both owners: from Healthchecks.io before production starts, and from UptimeRobot on the day it starts (ADR 0060 Decision 5).
 
 ### 8.2 Settings in `.env`
