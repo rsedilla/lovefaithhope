@@ -38,7 +38,7 @@
 
 ## Sources (read 2026-12-28)
 - UptimeRobot plans: https://uptimerobot.com/pricing/ · terms (business use): https://uptimerobot.com/terms/
-- Healthchecks.io plans: https://healthchecks.io/pricing/ · FAQ (accounts, several email addresses, hosting): https://healthchecks.io/faq/ · period and grace time: https://healthchecks.io/docs/configuring_checks/ · privacy: https://healthchecks.io/privacy/
+- Healthchecks.io plans: https://healthchecks.io/pricing/ · FAQ (accounts, several email addresses, hosting): https://healthchecks.io/faq/ · period and grace time: https://healthchecks.io/docs/configuring_checks/ · terms: https://healthchecks.io/terms/ · privacy: https://healthchecks.io/privacy/
 
 ## Change history
 | Date | Change | By |
