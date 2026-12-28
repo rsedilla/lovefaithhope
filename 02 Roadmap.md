@@ -79,7 +79,7 @@ Ship in **two launches** so the clinic shows up on Google early while the harder
 | Full QA release gate (functional, OWASP 2025, privacy, accessibility, speed) | QA & Privacy Reviewer |
 | 8 parent personas × 8 tasks | Parent Persona Tester |
 | **3–5 real parents test booking** | 👤 Clinic + owner |
-| **Privacy checklist:** DPO named, NPC registration checked, Privacy Impact Assessment, 72-hour breach plan, privacy notice | 👤 Clinic / counsel |
+| **Privacy checklist:** DPO named, NPC registration checked, Privacy Impact Assessment, 72-hour breach plan, privacy notice | 👤 Clinic owner |
 
 ## Phase 8: Launch 2 🚀
 - Clinic approves → Chief AI publishes (`lfh-deploy`) → smoke checks → monitoring watch for the first week

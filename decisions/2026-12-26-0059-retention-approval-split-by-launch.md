@@ -2,6 +2,7 @@
 
 - **Status:** Accepted (2026-12-26): the project owner for the split (Decision 1); the Chief AI for how it is carried out (Decision 2), which the project owner may overrule.
 - **Changes:** `SKILL.md` §10.9, §10.11, §16.27 and §16.59 (when each approval is due) and §16.95 (new); `03 Release Plan (PRD).md` "Done when: Launch 1" and "Done when: Launch 2"; `infra/README.md` §3, §5 and Notes; `db/data-model.md` 6; the `lfh-deploy` runbook; `clinic-questions.md` items 103 to 105 (new); a pointer in ADR 0003.
+- **Amended by:** ADR 0063 (2026-12-28): where this record says counsel, the clinic owner decides.
 - **Date:** 2026-12-26
 - **Deciders:** Project owner (Decision 1). Chief AI (Decision 2).
 

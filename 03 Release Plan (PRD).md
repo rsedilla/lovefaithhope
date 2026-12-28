@@ -119,7 +119,7 @@ Parents in Manila, many in the Binondo / Chinese-Filipino community, who worry a
 - FR-16 Pages shall be pre-rendered so search engines see the full content without running JavaScript (approach in `decisions/0001`).
 
 **Privacy and consent**
-- FR-17 A privacy notice (`NEEDS COUNSEL REVIEW`) shall explain what's collected, why, how long, and who to contact (DPO).
+- FR-17 A privacy notice (`NEEDS CLINIC APPROVAL`) shall explain what's collected, why, how long, and who to contact (DPO).
 - FR-18 If any non-essential cookies or analytics are used, the banner shall offer Accept and Reject equally. Default: no tracking until accepted.
 
 ### Launch 2: Booking, portal, dashboard, teleconsult, push
@@ -206,7 +206,7 @@ The database and API keep all four roles and their checks unchanged. More therap
 | Hostinger VPS (Malaysia) | External | Owner | ❌ Not bought |
 | Brevo account + sender domain (SPF/DKIM/DMARC) | External | `decisions/0005` | ✅ Owner chose Brevo; account not set up |
 | Backblaze B2 account, the two monitor accounts | External | Owner / Chief AI (`lfh-deploy`) | ❌ Not set up |
-| Privacy readiness: DPO named, NPC registration checked, PIA, privacy notice | External | Clinic / counsel | ❌ Waiting (blocks Launch 2) |
+| Privacy readiness: DPO named, NPC registration checked, PIA, privacy notice | External | Clinic owner | ❌ Waiting (blocks Launch 2) |
 | Home page concept chosen: v3, brand colours (2026-12-05) | Internal | Owner | ✅ Done |
 | Booking rules table | Internal | Speech Therapist Advisor | ⏭️ Phase 1 |
 | Data model draft | Internal | Full-Stack Developer (former Database Engineer) | ⏭️ Phase 1 |
@@ -264,10 +264,10 @@ Measurement: form counts and bookings from the database; Google Search Console; 
 - [ ] WCAG 2.2 AA spot check passed by QA (keyboard, focus, contrast, tap targets).
 - [ ] Security headers, HTTPS/HSTS in place; QA & Privacy Reviewer gives PASS with no blocking issues.
 - [ ] Parent Persona Tester run done; all blocking findings fixed.
-- [ ] Privacy notice published (counsel-reviewed).
+- [ ] Privacy notice published, approved by the clinic owner (no legal review, ADR 0063), who agreed to decide the legal and privacy points herself (`SKILL.md` §16.96).
 - [ ] Sitemap submitted to Google Search Console; Google Business Profile created and linked; Facebook page links to the site.
-- [ ] Keeping visitor access logs (they hold IP addresses) for 14 days approved by the clinic and counsel (`SKILL.md` §10.9, §16.27, ADR 0059).
-- [ ] The clinic and counsel decided how long the clinic keeps the request emails in its inbox (`SKILL.md` §16.95).
+- [ ] Keeping visitor access logs (they hold IP addresses) for 14 days approved by the clinic owner (`SKILL.md` §10.9, §16.27, ADR 0059).
+- [ ] The clinic owner decided how long the clinic keeps the request emails in its inbox (`SKILL.md` §16.95).
 - [ ] Backups running and one restore tested; Healthchecks.io's test alert reached both the clinic owner and the project owner.
 - [ ] Clinic owner and project owner approve in writing → Chief AI releases (`lfh-deploy`) → smoke checks pass → the same day, UptimeRobot watches the site and its test alert reached both owners.
 
@@ -289,10 +289,10 @@ Measurement: form counts and bookings from the database; Google Search Console; 
 - [ ] Audit log records views and changes of appointments, children, links and Zoom links.
 - [ ] QA release gate PASS: functional, OWASP Top 10:2025, Data Privacy Act, WCAG 2.2 AA, phone speed.
 - [ ] 8 parent personas tested; 3–5 real parents complete a booking.
-- [ ] Retention periods of the **database** approved by the clinic and counsel (`SKILL.md` §16.27, §16.59) before accounts open on production and before its database holds any family data, and the job that applies them ready to run nightly. At Launch 1 production's database holds no family data (accounts are off, form requests are not stored), so this does not hold Launch 1 back (ADR 0059).
+- [ ] Retention periods of the **database** approved by the clinic owner (`SKILL.md` §16.27, §16.59) before accounts open on production and before its database holds any family data, and the job that applies them ready to run nightly. At Launch 1 production's database holds no family data (accounts are off, form requests are not stored), so this does not hold Launch 1 back (ADR 0059).
 - [ ] After a restore, staff can put right what an old copy undid while families can't sign in and no email goes out, and each family comes back only after the clinic has checked it (staff-only mode, `SKILL.md` §3.25, ADR 0061). It was tried once on staging (the restore itself runs only on production, ADR 0058), and the open points of §16.94 are settled.
 - [ ] Backblaze's data processing agreement settled before backups hold family data (`SKILL.md` §16.36).
-- [ ] Before backups hold family data: the clinic and counsel agree that a removed backup can be recovered for 14 days, the tests of the server's Backblaze key passed, it is settled who looks at the store and how often, and the 12 months are checked (`SKILL.md` §2.18, §16.93, ADR 0062).
+- [ ] Before backups hold family data: the clinic owner agrees that a removed backup can be recovered for 14 days, the tests of the server's Backblaze key passed, it is settled who looks at the store and how often, and the 12 months are checked (`SKILL.md` §2.18, §16.93, ADR 0062).
 - [ ] Privacy checklist done: DPO named, NPC registration checked, Privacy Impact Assessment, 72-hour breach plan, updated privacy notice.
 - [ ] Staff trained on the dashboard.
 - [ ] Clinic owner and project owner approve in writing → Chief AI releases (`lfh-deploy`) → smoke checks pass → one week of monitoring.
@@ -335,3 +335,4 @@ Measurement: form counts and bookings from the database; Google Search Console; 
 | 2026-12-26 | ADR 0059: the visitor logs' retention is approved before Launch 1, every other retention period before Launch 2 | Chief AI |
 | 2026-12-28 | Done when: Launch 2: after a restore, staff-only mode, then each family released after a check (ADR 0061) | Chief AI |
 | 2026-12-28 | Done when: Launch 2: the 14 days for removed backups agreed and the Backblaze key tested (ADR 0062) | Chief AI |
+| 2026-12-28 | ADR 0063: no lawyer; the clinic owner decides: FR-17, Dependencies, Done when: Launch 1 and Launch 2 | Chief AI |
