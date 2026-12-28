@@ -45,7 +45,7 @@
 - **Before Launch 2:** §16.94, staff working on a restored database while families are shut out. The way is decided (ADR 0061, §3.25); it is not built, and some points are open.
 - **Counsel, before backups hold family data:** Backblaze's data processing agreement (§16.36).
 - ~~**Project owner, with the clinic and counsel:** §16.93, how long removed backups can still be recovered.~~ Decided 2026-12-28 by the project owner: 14 days (ADR 0062). The clinic and counsel must still agree before backups hold family data.
-- **Clinic + counsel:** erased data stays in backups up to 12 months (§10.15, §16.27), unchanged.
+- **Clinic + counsel:** erased data stays in backups up to 12 months (§10.15, §16.27), unchanged. Since 2026-12-28 about 14 days more (ADR 0062).
 
 ## Sources (read 2026-12-26)
 - restic: https://github.com/restic/restic/blob/master/doc/030_preparing_a_new_repo.rst (Backblaze through S3), `040_backup.rst` (backup from a command), `060_forget.rst`

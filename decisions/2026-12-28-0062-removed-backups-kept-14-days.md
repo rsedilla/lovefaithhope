@@ -2,7 +2,7 @@
 
 - **Status:** Accepted (2026-12-28): the project owner for Decisions 1 and 2; the Chief AI for Decisions 3 to 6 (how it is set up and tested), which the project owner may overrule. The clinic owner and counsel must still agree to the 14 days before backups hold family data (§16.93, `NEEDS CLINIC / COUNSEL REVIEW`).
 - **Amends:** ADR 0003 (Backups: how long a removed backup stays). ADR 0058 (Consequences: the accepted risk that the server's key can remove every backup; Decision 9: what the key may do).
-- **Changes:** `SKILL.md` §2.18, §10.15, §16.27, §16.93; `infra/README.md` 8.1; `infra/env/prod.env.example` (a comment); `RELEASE.md` section 7; the PRD; `db/data-model.md` 6.1; `clinic-questions.md` item 108; the `lfh-deploy` runbook.
+- **Changes:** `SKILL.md` §2.18, §10.15, §16.27, §16.93; `infra/README.md` 8.1, 8.3 and 8.5; `infra/env/prod.env.example` (a comment); `RELEASE.md` sections 4, 7 and 8; the PRD; `db/data-model.md` 6.1; `clinic-questions.md` item 108; the `lfh-deploy` runbook.
 - **Date:** 2026-12-28
 - **Deciders:** Project owner. Chief AI (Decisions 3 to 6).
 
@@ -22,7 +22,7 @@
 3. **The bucket's setting** is "Keep prior versions for this number of days", with 14.
 4. **The key** is limited to the one bucket and holds only what the backup jobs need: `listBuckets`, `readBuckets`, `listFiles`, `readFiles`, `writeFiles`. It never holds `deleteFiles` (deletes one version for good), `writeBuckets` or `writeBucketLifecycleRules` (either can change the 14 days), `bypassGovernance`, or `writeKeys` (can make a stronger key). If the jobs need another one, it is added only after a check that Decision 2 still holds.
 5. **Only the Backblaze account itself can change the setting or recover files.** Its sign-in uses two steps and is kept in the password manager. The account's master key is never put on the server.
-6. **Tested before backups hold family data,** on the real bucket with a harmless file, by the project owner with the Chief AI: (a) the first backup, a second one and a restore test pass with this key; (b) with this key, deleting one version for good is refused; (c) with this key, changing the bucket's setting is refused; (d) a file the key removed is recovered from the Backblaze account. The date and result go in `RELEASE.md`. If (a) fails, or (b) or (c) is not refused, no family data goes into the backups and the question comes back to the project owner.
+6. **Tested before backups hold family data,** on the real bucket with a harmless file, by the project owner with the Chief AI: (a) with this key, two backups and a restore test pass, then restic really removes one backup and its data (`forget` with `--prune`), and the check of the store still passes. Two nightly runs alone prove nothing here: the job keeps every backup of the last 3 days, so they remove nothing; (b) with this key, deleting one version for good is refused; (c) with this key, changing the bucket's setting is refused; (d) a file the key removed is recovered from the Backblaze account. The date and result go in `RELEASE.md`. If (a) fails, or (b) or (c) is not refused, no family data goes into the backups and the question comes back to the project owner. **A replaced key passes (b) and (c) again** before the old one is deleted, because a backup also works with a key that can delete for good.
 
 ## Consequences
 - Good: someone who takes over the server can hide every backup, but we have 14 days to get them back.
@@ -40,9 +40,9 @@
 
 ## Follow-ups / open questions
 - **Clinic owner, with counsel, before backups hold family data (§16.93):** do they agree to the 14 days? `clinic-questions.md` item 108.
-- **Chief AI, before server set-up:** the exact steps to make the key and to recover removed files, in `infra/README.md` section 8.
-- **Chief AI, before backups hold family data:** who looks at the store from the Backblaze account, and how often.
-- **Chief AI, before backups hold family data:** when old backups are removed, restic by default may leave a small part of their data in the store (up to 5% unused, `--max-unused`), so "up to 12 months" is not exact. Check whether the job should pass `0`. A change to `infra/backup/lfh-backup.sh`, not part of this decision.
+- **Chief AI, before server set-up:** the exact steps to make the key, to run the tests of Decision 6 and to recover removed files, in `infra/README.md` section 8.
+- **Chief AI proposes, project owner decides, before backups hold family data (§16.93 (c)):** who looks at the store from the Backblaze account, and how often.
+- **Chief AI, before counsel is asked about item 105 (g) or 108 (§16.93 (d)):** when old backups are removed, restic by default may leave a small part of their data in the store (up to 5% unused, `--max-unused`), so "up to 12 months" is not exact. Check whether the job should pass `0`. A change to `infra/backup/lfh-backup.sh`, not part of this decision.
 
 ## Sources (read 2026-12-28)
 - Backblaze: rights of a key https://www.backblaze.com/docs/cloud-storage-application-key-capabilities · the S3 address and its rights https://www.backblaze.com/docs/cloud-storage-s3-compatible-app-keys · lifecycle rules https://www.backblaze.com/docs/cloud-storage-lifecycle-rules · making a key by API https://www.backblaze.com/apidocs/b2-create-key
@@ -52,3 +52,4 @@
 | Date | Change | By |
 |---|---|---|
 | 2026-12-28 | First version | Chief AI |
+| 2026-12-28 | Guardian run 1: a real removal in test (a), tests again for a replaced key, the two follow-ups are gates in §16.93 | Chief AI |

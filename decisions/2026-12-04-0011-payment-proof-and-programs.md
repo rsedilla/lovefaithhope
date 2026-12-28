@@ -55,7 +55,7 @@ That is personal information, and linked to the clinic it hints at health inform
    - The payment record stays: method, reference, status, who approved and when.
    - `lfh.anonymise_family()` removes images and reference numbers.
    - `lfh.delete_own_account()` follows §10.14.
-   - Erased images stay inside encrypted backups until those expire (up to 12 months, §10.15).
+   - Erased images stay inside encrypted backups until those expire (up to 12 months, §10.15; since 2026-12-28 about 14 days more, ADR 0062).
 7. **Never in logs or messages.** Image bytes, file names and reference numbers never go into API logs, change-log values, the outbox payload, email or push.
 8. **Programs.** A client's program has a set number of sessions (a setting, default 24). The therapist records each session as it happens (session number and date, attended or not). The portal shows "session N of [program length]". Who books each next date, how the program is paid, and what happens with missed sessions are open (`SKILL.md` §16.46).
 
