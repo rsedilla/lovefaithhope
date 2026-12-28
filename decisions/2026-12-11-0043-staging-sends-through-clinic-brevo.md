@@ -1,6 +1,6 @@
 # ADR 0043: Staging sends through the clinic's Brevo account, only to the test inbox
 
-- **Status:** Accepted (2026-12-11): the project owner for Decisions 1 and 2; the Chief AI for Decision 3, which the project owner may overrule. The clinic owner agreed as the account holder (§16.2) on 2026-12-12, as relayed by the project owner. The staging sender address was chosen by the Chief AI on 2026-12-12, which the project owner may overrule.
+- **Status:** Amended by ADR 0064 (2026-12-28): the clinic's Amazon account instead of Brevo, and the clinic owner is asked again. Accepted (2026-12-11): the project owner for Decisions 1 and 2; the Chief AI for Decision 3, which the project owner may overrule. The clinic owner agreed as the account holder (§16.2) on 2026-12-12, as relayed by the project owner. The staging sender address was chosen by the Chief AI on 2026-12-12, which the project owner may overrule.
 - **Changes:** `SKILL.md` §2.13 and §16.77 (decided). Settles ADR 0041 "Not decided".
 - **Date:** 2026-12-11
 - **Deciders:** Project owner (Decisions 1 and 2). Chief AI (Decision 3).

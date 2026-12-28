@@ -1,6 +1,6 @@
 # ADR 0037: The Brevo account is the clinic's, on the Free plan
 
-- **Status:** Accepted (2026-12-11): the project owner for who owns the account, for the plan and for two-step sign-in (confirmed 2026-12-11); the Chief AI for Decision 3 and Decision 4, which the project owner may overrule.
+- **Status:** Superseded by ADR 0064 (2026-12-28) for Brevo and its plan; the clinic still owns the account. Was: Accepted (2026-12-11): the project owner for who owns the account, for the plan and for two-step sign-in (confirmed 2026-12-11); the Chief AI for Decision 3 and Decision 4, which the project owner may overrule.
 - **Changes:** `SKILL.md` §2.22 and §16.2. Settles two follow-ups of ADR 0005 (the Launch 2 plan; who owns the account) and the Brevo line of the monthly estimate (`decisions/README.md`, ADR 0003 Cost).
 - **Date:** 2026-12-11
 - **Deciders:** Project owner (Decisions 1 and 2, two-step sign-in included). Chief AI (Decisions 3 and 4).
