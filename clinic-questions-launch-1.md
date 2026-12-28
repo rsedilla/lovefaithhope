@@ -52,19 +52,22 @@ The 90 days is our suggestion, not a number from the law.
 We planned to use Brevo, a company in France. **We found a problem that the project owner must solve first. You don't need to do anything yet.** Brevo's terms say customers must not use it for sensitive data. A request for speech therapy may count as that.
 
 Please **don't create the Brevo account** until we tell you. If it is still Brevo, you would:
-- create the account yourself, because its terms don't let an account be passed to someone else without its written consent. The data agreement is part of its terms, so there is nothing extra to sign;
+- create the account yourself, because its terms don't let an account be passed to someone else without its written consent;
+- read its data agreement first. It is part of its terms, so you accept it when you create the account;
+- turn on two-step sign-in;
 - turn off the saved copies of emails in its settings, and choose the shortest time for its sending records;
 - sign in at least every few months, because it may delete an account unused for six months.
 
 - ☐ I understand  ☐ I have already created the account
 
 ## 6. The server is in the project owner's account (item 111)
-The website runs on a server rented from Hostinger, in Malaysia, in the project owner's account. It will move to the clinic later. Until then the project owner can reach what is on it. When the website opens, that is the visitor list and the website's keys; the request emails are not stored there. Family records come only with Launch 2.
+The website runs on a server rented from Hostinger, in Malaysia, in the project owner's account. It will move to the clinic later. Until then the project owner can reach what is on it. When the website opens, that is the visitor list and the website's keys. Requests pass through the server on their way to your inbox, but are not stored there. If the project owner helps you set up the email service, they can also open that account, which may show families' email addresses and records of what was sent. Family records come only with Launch 2.
 
 The rules ask for a contract when somebody else handles data for the clinic.
 
 **We recommend:**
-- **Before the website opens:** a short written agreement between you and the project owner. It says what they may do with the data, that they keep it secret and safe, that they use no other company without your OK, that they help you answer families, that they tell you at once if something goes wrong, and that they hand over or delete everything at the end.
+- **Before the website opens:** a short written agreement between you and the project owner, covering the server and the email account. It says what they may do with the data, that they keep it secret and safe, that they use no other company without your OK, that they help you answer families, that they tell you at once if something goes wrong, and that they hand over or delete everything at the end.
+- **When the email service is set up:** remove the project owner from that account, unless you still need their help there.
 - **Before Launch 2,** when family records go on the server: move the server to an account the clinic owns. How to move it is not checked yet.
 
 - ☐ Yes, please draft the agreement  ☐ Change this: ________
@@ -78,10 +81,11 @@ Please check three things:
 2. Would a parent understand it?
 3. Is anything missing?
 
-Four points in it need your answer:
+Five points in it need your answer:
 - **The sentence beside the tick box on the form.** Today it says: *"I agree that Love Faith Hope may use these details to reply to my request, as explained in the Privacy notice."* We recommend that it also names the age range, the service, and arranging a first visit, so it matches the notice. ☐ Yes  ☐ Keep it as it is
 - **When a person changes their mind.** We recommend: you stop using their details and delete their emails, your replies too. ☐ Yes  ☐ Change this: ________
-- **When someone asks for another adult.** That adult has not ticked anything. We recommend the line "please ask them first if you can". ☐ Yes  ☐ Change this: ________
+- **When someone asks for another adult.** The notice says we use the details because the person agrees. But that adult has not agreed, and the agreement the law speaks of is theirs. Asking them "if you can" may not be enough. We recommend the line "please send it only if they agreed, or if you are allowed to act for them". ☐ Yes  ☐ Change this: ________
+- **When the request is for a child.** We recommend that a parent or guardian fills in the form. This is part of who may act for a child (point 1). ☐ Yes  ☐ Change this: ________
 - **Job applications sent to your email.** How long do you keep them? We recommend one period for everyone who applies; you choose it. ________
 
 - ☐ Approved  ☐ Approved with these changes: ________  ☐ Not yet: ________
@@ -94,7 +98,7 @@ Four points in it need your answer:
 - We found no official text that says whether an internet (IP) address is personal data. We treat it as personal data to be safe.
 
 ## Where this comes from (read 2026-12-28)
-- Republic Act 10173, the Data Privacy Act, sections 3, 11, 13, 14, 16, 20 and 21: https://lawphil.net/statutes/repacts/ra2012/ra_10173_2012.html
-- Its Implementing Rules, sections 19, 22, 26, 34, 38 to 41 and 43 to 47, in a published copy (not the Commission's own): https://chanrobles.com/laws/republicacts/102_republicacts.php?id=10712
+- Republic Act 10173, the Data Privacy Act, sections 3, 11, 13, 14, 16, 18, 20 and 21: https://lawphil.net/statutes/repacts/ra2012/ra_10173_2012.html
+- Its Implementing Rules, sections 19, 22, 26, 34, 36, 38 to 41 and 43 to 47, in a published copy (not the Commission's own): https://chanrobles.com/laws/republicacts/102_republicacts.php?id=10712
 - Brevo's terms, sections 3.4, 10.4 and 17.5 and the data agreement in Appendix 3: https://www.brevo.com/legal/termsofuse/
 - Hostinger's data agreement and hosting terms: https://www.hostinger.com/legal/dpa · https://www.hostinger.com/legal/hosting-agreement

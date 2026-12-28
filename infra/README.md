@@ -87,7 +87,9 @@ Only one container can hold ports 80 and 443, so the edge Caddy takes over from 
 - [ ] The clinic owner approved keeping visitor access logs for 14 days (§10.9, §16.27, ADR 0059). They hold IP addresses from the first day the site is open.
 - [ ] The clinic owner decided how long the clinic keeps the request emails (§16.95).
 - [ ] Written approval from the clinic owner and from the project owner to go live.
-- [ ] Brevo: processor agreement settled and the account owner decided (§16.2, §16.36). Until then production cannot send the request emails.
+- [ ] The email service: the project owner decided whether Brevo stays, although its terms refuse sensitive data (§16.97), then its processor agreement is settled (§16.36; the account owner is decided, §16.2). Until then production cannot send the request emails.
+- [ ] The clinic owner decided under what agreement the project owner holds the clinic's data while the server is in their account (§16.4, `clinic-questions.md` item 111).
+- [ ] The request form's spam counter and double-send check forget their entries on time (one hour, 24 hours), as the privacy notice says. Not built yet (`STATUS.md`).
 - [ ] Production answers none of the account routes while accounts are off (`SKILL.md` §3.1, ADR 0042). Built and tested: `compose.yaml` fixes `LFH_ACCOUNTS` to `off`, and the API then serves only `/api/v1/health` and `/api/v1/assessment-requests` (`apps/api/test/accounts-off.test.ts`, `infra/test/compose-check.sh`). Step 3 below confirms it on the server before the site opens. The approval of the code-email wording is no longer on this list: it is on the PRD "Done when: Launch 2" list, before accounts open on production (§16.32, ADR 0042).
 - [ ] Logo and PWA icons approved. The current icons are an interim crop of `logo.png`, fine for staging only (§16.33).
 - [ ] The Facebook Messenger (`m.me`) link confirmed by the clinic (it carries a `NEEDS CLINIC APPROVAL` flag on the contact page).

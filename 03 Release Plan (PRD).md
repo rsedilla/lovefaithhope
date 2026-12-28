@@ -268,6 +268,9 @@ Measurement: form counts and bookings from the database; Google Search Console; 
 - [ ] Sitemap submitted to Google Search Console; Google Business Profile created and linked; Facebook page links to the site.
 - [ ] Keeping visitor access logs (they hold IP addresses) for 14 days approved by the clinic owner (`SKILL.md` §10.9, §16.27, ADR 0059).
 - [ ] The clinic owner decided how long the clinic keeps the request emails in its inbox (`SKILL.md` §16.95).
+- [ ] The email service may carry families' emails (`SKILL.md` §16.97), and its agreement is settled (§16.36).
+- [ ] The clinic owner decided under what agreement the project owner holds the clinic's data (`SKILL.md` §16.4).
+- [ ] The privacy notice's open points are decided (`SKILL.md` §16.98), and what it says about the request form's short-lived memory is true.
 - [ ] Backups running and one restore tested; Healthchecks.io's test alert reached both the clinic owner and the project owner.
 - [ ] Clinic owner and project owner approve in writing → Chief AI releases (`lfh-deploy`) → smoke checks pass → the same day, UptimeRobot watches the site and its test alert reached both owners.
 
@@ -336,3 +339,4 @@ Measurement: form counts and bookings from the database; Google Search Console; 
 | 2026-12-28 | Done when: Launch 2: after a restore, staff-only mode, then each family released after a check (ADR 0061) | Chief AI |
 | 2026-12-28 | Done when: Launch 2: the 14 days for removed backups agreed and the Backblaze key tested (ADR 0062) | Chief AI |
 | 2026-12-28 | ADR 0063: no lawyer; the clinic owner decides: FR-17, Dependencies, Done when: Launch 1 and Launch 2 | Chief AI |
+| 2026-12-28 | Done when: Launch 1: the email service, the agreement with the project owner, the notice's open points (`SKILL.md` §16.4, §16.97, §16.98) | Chief AI |

@@ -16,7 +16,7 @@ This notice is about this website and the assessment requests you send through i
 ## Who are we?
 Love Faith Hope Speech Therapy e-Clinic, STP Building, Marquina St. cor. Dasmariñas St., Binondo, Manila. The clinic is responsible for the details you send us.
 
-For any question about your details, contact our Data Protection Officer: [name], +63 960 842 3741, [email address].
+For any question about your details, contact our Data Protection Officer: [name], [+63 960 842 3741], [email address].
 
 ## What do we collect when you send a request?
 Only what you give us in the form:
@@ -32,7 +32,7 @@ We do not ask for your child's name, a diagnosis, reports or files. Please leave
 
 Philippine law treats a person's age and health as sensitive personal information. Your request includes an age range, and asking about speech therapy can say something about a person's health. That is why we ask you to agree before you send it.
 
-**If the request is for a child,** a parent or guardian should fill in the form. [If it is for another adult, please ask them first if you can.]
+[If the request is for a child, a parent or guardian should fill in the form.] [If it is for another adult, please send it only if they agreed, or if you are allowed to act for them.]
 
 ## Why do we use it?
 To reply to you and arrange a first visit. We use it only for this.
@@ -49,7 +49,7 @@ A person at the clinic reads the requests we receive. No computer decides about 
 - **The company that sends our emails:** [company and country]. It handles your request and your confirmation email.
 - **The company that runs our inbox:** [company and country].
 - **The company we rent our server from:** Hostinger. The server is in Malaysia. Your request passes through it, and the visitor list below is kept on it.
-- **The person who looks after the website for the clinic:** [name or role]. They can reach the server and the visitor list.
+- **The person who looks after the website for the clinic:** [name or role]. They can reach the server your request passes through, and the visitor list on it. [While they help set up the email company's account, they can also reach that account, which may show families' email addresses and records of sent emails.]
 
 This means some of your details are handled outside the Philippines.
 
@@ -105,20 +105,21 @@ Yes. This website has no accounts, booking or payments yet. We will update this 
 | Blank | What I recommend | Where it is asked |
 |---|---|---|
 | Data Protection Officer: name | You, for now. We could not check whether the owner may hold this role; the National Privacy Commission can tell you | Item 32 |
-| Email address for privacy questions (and is the clinic's phone number right for this?) | One address the clinic checks often. The Gmail address on the website still needs your approval too | Item 32 |
-| "If it is for another adult, please ask them first if you can" | Keep it. The form lets a person send another adult's age range and service, and that adult has not ticked anything | Item 112 |
-| What you do when a person changes their mind | Stop using the details and delete the emails, your replies too. Keep the sentence only if you will do this | Item 112 |
+| Phone number and email address for privacy questions | The clinic's number, if you are happy to take these questions on it, and one email address the clinic checks often. The Gmail address on the website still needs your approval too | Item 32 (`SKILL.md` §16.98) |
+| "If the request is for a child, a parent or guardian should fill in the form" | Keep it if it matches your decision on who may act for a child. That decision is yours | Items 109 and 112 (`SKILL.md` §16.28, §16.98) |
+| "If it is for another adult, please send it only if they agreed, or if you are allowed to act for them" | Keep it. The agreement the law asks for is that of the person the details are about. The form sends that adult's age range and service, but only the sender ticks the box, so "ask them first if you can" may not be enough | Item 112 (`SKILL.md` §16.98) |
+| What you do when a person changes their mind | Stop using the details and delete the emails, your replies too. Keep the sentence only if you will do this | Item 112 (`SKILL.md` §16.98) |
 | Who can open the clinic's inbox | Only you, with two-step sign-in on. If others can, say their role ("our clinic staff") | Item 104 |
 | Company that sends the emails, and its country | **The project owner settles this first.** The plan was Brevo, in Paris, France, with servers in France and Belgium and some support tools in the EU and the USA. Its terms (10.4) say customers must not use it for sensitive data. No name goes in the notice until this is solved | Item 110 (`SKILL.md` §16.97) |
 | How long that company keeps its records of sent emails | The shortest time its settings allow, with saved copies of emails turned off | Item 110 |
 | Company that runs the clinic's inbox, and its country | Tell us which address receives the requests and which company it is with. Probably Gmail; not confirmed | Item 104, on the Launch 1 page |
-| Person who looks after the website | A role is enough, for example "our website manager". A short written agreement with them comes first | Item 111 |
+| Person who looks after the website, and what they can reach | A role is enough, for example "our website manager". A short written agreement with them comes first, and it should cover the email company's account too. The plan is that they join that account as a second user to help set it up (ADR 0037). We have not checked what a second user can see there. Remove their access when the setup is done, then take that sentence out | Item 111 |
 | How long request emails are kept | 90 days after the last contact if they do not become a client. If they do, copy what is needed, then delete the email. The 90 days is our suggestion, not from the law | Item 104 |
 | How long the list of visits is kept | About 14 days. The server starts a new file each day, so an entry can be up to about a day older | Item 103 |
-| How long job applications are kept | Choose one period you can keep to, and use it for every applicant | Item 112 |
+| How long job applications are kept | Choose one period you can keep to, and use it for every applicant | Item 112 (`SKILL.md` §16.98) |
 | "Last updated" date | The day you approve the notice | Item 112 |
 
-Please also check the sentence beside the tick box on the form. It says "to reply to my request". This notice says "reply to you **and arrange a first visit**". I recommend that both say the same, and that the tick box also names the age range and service, because the law counts age and health as sensitive.
+Please also check the sentence beside the tick box on the form. It says "to reply to my request". This notice says "reply to you **and arrange a first visit**". I recommend that both say the same, and that the tick box also names the age range and service, because the law counts age and health as sensitive (item 112, `SKILL.md` §16.98).
 
 ## Where each fact comes from
 "IRR" is the Implementing Rules of RA 10173. Section 34(a) lists what a notice must tell people. The law was read by the Chief AI from published copies, not from the Commission's own website (sources in `clinic-questions-launch-1.md`).
@@ -134,7 +135,7 @@ Please also check the sentence beside the tick box on the form. It says "to repl
 | A person reads requests; no decisions about care or profiles | `assessment-requests.service.ts` only sends emails | Automated access and decisions |
 | Spam is blocked; too many requests in an hour are refused | `assessment-requests.service.ts`, `rate-limiter.ts`; `SKILL.md` §8.18 | Automated access and decisions |
 | Hostinger, Malaysia | `SKILL.md` §2.9, §16.4 | Who receives it |
-| The person who looks after the website can reach the server | `SKILL.md` §16.4; `clinic-questions.md` item 111 | Who receives it |
+| The person who looks after the website can reach the server and, during setup, the email company's account | `SKILL.md` §16.4; `clinic-questions.md` item 111; ADR 0037 (second user; what that user sees was not checked) | Who receives it |
 | List of visits; search words cut out; page you came from; browser details | `infra/caddy/Caddyfile`, `log` blocks. The filter cuts everything after "?" from both addresses | Description, purpose |
 | About 14 days | `infra/caddy/Caddyfile` (`roll_keep_for 336h`, a new file every 24 hours); `SKILL.md` §10.9. **Not approved yet** | How long it is stored |
 | Error log kept by size | `infra/caddy/compose.yaml` (10 MB, 5 files); `SKILL.md` §10.9 | How long it is stored |
@@ -145,7 +146,7 @@ Please also check the sentence beside the tick box on the form. It says "to repl
 | Copies of public pages and pictures on the device | `apps/web/sw/sw.ts`; `SKILL.md` §9.4, §9.6 | Scope and method |
 | Links leave the site | `clinic.ts` (plain links, nothing embedded) | Who receives it |
 | Job applications go by email | `apps/web/src/app/careers/page.tsx`; `SKILL.md` §14.16 | Scope and method |
-| Rights, and complaints to the Commission | RA 10173 s.16; IRR s.34 | Rights |
+| Rights, and complaints to the Commission | RA 10173 s.16; IRR s.34. A copy you can take with you: RA 10173 s.18; IRR s.36 | Rights |
 | 72 hours after a leak | IRR s.38 | Not in 34(a); added for families |
 | No accounts, booking or payments yet | `03 Release Plan (PRD).md`, Launch 1; ADR 0042 | Not in 34(a) |
 
