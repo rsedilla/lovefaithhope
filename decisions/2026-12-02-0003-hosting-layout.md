@@ -1,6 +1,6 @@
 # ADR 0003: Hosting layout on one Hostinger VPS
 
-- **Status:** Accepted (owner, 2026-12-02). The data model review amendment (two extra DB logins `lfh_worker`, `lfh_auth`) was approved by the owner on 2026-12-02. "Database roles" was amended by ADR 0033 (2026-12-10): `lfh_owner` also runs named, reviewed one-time setup steps.
+- **Status:** Accepted (owner, 2026-12-02). The data model review amendment (two extra DB logins `lfh_worker`, `lfh_auth`) was approved by the owner on 2026-12-02. "Database roles" was amended by ADR 0033 (2026-12-10): `lfh_owner` also runs named, reviewed one-time setup steps. "Monitoring" was amended by ADR 0060 (2026-12-28): two free services instead of UptimeRobot Solo.
 - **Date:** 2026-12-02
 - **Deciders:** Project owner. DevOps & Release Engineer builds it in Phase 4.
 
@@ -106,7 +106,7 @@ Rough memory need: Caddy ~50 MB, two web containers ~40 MB, two API processes ~2
 5. Maintenance: OS security updates automatic; rebuild images monthly for base-image patches; PostgreSQL 18 minor updates quarterly after a backup (read each release's REINDEX notes); major upgrade planned before 18's end of support (Nov 2030).
 
 ### Monitoring
-- **UptimeRobot Solo** (paid, outside the VPS) checks `/` and `/api/v1/health` every minute. Alerts to the clinic owner and the owner.
+- **UptimeRobot Solo** (paid, outside the VPS) checks `/` and `/api/v1/health` every minute. Alerts to the clinic owner and the owner. **Amended 2026-12-28 (ADR 0060):** UptimeRobot Free, every 5 minutes, and Healthchecks.io for the backup heartbeat.
 - Disk, memory and backup-job alerts from a small script or the monitor's heartbeat check.
 
 ## Consequences
@@ -125,6 +125,8 @@ Rough memory need: Caddy ~50 MB, two web containers ~40 MB, two API processes ~2
 | **Total** | **about ₱1,250** | **about ₱1,810** | about ₱2,100 after the VPS renews at ₱819 (₱1,250 / ₱1,540 if Brevo stays Free) |
 
 Decided 2026-12-11 (ADR 0037): Brevo stays on the Free plan for Launch 2, so the Launch 2 figures are the "if Brevo stays Free" ones: about ₱1,250, and about ₱1,540 after the VPS renews.
+
+Decided 2026-12-28 (ADR 0060): free monitors instead of UptimeRobot Solo, ₱630 less in every total: about ₱610, and about ₱900 after the VPS renews.
 
 Exchange rate: ₱63 per US$ is a planning figure from October 2026 forecasts (**unverified**; check BSP rate before budgeting). Not included: VAT where prices exclude it, a domain mailbox (owner choice), optional Hostinger daily-backup add-on (not needed).
 
@@ -156,3 +158,4 @@ Exchange rate: ₱63 per US$ is a planning figure from October 2026 forecasts (*
 | 2026-12-11 | Cost note: Brevo stays Free for Launch 2 (ADR 0037) | Owner / Chief AI |
 | 2026-12-26 | Status note: how the backup, restore test and restore run is in ADR 0058 (one-shot jobs with a timer, not a container that always runs; every backup of the last 3 days is kept too) | Chief AI |
 | 2026-12-26 | Note: the 14 days for the visitor access logs need the clinic and counsel, before Launch 1 (ADR 0059) | Chief AI |
+| 2026-12-28 | Status and cost notes: Monitoring amended by ADR 0060 (two free services) | Project owner / Chief AI |

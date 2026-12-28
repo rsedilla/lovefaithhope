@@ -25,7 +25,7 @@
 5. **The restore test is a real restore.** Monthly, by timer: the job starts a throwaway PostgreSQL inside its own container (no network port), runs `infra/bootstrap.sql` with throwaway passwords, restores the newest snapshot by the same code as a real restore, checks it, and is removed with its data. It never connects to the live database. It prints counts and dates only, never a row. The date and result go in `RELEASE.md` (§2.19).
 6. **A real restore** is a separate one-shot service, the only one of these holding the `lfh_owner` password, started only by a person, with a typed confirmation. It refuses a database that already holds our tables, so it can never overwrite one. It runs as `lfh_owner`, which §4.7 now names.
 7. **After a restore, before the site opens,** the same command ends every session, makes unused sign-in codes and open parent invites unusable (an invite the clinic cancelled after the backup would work again), and cancels outbox rows not sent yet, except reminders whose time is still ahead, so nobody gets an email twice (§15.9). Nothing in a history table is deleted (§12.13). `RELEASE.md` tells the person restoring to do again, from the time of the backup on, every family erasure and every ended parent link, and what else an old copy brings back, old email addresses first (the full list is there). Reminders are kept because cancelling them would leave families with none; so the calendar is corrected before the mail worker runs. If accounts have ever been on, or the backup holds any family data, this needs a way for staff to work while families are out and no email goes. None exists: §16.94, a gate for Launch 2.
-8. **One alert covers all of it.** After a night where the dump, the clean-up, the check and the newest snapshot's age are all good, and a restore test passed in the last 35 days, the job calls a secret heartbeat address at the uptime monitor. No call within 26 hours means an alert (§2.19). The call carries no data. The address is a server secret. A first restore test is therefore needed before the first good heartbeat.
+8. **One alert covers all of it.** After a night where the dump, the clean-up, the check and the newest snapshot's age are all good, and a restore test passed in the last 35 days, the job calls a secret heartbeat address at the uptime monitor. No call within 26 hours means an alert (§2.19). The call carries no data. The address is a server secret. A first restore test is therefore needed before the first good heartbeat. **Amended 2026-12-28 (ADR 0060):** the heartbeat goes to Healthchecks.io.
 9. **Backblaze through its S3-compatible address,** as restic's own documentation recommends, with a key limited to the one bucket. The region stays the owner's (§16.7; decided 2026-12-28: EU Central, ADR 0004 Amendment 1).
 10. **Logs** hold names of steps, counts, sizes and times: no password, key, store address, heartbeat address or row (§1.11, §10.8).
 
@@ -38,10 +38,10 @@
 - Not tested on the development PC with the real restic: the project owner chose not to download it there (2026-12-26). The tests there use a stand-in, with real PostgreSQL dumps and restores. CI runs the real restic in the real image, against a local store. Backblaze itself is first used on the server.
 
 ## Cost
-₱0 a month expected: the first 10 GB at Backblaze are free (then US$6.95 per TB), and downloads of up to 3 times the stored amount are free. The uptime monitor is already in the estimate (`decisions/README.md`); whether the chosen plan includes heartbeats is not confirmed and must be checked before buying.
+₱0 a month expected: the first 10 GB at Backblaze are free (then US$6.95 per TB), and downloads of up to 3 times the stored amount are free. The uptime monitor is already in the estimate (`decisions/README.md`); whether the chosen plan includes heartbeats is not confirmed and must be checked before buying. Settled 2026-12-28 (ADR 0060): the heartbeat goes to Healthchecks.io, free.
 
 ## Follow-ups / open questions
-- **Project owner:** Backblaze account and bucket, in EU Central (§16.7, ADR 0004 Amendment 1); the uptime monitor, with heartbeats in the plan (§2.20).
+- **Project owner:** Backblaze account and bucket, in EU Central (§16.7, ADR 0004 Amendment 1); the two free monitor accounts (§2.20, ADR 0060).
 - **Project owner, before Launch 2:** §16.94, staff working on a restored database while families are shut out.
 - **Counsel, before backups hold family data:** Backblaze's data processing agreement (§16.36).
 - **Project owner, with the clinic and counsel:** §16.93, how long removed backups can still be recovered.
@@ -59,3 +59,4 @@
 | 2026-12-26 | Guardian run 1: Decision 7 (why reminders stay, §16.94), follow-ups | Chief AI |
 | 2026-12-26 | Guardian run 2: Decision 7, the stop condition is family data, not whether accounts are on now | Chief AI |
 | 2026-12-28 | Decision 9 and follow-ups: the region is decided (ADR 0004 Amendment 1) | Chief AI |
+| 2026-12-28 | Cost and follow-ups: the heartbeat goes to Healthchecks.io (ADR 0060) | Chief AI |

@@ -25,7 +25,7 @@ If a check fails, go back to the old version (next section) first and look for t
 Follow "Roll back" in `infra/README.md` section 5. This changes the site, not the data: nothing a family saved is lost, and database changes stay. **Do not restore a backup to undo a bad release.** A restore loses everything saved since the backup.
 
 ## 4. The backup alert
-The uptime monitor alerts you when no good backup has been reported for 26 hours. It means one of these:
+Healthchecks.io alerts you when no good backup has been reported for 26 hours. It means one of these:
 - the backup failed, or the whole server is down;
 - the backup is fine, but the monthly restore test failed or is more than 35 days old;
 - the backup is fine, but the monitor could not be reached.
