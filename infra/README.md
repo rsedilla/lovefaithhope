@@ -1004,7 +1004,7 @@ Only when production's data is lost or wrong, together with the Chief AI, and fo
    - erased families, and ended parent links;
    - accounts and roles: accounts that were turned off, old passwords, used recovery codes.
 
-   **If accounts have ever been on in production, or the backup may hold any family's data, stop here: do not do step 10**, even if accounts are off now (the mail worker runs either way). Go on only with the Chief AI. Putting these right needs the running site, and starting it also lets families in and starts the emails; for some of them no way exists yet. This is open (`SKILL.md` §16.94) and must be settled before Launch 2. Only if accounts have never been on does the database hold no family data; then nothing on the list applies, and you go on.
+   **If accounts have ever been on in production, or the backup may hold any family's data, stop here: do not do step 10**, even if accounts are off now (the mail worker runs either way). Go on only with the Chief AI. Putting these right needs the running site, and starting it also lets families in and starts the emails; for some of them no way exists yet. A staff-only mode is decided but not built (`SKILL.md` §3.25, §16.94, ADR 0061), and must be ready before Launch 2. Only if accounts have never been on does the database hold no family data; then nothing on the list applies, and you go on.
 10. Start the site, then do the checks in section 4:
     ```
     cd /opt/lfh/prod && docker compose up -d
