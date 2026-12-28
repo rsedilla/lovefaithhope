@@ -23,7 +23,7 @@ The second staff-dashboard pass (Clients, Session history, Availability and time
 1. **O11.** The undelivered-email list also shows the date and time of the session the failed email was about, when it was about a session. Rows about a session come first, soonest session first; rows not about a session (for example a sign-in code or a link confirmation) follow, newest failure first. Still no content, payload, subject or child details (§8.8–8.10, §15.7). `SKILL.md` §8.15.
 2. **O12.** A family leaves the list on its own once the address on file changes or a later email to that address is delivered. No manual "done" state and no new column. `SKILL.md` §8.15.
 3. **O14.** `SKILL.md` §6.13 stays: time off saves with a warning that lists the booked sessions it covers; she moves or cancels each with the existing screens, and each family gets the normal email (wording `NEEDS CLINIC APPROVAL`, §16.32).
-4. **O17.** For a guardian with no portal account, coordinators and admins may change the contact email; the change is logged. A guardian with an account changes their own (§3.17 as before). `SKILL.md` §3.17.
+4. **O17.** For a guardian with no portal account, coordinators and admins may change the contact email; the change is logged. A guardian with an account changes their own (§3.17 as before). `SKILL.md` §3.17. **Amended 2026-12-28 (ADR 0061):** while an account is on hold after a restore, coordinators and admins may correct its email.
 5. **O10, O18, O19** are design choices inside existing rules (FR-33, FR-34, §7.2) and need no rule edit.
 6. **Sent on, not decided here:**
    - O13, how long a family stays on the undelivered-email list, goes to the clinic and counsel with the other retention periods (§16.27, clinic Q59). The screens and clinic Q59 use the data model's placeholder (DM 6.1: until the address changes or a send succeeds, at most 1 year).
@@ -64,3 +64,4 @@ The second staff-dashboard pass (Clients, Session history, Availability and time
 |---|---|---|
 | 2026-12-08 | First version | Chief AI / project owner |
 | 2026-12-08 | Guardian run 1: sort order for rows with no session; retention placeholder matches DM 6.1; email read through `lfh.guardian_contact()` | Chief AI |
+| 2026-12-28 | Decision 4 amended for an account on hold after a restore (ADR 0061) | Chief AI |
