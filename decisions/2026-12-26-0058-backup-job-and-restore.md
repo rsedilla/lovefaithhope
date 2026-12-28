@@ -26,13 +26,13 @@
 6. **A real restore** is a separate one-shot service, the only one of these holding the `lfh_owner` password, started only by a person, with a typed confirmation. It refuses a database that already holds our tables, so it can never overwrite one. It runs as `lfh_owner`, which §4.7 now names.
 7. **After a restore, before the site opens,** the same command ends every session, makes unused sign-in codes and open parent invites unusable (an invite the clinic cancelled after the backup would work again), and cancels outbox rows not sent yet, except reminders whose time is still ahead, so nobody gets an email twice (§15.9). Nothing in a history table is deleted (§12.13). `RELEASE.md` tells the person restoring to do again, from the time of the backup on, every family erasure and every ended parent link, and what else an old copy brings back, old email addresses first (the full list is there). Reminders are kept because cancelling them would leave families with none; so the calendar is corrected before the mail worker runs. If accounts have ever been on, or the backup holds any family data, this needs a way for staff to work while families are out and no email goes. None exists: §16.94, a gate for Launch 2. **Amended 2026-12-28 (ADR 0061):** staff-only mode, then each family released after a check (§3.25); not built.
 8. **One alert covers all of it.** After a night where the dump, the clean-up, the check and the newest snapshot's age are all good, and a restore test passed in the last 35 days, the job calls a secret heartbeat address at the uptime monitor. No call within 26 hours means an alert (§2.19). The call carries no data. The address is a server secret. A first restore test is therefore needed before the first good heartbeat. **Amended 2026-12-28 (ADR 0060):** the heartbeat goes to Healthchecks.io.
-9. **Backblaze through its S3-compatible address,** as restic's own documentation recommends, with a key limited to the one bucket. The region stays the owner's (§16.7; decided 2026-12-28: EU Central, ADR 0004 Amendment 1).
+9. **Backblaze through its S3-compatible address,** as restic's own documentation recommends, with a key limited to the one bucket (amended 2026-12-28, ADR 0062: one that can't delete for good). The region stays the owner's (§16.7; decided 2026-12-28: EU Central, ADR 0004 Amendment 1).
 10. **Logs** hold names of steps, counts, sizes and times: no password, key, store address, heartbeat address or row (§1.11, §10.8).
 
 ## Consequences
 - Good: production's backup gate can be met; a restore is one tested command, not a page of steps typed under stress.
 - Good: no new image, service or company beyond ADR 0003.
-- Bad / accepted risk: the same key that writes backups can remove them, so someone who controls the server could delete them. A Backblaze setting can keep removed files for some days, but it also keeps erased families' data that much longer. Open: §16.93.
+- Bad / accepted risk: the same key that writes backups can remove them, so someone who controls the server could delete them. A Backblaze setting can keep removed files for some days, but it also keeps erased families' data that much longer. Open: §16.93. **Decided 2026-12-28 (ADR 0062):** 14 days, and a key that can't delete for good.
 - Bad: up to 24 hours of changes are lost in a restore (PRD §6).
 - The restic password is needed to open any backup. If it is lost, the backups are lost.
 - Not tested on the development PC with the real restic: the project owner chose not to download it there (2026-12-26). The tests there use a stand-in, with real PostgreSQL dumps and restores. CI runs the real restic in the real image, against a local store. Backblaze itself is first used on the server.
@@ -44,8 +44,8 @@
 - **Project owner:** Backblaze account and bucket, in EU Central (§16.7, ADR 0004 Amendment 1); the two free monitor accounts (§2.20, ADR 0060).
 - **Before Launch 2:** §16.94, staff working on a restored database while families are shut out. The way is decided (ADR 0061, §3.25); it is not built, and some points are open.
 - **Counsel, before backups hold family data:** Backblaze's data processing agreement (§16.36).
-- **Project owner, with the clinic and counsel:** §16.93, how long removed backups can still be recovered.
-- **Clinic + counsel:** erased data stays in backups up to 12 months (§10.15, §16.27), unchanged.
+- ~~**Project owner, with the clinic and counsel:** §16.93, how long removed backups can still be recovered.~~ Decided 2026-12-28 by the project owner: 14 days (ADR 0062). The clinic and counsel must still agree before backups hold family data.
+- **Clinic + counsel:** erased data stays in backups up to 12 months (§10.15, §16.27), unchanged. Since 2026-12-28 about 14 days more (ADR 0062).
 
 ## Sources (read 2026-12-26)
 - restic: https://github.com/restic/restic/blob/master/doc/030_preparing_a_new_repo.rst (Backblaze through S3), `040_backup.rst` (backup from a command), `060_forget.rst`
@@ -61,3 +61,4 @@
 | 2026-12-28 | Decision 9 and follow-ups: the region is decided (ADR 0004 Amendment 1) | Chief AI |
 | 2026-12-28 | Cost and follow-ups: the heartbeat goes to Healthchecks.io (ADR 0060) | Chief AI |
 | 2026-12-28 | Decision 7 and follow-ups: staff-only mode is decided (ADR 0061) | Chief AI |
+| 2026-12-28 | Decision 9, Consequences and follow-ups: removed backups stay 14 days, a key that can't delete for good (ADR 0062) | Chief AI |

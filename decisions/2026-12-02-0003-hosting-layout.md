@@ -1,6 +1,6 @@
 # ADR 0003: Hosting layout on one Hostinger VPS
 
-- **Status:** Accepted (owner, 2026-12-02). The data model review amendment (two extra DB logins `lfh_worker`, `lfh_auth`) was approved by the owner on 2026-12-02. "Database roles" was amended by ADR 0033 (2026-12-10): `lfh_owner` also runs named, reviewed one-time setup steps. "Monitoring" was amended by ADR 0060 (2026-12-28): two free services instead of UptimeRobot Solo.
+- **Status:** Accepted (owner, 2026-12-02). The data model review amendment (two extra DB logins `lfh_worker`, `lfh_auth`) was approved by the owner on 2026-12-02. "Database roles" was amended by ADR 0033 (2026-12-10): `lfh_owner` also runs named, reviewed one-time setup steps. "Monitoring" was amended by ADR 0060 (2026-12-28): two free services instead of UptimeRobot Solo. "Backups and restore test" was amended by ADR 0062 (2026-12-28): a removed backup can be recovered for 14 days.
 - **Date:** 2026-12-02
 - **Deciders:** Project owner. DevOps & Release Engineer builds it in Phase 4.
 
@@ -159,3 +159,4 @@ Exchange rate: ₱63 per US$ is a planning figure from October 2026 forecasts (*
 | 2026-12-26 | Status note: how the backup, restore test and restore run is in ADR 0058 (one-shot jobs with a timer, not a container that always runs; every backup of the last 3 days is kept too) | Chief AI |
 | 2026-12-26 | Note: the 14 days for the visitor access logs need the clinic and counsel, before Launch 1 (ADR 0059) | Chief AI |
 | 2026-12-28 | Status and cost notes: Monitoring amended by ADR 0060 (two free services) | Project owner / Chief AI |
+| 2026-12-28 | Status note: Backups amended by ADR 0062 (a removed backup can be recovered for 14 days, so erased data can stay about 14 days longer than the 12 months) | Project owner / Chief AI |

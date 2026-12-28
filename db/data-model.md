@@ -3415,9 +3415,9 @@ Notes:
 | `audit.access_log` | e.g. 2 to 5 years | purge by date |
 | `audit.auth_event` | e.g. 1 year | purge by date |
 | `privacy_request` | e.g. 5 years after completion | hard delete |
-| Encrypted backups (restic, B2) | 14 daily, 8 weekly, 12 monthly, and every backup of the last 3 days (`SKILL.md` §2.18, ADR 0003, ADR 0058) | expire with snapshots; erased data lives there until then (privacy notice must say so) |
+| Encrypted backups (restic, B2) | 14 daily, 8 weekly, 12 monthly, and every backup of the last 3 days (`SKILL.md` §2.18, ADR 0003, ADR 0058) | expire with snapshots, and a removed one can be recovered for 14 days more (§2.18, ADR 0062); erased data lives there until then (privacy notice must say so) |
 
-Images held in backups stay there until those snapshots expire (up to 12 months, §10.15, ADR 0011 Decision 6).
+Images held in backups stay there until those snapshots expire (up to 12 months, and about 14 days more, §10.15, ADR 0011 Decision 6, ADR 0062).
 
 Retention runs nightly as `lfh.run_retention()` (answer A2): SECURITY DEFINER, owned by `lfh_owner`, `EXECUTE` granted to **`lfh_worker` only**, first statement `IF session_user <> 'lfh_worker' THEN RETURN`. The API's nightly job calls it on the worker pool; there is no cron container with owner credentials, and the DDL-capable password stays in one-shot jobs started for a deploy, a setup step or a restore (`SKILL.md` §4.7). Periods are constants in the function, changed only by a reviewed migration. For audit tables it sets `set_config('audit.retention_purge', 'on', true)` and deletes by `occurred_at < cutoff`, the only DELETE the append-only trigger allows (3.8: owner rights + `lfh_worker` session + flag).
 

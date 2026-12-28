@@ -292,6 +292,7 @@ Measurement: form counts and bookings from the database; Google Search Console; 
 - [ ] Retention periods of the **database** approved by the clinic and counsel (`SKILL.md` §16.27, §16.59) before accounts open on production and before its database holds any family data, and the job that applies them ready to run nightly. At Launch 1 production's database holds no family data (accounts are off, form requests are not stored), so this does not hold Launch 1 back (ADR 0059).
 - [ ] After a restore, staff can put right what an old copy undid while families can't sign in and no email goes out, and each family comes back only after the clinic has checked it (staff-only mode, `SKILL.md` §3.25, ADR 0061). It was tried once on staging (the restore itself runs only on production, ADR 0058), and the open points of §16.94 are settled.
 - [ ] Backblaze's data processing agreement settled before backups hold family data (`SKILL.md` §16.36).
+- [ ] Before backups hold family data: the clinic and counsel agree that a removed backup can be recovered for 14 days, the tests of the server's Backblaze key passed, it is settled who looks at the store and how often, and the 12 months are checked (`SKILL.md` §2.18, §16.93, ADR 0062).
 - [ ] Privacy checklist done: DPO named, NPC registration checked, Privacy Impact Assessment, 72-hour breach plan, updated privacy notice.
 - [ ] Staff trained on the dashboard.
 - [ ] Clinic owner and project owner approve in writing → Chief AI releases (`lfh-deploy`) → smoke checks pass → one week of monitoring.
@@ -333,3 +334,4 @@ Measurement: form counts and bookings from the database; Google Search Console; 
 | 2026-12-26 | Done when: Launch 2: database retention periods, staff-only work after a restore, Backblaze's agreement; Done when: Launch 1: access-log retention (ADR 0058; all named rules already existed or are open in `SKILL.md` §16) | Chief AI |
 | 2026-12-26 | ADR 0059: the visitor logs' retention is approved before Launch 1, every other retention period before Launch 2 | Chief AI |
 | 2026-12-28 | Done when: Launch 2: after a restore, staff-only mode, then each family released after a check (ADR 0061) | Chief AI |
+| 2026-12-28 | Done when: Launch 2: the 14 days for removed backups agreed and the Backblaze key tested (ADR 0062) | Chief AI |

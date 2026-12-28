@@ -34,6 +34,7 @@ What to do, the same day:
 1. Open the site. If it is down, go to section 6 first.
 2. Read the last nights' lines (`infra/README.md` 8.5, "What the last nights did"). The table there says what each line means.
 3. Send the lines to the Chief AI. Never set up the backup store again (`init`) to make an error go away.
+4. If backups are missing, or someone may have got into the server, tell the Chief AI at once: removed backups can be recovered for only 14 days, and only from the Backblaze account.
 
 ## 5. Bring the data back from a backup
 Only when the live data is lost or wrong, and together with the Chief AI. **Everything saved after the backup is lost**, up to 24 hours or more if you pick an older one.
@@ -102,7 +103,7 @@ Do this when one may have been seen by someone else, or when a person with acces
 
 | What | How |
 |---|---|
-| Backblaze key | Make a new key for the same bucket, replace both lines (`infra/README.md` 8.2 step 5), run a backup, then delete the old key at Backblaze |
+| Backblaze key | Only with the Chief AI: the new key must not be able to delete for good (`infra/README.md` 8.1), and a backup also works with a wrong one. Make it for the same bucket, replace both lines (`infra/README.md` 8.2 step 5), run a backup, test that deleting for good and changing the bucket's setting are refused (8.3 step 9), write the result in section 8, then delete the old key at Backblaze |
 | Heartbeat address | Make a new check at Healthchecks.io with the same settings and alert addresses (`infra/README.md` 8.1), replace the line (8.2 step 5), run a nightly backup by hand, see the call arrive there, then delete the old check |
 | Brevo key | Make a new one in Brevo, replace it in `.env`, start the site again (`cd /opt/lfh/prod && docker compose up -d`; a plain `restart` keeps the old key), then delete the old one |
 | Backup password (`BACKUP_PASSWORD`) | **Never just change the line: the old backups would no longer open.** Only with the Chief AI |
@@ -117,6 +118,13 @@ Once a month the server restores the newest backup into a throwaway database by 
 | Date | Backup used | Result | Written by |
 |---|---|---|---|
 | none yet | | The job has not run on the server | |
+
+### Backblaze key tests
+For the first key and for every new one (`infra/README.md` 8.3 step 9, ADR 0062).
+
+| Date | Backups, restore test and a real removal | Deleting for good refused | Changing the setting refused | A removed file recovered | Written by |
+|---|---|---|---|---|---|
+| none yet | | | | | |
 
 ### Releases
 | Date | Version (full commit SHA) | Backup made before | Checks | Approved by |
