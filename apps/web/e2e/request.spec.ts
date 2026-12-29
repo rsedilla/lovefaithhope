@@ -69,6 +69,7 @@ test('three steps: progress, focus on each step, errors per step, Back and Chang
   await page.getByRole('button', { name: 'Continue to review' }).click();
   await expect(page.getByRole('heading', { level: 2, name: 'Check and send' })).toBeFocused();
   await expect(page.locator('.review')).toContainText(SAMPLE.email);
+  await expect(page.locator('.consent .flag')).toHaveText(['NEEDS CLINIC APPROVAL']); // the privacy line (SKILL.md §1.9)
   await expectNoAxeViolations(page);
   await shot(page, info, '30c-request-step-3-review');
 

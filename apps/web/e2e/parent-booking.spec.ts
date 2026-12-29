@@ -1893,7 +1893,7 @@ test.describe('A parent removes their own waiting payment screenshot (design/par
     await expect(main).toContainText('This one still counts.');
     await expect(main).toContainText('A booking can take 3 screenshots. After you remove this one, you can send 2 more.');
     await expect(main).toContainText('The picture is deleted later, under the clinic’s rule for how long payment pictures are kept.');
-    await expect(main).toContainText('NEEDS CLINIC APPROVAL');
+    await expect(main.locator('.rp-small', { hasText: 'The picture is deleted later' }).locator('.flag')).toHaveText(['NEEDS CLINIC APPROVAL: PP-66', 'OPEN §16.59, clinic owner']);
     // No picture, method or reference number on this page (§5.26), and no reason is asked.
     await expect(main.locator('img, input, textarea, select')).toHaveCount(0);
     await expect(main).not.toContainText(/SYN OWN|GCash|gcash/);

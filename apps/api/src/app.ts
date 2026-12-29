@@ -37,8 +37,10 @@ import { BookingRequestsService } from './booking-requests/booking-requests.serv
 import { PortalPaymentsController, StaffPaymentsController, UPLOAD_BODY_LIMIT, UPLOAD_PATH } from './payments/payments.controller.js';
 import { PROOF_UPLOAD_LIMITER, PaymentsService, uploadLimiter } from './payments/payments.service.js';
 import { SESSION_COOKIE } from './auth/cookie.js';
+import { AUTH_IP_LIMITER } from './auth/session.guard.js';
 import { bodyParserErrors, requestContext, sameOriginJsonOnly } from './common/http.js';
 import { JsonLogger } from './common/logger.js';
+import { MemorySweeper, type Sweepable } from './common/memory-sweeper.js';
 import { type FieldError, ProblemException, ProblemFilter } from './common/problem.js';
 import { APP_CONFIG, type AppConfig } from './config/config.js';
 import {
@@ -135,6 +137,13 @@ class AppModule {
         BookingService,
         { provide: PROOF_UPLOAD_LIMITER, useFactory: () => uploadLimiter() },
         PaymentsService,
+        // Every in-memory limiter and the double-send check forget on time (common/memory-sweeper.ts). A new
+        // SlidingWindowLimiter goes in this list too: test/memory-sweeper.test.ts fails if one is left out.
+        {
+          provide: MemorySweeper,
+          useFactory: (...stores: Sweepable[]) => new MemorySweeper(stores),
+          inject: [RATE_LIMITER, IDEMPOTENCY_STORE, AUTH_IP_LIMITER, PROOF_UPLOAD_LIMITER],
+        },
         ChildrenService,
         AacService,
         ClientsService,

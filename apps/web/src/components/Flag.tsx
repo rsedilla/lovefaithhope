@@ -8,13 +8,12 @@
 const LABELS: Record<FlagKind, string> = {
   clinic: 'NEEDS CLINIC APPROVAL',
   slp: 'NEEDS SLP APPROVAL',
-  counsel: 'NEEDS COUNSEL REVIEW',
   owner: 'OWNER + CLINIC QUESTION',
   open: 'OPEN',
   sample: 'SAMPLE LAYOUT',
 };
 
-export type FlagKind = 'clinic' | 'slp' | 'counsel' | 'owner' | 'open' | 'sample';
+export type FlagKind = 'clinic' | 'slp' | 'owner' | 'open' | 'sample';
 
 /** One flag. `note` adds a short reason, as in the spec ("NEEDS CLINIC APPROVAL: clinic-room photo", "OPEN §16.58"). */
 export function Flag({ kind, note }: { kind: FlagKind; note?: string }) {

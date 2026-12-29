@@ -6,8 +6,8 @@ import { pageMetadata } from '@/content/seo';
 
 export const metadata = pageMetadata('/privacy');
 
-// Privacy notice: structure only (PRD FR-17). Every section waits for counsel (SKILL.md §1.9,
-// §16.36, §16.38); the DPO contact waits for the clinic. The "What we collect" list matches
+// Privacy notice: structure only (PRD FR-17). Every section waits for the clinic owner
+// (SKILL.md §1.9, §16.36, §16.38; ADR 0063), the DPO contact too. The "What we collect" list matches
 // the request form fields exactly (§8.16, §14.15).
 export default function PrivacyPage() {
   return (
@@ -17,7 +17,7 @@ export default function PrivacyPage() {
         title="Privacy notice"
         lede={
           <>
-            How we handle the details you send us. <Flag kind="counsel" />
+            How we handle the details you send us. <Flag kind="clinic" />
           </>
         }
       />
@@ -26,8 +26,8 @@ export default function PrivacyPage() {
           <Icon name="alert" />
           <div>
             <p>
-              <b>Placeholder structure.</b> Every section below is a draft outline for the clinic&apos;s counsel. Nothing
-              here is final wording. <Flag kind="counsel" />
+              <b>Placeholder structure.</b> Every section below is a draft outline for the clinic owner to decide.
+              Nothing here is final wording. <Flag kind="clinic" />
             </p>
           </div>
         </div>
@@ -43,29 +43,29 @@ export default function PrivacyPage() {
         </p>
         <h2>Why we collect it</h2>
         <p>
-          To reply to your request and arrange a first visit. <Flag kind="counsel" /> (lawful basis)
+          To reply to your request and arrange a first visit. <Flag kind="clinic" /> (lawful basis)
         </p>
         <h2>Where it goes</h2>
         <p>
           Your request is sent by email to the clinic&apos;s inbox and is not stored on this website. A confirmation email
-          goes to you. Email service: <Flag kind="counsel" /> (processor, country, agreement)
+          goes to you. Email service: <Flag kind="clinic" /> (processor, country, agreement)
         </p>
         <h2>How long we keep it</h2>
         <p>
-          <Flag kind="counsel" />
+          <Flag kind="clinic" />
         </p>
         <h2>Cookies and tracking</h2>
         <p>
-          This website uses no tracking or advertising cookies. <Flag kind="counsel" />
+          This website uses no tracking or advertising cookies. <Flag kind="clinic" />
         </p>
         <h2>Your rights</h2>
         <p>
           Under the Data Privacy Act of 2012 (RA 10173), you can ask to see, correct or delete your details, and you can
-          complain to the National Privacy Commission. How to ask: <Flag kind="counsel" />
+          complain to the National Privacy Commission. How to ask: <Flag kind="clinic" />
         </p>
         <h2>Changes to this notice</h2>
         <p>
-          Last updated: <Flag kind="counsel" />
+          Last updated: <Flag kind="clinic" />
         </p>
       </div>
     </>

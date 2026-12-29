@@ -36,7 +36,7 @@ export default function CareersPage() {
             When other roles open, we post them here under their real title. <Flag kind="clinic" />
           </p>
           <p className="note-muted">
-            We use what you send only to review your application. <Flag kind="counsel" />
+            We use what you send only to review your application. <Flag kind="clinic" />
           </p>
         </div>
         <aside className="aside-card">

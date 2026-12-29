@@ -501,7 +501,7 @@ test('ending a link: what happens, a reason, the end; the client page shows it E
   await expect(h1(page)).toHaveText(/^End Ben .*’s link to Lia\?$/);
   await expect(page.getByRole('heading', { name: 'What happens' })).toBeVisible();
   await expect(page.getByText('It stays booked.', { exact: false })).toBeVisible();
-  await expect(page.getByText('NEEDS COUNSEL REVIEW: K4')).toBeVisible();
+  await expect(page.getByText('NEEDS CLINIC APPROVAL: K4')).toBeVisible();
   await shoot(page, info, 'b-staff-06-end-confirm');
 
   await page.getByRole('button', { name: 'End the link' }).click();

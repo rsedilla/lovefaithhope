@@ -11,7 +11,7 @@ import { SESSION_MODES, type SessionMode } from '../schedule/schedule.dto.js';
 
 const FAMILY_RELATIONSHIPS = [...RELATIONSHIPS, 'self'] as const;
 
-/** The fixed reasons (`link_revoke_reason`). `custody_change` is shown with NEEDS COUNSEL REVIEW (§16.90 K4). */
+/** The fixed reasons (`link_revoke_reason`). `custody_change` is shown with NEEDS CLINIC APPROVAL (§16.90 K4). */
 export const END_REASONS = ['entered_in_error', 'guardian_request', 'custody_change', 'other'] as const;
 export type EndReason = (typeof END_REASONS)[number];
 

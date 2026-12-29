@@ -1678,7 +1678,7 @@ export function RemoveProofPage() {
                   )}
                   <p className="rp-small">
                     The picture is deleted later, under the clinic’s rule for how long payment pictures are kept. <Flag kind="clinic" note="PP-66" />{' '}
-                    <Flag kind="open" note="§16.59, counsel" />
+                    <Flag kind="open" note="§16.59, clinic owner" />
                   </p>
                   {online ? null : (
                     <p className="ad-offline" role="status">
