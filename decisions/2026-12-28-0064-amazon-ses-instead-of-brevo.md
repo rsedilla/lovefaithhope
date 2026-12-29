@@ -44,7 +44,7 @@ US$0.16 per 1,000 emails, no monthly minimum: about ₱15 a month at 1,500 email
 
 ## Follow-ups / open questions
 - **Clinic owner:** agrees to open the account and accept Amazon's agreement (§16.36, item 110). No real family's email is sent before that.
-- **Chief AI:** the set-up steps are in `email-service-setup.md`; not tried on a real account yet. Ask Amazon how long emails and sending records are kept, for the privacy notice.
+- **Chief AI:** the set-up steps are in `email-service-setup.md`; not tried on a real account yet. ~~Ask Amazon how long emails and sending records are kept, for the privacy notice.~~ Not asked: the notice says plainly that we found no period (ADR 0065 Amendment 1, project owner, 2026-12-29).
 - **Before Launch 1 (§16.99; decided by ADR 0065):** Amazon sends its notices of undelivered email to the website's sender address, and the domain has no mailbox yet. Someone must be able to receive and read them: if the clinic's copy of a request is not delivered, nothing else shows it, and that copy is the only one (§16.95). The notices hold a family's email address, so the mailbox company counts as one that handles family data.
 - **Full-Stack Developer:** the settings examples and the comment in `smtp-mailer.ts` (this change). When the undelivered-email webhook is built: Amazon's notices, the data model's mentions of Brevo, and whether its `email_issue` values fit Amazon's notice types (`db/data-model.md`).
 - **Not checked:** which Amazon company the clinic's contract is with; the current VAT treatment beyond Amazon's page (dated July 2025); Amazon's other way to send over SMTP ("Mail Manager"), which its key page now recommends.

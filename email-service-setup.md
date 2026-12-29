@@ -33,7 +33,7 @@ Before you start: points 1 and 5 of `clinic-questions-launch-1.md` are answered.
    - Repeat the test bounce of step 5 every 3 months (the project owner while they have a sign-in, then the clinic owner with the guide), and after any change to the topic or its access: Amazon can go back to sending notices to the sender address, where nobody reads them.
    - Then do Part 1 step 8 with the clinic owner.
 5. While the account is still limited, verify every address staging will email (the test address, and staging's `CLINIC_INBOX` if it is on the list). Never add the **sender** addresses (`staging@…` or the live one) on their own: a separately added sender does not use the domain's settings, so "TLS required" could be lost. Then, **only if the clinic owner said yes to test emails (point 5)**, switch staging to `smtp` (`infra/README.md`, "Notes") and send test emails with made-up data. Check that the links are not rewritten and that no tracking picture is in the email. Then test an undelivered email: in Amazon SES choose **Send test email** on the domain, with the live sender address as the sender and the **Bounce** scenario. This works before Amazon's approval. The notice must reach **both** inboxes from step 4 and show the original headers. Then click the unsubscribe link in one of them: Amazon must refuse it, and both addresses must still be subscribed.
-6. First ask Amazon in writing: is a sender address with no mailbox all right, when bounces and complaints go to its notice service (terms, section 15.4)? If not, stop: the fallback is a mailbox (ADR 0065, option B). Then ask for **production access**: transactional email, the website's address, only people who asked for it, and how undelivered emails are handled. Describe only what really exists on that day. The first answer comes within 96 hours; they may ask more.
+6. Ask for **production access**: transactional email, the website's address, only people who asked for it, and how undelivered emails are handled. Describe only what really exists on that day. The first answer comes within 96 hours; they may ask more. We don't bring up that the sender address has no mailbox (ADR 0065 Amendment 1). If Amazon asks, give a true answer. If it objects, stop: the fallback is a mailbox (option B).
 
 ## Before any real family's email is sent
 - [ ] The clinic owner accepted the agreement (`SKILL.md` §16.36).
@@ -41,7 +41,6 @@ Before you start: points 1 and 5 of `clinic-questions-launch-1.md` are answered.
 - [ ] Tracking confirmed off with a real test email (§16.39).
 - [ ] Amazon's test bounce brought a notice to both inboxes, and the unsubscribe link was refused (§8.26).
 - [ ] The clinic owner agreed to the notices, and the second inbox's company and how long notices are kept are settled (§16.99, §16.98).
-- [ ] Amazon answered that a sender address with no mailbox is all right (ADR 0065).
 - [ ] The clinic owner has the one-page guide to reading a notice (`undelivered-email-guide.md`), corrected against the first real test notice.
 - [ ] The privacy notice names Amazon and is approved (§16.98).
 
