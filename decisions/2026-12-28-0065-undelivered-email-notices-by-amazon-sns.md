@@ -1,6 +1,6 @@
 # ADR 0065: Amazon sends notices of undelivered email to two inboxes the clinic owner owns; no mailbox is bought
 
-- **Status:** Accepted (2026-12-28): the project owner for Decisions 1 and 2; the Chief AI for Decisions 3 to 9, which the project owner may overrule. The clinic owner was asked on 2026-12-29 and has not answered yet (`SKILL.md` §16.99, `clinic-questions.md` item 113). Not set up, and not tried on a real account.
+- **Status:** Accepted (2026-12-28), with Amendment 1 (2026-12-29, project owner: Amazon is not asked): the project owner for Decisions 1 and 2; the Chief AI for Decisions 3 to 9, which the project owner may overrule. The clinic owner was asked on 2026-12-29 and has not answered yet (`SKILL.md` §16.99, `clinic-questions.md` item 113). Not set up, and not tried on a real account.
 - **Amends:** ADR 0064 Decision 3 (only the email service is used in the clinic's Amazon account: now also its notice service, for this one use) and its follow-up about the sender address.
 - **Changes:** `SKILL.md` §2.22, §16.36, §16.98 and §16.99, and the new §8.26; the PRD ("Done when: Launch 1"); `infra/README.md`; `email-service-setup.md`; the clinic's questions; the privacy notice draft.
 - **Date:** 2026-12-28
@@ -38,7 +38,7 @@
 - **Bad / accepted:** someone who writes a new email to the sender address gets no answer. A reply goes to the clinic inbox (`Reply-To`, §8.14).
 - **Staging** uses the same domain, so its failed test emails also bring notices to these inboxes. They hold made-up data, and the sender name says staging.
 - **Privacy:** a notice shows an email address and a subject that says it was about the clinic. The company behind the second inbox joins the privacy notice if it is a different one (§16.98). A notice also holds our server's internet address and the Amazon account's number.
-- **Risk, not settled: Amazon's terms for its email service** (15.4) let it suspend the service, or block emails, if "the source or ReturnPath email address" given for bounces or complaints "is not successfully receiving email". Our sender address can't receive email. We think this design is allowed: Amazon's own guide offers the notice service instead of notices by email, and the bounce subdomain's mail goes to Amazon. That is our reading, not Amazon's answer, and a suspension would stop every email. So we ask Amazon before production access. If it wants an address that receives mail, option B is the fallback.
+- **Risk, accepted by the project owner (Amendment 1): Amazon's terms for its email service** (15.4) let it suspend the service, or block emails, if "the source or ReturnPath email address" given for bounces or complaints "is not successfully receiving email". Our sender address can't receive email. We think this design is allowed: Amazon's own guide offers the notice service instead of notices by email, and the bounce subdomain's mail goes to Amazon. That is our reading, not Amazon's answer, and a suspension would stop every email. We don't ask Amazon (Amendment 1). If it objects, option B is the fallback.
 - **Amazon's terms for this service** (11.6) forbid sending "sensitive financial or identifying information (such as social security numbers)". We read an email address as not of that kind; this is our reading, not Amazon's answer. No such number is ever in an email header of ours.
 - **Launch 2:** the list of §8.15 stays planned. This does not replace it.
 
@@ -47,11 +47,18 @@
 
 ## Follow-ups / open questions
 - **Clinic owner (§16.99, item 113):** agrees, names the second inbox and its company, and decides how long notices are kept.
-- **Project owner, with the Chief AI, before asking for production access:** ask Amazon whether a sender address with no mailbox is all right when notices go through its notice service (15.4).
-- **Chief AI, before Launch 1:** the one-page guide "how to read a notice". It includes the unblocking steps, the 3-month test, what `OnAccountSuppressionList` means (the email was never sent, so write to the family), and "never mark a website email as spam". It uses a made-up notice: a real one, or a picture of it, is never put in this public repository. *Drafted 2026-12-29: `undelivered-email-guide.md`; compare it with the first real test notice.* Also ask Amazon how long it keeps notices, together with the question in §16.36.
+- ~~**Project owner, with the Chief AI, before asking for production access:** ask Amazon whether a sender address with no mailbox is all right when notices go through its notice service (15.4).~~ Not done (Amendment 1).
+- **Chief AI, before Launch 1:** the one-page guide "how to read a notice". It includes the unblocking steps, the 3-month test, what `OnAccountSuppressionList` means (the email was never sent, so write to the family), and "never mark a website email as spam". It uses a made-up notice: a real one, or a picture of it, is never put in this public repository. *Drafted 2026-12-29: `undelivered-email-guide.md`; compare it with the first real test notice.* Amazon is not asked how long it keeps notices (Amendment 1).
 - **Company names (§16.36):** the terms (11.2 and 15.1) say parts of both services in Singapore are sold and provided by AMCS SG PRIVATE LIMITED, a company related to Amazon Web Services. To confirm from the agreement.
 - **At set-up:** the test bounce reaches **both** inboxes and shows the headers; the unsubscribe link is refused; the topic has only the two subscribers. When the project owner's sign-in is removed, check the subscribers again.
 - **Not checked:** what a real notice looks like, and whether the clinic owner finds it usable. If not, option B is the fallback.
+
+## Amendment 1 (2026-12-29, project owner): Amazon is not asked
+1. **We send Amazon no question or message about the sender address with no mailbox**, and we don't bring it up in the request for production access. The project owner decided this after the risk above was explained (their words: "no email or words to amazon final").
+2. **We don't ask Amazon how long it keeps emails, sending records and notices.** The privacy notice says plainly that we found no period in Amazon's terms or pages.
+3. **What stays (Chief AI's reading):** the request for production access itself, because without it Amazon sends only to verified addresses. Everything in it is true, and if Amazon asks about the sender address, it gets a true answer.
+
+**Accepted risk:** our reading of 15.4 stays unconfirmed, also after Amazon approves production access. A suspension would stop every email, sign-in codes and booking emails included. If Amazon objects, the project owner decides again, with option B as the fallback.
 
 ## Sources (read 2026-12-28)
 - Notices: https://docs.aws.amazon.com/ses/latest/dg/monitor-sending-activity-using-notifications-email.html · set-up and headers: https://docs.aws.amazon.com/ses/latest/dg/configure-sns-notifications.html · contents: https://docs.aws.amazon.com/ses/latest/dg/notification-contents.html
@@ -67,3 +74,4 @@
 | 2026-12-28 | First version | Chief AI, on the project owner's decision |
 | 2026-12-28 | Guardian run 1: Amazon's terms 15.4, spam complaints also block, notices can stop later, the guide, company names | Chief AI |
 | 2026-12-28 | Guardian run 2: who repeats the test (Decision 9), families after a block, Amazon's answer in §16.99 | Chief AI |
+| 2026-12-29 | Amendment 1: Amazon is not asked about the sender address or how long it keeps data | Chief AI, on the project owner's decision |
