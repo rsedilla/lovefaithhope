@@ -58,7 +58,7 @@ This means some of your details are handled outside the Philippines.
 ## What do we note when you visit the website?
 Our server keeps a list of visits: the internet (IP) address, the time, the page, the page you came from, and details about the browser. We cut search words out of the page addresses. We use the list to find problems and attacks. A small error log can hold the same kind of details.
 
-To stop spam and double sending, the form also uses a scrambled form of your IP address, for one hour, and a scrambled fingerprint of your request, for up to 24 hours. We cannot read your request from it. Both stay in the server's working memory and are never saved to a file.
+To stop spam and double sending, the form also uses a scrambled form of your IP address, for one hour after the last request from your internet connection, and a scrambled fingerprint of your request, for up to 24 hours. We cannot read your request from it. Both stay in the server's working memory and are never saved to a file.
 
 ## Do we use cookies or tracking?
 We use no tracking or advertising cookies. Your browser keeps two things on your own device:
@@ -148,7 +148,7 @@ Please also check the sentence beside the tick box on the form. It says "to repl
 | List of visits; search words cut out; page you came from; browser details | `infra/caddy/Caddyfile`, `log` blocks. The filter cuts everything after "?" from both addresses | Description, purpose |
 | About 14 days | `infra/caddy/Caddyfile` (`roll_keep_for 336h`, a new file every 24 hours); `SKILL.md` §10.9. **Not approved yet** | How long it is stored |
 | Error log kept by size | `infra/caddy/compose.yaml` (10 MB, 5 files); `SKILL.md` §10.9 | How long it is stored |
-| Scrambled IP address, one hour | `rate-limiter.ts` (memory only); `apps/api/src/common/memory-sweeper.ts`. A timer removes old entries every second, and no later request is needed. In normal running, an entry can stay about one second past its hour. A restart clears them all | Scope and method; how long |
+| Scrambled IP address, one hour after the last request | `rate-limiter.ts` (memory only); `apps/api/src/common/memory-sweeper.ts`. The hour runs from the last counted request from that connection, so after several requests the scrambled address stays until an hour after the last one. A request refused for being over the limit is not counted. A timer removes old entries every second, and no later request is needed. In normal running, an entry can stay about one second past its hour. A restart clears them all | Scope and method; how long |
 | Scrambled fingerprint, up to 24 hours | `idempotency.ts` (memory only); `apps/api/src/common/memory-sweeper.ts`. A timer removes old entries every second, and no later request is needed. In normal running, an entry can stay about one second past its 24 hours. A restart clears them all | Scope and method; how long |
 | No tracking cookies | A search of `apps/web/src` found no tracking code. The only cookie in `apps/api/src` is for sign-in, which is not in Launch 1 | Scope and method |
 | Page counter, never sent | `apps/web/src/components/Install.tsx` (kept for the browser tab only) | Scope and method |

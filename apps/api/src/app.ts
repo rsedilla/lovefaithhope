@@ -137,8 +137,10 @@ class AppModule {
         BookingService,
         { provide: PROOF_UPLOAD_LIMITER, useFactory: () => uploadLimiter() },
         PaymentsService,
-        // Every in-memory limiter and the double-send check forget on time (common/memory-sweeper.ts). A new
-        // SlidingWindowLimiter goes in this list too: test/memory-sweeper.test.ts fails if one is left out.
+        // Every SlidingWindowLimiter provided here or by AuthModule, and the double-send check, forget on time
+        // (common/memory-sweeper.ts). A new one goes in this list too: test/memory-sweeper.test.ts fails if a provided
+        // one is left out. Known exception: UnknownEmailCooldown (auth/limits.ts), which AuthService makes for itself,
+        // is not swept; that is owed before Launch 2 (STATUS.md).
         {
           provide: MemorySweeper,
           useFactory: (...stores: Sweepable[]) => new MemorySweeper(stores),

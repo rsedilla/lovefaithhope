@@ -61,7 +61,7 @@ export function StoriesHead({ sample = false }: { sample?: boolean }) {
       </h2>
       <p className="flags-row">
         {sample ? <Flag kind="sample" note="real, consented parent stories only" /> : null}
-        <Flag kind="clinic" note={sample ? 'PRC ethics check and consent form first (SKILL 16.51)' : undefined} />
+        <Flag kind="clinic" note={sample ? 'wording; PRC ethics check and consent form first (SKILL 16.51)' : undefined} />
         <Flag kind="slp" note="each story (SKILL 14.17)" />
       </p>
     </div>

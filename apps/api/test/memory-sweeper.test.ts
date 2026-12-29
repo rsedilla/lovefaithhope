@@ -125,7 +125,7 @@ describe('MemorySweeper', () => {
 });
 
 describe('the clean-up in the running API', () => {
-  const allStores = (server: TestServer): (SlidingWindowLimiter | IdempotencyStore)[] => {
+  const providedStores = (server: TestServer): (SlidingWindowLimiter | IdempotencyStore)[] => {
     const found = new Set<SlidingWindowLimiter | IdempotencyStore>();
     for (const module of server.app.get(ModulesContainer).values()) {
       for (const { instance } of module.providers.values()) {
@@ -163,12 +163,13 @@ describe('the clean-up in the running API', () => {
     });
   }
 
-  it('every limiter in the app is swept, also the sign-in and screenshot ones; closing the app stops the timer', async () => {
+  // It sees only stores Nest provides. One a service makes for itself (UnknownEmailCooldown) is not found, and not swept.
+  it('every provided SlidingWindowLimiter is swept, also the sign-in and screenshot ones; closing the app stops the timer', async () => {
     fakeTime();
     const server = await startServer();
     let closed = false;
     try {
-      const stores = allStores(server);
+      const stores = providedStores(server);
       assert.equal(stores.length, 4); // request form, double-send check, sign-in per IP, screenshot uploads
       const limiters = stores.filter((s) => s instanceof SlidingWindowLimiter);
       assert.equal(limiters.length, 3);
