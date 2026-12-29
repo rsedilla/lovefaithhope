@@ -1,6 +1,6 @@
 # ADR 0064: Email goes through Amazon SES in Singapore, not Brevo
 
-- **Status:** Accepted (2026-12-28): the project owner for Decision 1; the Chief AI for Decisions 2 to 7, which the project owner may overrule. The clinic owner has not been asked yet to open the account and accept Amazon's agreement (`SKILL.md` §16.36, `clinic-questions.md` item 110).
+- **Status:** Accepted (2026-12-28): the project owner for Decision 1; the Chief AI for Decisions 2 to 7, which the project owner may overrule. The clinic owner was asked on 2026-12-29 to open the account and accept Amazon's agreement, and has not answered yet (`SKILL.md` §16.36, `clinic-questions.md` item 110).
 - **Amended by:** ADR 0065 (2026-12-28): Amazon's notice service is used too, for undelivered email (Decision 3).
 - **Supersedes:** ADR 0005 for the choice of Brevo and its plan, and ADR 0037 for the plan. **Amends:** ADR 0043 (staging sends through the clinic's Amazon account instead). What stays from them: no SMS, SMTP through `nodemailer` behind the `Mailer` interface, the content rules, the outbox, tracking off, the clinic owning the account, two-step sign-in, a separate staging key and staging's recipient list. An older record that says "Brevo" is read as "the email service".
 - **Changes:** `SKILL.md` §2.13, §2.22, §3.5, §4.7, §4.23, §8.13 to §8.15, §16.2, §16.36, §16.39, §16.56, §16.77, §16.95 and §16.97, and the new §16.99; the PRD; the Brief; `infra/README.md`; the build plan; the clinic's questions; the privacy notice draft.

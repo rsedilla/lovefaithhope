@@ -1,6 +1,6 @@
 # ADR 0063: No lawyer; the clinic owner decides every legal and privacy question
 
-- **Status:** Accepted (2026-12-28): the project owner for Decisions 1 and 2; the Chief AI for Decisions 3 to 6 (how it is carried out), which the project owner may overrule. The clinic owner has not been asked yet whether she agrees to decide these herself (`SKILL.md` §16.96, `clinic-questions.md` item 109).
+- **Status:** Accepted (2026-12-28): the project owner for Decisions 1 and 2; the Chief AI for Decisions 3 to 6 (how it is carried out), which the project owner may overrule. The clinic owner was asked on 2026-12-29 whether she agrees to decide these herself, and has not answered yet (`SKILL.md` §16.96, `clinic-questions.md` item 109).
 - **Amends:** every earlier decision that waits for counsel, wherever it says "counsel", "lawyer" or `NEEDS COUNSEL REVIEW` (among them ADR 0004, 0059, 0061 and 0062). Those records keep their wording as history and are read with this one.
 - **Changes:** `SKILL.md` §1.9, §10.9, §10.11 and §16; the PRD; `02 Roadmap.md`; `RELEASE.md` section 5; `infra/README.md` sections 3 and Notes; `clinic-questions.md`; `STATUS.md`; `architecture/launch-2-build-plan.md`; the PR template; the agent files and the `lfh-deploy` runbook.
 - **Date:** 2026-12-28
