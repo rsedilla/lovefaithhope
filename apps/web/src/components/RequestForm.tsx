@@ -675,7 +675,7 @@ function Form({ initialService }: { initialService: string }) {
                       />
                       <label htmlFor="consent">
                         I agree that Love Faith Hope may use these details to reply to my request, as explained in the{' '}
-                        <Link href="/privacy">Privacy notice</Link>. <Flag kind="clinic" /> <Flag kind="counsel" />
+                        <Link href="/privacy">Privacy notice</Link>. <Flag kind="clinic" />
                       </label>
                     </div>
                     <FieldError id="e-consent" show={has('consent')} text={FIELD.consent.message} />

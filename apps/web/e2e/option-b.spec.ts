@@ -156,6 +156,7 @@ test.describe('parent stories (spec §3.1, PRD FR-06)', () => {
     await expect(sec.getByRole('heading', { name: /In parents.+own words/ })).toBeVisible();
     await expect(sec.locator('.tcard')).toHaveCount(3);
     await expect(sec.getByText(/SAMPLE LAYOUT/)).toBeVisible();
+    await expect(sec.getByText('NEEDS CLINIC APPROVAL: wording; PRC ethics check and consent form first (SKILL 16.51)')).toBeVisible(); // SKILL.md §16.51
     // Never a star, a number or a "Read more" link with 3 or fewer.
     await expect(sec.getByText('Read more parent stories')).toHaveCount(0);
     await expectNoAxeViolations(page);

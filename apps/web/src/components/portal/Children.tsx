@@ -296,8 +296,8 @@ function LinkEnded() {
       <div>
         <b>A child is no longer linked to your account</b>
         <p>
-          You can’t see or book their sessions here now. If you have a question, message or call the clinic. <Words />{' '}
-          <Flag kind="counsel" note="what is shown, and for how long" />
+          You can’t see or book their sessions here now. If you have a question, message or call the clinic.{' '}
+          <Words note="wording; what is shown, and for how long" />
         </p>
         <ContactButtons />
       </div>

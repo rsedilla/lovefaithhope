@@ -184,7 +184,9 @@ test('from a search with no match to the booked session: errors, the email sugge
   await expect(page.getByRole('link', { name: 'All clients' })).toHaveAttribute('href', '/staff/clients');
   await expect(page.getByRole('radio', { checked: true })).toHaveCount(0);
   await expect(page.getByText('Before you save: the privacy notice')).toBeVisible();
-  await expect(page.locator('.flag', { hasText: 'NEEDS COUNSEL REVIEW' })).toBeVisible();
+  const notice = page.locator('section[aria-labelledby="af-privacy-h"]');
+  await expect(notice.getByText('The clinic owner decides the words.')).toBeVisible();
+  await expect(notice.locator('.flag')).toHaveText(['NEEDS CLINIC APPROVAL', 'OPEN §16.89']);
   await shoot(page, info, '02-add-a-family');
   expect(await page.locator('main input, main select').evaluateAll((all) => all.filter((x) => !/radio|checkbox/.test((x as HTMLInputElement).type) && x.getAttribute('autocomplete') !== 'off').length), 'autocomplete off on every box').toBe(0);
 

@@ -765,9 +765,9 @@ function EndForm({ p }: { p: LinkPage }) {
                     <span>
                       {r.label}
                       {r.hint ? <small className="ad-hint">{r.hint}</small> : null}
-                      {r.counsel ? (
+                      {r.needsApproval ? (
                         <small className="ad-hint">
-                          <Flag kind="counsel" note="K4" />
+                          <Flag kind="clinic" note="K4" />
                         </small>
                       ) : null}
                     </span>

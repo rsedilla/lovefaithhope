@@ -84,10 +84,10 @@ export const changedByParent = (instant: string): string => `Changed by the pare
 
 // ---- a link (mockup b_s_link, b_s_end, b_s_ended) ----
 
-export const END_REASONS: readonly { id: EndReason; label: string; hint?: string; counsel?: boolean }[] = [
+export const END_REASONS: readonly { id: EndReason; label: string; hint?: string; needsApproval?: boolean }[] = [
   { id: 'entered_in_error', label: 'Added by mistake', hint: 'Linked to the wrong child, or the wrong person.' },
   { id: 'guardian_request', label: 'The person asked', hint: 'They asked to stop seeing this client.' },
-  { id: 'custody_change', label: 'Custody changed', counsel: true },
+  { id: 'custody_change', label: 'Custody changed', needsApproval: true },
   { id: 'other', label: 'Another reason' },
 ];
 

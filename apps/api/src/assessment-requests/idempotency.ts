@@ -1,10 +1,12 @@
 import { createHmac, randomBytes } from 'node:crypto';
+import type { Sweepable } from '../common/memory-sweeper.js';
 
 // SKILL.md §15.9: a retried request never sends a second email. The page sends one random
 // Idempotency-Key per request; a retry with the same key and the same body is answered
 // without sending again, and the same key with a different body is refused (as §11.5 does
 // for bookings). Only the key and an HMAC of the body (key made at start-up, so it can't be
-// reversed or compared across restarts) are kept, in memory, for 24 hours. The request
+// reversed or compared across restarts) are kept, in memory, for up to 24 hours: a timer
+// then removes them, with no later request needed (common/memory-sweeper.ts says how exact that is). The request
 // itself is never stored (§8.16).
 
 const TTL_MS = 24 * 60 * 60 * 1000;
@@ -25,7 +27,7 @@ export type Claim =
   | { readonly kind: 'in_progress' }
   | { readonly kind: 'conflict' };
 
-export class IdempotencyStore {
+export class IdempotencyStore implements Sweepable {
   private readonly entries = new Map<string, Entry>();
   private readonly macKey = randomBytes(32);
 
@@ -37,7 +39,8 @@ export class IdempotencyStore {
 
   claim(key: string, canonicalBody: string): Claim {
     const t = this.now();
-    this.expire(t);
+    this.sweep();
+    this.makeRoom();
     const mac = this.macOf(canonicalBody);
     const found = this.entries.get(key);
     if (found) {
@@ -63,13 +66,18 @@ export class IdempotencyStore {
     this.entries.delete(key);
   }
 
-  private expire(t: number): void {
+  /** Drops every key whose 24 hours have passed. */
+  sweep(): void {
+    const t = this.now();
     for (const [key, entry] of this.entries) {
       if (t - entry.at < TTL_MS) {
         break; // Map keeps insertion order, so the rest are newer.
       }
       this.entries.delete(key);
     }
+  }
+
+  private makeRoom(): void {
     while (this.entries.size >= MAX_KEYS) {
       const first = this.entries.keys().next().value;
       if (first === undefined) {

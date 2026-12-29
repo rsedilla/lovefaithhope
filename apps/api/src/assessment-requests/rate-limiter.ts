@@ -1,9 +1,11 @@
 import { createHmac, randomBytes } from 'node:crypto';
+import type { Sweepable } from '../common/memory-sweeper.js';
 
 // SKILL.md §8.18: the request form allows 5 submissions per hour per IP. Kept in this
 // process's memory only (Launch 1 has one API process and no database, §8.16). The IP is
-// kept as an HMAC with a key made at start-up, never as the address itself, and the entry
-// is dropped when its hour has passed. A restart clears all counts.
+// kept as an HMAC with a key made at start-up, never as the address itself. Each
+// counted time is dropped once its hour has passed, and the entry with its last one, by a timer that needs no later
+// request (common/memory-sweeper.ts says how exact that is). A restart clears all counts.
 
 export const SUBMISSIONS_PER_HOUR = 5;
 const WINDOW_MS = 60 * 60 * 1000;
@@ -17,7 +19,7 @@ export interface RateDecision {
   readonly retryAfterSeconds: number;
 }
 
-export class SlidingWindowLimiter {
+export class SlidingWindowLimiter implements Sweepable {
   private readonly hits = new Map<string, number[]>();
   private readonly key = randomBytes(32);
 
@@ -43,17 +45,26 @@ export class SlidingWindowLimiter {
     recent.push(t);
     this.hits.set(id, recent);
     if (this.hits.size > MAX_TRACKED) {
-      this.prune(t);
+      this.makeRoom();
     }
     return { allowed: true, retryAfterSeconds: 0 };
   }
 
-  private prune(t: number): void {
+  /** Drops every counted time whose window has passed, and each client with none left. Live ones stay as they are. */
+  sweep(): void {
+    const t = this.now();
     for (const [id, times] of this.hits) {
-      if (times.every((at) => t - at >= this.windowMs)) {
+      const live = times.filter((at) => t - at < this.windowMs);
+      if (live.length === 0) {
         this.hits.delete(id);
+      } else if (live.length < times.length) {
+        this.hits.set(id, live);
       }
     }
+  }
+
+  private makeRoom(): void {
+    this.sweep();
     // Still too many: drop the oldest-first entries (Map keeps insertion order).
     while (this.hits.size > MAX_TRACKED) {
       const first = this.hits.keys().next().value;
@@ -67,5 +78,10 @@ export class SlidingWindowLimiter {
   /** For tests: how many clients are being tracked. */
   get trackedClients(): number {
     return this.hits.size;
+  }
+
+  /** For tests: how many counted times are held, over all clients. */
+  get trackedHits(): number {
+    return [...this.hits.values()].reduce((n, times) => n + times.length, 0);
   }
 }

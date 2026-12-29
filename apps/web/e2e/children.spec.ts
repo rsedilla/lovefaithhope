@@ -82,6 +82,8 @@ test('a parent adds, edits and withdraws a request; nothing typed stays on the d
   await expect(page.locator('h1')).toBeFocused();
   await expect(page.getByRole('button', { name: 'Send to the clinic' })).toBeVisible();
   await expect(page.locator('input:not([type=radio]), select').first()).toHaveAttribute('autocomplete', 'off');
+  const why = page.locator('.info-box', { hasText: 'Why we ask for the birth date' });
+  await expect(why.locator('.flag')).toHaveText(['NEEDS CLINIC APPROVAL: wording, privacy wording']);
   await screen(page, info, '03-parent-add-empty');
   await page.getByRole('button', { name: 'Send to the clinic' }).click();
   const summary = page.locator('.err-summary');
@@ -310,6 +312,7 @@ test('every other state of the list: loading, could not load, not linked, none, 
   const ended = page.locator('[data-box=link-ended]');
   await expect(ended).toHaveCount(1);
   await expect(ended).toContainText('A child is no longer linked to your account');
+  await expect(ended.locator('.flag').first()).toHaveText('NEEDS CLINIC APPROVAL: wording; what is shown, and for how long');
   await expect(page.locator('main')).not.toContainText(/Nilo|Rosa/);
   expect((await ended.boundingBox())!.y).toBeLessThan((await page.locator('.mc-card').first().boundingBox())!.y);
   await screen(page, info, '21-parent-link-ended');

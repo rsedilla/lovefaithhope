@@ -55,7 +55,12 @@ test('unapproved lines stay visibly flagged (SKILL.md §1.9, §14.1)', async ({ 
   await page.goto('/team');
   await expect(page.getByText('NEEDS CLINIC APPROVAL').first()).toBeVisible();
   await page.goto('/privacy');
-  await expect(page.getByText('NEEDS COUNSEL REVIEW').first()).toBeVisible();
+  // Each of the notice's nine open points keeps its own flag (ADR 0063 Decision 6): one short means a line lost its flag.
+  const notice = page.locator('main .flag');
+  await expect(notice).toHaveText(Array.from({ length: 9 }, () => 'NEEDS CLINIC APPROVAL'));
+  await expect(notice.first()).toBeVisible();
+  await page.goto('/careers');
+  await expect(page.locator('.note-muted', { hasText: 'only to review your application' }).locator('.flag')).toHaveText(['NEEDS CLINIC APPROVAL']);
 });
 
 test('home picker in use (FR-02)', async ({ page }, info) => {

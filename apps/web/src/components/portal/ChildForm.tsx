@@ -228,7 +228,7 @@ export function ChildForm({
             </a>
           </p>
           <p>
-            <Flag kind="clinic" note="wording" /> <Flag kind="counsel" note="privacy wording" />
+            <Flag kind="clinic" note="wording, privacy wording" />
           </p>
         </div>
       </div>

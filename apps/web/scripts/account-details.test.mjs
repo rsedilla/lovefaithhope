@@ -71,11 +71,11 @@ describe('a contact link (mockup b_s_link, b_s_end, b_s_ended)', () => {
     reason: 'entered_in_error',
   };
 
-  it('the reasons are the database’s fixed list, with no free text; custody is marked for counsel (K4)', () => {
+  it('the reasons are the database’s fixed list, with no free text; custody is marked for the clinic’s approval (K4)', () => {
     const dto = api('links/links.dto.ts');
     const list = /END_REASONS = \[([^\]]+)\]/.exec(dto)[1].match(/'([a-z_]+)'/g).map((x) => x.slice(1, -1));
     assert.deepEqual(A.END_REASONS.map((r) => r.id), list);
-    assert.deepEqual(A.END_REASONS.filter((r) => r.counsel).map((r) => r.id), ['custody_change']);
+    assert.deepEqual(A.END_REASONS.filter((r) => r.needsApproval).map((r) => r.id), ['custody_change']);
     assert.equal(A.endReasonLabel('entered_in_error'), 'Added by mistake');
   });
 

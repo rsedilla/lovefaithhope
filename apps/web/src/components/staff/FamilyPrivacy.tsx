@@ -12,9 +12,9 @@ export function FamilyPrivacy() {
       <Icon name="info" />
       <div>
         <b id="af-privacy-h">Before you save: the privacy notice</b>
-        <p>What to tell the family about their details, and how, goes here. The words come from the clinic and its lawyer.</p>
+        <p>What to tell the family about their details, and how, goes here. The clinic owner decides the words.</p>
         <p>
-          <Flag kind="counsel" /> <Flag kind="open" note="§16.89" />
+          <Flag kind="clinic" /> <Flag kind="open" note="§16.89" />
         </p>
       </div>
     </section>
