@@ -4,7 +4,7 @@ For: clinic owner / licensed SLP · From: project owner (prepared by Chief AI) �
 
 Short answers are fine; "not sure yet" is a fine answer too. Items marked 🔴 block design or Launch 1.
 
-The privacy questions needed before Launch 1 (items 32, 103, 104 and 109 to 113) are also on one short page with a recommendation for each: `clinic-questions-launch-1.md` (draft, not sent yet).
+The privacy questions needed before Launch 1 (items 32, 103, 104 and 109 to 113) are also on one short page with a recommendation for each: `clinic-questions-launch-1.md` (sent 2026-12-29, waiting for answers).
 
 ## A. About the team (needed for "Meet the Team")
 1. 🔴 Name, professional title and **PRC license number** of each therapist who will appear on the site. (Philippine law, RA 11249, means we only publish titles we can verify.)

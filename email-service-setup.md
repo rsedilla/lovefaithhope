@@ -42,7 +42,7 @@ Before you start: points 1 and 5 of `clinic-questions-launch-1.md` are answered.
 - [ ] Amazon's test bounce brought a notice to both inboxes, and the unsubscribe link was refused (§8.26).
 - [ ] The clinic owner agreed to the notices, and the second inbox's company and how long notices are kept are settled (§16.99, §16.98).
 - [ ] Amazon answered that a sender address with no mailbox is all right (ADR 0065).
-- [ ] The clinic owner has the one-page guide to reading a notice.
+- [ ] The clinic owner has the one-page guide to reading a notice (`undelivered-email-guide.md`), corrected against the first real test notice.
 - [ ] The privacy notice names Amazon and is approved (§16.98).
 
 ## If the clinic inbox itself is blocked
