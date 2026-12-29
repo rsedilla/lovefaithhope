@@ -11,7 +11,7 @@ The notice is a block of technical text. You need only a few lines. On a compute
 
 | Search for | It tells you |
 |---|---|
-| `"From"` | **Is it only a test?** If the sender says staging, the data is made up and there is no family to write to. But if the address is your clinic inbox, still read part 3: a test can block it too |
+| `"From"` | **Is it only a test?** If the sender says staging, the data is made up and there is no family to write to. Tests should never go to your clinic inbox: if that is the address, call the project owner the same day, and read part 3, because it may be blocked |
 | `emailAddress` | **Which address** had the problem |
 | `bounceType`, `Complaint` and `SubType` | **What happened** (part 3) |
 | `Reply-To` | **Whom to write to**, when the address is your clinic inbox |
