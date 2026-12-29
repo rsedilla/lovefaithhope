@@ -53,7 +53,7 @@ The website sends its emails through a company: your copy of each request, and t
 
 **What it costs:** about ₱17 a month for 1,500 emails, tax included. Before booking starts it will be much less.
 
-**What you should know:** Amazon, or a company working for it, may scan and store emails to block spam. Its pages don't say for how long; we will ask.
+**What you should know:** Amazon, or a company working for it, may scan and store emails to block spam. Its pages don't say for how long. We don't ask Amazon (changed 2026-12-29); the privacy notice will say plainly that we found no period.
 
 **We recommend** that the account is yours, not the project owner's:
 - you open it with your own email address and a bank card. We give you the steps, and the project owner helps you;
