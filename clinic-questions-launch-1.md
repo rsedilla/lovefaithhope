@@ -1,6 +1,6 @@
 # Questions before the website opens (Launch 1)
 
-For: clinic owner · From: project owner (prepared by the Chief AI) · 2026-12-28 · **Draft: not sent yet**
+For: clinic owner · From: project owner (prepared by the Chief AI) · 2026-12-28 · **Sent 2026-12-29, waiting for answers**
 
 These are the privacy questions that must be answered before the website can open to families. Each has our recommendation, so you can answer "yes" or tell us what to change. "Not sure" is fine too. The numbers match the long list in `clinic-questions.md`. That list also has other questions for the opening, such as the team's details and the wording of the pages.
 

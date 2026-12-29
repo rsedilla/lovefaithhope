@@ -1,6 +1,6 @@
 # ADR 0065: Amazon sends notices of undelivered email to two inboxes the clinic owner owns; no mailbox is bought
 
-- **Status:** Accepted (2026-12-28): the project owner for Decisions 1 and 2; the Chief AI for Decisions 3 to 9, which the project owner may overrule. The clinic owner has not been asked yet (`SKILL.md` §16.99, `clinic-questions.md` item 113). Not set up, and not tried on a real account.
+- **Status:** Accepted (2026-12-28): the project owner for Decisions 1 and 2; the Chief AI for Decisions 3 to 9, which the project owner may overrule. The clinic owner was asked on 2026-12-29 and has not answered yet (`SKILL.md` §16.99, `clinic-questions.md` item 113). Not set up, and not tried on a real account.
 - **Amends:** ADR 0064 Decision 3 (only the email service is used in the clinic's Amazon account: now also its notice service, for this one use) and its follow-up about the sender address.
 - **Changes:** `SKILL.md` §2.22, §16.36, §16.98 and §16.99, and the new §8.26; the PRD ("Done when: Launch 1"); `infra/README.md`; `email-service-setup.md`; the clinic's questions; the privacy notice draft.
 - **Date:** 2026-12-28
@@ -48,7 +48,7 @@
 ## Follow-ups / open questions
 - **Clinic owner (§16.99, item 113):** agrees, names the second inbox and its company, and decides how long notices are kept.
 - **Project owner, with the Chief AI, before asking for production access:** ask Amazon whether a sender address with no mailbox is all right when notices go through its notice service (15.4).
-- **Chief AI, before Launch 1:** the one-page guide "how to read a notice". It includes the unblocking steps, the 3-month test, what `OnAccountSuppressionList` means (the email was never sent, so write to the family), and "never mark a website email as spam". It uses a made-up notice: a real one, or a picture of it, is never put in this public repository. Also ask Amazon how long it keeps notices, together with the question in §16.36.
+- **Chief AI, before Launch 1:** the one-page guide "how to read a notice". It includes the unblocking steps, the 3-month test, what `OnAccountSuppressionList` means (the email was never sent, so write to the family), and "never mark a website email as spam". It uses a made-up notice: a real one, or a picture of it, is never put in this public repository. *Drafted 2026-12-29: `undelivered-email-guide.md`; compare it with the first real test notice.* Also ask Amazon how long it keeps notices, together with the question in §16.36.
 - **Company names (§16.36):** the terms (11.2 and 15.1) say parts of both services in Singapore are sold and provided by AMCS SG PRIVATE LIMITED, a company related to Amazon Web Services. To confirm from the agreement.
 - **At set-up:** the test bounce reaches **both** inboxes and shows the headers; the unsubscribe link is refused; the topic has only the two subscribers. When the project owner's sign-in is removed, check the subscribers again.
 - **Not checked:** what a real notice looks like, and whether the clinic owner finds it usable. If not, option B is the fallback.
