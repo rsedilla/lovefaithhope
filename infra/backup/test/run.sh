@@ -241,7 +241,7 @@ is '[[ $RC == 0 && "$OUT" != *heartbeat* && "$(beats)" == 0 ]]' "a pre-deploy ba
 is '[[ "$(backups)" == 2 ]]' "the pre-deploy backup does not push out the nightly one of the same day"
 OUT="$(bash "$SCRIPT" status 2>&1)"; is '[[ "$OUT" == *"  pre-deploy  "* && "$OUT" == *"Manila time"* ]]' "status lists the backup's label and time"
 if [[ "$MODE" == stand-in ]]; then
-  is 'grep -qE "^forget .*--group-by host --keep-within 3d --keep-daily 14 --keep-weekly 8 --keep-monthly 12 --prune$" "$FAKE_CALLS"' "retention is everything of 3 days, 14 daily, 8 weekly, 12 monthly, grouped by host only"
+  is 'grep -qE "^forget .*--group-by host --keep-within 3d --keep-daily 14 --keep-weekly 8 --keep-monthly 12 --prune --max-unused 0$" "$FAKE_CALLS"' "retention is everything of 3 days, 14 daily, 8 weekly, 12 monthly, grouped by host only, and leaves no unused data"
   is '! grep -qF -e "$DB_BACKUP_PASSWORD" -e "$BACKUP_PASSWORD" -e "$BACKUP_STORE_KEY" "$FAKE_CALLS"' "no password or key on restic's command line"
   mark "$(date +%s)"
   FAKE_LOSE_SNAPSHOT=1 run backup nightly
@@ -498,6 +498,33 @@ if [[ "$MODE" == real ]]; then
   is '[[ "$n" -ge 18 && "$n" -le 24 ]]' "41 days of both labels: $n kept (3 days in full, 14 daily, then weekly and monthly)"
 else
   is '[[ "$n" == 13 ]]' "nothing else was removed"
+fi
+
+if [[ "$MODE" == real ]]; then
+  echo "what a removed backup leaves in the store"
+  # Of two backups 10 days ago the first goes. It alone holds `gone`, stored in one file with data the second still
+  # uses, and too small a part (about 2%) for restic to bother with by default.
+  export BACKUP_STORE="$T/$STORE_MARK-3"; run init
+  rr() { RESTIC_REPOSITORY="$1" RESTIC_PASSWORD="$BACKUP_PASSWORD" RESTIC_CACHE_DIR="$T/cache" TZ=Asia/Manila restic "${@:2}"; }
+  unused() {   # $1 = store. Pieces in the store that no backup uses; "?" when they can't be counted
+    local all used
+    all="$(rr "$1" list blobs -q | grep -E '^(data|tree) [0-9a-f]{64}$' | sort -u | wc -l)"
+    used="$(rr "$1" stats --mode raw-data --json | grep -oE '"total_blob_count":[0-9]+' | grep -oE '[0-9]+$')"
+    if [[ "$all" -gt 0 && "${used:-0}" -gt 0 ]]; then echo $(( all - used )); else echo "?"; fi
+  }
+  left() { rr "$1" list snapshots -q | grep -cE '^[0-9a-f]{64}$'; }
+  old_backup 11 02:30 nightly     # restic always keeps the oldest, so that must be another one
+  mkdir "$T/files"; for i in $(seq 1 20); do head -c 200000 /dev/urandom >"$T/files/kept$i"; done
+  head -c 100000 /dev/urandom >"$T/files/gone"
+  rr "$BACKUP_STORE" backup -q "$T/files" --host lfh-prod --tag lfh-db,nightly --time "$(day 10) 02:30:00" >/dev/null || bad "the backup that will go"
+  rm "$T/files/gone"
+  rr "$BACKUP_STORE" backup -q "$T/files" --host lfh-prod --tag lfh-db,nightly --time "$(day 10) 09:00:00" >/dev/null || bad "the backup that stays"
+  cp -r "$BACKUP_STORE" "$T/by-default"
+  OUT="$(rr "$T/by-default" forget --host lfh-prod --tag lfh-db --group-by host --keep-daily 14 --prune 2>&1)"
+  n="$(unused "$T/by-default")"
+  is '[[ "$(left "$T/by-default")" == 2 && "$n" =~ ^[1-9][0-9]*$ ]]' "restic by default leaves unused data of it behind ($n pieces), so the next check can fail"
+  run backup pre-deploy; n="$(unused "$BACKUP_STORE")"
+  is '[[ $RC == 0 && "$(left "$BACKUP_STORE")" == 3 && "$n" == 0 ]]' "our clean-up leaves none ($n pieces)"
 fi
 
 echo "nothing secret in any output"

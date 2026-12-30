@@ -332,8 +332,10 @@ cmd_backup() {
   # A backup stays when any one rule keeps it. --keep-within counts back from the newest backup: every backup of
   # those 3 days stays, so a pre-deploy one, or one of a database that holds wrong data, never pushes out that
   # day's good nightly one. Older days keep only their newest.
+  # --max-unused 0: nothing of a removed backup is left behind on purpose, so erased data goes when its last backup
+  # goes (§10.15). restic by default leaves up to 5% unused data. It cleans up only in a run that removes a backup.
   store "$T_FORGET" "remove old backups" forget --host "$STORE_HOST" --tag "$STORE_TAG" --group-by host \
-    --keep-within 3d --keep-daily 14 --keep-weekly 8 --keep-monthly 12 --prune \
+    --keep-within 3d --keep-daily 14 --keep-weekly 8 --keep-monthly 12 --prune --max-unused 0 \
     || die "$label backup: the new backup ${id:0:8} is safe, but removing old ones failed"
   store "$T_CHECK" "check the store" check \
     || die "$label backup: the backup ${id:0:8} was made, but the CHECK OF THE STORE FAILED; tell the Chief AI today"
