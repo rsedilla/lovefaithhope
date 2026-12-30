@@ -453,9 +453,10 @@ is '[[ $RC == 0 && "$OUT" == *"NOT sent"*"did not finish"* && "$(beats)" == "$n"
 
 echo "a damaged store"
 if [[ "$MODE" == real ]]; then
-  # Overwrite part of every stored pack, so the newest dump is hit whichever pack holds it.
+  # Overwrite every data file from start to end, at the same size. The clean-up puts pieces of several backups in one
+  # file, so damage to a part of it can miss the newest backup.
   while IFS= read -r f; do
-    chmod u+w "$f"; dd if=/dev/urandom of="$f" bs=64 count=1 seek=$(( $(stat -c %s "$f") / 256 )) conv=notrunc 2>/dev/null
+    n="$(stat -c %s "$f")"; chmod u+w "$f"; head -c "$n" /dev/urandom >"$f"
   done < <(find "$BACKUP_STORE/data" -type f)
 else
   f="$(ls -d "$BACKUP_STORE"/s/*/data | tail -n 1)"; truncate -s "$(( $(stat -c %s "$f") / 2 ))" "$f"
