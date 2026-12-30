@@ -2,7 +2,7 @@
 
 - **Status:** Accepted (2026-12-30): the project owner for Decision 1; the Chief AI for Decisions 2 to 5, which the project owner may overrule. The weekly look starts with the live backups, which are not set up yet.
 - **Amends:** ADR 0058 (the nightly clean-up: how much unused data may stay). Settles two follow-ups of ADR 0062.
-- **Changes:** `SKILL.md` §2.18, §10.15 and §16.93 (c) and (d); `infra/backup/lfh-backup.sh` and its tests; `infra/README.md` 8.5; `RELEASE.md` section 4; the PRD; the `lfh-deploy` runbook.
+- **Changes:** `SKILL.md` §2.18, §10.15, §16.4 and §16.93 (c) and (d); `infra/backup/lfh-backup.sh` and its tests; `infra/README.md` 8.5; `RELEASE.md` section 4; the PRD; the `lfh-deploy` runbook.
 - **Date:** 2026-12-30
 - **Deciders:** Project owner. Chief AI (Decisions 2 to 5).
 

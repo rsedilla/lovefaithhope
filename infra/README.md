@@ -859,7 +859,7 @@ Same rules as section 6: the hPanel web console, signed in as the admin user, **
    ```
    cd /opt/lfh/prod && docker compose run --rm backup backup nightly
    ```
-9. **Test the Backblaze key, together with the Chief AI** (ADR 0062 Decision 6). The exact steps are not written yet: the Chief AI gives them before this day. With this key: a backup is really removed and the store still passes its check; deleting a file for good is refused; changing the bucket's setting is refused. From the Backblaze account: a removed file is recovered. Write the result in `RELEASE.md` section 8. **If one of these goes wrong, no family's data goes into the backups,** and the project owner decides what to do. The other conditions are in `SKILL.md` §16.93.
+9. **Test the Backblaze key, together with the Chief AI** (ADR 0062 Decision 6). The exact steps are not written yet: the Chief AI gives them before this day. With this key: a backup is really removed, the store still passes its check and no data file that no backup uses is left (the job says `old data files could not be removed` when one is); deleting a file for good is refused; changing the bucket's setting is refused. From the Backblaze account: a removed file is recovered. Write the result in `RELEASE.md` section 8. **If one of these goes wrong, no family's data goes into the backups,** and the project owner decides what to do. The other conditions are in `SKILL.md` §16.93.
 10. Optional: 7.4 step 8 with `/opt/lfh/prod` (take the superuser password out of `.env`).
 
 ### 8.4 Turn on the timers
@@ -947,7 +947,8 @@ The jobs never print a password, a key, an address or a row, so their lines may 
 | `... the dump failed ...`, `the database could not be reached`, `the database refused the password` | No backup was made. Check `docker compose ps` in `/opt/lfh/prod`. |
 | `the database holds none of our tables` | The database is empty, so nothing was backed up over the good backups. |
 | `the store refused the key`, `the store could not be reached`, `BACKUP_PASSWORD does not open this store`, `there is no backup store at BACKUP_STORE` | Backblaze, the network or a changed `.env`. Never run `init` to make this go away. If the backups themselves seem to be gone, tell the Chief AI the same day: removed ones can be recovered for only 14 days (§2.18). |
-| `old data files could not be removed from the store`, `the data of removed backups could not be cleaned up` | The new backup is fine, but data that should be gone is still there. The next night tries again. If it says this two nights in a row, tell the Chief AI. |
+| `old data files could not be removed from the store` | The new backup is made and the store is checked, but data that should be gone is still there. The next run tries again. Send the lines to the Chief AI the same day. Before a release: run the backup again; no release until it ends with `pre-deploy backup: done`. |
+| `the data of removed backups could not be cleaned up` | The new backup is made and was found in the store, but the store was not checked in this run. Do the same as in the line above. |
 | `the store is locked by a run that did not end cleanly` | Run it again 30 minutes later. |
 | `another backup, restore test or restore is still running` | Wait for it, then run the job again by hand. If it was the monthly restore test, the next one is a month away. |
 | `CHECK OF THE STORE FAILED`, `the store is damaged`, `restore test FAILED` | The backups may not be usable. Tell the Chief AI the same day. |
