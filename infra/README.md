@@ -754,7 +754,7 @@ Production is backed up every night into Backblaze B2, encrypted on the server b
 
 | Job | When | What it does |
 |---|---|---|
-| `backup nightly` | every night at 02:30 Manila time, by a timer | Dumps the database into the store, removes old backups (keeps every one of the last 3 days, then 14 daily, 8 weekly, 12 monthly), checks the store, then calls the heartbeat address at Healthchecks.io. |
+| `backup nightly` | every night at 02:30 Manila time, by a timer | Dumps the database into the store, removes old backups (keeps every one of the last 3 days, then 14 daily, 8 weekly, 12 monthly) and all their data, checks the store, then calls the heartbeat address at Healthchecks.io. |
 | `backup pre-deploy` | before each release, by hand (section 5) | The same, without the heartbeat. |
 | `restore-test` | the 1st of every month at 04:30, by a timer, and by hand | Restores the newest backup into a throwaway database inside its own container, checks it, and reads the whole store. Never touches the live database. |
 | `restore` | only by a person, 8.6 | Puts a backup into an **empty** production database. Refuses any other. |
@@ -947,6 +947,7 @@ The jobs never print a password, a key, an address or a row, so their lines may 
 | `... the dump failed ...`, `the database could not be reached`, `the database refused the password` | No backup was made. Check `docker compose ps` in `/opt/lfh/prod`. |
 | `the database holds none of our tables` | The database is empty, so nothing was backed up over the good backups. |
 | `the store refused the key`, `the store could not be reached`, `BACKUP_PASSWORD does not open this store`, `there is no backup store at BACKUP_STORE` | Backblaze, the network or a changed `.env`. Never run `init` to make this go away. If the backups themselves seem to be gone, tell the Chief AI the same day: removed ones can be recovered for only 14 days (§2.18). |
+| `old data files could not be removed from the store`, `the data of removed backups could not be cleaned up` | The new backup is fine, but data that should be gone is still there. The next night tries again. If it says this two nights in a row, tell the Chief AI. |
 | `the store is locked by a run that did not end cleanly` | Run it again 30 minutes later. |
 | `another backup, restore test or restore is still running` | Wait for it, then run the job again by hand. If it was the monthly restore test, the next one is a month away. |
 | `CHECK OF THE STORE FAILED`, `the store is damaged`, `restore test FAILED` | The backups may not be usable. Tell the Chief AI the same day. |

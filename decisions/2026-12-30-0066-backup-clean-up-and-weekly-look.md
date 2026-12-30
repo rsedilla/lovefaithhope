@@ -24,15 +24,15 @@
 1. **The project owner looks at the backup store from the Backblaze account every Monday, until the handover to the clinic (§16.4).** After that, the clinic owner or someone she names does it.
 2. **What the look checks:** last night's backup is there, and the older ones have not disappeared. If something is wrong, the Chief AI is told the same day and nothing is deleted.
 3. **If the person will be away for more than a week,** someone else who may use the account looks in their place.
-4. **The nightly and pre-deploy clean-up passes `--max-unused 0`,** so no data of a removed backup is left in the store on purpose.
-5. **What may be told to families:** erased data stays in the backups for up to 12 months, then about 14 days more. This holds while the nightly job runs. If backups stop, no old one is removed, so data stays longer; the alert is there for that.
+4. **The clean-up removes everything.** Each nightly and pre-deploy run removes the old backups, then always runs restic's clean-up (`prune`) with `--max-unused 0`, also when no backup was due to go. So a clean-up that was cut off is finished by the next run. If the store check then still finds data files that no backup uses, the job fails and no heartbeat goes out: restic itself only prints a warning when it can't delete a file, and reports success.
+5. **What may be told to families:** erased data stays in the backups for up to 12 months, then about 14 days more. This holds while the nightly job runs and succeeds. If backups stop, no old one is removed, so data stays longer; the alert is there for that.
 
 ## Consequences
 - Good: an attack that hides the backups and keeps the alert quiet should be seen with about a week left to recover.
 - Good: clinic questions 105 (g) and 108 can be sent as they are written.
 - Bad: a weekly task by hand. A missed Monday leaves almost no time to recover, and nothing warns that it was missed.
-- Bad: restic cleans up only in a run that removes a backup. If a clean-up is cut off after the old backup is gone, its leftover data stays until the next clean-up that finishes. A cut-off clean-up fails the job, so no heartbeat goes out that night.
-- Bad: each clean-up may take longer. It has a limit of 30 minutes; past that the job fails, and the new backup is safe.
+- Bad: if a clean-up is cut off or fails, leftover data stays until the next one that succeeds. The job fails, so no heartbeat goes out that night.
+- Bad: each clean-up may take longer. It has a hard time limit; past that the job fails, and the new backup is safe.
 - The files restic replaces are also only hidden for 14 days, so the stored size may be a little larger.
 
 ## Cost
@@ -40,14 +40,16 @@
 
 ## Follow-ups / open questions
 - **Chief AI, before server set-up:** the exact steps of the weekly look, tried on the real account, in `RELEASE.md` section 4.
-- **Chief AI and project owner, in the first weeks of live backups:** how long the clean-up takes and how much is stored.
+- **Chief AI and project owner, in the first weeks of live backups:** how long the clean-up takes, how much is stored and how much is downloaded (rewriting a file downloads it first; ADR 0058 says downloads are free up to 3 times the stored amount).
+- **Project owner, before the live backups start:** tell the clinic owner two things: they sign in to the clinic's backup account for the weekly look, which her question about access (`clinic-questions.md` item 111) does not name yet; and at the handover the look becomes hers, or someone's she names. She has not been asked.
 - **Still open in §16.93:** (a) the clinic owner agrees to the 14 days; (b) the tests of the key.
 
 ## Sources (read 2026-12-30)
 - restic, removing backups and `--max-unused`: https://restic.readthedocs.io/en/stable/060_forget.html
-- restic 0.20.0 source, the version we use: https://github.com/restic/restic/blob/v0.20.0/cmd/restic/cmd_forget.go (`forget` takes the option and cleans up only after removing a backup) · https://github.com/restic/restic/blob/v0.20.0/cmd/restic/cmd_prune.go (default 5%) · https://github.com/restic/restic/blob/v0.20.0/internal/repository/prune.go (with 0, every partly used file is rewritten)
+- restic 0.20.0 source, the version we use: https://github.com/restic/restic/blob/v0.20.0/cmd/restic/cmd_forget.go (`forget` takes the option and cleans up only after removing a backup) · https://github.com/restic/restic/blob/v0.20.0/cmd/restic/cmd_prune.go (default 5%) · https://github.com/restic/restic/blob/v0.20.0/internal/repository/prune.go (with 0, every partly used file is rewritten; a data file that can't be deleted is only a warning) · https://github.com/restic/restic/blob/v0.20.0/cmd/restic/cmd_check.go (such files are reported, but are not an error)
 
 ## Change history
 | Date | Change | By |
 |---|---|---|
 | 2026-12-30 | First version | Chief AI |
+| 2026-12-30 | Guardian run 1: the clean-up runs every night and files that can't be removed fail the job (Decision 4); what the clinic owner must be told | Chief AI |

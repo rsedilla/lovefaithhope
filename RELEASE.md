@@ -28,6 +28,7 @@ Follow "Roll back" in `infra/README.md` section 5. This changes the site, not th
 Healthchecks.io alerts you when no good backup has been reported for 26 hours. It means one of these:
 - the backup failed, or the whole server is down;
 - the backup is fine, but the monthly restore test failed or is more than 35 days old;
+- the backup is fine, but data of removed backups could not be cleaned up;
 - the backup is fine, but the monitor could not be reached.
 
 What to do, the same day:
@@ -40,7 +41,7 @@ What to do, the same day:
 Starts when the live backups start (`SKILL.md` §2.18, ADR 0066). The project owner does it until the handover, then the clinic owner or someone she names. Put a weekly reminder in your calendar. If you will be away for more than a week, ask someone else who may use the account to look. This check matters because it does not go through the server: someone who got into the server could remove the backups and keep the alert quiet.
 
 1. Sign in at Backblaze yourself, not from a link in an email.
-2. Check that last night's backup is there and that the older ones have not disappeared. It is normal that the job hides a few old files. The exact steps are not written yet: the Chief AI gives them before the live backups start.
+2. Check that last night's backup is there and that the older ones have not disappeared. It is normal that the job replaces and hides files, sometimes many, when it cleans up. The exact steps are not written yet: the Chief AI gives them before the live backups start.
 3. If something looks wrong, tell the Chief AI the same day. Delete nothing and change no setting.
 
 ## 5. Bring the data back from a backup

@@ -34,8 +34,8 @@ CURL="${LFH_CURL:-curl}"
 
 # Hard limits in seconds. A call that ignores TERM gets KILL after KILL_AFTER more, so each call ends within
 # its limit + 10. Worst cases, every call at its hard limit:
-#   nightly       lock 600 + database 260 + unlock 130 + dump 3610 + list 130 + forget 1810 + check 1810
-#                 + list 130 + heartbeat 70 = 8550 s (143 min)  < TimeoutStartSec=170min
+#   nightly       lock 600 + database 260 + unlock 130 + dump 3610 + list 130 + forget 130 + prune 1810
+#                 + check 1810 + list 130 + heartbeat 70 = 8680 s (145 min)  < TimeoutStartSec=170min
 #   restore-test  lock 600 + unlock 130 + list 130 + initdb 130 + start 130 + bootstrap 130 + contents 610
 #                 + restore 5410 + app check 310 + stop 40 + check with all data 7210 = 14830 s (248 min)
 #                 < TimeoutStartSec=290min
@@ -43,7 +43,8 @@ KILL_AFTER="${LFH_KILL_AFTER:-10}"
 T_LOCK="${LFH_T_LOCK:-600}"
 T_SHORT="${LFH_T_SHORT:-120}"
 T_DUMP="${LFH_T_DUMP:-3600}"
-T_FORGET="${LFH_T_FORGET:-1800}"
+T_FORGET="${LFH_T_FORGET:-120}"
+T_PRUNE="${LFH_T_PRUNE:-1800}"
 T_CHECK="${LFH_T_CHECK:-1800}"
 T_CHECK_DATA="${LFH_T_CHECK_DATA:-7200}"
 T_CONTENTS="${LFH_T_CONTENTS:-600}"
@@ -332,14 +333,24 @@ cmd_backup() {
   # A backup stays when any one rule keeps it. --keep-within counts back from the newest backup: every backup of
   # those 3 days stays, so a pre-deploy one, or one of a database that holds wrong data, never pushes out that
   # day's good nightly one. Older days keep only their newest.
-  # --max-unused 0: nothing of a removed backup is left behind on purpose, so erased data goes when its last backup
-  # goes (§10.15). restic by default leaves up to 5% unused data. It cleans up only in a run that removes a backup.
   store "$T_FORGET" "remove old backups" forget --host "$STORE_HOST" --tag "$STORE_TAG" --group-by host \
-    --keep-within 3d --keep-daily 14 --keep-weekly 8 --keep-monthly 12 --prune --max-unused 0 \
+    --keep-within 3d --keep-daily 14 --keep-weekly 8 --keep-monthly 12 \
     || die "$label backup: the new backup ${id:0:8} is safe, but removing old ones failed"
+  # Then the data only removed backups used (§10.15, ADR 0066). Its own step in every run: `forget --prune` cleans up
+  # only when it removed a backup, so a clean-up that was cut off would wait for the next removal. --max-unused 0:
+  # restic by default leaves up to 5% unused data. The store still keeps what is deleted here about 14 days (§2.18).
+  store "$T_PRUNE" "clean up the store" prune --max-unused 0 \
+    || die "$label backup: the new backup ${id:0:8} is safe, but the data of removed backups could not be cleaned up"
   store "$T_CHECK" "check the store" check \
     || die "$label backup: the backup ${id:0:8} was made, but the CHECK OF THE STORE FAILED; tell the Chief AI today"
+  # restic's prune ends well also when the store refused to delete a data file, and its check then only mentions
+  # "<n> additional files were found in the repo". There is no exit code for it, so this reads the words of the pinned
+  # restic (0.20.0); test/run.sh with the real restic fails when an upgrade changes them. After a good prune there are
+  # none, also after a backup that was cut off: prune deletes those files too.
+  local leftover=""
+  if said 'additional files were found' "$WORK/out" || said 'additional files were found' "$WORK/err"; then leftover=yes; fi
   verify_newest "$id" || die "$label backup: FAILED: the backup just made is not in the store after the clean-up"
+  [[ -z "$leftover" ]] || die "$label backup: the new backup ${id:0:8} is safe, but old data files could not be removed from the store"
   log "$label backup: done; the store is checked and holds $(wc -l <"$WORK/list" | tr -d ' ') backups ($(( SECONDS - STARTED )) s)"
   if [[ "$label" == nightly ]]; then heartbeat || exit 1; fi
 }
