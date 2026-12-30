@@ -4,6 +4,7 @@
 - **Amends:** ADR 0003 (Backups: how long a removed backup stays). ADR 0058 (Consequences: the accepted risk that the server's key can remove every backup; Decision 9: what the key may do).
 - **Changes:** `SKILL.md` §2.18, §10.15, §16.27, §16.93; `infra/README.md` 8.1, 8.3 and 8.5; `infra/env/prod.env.example` (a comment); `RELEASE.md` sections 4, 7 and 8; the PRD; `db/data-model.md` 6.1; `clinic-questions.md` item 108; the `lfh-deploy` runbook.
 - **Amended by:** ADR 0063 (2026-12-28): where this record says counsel, the clinic owner decides.
+- **Followed by:** ADR 0066 (2026-12-30): who looks at the store and how often, and a clean-up that leaves no unused data.
 - **Date:** 2026-12-28
 - **Deciders:** Project owner. Chief AI (Decisions 3 to 6).
 
@@ -42,8 +43,8 @@
 ## Follow-ups / open questions
 - **Clinic owner, with counsel, before backups hold family data (§16.93):** do they agree to the 14 days? `clinic-questions.md` item 108.
 - **Chief AI, before server set-up:** the exact steps to make the key, to run the tests of Decision 6 and to recover removed files, in `infra/README.md` section 8.
-- **Chief AI proposes, project owner decides, before backups hold family data (§16.93 (c)):** who looks at the store from the Backblaze account, and how often.
-- **Chief AI, before counsel is asked about item 105 (g) or 108 (§16.93 (d)):** when old backups are removed, restic by default may leave a small part of their data in the store (up to 5% unused, `--max-unused`), so "up to 12 months" is not exact. Check whether the job should pass `0`. A change to `infra/backup/lfh-backup.sh`, not part of this decision.
+- ~~**Chief AI proposes, project owner decides, before backups hold family data (§16.93 (c)):** who looks at the store from the Backblaze account, and how often.~~ Decided 2026-12-30 (ADR 0066): the project owner, every Monday until the handover.
+- ~~**Chief AI, before counsel is asked about item 105 (g) or 108 (§16.93 (d)):** when old backups are removed, restic by default may leave a small part of their data in the store (up to 5% unused, `--max-unused`), so "up to 12 months" is not exact. Check whether the job should pass `0`. A change to `infra/backup/lfh-backup.sh`, not part of this decision.~~ Decided 2026-12-30 (ADR 0066): yes.
 
 ## Sources (read 2026-12-28)
 - Backblaze: rights of a key https://www.backblaze.com/docs/cloud-storage-application-key-capabilities · the S3 address and its rights https://www.backblaze.com/docs/cloud-storage-s3-compatible-app-keys · lifecycle rules https://www.backblaze.com/docs/cloud-storage-lifecycle-rules · making a key by API https://www.backblaze.com/apidocs/b2-create-key
@@ -54,3 +55,4 @@
 |---|---|---|
 | 2026-12-28 | First version | Chief AI |
 | 2026-12-28 | Guardian run 1: a real removal in test (a), tests again for a replaced key, the two follow-ups are gates in §16.93 | Chief AI |
+| 2026-12-30 | Follow-ups (c) and (d) of §16.93 settled by ADR 0066 | Chief AI |

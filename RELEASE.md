@@ -36,6 +36,13 @@ What to do, the same day:
 3. Send the lines to the Chief AI. Never set up the backup store again (`init`) to make an error go away.
 4. If backups are missing, or someone may have got into the server, tell the Chief AI at once: removed backups can be recovered for only 14 days, and only from the Backblaze account.
 
+### Every Monday: look at the backup store
+Starts when the live backups start (`SKILL.md` §2.18, ADR 0066). The project owner does it until the handover, then the clinic owner or someone she names. Put a weekly reminder in your calendar. If you will be away for more than a week, ask someone else who may use the account to look. This check matters because it does not go through the server: someone who got into the server could remove the backups and keep the alert quiet.
+
+1. Sign in at Backblaze yourself, not from a link in an email.
+2. Check that last night's backup is there and that the older ones have not disappeared. It is normal that the job hides a few old files. The exact steps are not written yet: the Chief AI gives them before the live backups start.
+3. If something looks wrong, tell the Chief AI the same day. Delete nothing and change no setting.
+
 ## 5. Bring the data back from a backup
 Only when the live data is lost or wrong, and together with the Chief AI. **Everything saved after the backup is lost**, up to 24 hours or more if you pick an older one.
 

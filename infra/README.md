@@ -932,6 +932,7 @@ These files do not install themselves: after a change to them, do this section a
   ```
   sudo journalctl -u lfh-backup-restore-test -n 40 --no-pager
   ```
+- **Every Monday, look at the store from the Backblaze account** (not through this server): `RELEASE.md` section 4 (§2.18, ADR 0066).
 - **A restore test now:**
   ```
   sudo systemctl start lfh-backup-restore-test.service

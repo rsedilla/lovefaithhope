@@ -62,3 +62,4 @@
 | 2026-12-28 | Cost and follow-ups: the heartbeat goes to Healthchecks.io (ADR 0060) | Chief AI |
 | 2026-12-28 | Decision 7 and follow-ups: staff-only mode is decided (ADR 0061) | Chief AI |
 | 2026-12-28 | Decision 9, Consequences and follow-ups: removed backups stay 14 days, a key that can't delete for good (ADR 0062) | Chief AI |
+| 2026-12-30 | The clean-up leaves no unused data on purpose, and a weekly look at the store (ADR 0066) | Chief AI |
