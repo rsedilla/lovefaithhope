@@ -19,7 +19,7 @@ WorkingDirectory=/opt/lfh/prod
 ExecStartPre=-/bin/sh -c 'docker rm -f lfh-prod-backup-nightly >/dev/null 2>&1'
 ExecStart=/usr/bin/docker compose run --rm -T --no-deps --name lfh-prod-backup-nightly backup backup nightly
 ExecStopPost=-/bin/sh -c 'docker stop -t 60 lfh-prod-backup-nightly >/dev/null 2>&1; docker rm -f lfh-prod-backup-nightly >/dev/null 2>&1'
-# Backstop only: lfh-backup gives each of its own calls a hard limit; the worst case is 143 minutes
+# Backstop only: lfh-backup gives each of its own calls a hard limit; the worst case is 145 minutes
 # (the sums are at the top of the script).
 TimeoutStartSec=170min
 TimeoutStopSec=2min

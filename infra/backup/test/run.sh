@@ -121,7 +121,10 @@ case "$cmd" in
     prev=""; prevday=""; prevat=0
     for d in "$R"/s/*/; do [[ -d "$d" ]] || continue; d="${d%/}"; b="${d##*/}"; day="$(TZ=PHT-8 date -d "@${b:0:10}" +%F)"
       [[ "$day" != "$prevday" ]] || (( prevat >= from )) || rm -r "$prev"; prev="$d"; prevday="$day"; prevat="${b:0:10}"; done ;;
+  prune) rm -rf "$R/data" ;;     # here only files that belong to no backup are in it
   check)
+    n="$(find "$R/data" -type f 2>/dev/null | wc -l | tr -d ' ')"
+    (( n == 0 )) || printf '%s additional files were found in the repo, which likely contain duplicate data.\n' "$n"
     [[ " $* " == *" --read-data "* ]] || exit 0
     for d in "$R"/s/*/; do [[ "$(sha256sum <"$d/data")" == "$(cat "$d/sum")" ]] || loud "pack is damaged" 1; done ;;
   dump)
@@ -241,12 +244,13 @@ is '[[ $RC == 0 && "$OUT" != *heartbeat* && "$(beats)" == 0 ]]' "a pre-deploy ba
 is '[[ "$(backups)" == 2 ]]' "the pre-deploy backup does not push out the nightly one of the same day"
 OUT="$(bash "$SCRIPT" status 2>&1)"; is '[[ "$OUT" == *"  pre-deploy  "* && "$OUT" == *"Manila time"* ]]' "status lists the backup's label and time"
 if [[ "$MODE" == stand-in ]]; then
-  is 'grep -qE "^forget .*--group-by host --keep-within 3d --keep-daily 14 --keep-weekly 8 --keep-monthly 12 --prune$" "$FAKE_CALLS"' "retention is everything of 3 days, 14 daily, 8 weekly, 12 monthly, grouped by host only"
+  is 'grep -qE "^forget .*--group-by host --keep-within 3d --keep-daily 14 --keep-weekly 8 --keep-monthly 12$" "$FAKE_CALLS"' "retention is everything of 3 days, 14 daily, 8 weekly, 12 monthly, grouped by host only"
+  is '[[ "$(grep -oE "^(backup|forget|prune.*|check)" "$FAKE_CALLS" | tail -n 8 | paste -sd, -)" == "backup,forget,prune --max-unused 0,check,backup,forget,prune --max-unused 0,check" ]]' "every run then cleans up by itself, leaving no unused data, and checks after that"
   is '! grep -qF -e "$DB_BACKUP_PASSWORD" -e "$BACKUP_PASSWORD" -e "$BACKUP_STORE_KEY" "$FAKE_CALLS"' "no password or key on restic's command line"
   mark "$(date +%s)"
   FAKE_LOSE_SNAPSHOT=1 run backup nightly
   is '[[ $RC != 0 && "$OUT" == *"could not be found again"* && "$(beats)" == 0 ]]' "a backup that is not in the store afterwards is a failure"
-  for step in unlock forget check snapshots backup; do
+  for step in unlock forget prune check snapshots backup; do
     FAKE_RESTIC_FAIL=$step FAKE_RESTIC_SAYS="AccessDenied" run backup nightly
     is '[[ $RC != 0 && "$OUT" == *FAILED*"refused the key"* && "$(beats)" == 0 ]]' "restic $step fails: the job fails and there is no heartbeat"
   done
@@ -449,9 +453,10 @@ is '[[ $RC == 0 && "$OUT" == *"NOT sent"*"did not finish"* && "$(beats)" == "$n"
 
 echo "a damaged store"
 if [[ "$MODE" == real ]]; then
-  # Overwrite part of every stored pack, so the newest dump is hit whichever pack holds it.
+  # Overwrite every data file from start to end, at the same size. The clean-up puts pieces of several backups in one
+  # file, so damage to a part of it can miss the newest backup.
   while IFS= read -r f; do
-    chmod u+w "$f"; dd if=/dev/urandom of="$f" bs=64 count=1 seek=$(( $(stat -c %s "$f") / 256 )) conv=notrunc 2>/dev/null
+    n="$(stat -c %s "$f")"; chmod u+w "$f"; head -c "$n" /dev/urandom >"$f"
   done < <(find "$BACKUP_STORE/data" -type f)
 else
   f="$(ls -d "$BACKUP_STORE"/s/*/data | tail -n 1)"; truncate -s "$(( $(stat -c %s "$f") / 2 ))" "$f"
@@ -499,6 +504,53 @@ if [[ "$MODE" == real ]]; then
 else
   is '[[ "$n" == 13 ]]' "nothing else was removed"
 fi
+
+if [[ "$MODE" == real ]]; then
+  echo "what a removed backup leaves in the store"
+  # Of two backups 10 days ago the first goes. It alone holds `gone`, stored in one file with data the second still
+  # uses, and too small a part (about 2%) for restic to bother with by default.
+  export BACKUP_STORE="$T/$STORE_MARK-3"; run init
+  rr() { RESTIC_REPOSITORY="$1" RESTIC_PASSWORD="$BACKUP_PASSWORD" RESTIC_CACHE_DIR="$T/cache" TZ=Asia/Manila restic "${@:2}"; }
+  unused() {   # $1 = store. Pieces in the store that no backup uses; "?" when they can't be counted
+    local all used
+    all="$(rr "$1" list blobs -q | grep -E '^(data|tree) [0-9a-f]{64}$' | sort -u | wc -l)"
+    used="$(rr "$1" stats --mode raw-data --json | grep -oE '"total_blob_count":[0-9]+' | grep -oE '[0-9]+$')"
+    if [[ "$all" -gt 0 && "${used:-0}" -gt 0 ]]; then echo $(( all - used )); else echo "?"; fi
+  }
+  left() { rr "$1" list snapshots -q | grep -cE '^[0-9a-f]{64}$'; }
+  old_backup 11 02:30 nightly     # restic always keeps the oldest, so that must be another one
+  mkdir "$T/files"; for i in $(seq 1 20); do head -c 200000 /dev/urandom >"$T/files/kept$i"; done
+  head -c 100000 /dev/urandom >"$T/files/gone"
+  rr "$BACKUP_STORE" backup -q "$T/files" --host lfh-prod --tag lfh-db,nightly --time "$(day 10) 02:30:00" >/dev/null || bad "the backup that will go"
+  rm "$T/files/gone"
+  rr "$BACKUP_STORE" backup -q "$T/files" --host lfh-prod --tag lfh-db,nightly --time "$(day 10) 09:00:00" >/dev/null || bad "the backup that stays"
+  cp -r "$BACKUP_STORE" "$T/by-default"
+  OUT="$(rr "$T/by-default" forget --host lfh-prod --tag lfh-db --group-by host --keep-daily 14 --prune 2>&1)"
+  n="$(unused "$T/by-default")"
+  is '[[ "$(left "$T/by-default")" == 2 && "$n" =~ ^[1-9][0-9]*$ ]]' "restic by default leaves unused data of it behind ($n pieces), so the next check can fail"
+  run backup pre-deploy; n="$(unused "$BACKUP_STORE")"
+  is '[[ $RC == 0 && "$(left "$BACKUP_STORE")" == 3 && "$n" == 0 ]]' "our clean-up leaves none ($n pieces)"
+  # A clean-up that was cut off: backups are gone, their data is not.
+  OUT="$(rr "$BACKUP_STORE" forget --host lfh-prod --tag lfh-db --group-by host --keep-last 1 2>&1)"; n="$(unused "$BACKUP_STORE")"
+  is '[[ "$(left "$BACKUP_STORE")" == 1 && "$n" =~ ^[1-9][0-9]*$ ]]' "a clean-up that was cut off leaves data behind ($n pieces)"
+  run backup pre-deploy; n="$(unused "$BACKUP_STORE")"
+  is '[[ $RC == 0 && "$(left "$BACKUP_STORE")" == 2 && "$n" == 0 ]]' "the next run finishes it, with no backup due to go ($n pieces)"
+fi
+
+echo "old data files the store did not delete"
+# This restic leaves a data file behind after its clean-up, one no backup uses and no index names, and says nothing: as
+# the real one does when the store refuses to delete. The real one's own check must then say the words the job looks for.
+printf '#!/usr/bin/env bash\n"%s" "$@"; rc=$?\n[[ "$1" != prune ]] || { mkdir -p "$RESTIC_REPOSITORY/data/ab"; echo synthetic >"$RESTIC_REPOSITORY/data/ab/ab%062d"; }\nexit "$rc"\n' \
+  "${LFH_RESTIC:-$(command -v restic)}" 0 >"$T/bin/leaky-restic"
+chmod +x "$T/bin/leaky-restic"
+export BACKUP_STORE="$T/$STORE_MARK-4"; run init; mark "$(date +%s)"; n="$(beats)"
+orphan="$BACKUP_STORE/data/ab/ab$(printf '%062d' 0)"
+for l in pre-deploy nightly; do
+  LFH_RESTIC="$T/bin/leaky-restic" run backup "$l"
+  is '[[ $RC != 0 && -e "$orphan" && "$OUT" =~ "lfh-backup: $l backup: the new backup "[0-9a-f]{8}" is safe, but old data files could not be removed from the store"$ && "$(beats)" == "$n" ]]' "a file is left after a $l backup: the job fails and says so, with no heartbeat"
+done
+run backup nightly
+is '[[ $RC == 0 && ! -e "$orphan" && "$(backups)" == 3 && "$(beats)" == $((n + 1)) ]]' "the next run removes it, with no backup due to go, and is good again"
 
 echo "nothing secret in any output"
 for v in DB_OWNER_PASSWORD DB_APP_PASSWORD DB_BACKUP_PASSWORD POSTGRES_PASSWORD BACKUP_STORE_KEY_ID BACKUP_STORE_KEY BACKUP_PASSWORD STORE_MARK BEAT_MARK; do
