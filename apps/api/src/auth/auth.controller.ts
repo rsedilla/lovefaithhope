@@ -29,16 +29,27 @@ import {
   SignUpDto,
   VerifyEmailDto,
 } from './auth.dto.js';
+import { AnswerTime } from './answer-time.js';
 import { AuthService, areaOf } from './auth.service.js';
 import { SESSION_COOKIE, clearSessionCookie, readSessionId, setSessionCookie } from './cookie.js';
 import { AuthIpLimitGuard, CurrentPrincipal } from './session.guard.js';
 
-// /api/v1/auth (SKILL.md §3; build plan Increment 1). Request bodies are whitelisted DTOs (§11.6). The status,
-// text and headers of an answer don't say whether an email has an account, unless the sender has its password or its
-// emailed code (§3.15, ADR 0067). Known exceptions, all at sign-in: the account's row stays locked for over 2 s (429
-// with no Retry-After); failures by someone else already count, so the 429 comes before the sender's 5th try; an API
-// restart forgets the pause of an email with no account only. Differences in response time remain too (STATUS.md).
-// Codes, passwords and the session ID are never logged (§10.8).
+// /api/v1/auth (SKILL.md §3; build plan Increment 1). Request bodies are whitelisted DTOs (§11.6). Codes, passwords and
+// the session ID are never logged (§10.8).
+//
+// Whether an email has an account (§3.15). Six signed-out routes take an email: sign-in, sign-up, verify-email,
+// verify-email/resend, forgot-password and reset-password. The status, text and headers of their answers don't say it,
+// unless the sender has the account's password or its emailed code (ADR 0067). Known exceptions:
+//   - at sign-in: the account's row stays locked for over 2 s (429 with no Retry-After); failures by someone else
+//     already count, so the 429 comes before the sender's 5th try; an API restart forgets the pause of an email with no
+//     account only;
+//   - sign-up with a live invite code that has no email recorded, then a sign-in with the same password: 403 if the
+//     email was new, 401 if it already had an account.
+// These six answer no sooner than 1 second, except a success that proves the sender has the password or the code, and a
+// refusal before the work starts (a malformed body, the per-IP limit). So on them the time can show an account only when
+// the work takes over 1 second: a busy server, or an account whose row is locked (ADR 0068, answer-time.ts).
+// Change of email (POST /auth/email, signed in) does not wait yet, and can still show whether the new address has an
+// account. STATUS.md lists it for the owner to decide.
 
 const ALL_ROLES = ['parent', 'therapist', 'coordinator', 'admin'] as const;
 const reqIdOf = (res: Response): string => res.locals.reqId as string;
@@ -47,7 +58,10 @@ const reqIdOf = (res: Response): string => res.locals.reqId as string;
 @ApiCookieAuth(SESSION_COOKIE)
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly auth: AuthService) {}
+  constructor(
+    private readonly auth: AuthService,
+    private readonly answerTime: AnswerTime,
+  ) {}
 
   /** Step 1: email and password. Staff get stage `second_factor` and reach nothing else until step 2 (§3.13). */
   @Public()
@@ -61,7 +75,9 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<SignInResult> {
-    const result = await this.auth.signIn(body.email, body.password, readSessionId(req), reqIdOf(res));
+    const result = await this.answerTime.holdErrors(() =>
+      this.auth.signIn(body.email, body.password, readSessionId(req), reqIdOf(res)),
+    );
     setSessionCookie(res, result.sessionId, result.maxAgeSeconds);
     return { stage: result.stage, area: result.area };
   }
@@ -195,7 +211,9 @@ export class AuthController {
   @ApiAcceptedResponse({ type: Accepted })
   @ApiProblems(400, 403, 415, 429)
   async signUp(@Body() body: SignUpDto, @Res({ passthrough: true }) res: Response): Promise<Accepted> {
-    await this.auth.signUp(body.inviteCode, body.displayName, body.email, body.password, reqIdOf(res));
+    await this.answerTime.holdAll(() =>
+      this.auth.signUp(body.inviteCode, body.displayName, body.email, body.password, reqIdOf(res)),
+    );
     return { status: 'accepted' };
   }
 
@@ -206,7 +224,7 @@ export class AuthController {
   @ApiNoContentResponse({ description: 'Email verified; the account can sign in.' })
   @ApiProblems(400, 403, 415, 429)
   async verifyEmail(@Body() body: VerifyEmailDto, @Res({ passthrough: true }) res: Response): Promise<void> {
-    await this.auth.verifyEmail(body.email, body.code, reqIdOf(res));
+    await this.answerTime.holdErrors(() => this.auth.verifyEmail(body.email, body.code, reqIdOf(res)));
   }
 
   @Public()
@@ -216,7 +234,7 @@ export class AuthController {
   @ApiAcceptedResponse({ type: Accepted })
   @ApiProblems(400, 403, 415, 429)
   async resendVerification(@Body() body: EmailOnlyDto, @Res({ passthrough: true }) res: Response): Promise<Accepted> {
-    await this.auth.resendVerification(body.email, reqIdOf(res));
+    await this.answerTime.holdAll(() => this.auth.resendVerification(body.email, reqIdOf(res)));
     return { status: 'accepted' };
   }
 
@@ -231,7 +249,7 @@ export class AuthController {
   @ApiAcceptedResponse({ type: Accepted })
   @ApiProblems(400, 403, 415, 429)
   async forgotPassword(@Body() body: EmailOnlyDto, @Res({ passthrough: true }) res: Response): Promise<Accepted> {
-    await this.auth.forgotPassword(body.email, reqIdOf(res));
+    await this.answerTime.holdAll(() => this.auth.forgotPassword(body.email, reqIdOf(res)));
     return { status: 'accepted' };
   }
 
@@ -248,7 +266,9 @@ export class AuthController {
   @ApiNoContentResponse({ description: 'Password changed; every session of the account has ended.' })
   @ApiProblems(400, 403, 415, 429)
   async resetPassword(@Body() body: ResetPasswordDto, @Res({ passthrough: true }) res: Response): Promise<void> {
-    await this.auth.resetPassword(body.email, body.code, body.newPassword, body.totpCode, body.recoveryCode, reqIdOf(res));
+    await this.answerTime.holdErrors(() =>
+      this.auth.resetPassword(body.email, body.code, body.newPassword, body.totpCode, body.recoveryCode, reqIdOf(res)),
+    );
     clearSessionCookie(res);
   }
 

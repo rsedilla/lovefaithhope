@@ -4,6 +4,7 @@ import type { AddressInfo } from 'node:net';
 import pg from 'pg';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { createApp } from '../src/app.js';
+import { AnswerTime } from '../src/auth/answer-time.js';
 import { setLogSink } from '../src/common/logger.js';
 import { type AppConfig, loadConfig } from '../src/config/config.js';
 import { MemoryMailer } from '../src/mail/memory-mailer.js';
@@ -111,7 +112,11 @@ export function loginPool(login: 'lfh_app' | 'lfh_auth' | 'lfh_worker'): pg.Pool
   });
 }
 
-export async function startServer(envOverrides: Record<string, string> = {}): Promise<TestServer> {
+/** Without `answerTime` the sign-in answers don't wait, so the suite stays fast; answer-time.test.ts tests the wait. */
+export async function startServer(
+  envOverrides: Record<string, string> = {},
+  answerTime: AnswerTime = new AnswerTime(0),
+): Promise<TestServer> {
   const logs: string[] = [];
   setLogSink((line) => logs.push(line));
   const config = loadConfig({
@@ -126,7 +131,7 @@ export async function startServer(envOverrides: Record<string, string> = {}): Pr
     ...envOverrides,
   });
   const mailer = new MemoryMailer();
-  const app = await createApp(config, mailer);
+  const app = await createApp(config, mailer, answerTime);
   await app.listen(0, '127.0.0.1');
   const { port } = app.getHttpServer().address() as AddressInfo;
   return {

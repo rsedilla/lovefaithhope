@@ -36,6 +36,7 @@ import { StaffBookingRequestsController } from './booking-requests/booking-reque
 import { BookingRequestsService } from './booking-requests/booking-requests.service.js';
 import { PortalPaymentsController, StaffPaymentsController, UPLOAD_BODY_LIMIT, UPLOAD_PATH } from './payments/payments.controller.js';
 import { PROOF_UPLOAD_LIMITER, PaymentsService, uploadLimiter } from './payments/payments.service.js';
+import { AnswerTime } from './auth/answer-time.js';
 import { SESSION_COOKIE } from './auth/cookie.js';
 import { UnknownEmailCooldown } from './auth/limits.js';
 import { AUTH_IP_LIMITER } from './auth/session.guard.js';
@@ -102,11 +103,11 @@ export function mailerFor(config: AppConfig): Mailer {
   return new MemoryMailer();
 }
 
-/** Configuration and the mailer, for every module (the database pools need APP_CONFIG). */
+/** Configuration, the mailer and the answer time, for every module (the database pools need APP_CONFIG). */
 @Global()
 @Module({})
 class CoreModule {
-  static register(config: AppConfig, mailer: Mailer): DynamicModule {
+  static register(config: AppConfig, mailer: Mailer, answerTime: AnswerTime): DynamicModule {
     // With a staging recipient list, every send goes through the guard, whichever mailer was given (§2.13).
     const guarded = config.stagingMailAllowlist === null ? mailer : new AllowlistMailer(mailer, config.stagingMailAllowlist);
     return {
@@ -114,20 +115,21 @@ class CoreModule {
       providers: [
         { provide: APP_CONFIG, useValue: config },
         { provide: MAILER, useValue: guarded },
+        { provide: AnswerTime, useValue: answerTime },
       ],
-      exports: [APP_CONFIG, MAILER],
+      exports: [APP_CONFIG, MAILER, AnswerTime],
     };
   }
 }
 
 @Module({})
 class AppModule {
-  static register(config: AppConfig, mailer: Mailer): DynamicModule {
+  static register(config: AppConfig, mailer: Mailer, answerTime: AnswerTime): DynamicModule {
     return {
       module: AppModule,
       // AuthModule holds the global session guard (deny by default, SKILL.md §4.3). NotificationsModule holds
       // the outbox worker and the lfh_worker pool; it has no route (ADR 0038 Decision 1).
-      imports: [CoreModule.register(config, mailer), AppDbModule, AuthModule, NotificationsModule],
+      imports: [CoreModule.register(config, mailer, answerTime), AppDbModule, AuthModule, NotificationsModule],
       controllers: [...(config.accountsOn ? CONTROLLERS : ACCOUNTS_OFF_CONTROLLERS)],
       providers: [
         { provide: RATE_LIMITER, useValue: new SlidingWindowLimiter() },
@@ -177,15 +179,22 @@ export class StartupError extends Error {
   override name = 'StartupError';
 }
 
-/** Builds the app. main.ts and the tests both use this, so tests run the real stack. */
-export async function createApp(config: AppConfig, mailer: Mailer): Promise<NestExpressApplication> {
+/**
+ * Builds the app. main.ts and the tests both use this, so tests run the real stack. Only tests pass `answerTime`:
+ * without it the sign-in answers keep the fixed 1 second (ADR 0068).
+ */
+export async function createApp(
+  config: AppConfig,
+  mailer: Mailer,
+  answerTime: AnswerTime = new AnswerTime(),
+): Promise<NestExpressApplication> {
   const unguarded = routesWithoutAccessRule(CONTROLLERS);
   if (unguarded.length > 0) {
     // SKILL.md §4.3: a route without @Public(), @Roles() or @SessionStage() must not start.
     throw new StartupError(`Routes without an access rule: ${unguarded.join(', ')}`);
   }
 
-  const app = await NestFactory.create<NestExpressApplication>(AppModule.register(config, mailer), {
+  const app = await NestFactory.create<NestExpressApplication>(AppModule.register(config, mailer, answerTime), {
     bodyParser: false,
     logger: new JsonLogger(),
     abortOnError: false,

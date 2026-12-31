@@ -985,7 +985,7 @@ export class AuthService {
         return check;
       }
       const inUse = (await c.query(SQL.EMAIL_IN_USE, [newEmail])).rowCount ?? 0;
-      // Same answer when the address is taken or the send limit is reached: nothing about other accounts leaks.
+      // Same answer when the address is taken or the send limit is reached. The time can still differ (see auth.controller.ts).
       if (newEmail === check.email || inUse > 0 || !(await this.underSendLimit(c, principal.userId, reqId))) {
         return { kind: 'ok' as const, email: check.email };
       }
