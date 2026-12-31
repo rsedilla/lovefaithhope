@@ -42,7 +42,7 @@ Production keeps showing the "coming soon" page. Only staging gets the new site.
    ```
    docker run --rm -it caddy:2.11.9-alpine caddy hash-password
    ```
-4. DNS: `lfhspeechtherapy.com`, `www` and `staging` point to the VPS (done 2026-12-07, see `STATUS.md`).
+4. DNS: `lfhspeechtherapy.com`, `www` and `staging` point to the VPS (done 2026-12-07, see `STATUS.md`). IPv4 only: do not add an `AAAA` (IPv6) record before the per-IP limits are ready for it (`SKILL.md` §3.18, ADR 0069).
 5. Log in to the registry once: `docker login ghcr.io`.
 6. Start staging:
    ```
@@ -219,6 +219,21 @@ With the database (section 7), staging's order is: pull, database up, pre-deploy
 - CI: the `web` job in `.github/workflows/ci.yml`, whose `npm run build:all` step needs `LFH_PROD_ACCOUNTS=on` too. Without it the browser tests keep testing a production build with accounts off.
 
 It reaches production as a release with a new `compose.yaml` (steps 1 to 6 above). The check in section 4 then prints `401`. To turn accounts off again, roll back both the same way. The API then queues nothing new, but the outbox worker still sends what was already queued while its time lasts (§8.6, §8.24).
+
+**IPv6 check (once, before accounts are turned on; `SKILL.md` §3.18, ADR 0069).** It only reads. On the server:
+
+```
+ip -6 addr show scope global
+```
+
+- Nothing printed: the server has no public IPv6 address. Write the date and "none" in `STATUS.md`. Done.
+- An `inet6` line printed: the server has one. Stop here and give the result to the Chief AI, who finds out from outside whether ports 80 and 443 answer on it. If they do, that way in is closed or the per-IP limits are changed first.
+
+The Chief AI also checks, from any computer, that the three names (`lfhspeechtherapy.com`, `www` and `staging`) still have no `AAAA` record. For each name the answer must show no IPv6 address:
+
+```
+nslookup -type=AAAA lfhspeechtherapy.com 1.1.1.1
+```
 
 ## 6. Staging updates itself (once)
 
