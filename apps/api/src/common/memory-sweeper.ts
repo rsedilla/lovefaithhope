@@ -5,7 +5,7 @@ import { log } from './logger.js';
 // later request ever comes (SKILL.md §8.16, §8.18, §15.9; content/privacy-notice-draft.md tells families the times).
 //
 // What is guaranteed: while the API runs, an expired entry is removed by the first sweep after its time is up. Sweeps
-// are SWEEP_SECONDS apart, so it stays at most that long over its hour (or 24 hours), plus any time the process is too
+// are SWEEP_SECONDS apart, so it stays at most that long over its time, plus any time the process is too
 // busy or paused to run a timer, or by which the server's clock is set back. It is not removed early by a
 // sweep, unless the server's clock is set forward: that would let a client past its limit too soon, or let a retried
 // request send again. A store that is full still drops its oldest entry to make room, as before. A stopped or

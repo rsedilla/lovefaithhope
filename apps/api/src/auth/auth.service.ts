@@ -125,12 +125,11 @@ function passwordRejected(field: string, problem: string): ProblemException {
 
 @Injectable()
 export class AuthService {
-  private readonly unknownEmails = new UnknownEmailCooldown();
-
   constructor(
     private readonly db: AuthDb,
     private readonly appDb: AppDb,
     @Inject(APP_CONFIG) private readonly config: AppConfig,
+    private readonly unknownEmails: UnknownEmailCooldown,
   ) {}
 
   // ---- sessions -------------------------------------------------------------------------------------------
@@ -253,12 +252,18 @@ export class AuthService {
         log('info', 'auth.signin', { reqId, userId: outcome.userId, outcome: 'ok', stage: outcome.signedIn.stage });
         return outcome.signedIn;
       case 'no_account': {
+        const refuseDuringPause = (): void => {
+          const until = this.unknownEmails.until(email);
+          if (until !== null) {
+            log('info', 'auth.signin', { reqId, outcome: 'cooldown' });
+            throw tooManyAttempts(new Date(until));
+          }
+        };
+        // Before the slow step, as for a real account (ADR 0015): a pause answers without it, or the time would tell.
+        refuseDuringPause();
         await spendTimeLikeAVerify(password);
-        const until = this.unknownEmails.until(email);
-        if (until !== null) {
-          log('info', 'auth.signin', { reqId, outcome: 'cooldown' });
-          throw tooManyAttempts(new Date(until));
-        }
+        // And after it: other tries for this email may have started a pause meanwhile. A real account's row lock does this.
+        refuseDuringPause();
         // Mirrors the database: this failure counts, and the 5th starts the pause, as for a real account.
         this.unknownEmails.fail(email);
         const started = this.unknownEmails.until(email);
