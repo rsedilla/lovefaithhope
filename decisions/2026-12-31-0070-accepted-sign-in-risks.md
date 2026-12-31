@@ -12,6 +12,8 @@
 ## Decision
 1. **A pause that comes early (accepted).** The pause of §3.18 counts everyone's failures on one account. If a parent has just mistyped a password, a stranger who then tries that email reaches the pause before the 5th try, which suggests that the email has an account. The stranger must try the right email within 15 minutes of the parent's own mistakes and can't cause them.
    - Not chosen: counting failures separately for each internet address. A stranger with many addresses would get many more guesses at one password.
+2. **A restart forgets some pauses (accepted).** The pause of a real account is counted from the database. The pause of an email with no account is kept in the API's memory only (`apps/api/src/auth/limits.ts`), so a restart ends it. A stranger who caused the pauses less than 15 minutes before a restart can then see which emails are still paused.
+   - Not chosen: saving those failures in the database. It would keep a coded trace of emails typed by strangers, of people who are not clients, and needs a migration and a clean-up.
 
 ## Consequences
 - **Good:** the limit of 5 failures per account stays as strong as it is.
@@ -21,10 +23,10 @@
 ₱0.
 
 ## Sources
-- Project owner in chat, 2026-12-31 ("Accept the risk", for Decision 1).
+- Project owner in chat, 2026-12-31 ("Accept the risk", for each of Decisions 1 and 2).
 - `SKILL.md` §3.15, §3.18; ADR 0015 Decision 2; ADR 0067; ADR 0068.
 
 ## Change history
 | Date | Change | By |
 |---|---|---|
-| 2026-12-31 | First version: Decision 1 | Project owner / Chief AI |
+| 2026-12-31 | First version: Decisions 1 and 2 | Project owner / Chief AI |
