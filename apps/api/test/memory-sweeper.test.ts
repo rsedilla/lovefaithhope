@@ -5,7 +5,8 @@ import { ModulesContainer } from '@nestjs/core';
 import { IDEMPOTENCY_STORE, RATE_LIMITER } from '../src/assessment-requests/assessment-requests.service.js';
 import { IdempotencyStore } from '../src/assessment-requests/idempotency.js';
 import { SlidingWindowLimiter, SUBMISSIONS_PER_HOUR } from '../src/assessment-requests/rate-limiter.js';
-import { MemorySweeper, SWEEP_SECONDS } from '../src/common/memory-sweeper.js';
+import { UnknownEmailCooldown } from '../src/auth/limits.js';
+import { MemorySweeper, type Sweepable, SWEEP_SECONDS } from '../src/common/memory-sweeper.js';
 import { setLogSink } from '../src/common/logger.js';
 import { postRequest, startServer, type TestServer, validBody } from './helpers.js';
 
@@ -125,12 +126,13 @@ describe('MemorySweeper', () => {
 });
 
 describe('the clean-up in the running API', () => {
-  const providedStores = (server: TestServer): (SlidingWindowLimiter | IdempotencyStore)[] => {
-    const found = new Set<SlidingWindowLimiter | IdempotencyStore>();
+  /** Every provider with a sweep(), so a new kind of store is found too. */
+  const providedStores = (server: TestServer): Sweepable[] => {
+    const found = new Set<Sweepable>();
     for (const module of server.app.get(ModulesContainer).values()) {
       for (const { instance } of module.providers.values()) {
-        const it: unknown = instance;
-        if (it instanceof SlidingWindowLimiter || it instanceof IdempotencyStore) found.add(it);
+        const it = instance as Partial<Sweepable> | null | undefined;
+        if (typeof it?.sweep === 'function') found.add(it as Sweepable);
       }
     }
     return [...found];
@@ -163,14 +165,18 @@ describe('the clean-up in the running API', () => {
     });
   }
 
-  // It sees only stores Nest provides. One a service makes for itself (UnknownEmailCooldown) is not found, and not swept.
-  it('every provided SlidingWindowLimiter is swept, also the sign-in and screenshot ones; closing the app stops the timer', async () => {
+  // It sees only stores Nest provides: one a service makes for itself would not be found, and not swept.
+  it('every provided store is swept, also the sign-in and screenshot ones; closing the app stops the timer', async () => {
     fakeTime();
     const server = await startServer();
     let closed = false;
     try {
       const stores = providedStores(server);
-      assert.equal(stores.length, 4); // request form, double-send check, sign-in per IP, screenshot uploads
+      assert.equal(stores.length, 5); // request form, double-send check, sign-in per IP, unknown emails, screenshot uploads
+      const calls = stores.map((s) => mock.method(s, 'sweep'));
+      mock.timers.tick(SWEEP);
+      assert.deepEqual(calls.map((m) => m.mock.callCount()), [1, 1, 1, 1, 1], 'each one is in the MemorySweeper list');
+      assert.equal(stores.filter((s) => s instanceof IdempotencyStore || s instanceof UnknownEmailCooldown).length, 2);
       const limiters = stores.filter((s) => s instanceof SlidingWindowLimiter);
       assert.equal(limiters.length, 3);
       for (const l of limiters) l.hit('synthetic-client');

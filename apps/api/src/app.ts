@@ -37,6 +37,7 @@ import { BookingRequestsService } from './booking-requests/booking-requests.serv
 import { PortalPaymentsController, StaffPaymentsController, UPLOAD_BODY_LIMIT, UPLOAD_PATH } from './payments/payments.controller.js';
 import { PROOF_UPLOAD_LIMITER, PaymentsService, uploadLimiter } from './payments/payments.service.js';
 import { SESSION_COOKIE } from './auth/cookie.js';
+import { UnknownEmailCooldown } from './auth/limits.js';
 import { AUTH_IP_LIMITER } from './auth/session.guard.js';
 import { bodyParserErrors, requestContext, sameOriginJsonOnly } from './common/http.js';
 import { JsonLogger } from './common/logger.js';
@@ -137,14 +138,13 @@ class AppModule {
         BookingService,
         { provide: PROOF_UPLOAD_LIMITER, useFactory: () => uploadLimiter() },
         PaymentsService,
-        // Every SlidingWindowLimiter provided here or by AuthModule, and the double-send check, forget on time
-        // (common/memory-sweeper.ts). A new one goes in this list too: test/memory-sweeper.test.ts fails if a provided
-        // one is left out. Known exception: UnknownEmailCooldown (auth/limits.ts), which AuthService makes for itself,
-        // is not swept; that is owed before Launch 2 (STATUS.md).
+        // Every in-memory store provided here or by AuthModule forgets on time (common/memory-sweeper.ts). A new one
+        // is provided through Nest and goes in this list too: test/memory-sweeper.test.ts fails if a provided one is
+        // left out, but can't see one that a service makes for itself.
         {
           provide: MemorySweeper,
           useFactory: (...stores: Sweepable[]) => new MemorySweeper(stores),
-          inject: [RATE_LIMITER, IDEMPOTENCY_STORE, AUTH_IP_LIMITER, PROOF_UPLOAD_LIMITER],
+          inject: [RATE_LIMITER, IDEMPOTENCY_STORE, AUTH_IP_LIMITER, UnknownEmailCooldown, PROOF_UPLOAD_LIMITER],
         },
         ChildrenService,
         AacService,

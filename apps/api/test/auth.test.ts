@@ -266,6 +266,26 @@ describe('cool-down after wrong tries (ADR 0015; SKILL.md §3.18)', () => {
     assert.equal(sixth.status, 429);
   });
 
+  it('a real account and an unknown email answer alike from the 1st wrong password to the 7th', async () => {
+    const parent = await createAccount(owner, 'parent');
+    const real = new Browser(server);
+    const ghost = new Browser(server);
+    const email = syntheticEmail('ghost');
+    const varies = ['date', 'retry-after', 'x-request-id'];
+    const headers = (a: Answer): [string, string][] => [...a.headers].filter(([name]) => !varies.includes(name));
+    for (let i = 1; i <= 7; i += 1) {
+      const a = await real.signIn(parent.email, `synthetic wrong password ${i}000`);
+      const b = await ghost.signIn(email, `synthetic wrong password ${i}000`);
+      assert.equal(a.status, i < 5 ? 401 : 429, `try ${i}`);
+      assert.equal(b.status, a.status, `try ${i}`);
+      assert.deepEqual(b.body, a.body, `try ${i}`);
+      assert.deepEqual(headers(b), headers(a), `try ${i}`);
+      const [waitA, waitB] = [a, b].map((r) => r.headers.get('retry-after'));
+      assert.equal(waitB === null, waitA === null, `try ${i}`);
+      assert.ok(Math.abs(Number(waitA) - Number(waitB)) <= 5, `try ${i}: Retry-After ${waitA} and ${waitB}`);
+    }
+  });
+
   it('wrong authenticator codes count too; during the pause even the right code is refused', async () => {
     const staff = await createAccount(owner, 'therapist');
     const b = new Browser(server);
