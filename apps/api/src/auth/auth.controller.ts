@@ -33,8 +33,12 @@ import { AuthService, areaOf } from './auth.service.js';
 import { SESSION_COOKIE, clearSessionCookie, readSessionId, setSessionCookie } from './cookie.js';
 import { AuthIpLimitGuard, CurrentPrincipal } from './session.guard.js';
 
-// /api/v1/auth (SKILL.md §3; build plan Increment 1). Request bodies are whitelisted DTOs (§11.6). Answers never
-// say whether an email has an account (§3.15). Codes, passwords and the session ID are never logged (§10.8).
+// /api/v1/auth (SKILL.md §3; build plan Increment 1). Request bodies are whitelisted DTOs (§11.6). The status,
+// text and headers of an answer don't say whether an email has an account, unless the sender has its password or its
+// emailed code (§3.15, ADR 0067). Known exceptions, all at sign-in: the account's row stays locked for over 2 s (429
+// with no Retry-After); failures by someone else already count, so the 429 comes before the sender's 5th try; an API
+// restart forgets the pause of an email with no account only. Differences in response time remain too (STATUS.md).
+// Codes, passwords and the session ID are never logged (§10.8).
 
 const ALL_ROLES = ['parent', 'therapist', 'coordinator', 'admin'] as const;
 const reqIdOf = (res: Response): string => res.locals.reqId as string;
@@ -234,7 +238,8 @@ export class AuthController {
   /**
    * Sets a new password with the emailed code; staff also give the second factor (§3.16). Ends all sessions.
    * For a staff account nobody has claimed yet, the code is its set_password code: this sets the first
-   * password and activates the account, and starts no session (ADR 0035, ADR 0044 Decision 1).
+   * password and activates the account, and starts no session (ADR 0035, ADR 0044 Decision 1). During a cool-down
+   * only the right emailed code gets 429; a wrong one gets the answer of an email with no account (ADR 0067).
    */
   @Public()
   @Post('reset-password')

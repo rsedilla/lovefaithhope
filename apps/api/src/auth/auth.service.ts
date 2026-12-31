@@ -542,8 +542,9 @@ export class AuthService {
     log('info', 'auth.resend_verification', { reqId, outcome: outcome === BUSY ? 'busy' : outcome });
   }
 
+  /** A locked account row (BUSY) answers "code invalid", like an email with no account (§3.15, ADR 0067 Decision 4). */
   async verifyEmail(email: string, code: string, reqId: string): Promise<void> {
-    const userId = await this.db.tx(async (c) => {
+    const outcome = await this.db.txOrBusy(async (c) => {
       const user = (await c.query<UserRow>(SQL.LOCK_USER_BY_EMAIL, [email])).rows[0];
       if (!user || user.status !== 'pending_verification' || user.password_hash === null) {
         return null;
@@ -560,7 +561,12 @@ export class AuthService {
       await this.event(c, user.id, 'email_verified', null, reqId);
       return user.id;
     });
-    log('info', 'auth.verify_email', { reqId, userId: userId ?? undefined, outcome: userId ? 'ok' : 'failed' });
+    const userId = outcome === BUSY ? null : outcome;
+    log('info', 'auth.verify_email', {
+      reqId,
+      userId: userId ?? undefined,
+      outcome: outcome === BUSY ? 'busy' : userId ? 'ok' : 'failed',
+    });
     if (!userId) {
       throw CODE_INVALID();
     }
@@ -595,6 +601,12 @@ export class AuthService {
     log('info', 'auth.forgot_password', { reqId, outcome: outcome === BUSY ? 'busy' : outcome });
   }
 
+  /**
+   * Sets a new password with the emailed code. The emailed code is checked before the cool-down is read, so only
+   * someone who has the right one learns of a cool-down; a wrong one gets the answer of an email with no account
+   * (§3.15, ADR 0067). During a cool-down no authenticator or recovery code is checked and nothing is changed: the
+   * code keeps its tries. A locked account row (BUSY) answers "code invalid" too, with nothing written.
+   */
   async resetPassword(
     email: string,
     code: string,
@@ -618,7 +630,7 @@ export class AuthService {
       | { kind: 'wrong_second_factor'; until: Date | null }
       | { kind: 'ok'; userId: string };
 
-    const outcome = await this.db.tx<Outcome | { kind: 'first'; userId: string }>(async (c) => {
+    const result = await this.db.txOrBusy<Outcome | { kind: 'first'; userId: string }>(async (c) => {
       const any = (await c.query<UserRow>(SQL.LOCK_USER_BY_EMAIL, [email])).rows[0];
       if (any && any.status === 'pending_verification' && any.role !== 'parent' && any.password_hash === null) {
         // A staff account nobody has claimed: the code from "Forgot password" is a set_password code (ADR 0035).
@@ -628,18 +640,14 @@ export class AuthService {
       if (!user) {
         return { kind: 'invalid' };
       }
-      const live = (await c.query<{ id: string }>(SQL.LOCK_LIVE_CODE, [user.id, 'reset_password'])).rows[0];
-      if (!live) {
+      const ok = await this.checkCode(c, user.id, 'reset_password', code, reqId);
+      if (!ok) {
         return { kind: 'invalid' };
       }
       const until = await this.cooldownUntil(c, user.id);
       if (until) {
         await this.event(c, user.id, 'cooldown_refused', null, reqId);
         return { kind: 'cooldown', until };
-      }
-      const ok = await this.checkCode(c, user.id, 'reset_password', code, reqId);
-      if (!ok) {
-        return { kind: 'invalid' };
       }
       if (user.role !== 'parent') {
         // Staff reset also needs the second factor (§3.16), under the same cool-down (ADR 0015).
@@ -670,6 +678,7 @@ export class AuthService {
       await this.event(c, user.id, 'password_reset', null, reqId);
       return { kind: 'ok', userId: user.id };
     });
+    const outcome = result === BUSY ? { kind: 'invalid' as const } : result;
 
     switch (outcome.kind) {
       case 'ok':
@@ -700,7 +709,8 @@ export class AuthService {
    * The first password of an unclaimed staff account, from its set_password code (ADR 0035, ADR 0044 Decision 1;
    * DM 1.1 F8). The caller holds the app_user row locked. One statement sets the password, email_verified_at and
    * status = 'active'; no session is made (the person signs in next, so every staff session starts with a
-   * password sign-in, ADR 0044). A wrong code uses one of its 5 tries (§3.6). Under the cool-down like a reset.
+   * password sign-in, ADR 0044). A wrong code uses one of its 5 tries (§3.6). The code is checked before the
+   * cool-down, like a reset (ADR 0067 Decision 3).
    */
   private async setFirstPassword(
     c: pg.PoolClient,
@@ -709,18 +719,14 @@ export class AuthService {
     hash: string,
     reqId: string,
   ): Promise<{ kind: 'invalid' } | { kind: 'cooldown'; until: Date | null } | { kind: 'first'; userId: string }> {
-    const live = (await c.query<{ id: string }>(SQL.LOCK_LIVE_CODE, [userId, 'set_password'])).rows[0];
-    if (!live) {
+    const ok = await this.checkCode(c, userId, 'set_password', code, reqId);
+    if (!ok) {
       return { kind: 'invalid' };
     }
     const until = await this.cooldownUntil(c, userId);
     if (until) {
       await this.event(c, userId, 'cooldown_refused', null, reqId);
       return { kind: 'cooldown', until };
-    }
-    const ok = await this.checkCode(c, userId, 'set_password', code, reqId);
-    if (!ok) {
-      return { kind: 'invalid' };
     }
     const changed = await c.query(SQL.SET_FIRST_PASSWORD, [ok.id, hash]);
     if (changed.rowCount !== 1) {

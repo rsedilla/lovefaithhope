@@ -40,7 +40,7 @@ export class AuthDb implements OnApplicationShutdown {
 
   /**
    * The same transaction, but a lock timeout or a deadlock is handed back as BUSY instead of thrown. For a
-   * route whose answer must be the same for every email (SKILL.md §3.15, ADR 0035 Decision 2): only an email
+   * route whose answer must be the same for every email (SKILL.md §3.15; ADR 0035 Decision 2, ADR 0067): only an email
    * that has an account can meet a locked row, so "too many attempts" there would give the account away.
    * Nothing was written, and it is not retried.
    */
