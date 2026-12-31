@@ -343,3 +343,4 @@ Measurement: form counts and bookings from the database; Google Search Console; 
 | 2026-12-28 | ADR 0064: Amazon SES instead of Brevo: FR-36, Dependencies, Done when: Launch 1 and Launch 2 | Chief AI |
 | 2026-12-28 | ADR 0065: Done when: Launch 1: notices of undelivered email reach both inboxes | Chief AI |
 | 2026-12-30 | Done when: Launch 2: the weekly look at the backup store has started (ADR 0066) | Chief AI |
+| 2026-12-31 | Section 6, API speed target: exception for the sign-in answers that wait 1 second on purpose (ADR 0068) | Chief AI |
