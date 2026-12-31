@@ -271,6 +271,7 @@ Measurement: form counts and bookings from the database; Google Search Console; 
 - [ ] The clinic owner accepted the email service's agreement (`SKILL.md` §16.36), Amazon approved sending to families (ADR 0064 Decision 7), a real test email showed that tracking is off (§16.39), and a test notice of undelivered email reached both of the clinic owner's inboxes (§8.26, §16.99).
 - [ ] The clinic owner decided under what agreement the project owner holds the clinic's data (`SKILL.md` §16.4).
 - [ ] The privacy notice's open points are decided (`SKILL.md` §16.98), and what it says about the request form's short-lived memory is true.
+- [ ] The server was checked for an IPv6 address (`infra/README.md` section 3, "IPv6 check"). If the site can be reached over IPv6, that way in is closed, or the per-IP limits count a whole connection and a test from outside showed that the API gets each visitor's real address (`SKILL.md` §3.18, ADR 0069).
 - [ ] Backups running and one restore tested; Healthchecks.io's test alert reached both the clinic owner and the project owner.
 - [ ] Clinic owner and project owner approve in writing → Chief AI releases (`lfh-deploy`) → smoke checks pass → the same day, UptimeRobot watches the site and its test alert reached both owners.
 
@@ -296,7 +297,6 @@ Measurement: form counts and bookings from the database; Google Search Console; 
 - [ ] After a restore, staff can put right what an old copy undid while families can't sign in and no email goes out, and each family comes back only after the clinic has checked it (staff-only mode, `SKILL.md` §3.25, ADR 0061). It was tried once on staging (the restore itself runs only on production, ADR 0058), and the open points of §16.94 are settled.
 - [ ] Backblaze's data processing agreement settled before backups hold family data (`SKILL.md` §16.36).
 - [ ] Before backups hold family data: the clinic owner agrees that a removed backup can be recovered for 14 days, the tests of the server's Backblaze key passed, and the weekly look at the backup store has started (`SKILL.md` §2.18, §16.93, ADR 0062, ADR 0066).
-- [ ] The server was checked for an IPv6 address (`infra/README.md` section 5, "IPv6 check"). If the site can be reached over IPv6, that way in is closed or the per-IP limits count a whole connection (`SKILL.md` §3.18, ADR 0069).
 - [ ] Privacy checklist done: DPO named, NPC registration checked, Privacy Impact Assessment, 72-hour breach plan, updated privacy notice.
 - [ ] Staff trained on the dashboard.
 - [ ] Clinic owner and project owner approve in writing → Chief AI releases (`lfh-deploy`) → smoke checks pass → one week of monitoring.
@@ -345,4 +345,4 @@ Measurement: form counts and bookings from the database; Google Search Console; 
 | 2026-12-28 | ADR 0065: Done when: Launch 1: notices of undelivered email reach both inboxes | Chief AI |
 | 2026-12-30 | Done when: Launch 2: the weekly look at the backup store has started (ADR 0066) | Chief AI |
 | 2026-12-31 | Section 6, API speed target: exception for the sign-in answers that wait 1 second on purpose (ADR 0068) | Chief AI |
-| 2026-12-31 | Done when: Launch 2: the server is checked for an IPv6 address (ADR 0069) | Chief AI |
+| 2026-12-31 | Done when: Launch 1: the server is checked for an IPv6 address (ADR 0069) | Chief AI |

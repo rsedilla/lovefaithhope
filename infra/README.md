@@ -94,10 +94,26 @@ Only one container can hold ports 80 and 443, so the edge Caddy takes over from 
 - [ ] Logo and PWA icons approved. The current icons are an interim crop of `logo.png`, fine for staging only (§16.33).
 - [ ] The Facebook Messenger (`m.me`) link confirmed by the clinic (it carries a `NEEDS CLINIC APPROVAL` flag on the contact page).
 - [ ] `SKILL.md` §16.80 decided by the project owner (does the edge `Caddyfile` keep installing itself from `main` once production serves the site?), and the staging update set up to match (ADR 0049 Decision 7).
+- [ ] The IPv6 check below is done: no way in over IPv6, or the per-IP limits are ready for it (`SKILL.md` §3.18, ADR 0069).
 - [ ] The PRD's "Done when: Launch 1" items (`03 Release Plan (PRD).md`), in particular:
   - clinical copy approved by the SLP, and the FR-07a pages (Vision and Mission, Our Story, Learning Center, Testimonials, Join our team) marked `SLP APPROVED`;
   - the privacy notice approved by the clinic owner and published;
   - every approval flag still visible on the site accepted by the owner in writing.
+
+**IPv6 check (`SKILL.md` §3.18, ADR 0069).** It only reads. On the server:
+
+```
+ip -6 addr show scope global
+```
+
+- Nothing printed: the server has no public IPv6 address. Write the date and "none" in `STATUS.md`.
+- An `inet6` line printed: the server may have one (an address starting with `fc` or `fd` is private). Stop here and give the result to the Chief AI, who finds out from outside whether ports 80 and 443 answer on it. If they do, that way in is closed; or the per-IP limits are changed and a test from outside shows that the API gets each visitor's real address (ADR 0069 Decision 4).
+
+The Chief AI also checks, from any computer, that the three names (`lfhspeechtherapy.com`, `www` and `staging`) still have no `AAAA` record. For each name the answer must show no IPv6 address:
+
+```
+nslookup -type=AAAA lfhspeechtherapy.com 1.1.1.1
+```
 
 Then, in quiet hours:
 
@@ -219,21 +235,6 @@ With the database (section 7), staging's order is: pull, database up, pre-deploy
 - CI: the `web` job in `.github/workflows/ci.yml`, whose `npm run build:all` step needs `LFH_PROD_ACCOUNTS=on` too. Without it the browser tests keep testing a production build with accounts off.
 
 It reaches production as a release with a new `compose.yaml` (steps 1 to 6 above). The check in section 4 then prints `401`. To turn accounts off again, roll back both the same way. The API then queues nothing new, but the outbox worker still sends what was already queued while its time lasts (§8.6, §8.24).
-
-**IPv6 check (once, before accounts are turned on; `SKILL.md` §3.18, ADR 0069).** It only reads. On the server:
-
-```
-ip -6 addr show scope global
-```
-
-- Nothing printed: the server has no public IPv6 address. Write the date and "none" in `STATUS.md`. Done.
-- An `inet6` line printed: the server has one. Stop here and give the result to the Chief AI, who finds out from outside whether ports 80 and 443 answer on it. If they do, that way in is closed or the per-IP limits are changed first.
-
-The Chief AI also checks, from any computer, that the three names (`lfhspeechtherapy.com`, `www` and `staging`) still have no `AAAA` record. For each name the answer must show no IPv6 address:
-
-```
-nslookup -type=AAAA lfhspeechtherapy.com 1.1.1.1
-```
 
 ## 6. Staging updates itself (once)
 
