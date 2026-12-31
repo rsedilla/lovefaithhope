@@ -16,6 +16,8 @@
    - Not chosen: saving those failures in the database. It would keep a coded trace of emails typed by strangers, of people who are not clients, and needs a migration and a clean-up.
 3. **A full list forgets the oldest pauses (accepted).** The memory list of Decision 2 holds at most 50,000 emails, so a flood of tries can't use up the server's memory. When it is full, the oldest entries go, with their pauses. A stranger would need more than 50,000 different emails within 15 minutes; at 20 tries per internet address (§3.18), that is about 2,500 addresses.
    - Not chosen: a bigger list. It makes this harder, does not end it, and lets a flood use more memory.
+4. **A busy account answers differently at sign-in (accepted).** Tries on one account wait for each other. One that waits over 2 seconds gets "too many attempts" instead of "wrong password", and a shorter wait can make the answer late. An email with no account never waits this way. At most two sign-in steps run at once, so this needs a very slow server. Not tested or timed.
+   - Not chosen: answering "wrong password" when the account is busy. The late answer would still show it, and a right password would sometimes be called wrong.
 
 ## Consequences
 - **Good:** the limit of 5 failures per account stays as strong as it is.
@@ -25,10 +27,10 @@
 ₱0.
 
 ## Sources
-- Project owner in chat, 2026-12-31 ("Accept the risk", for each of Decisions 1 to 3).
+- Project owner in chat, 2026-12-31 ("Accept the risk", for each of Decisions 1 to 4).
 - `SKILL.md` §3.15, §3.18; ADR 0015 Decision 2; ADR 0067; ADR 0068.
 
 ## Change history
 | Date | Change | By |
 |---|---|---|
-| 2026-12-31 | First version: Decisions 1 to 3 | Project owner / Chief AI |
+| 2026-12-31 | First version: Decisions 1 to 4 | Project owner / Chief AI |
