@@ -1,8 +1,9 @@
 import { setTimeout as sleepMs } from 'node:timers/promises';
 
-// Answers whose time must not show whether an email has an account (SKILL.md §3.15, ADR 0068). The wait starts only
-// when the work has ended, so it holds no database connection, transaction or row lock. Work that itself takes longer
-// than the floor gets no extra wait, and there the time can still show a difference (accepted, ADR 0068 Decision 5).
+// Keeps the time of an answer from showing whether an email has an account (SKILL.md §3.15, ADR 0068). Used by the six
+// signed-out routes that auth.controller.ts lists, and by no other route. The wait starts only when the work has ended,
+// so it holds no database connection, transaction or row lock. Work that itself takes longer than the floor gets no
+// extra wait, and there the time can still show a difference (accepted, ADR 0068 Decision 5).
 
 /** Fixed here, never a server setting: production must not be able to turn it off (ADR 0068 Decision 4). */
 export const ANSWER_FLOOR_MS = 1000;

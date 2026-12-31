@@ -171,7 +171,7 @@ The database and API keep all four roles and their checks unchanged. More therap
 ## 6. Non-Functional Requirements
 | Area | Requirement |
 |---|---|
-| Performance | Public pages: Largest Contentful Paint < 2.5 s on a mid-range Android over 4G (Lighthouse mobile ≥ 90 performance). Portal screens interactive < 3 s. API p95 < 500 ms. |
+| Performance | Public pages: Largest Contentful Paint < 2.5 s on a mid-range Android over 4G (Lighthouse mobile ≥ 90 performance). Portal screens interactive < 3 s. API p95 < 500 ms, except the sign-in answers that wait 1 second on purpose (ADR 0068). |
 | Availability | 99.5% monthly for the public site and portal (one VPS; an outage is a phone-call fallback, not a medical emergency). Free outside monitors alert the clinic owner and the project owner (ADR 0060). |
 | Recovery | Nightly encrypted backups (restic → Backblaze B2); restore tested monthly. Data loss at most 24 h (RPO), back online within 4 h (RTO). |
 | Security | OWASP Top 10:2025 checked by QA before each release. HTTPS only, HSTS, security headers, CSRF protection, rate-limited sign-in and forms. PostgreSQL never reachable from the internet; app uses a least-privilege DB role. Secrets only in server env. |

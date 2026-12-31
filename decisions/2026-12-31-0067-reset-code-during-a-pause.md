@@ -40,3 +40,4 @@
 | Date | Change | By |
 |---|---|---|
 | 2026-12-31 | First version | Project owner / Chief AI |
+| 2026-12-31 | Status note: the small differences in response time (Consequences) are settled by ADR 0068 for the signed-out routes; `STATUS.md` lists what is left | Chief AI |

@@ -24,8 +24,9 @@ import {
 } from './auth-kit.js';
 import { ORIGIN, type TestServer, apiDbEnv, nextIp, ownerPool, startServer } from './helpers.js';
 
-// ADR 0068 (SKILL.md §3.15): failed sign-ins, code requests, wrong codes and sign-up answer no sooner than 1 second
-// after the request, so the time does not show whether an email has an account. Synthetic accounts only.
+// ADR 0068 (SKILL.md §3.15): on the six signed-out routes, failed sign-ins, code requests, wrong codes and sign-up answer
+// no sooner than 1 second after the request, so the time does not show whether an email has an account unless the work
+// itself takes longer. Change of email (POST /auth/email) does not wait and is not tested here. Synthetic accounts only.
 // Only lower bounds are measured on a clock. That something does NOT wait is shown with a wait that the test holds shut.
 
 const WRONG = 'synthetic wrong password 0000';
@@ -242,7 +243,7 @@ describe('while answers wait (ADR 0068 Decision 3)', () => {
     });
   });
 
-  it('an unexpected error waits too, on all six routes', async () => {
+  it('an unexpected error waits too, on all six signed-out routes', async () => {
     await whileHeld(async (server, { waits, open }) => {
       const fault = mock.method(server.app.get(AuthDb, { strict: false }), 'txOrBusy', () => Promise.reject(new Error('synthetic fault')));
       try {
