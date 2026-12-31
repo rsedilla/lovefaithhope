@@ -29,7 +29,7 @@
 ₱0.
 
 ## Sources
-- Project owner in chat, 2026-12-31 ("Accept the risk", for each of Decisions 1 to 4). For Decision 5: "Accept the risk", then "Record an email first". The corrections to Decisions 2 and 4 after the review were told to the owner, who kept both.
+- Project owner in chat, 2026-12-31 ("Accept the risk", for each of Decisions 1 to 4). For Decision 5: "Accept the risk", then "Record an email first". The corrections to Decisions 2 and 4 after the review were told to the owner, who was asked to say if they changed the answer and did not.
 - `SKILL.md` §3.15, §3.18, §3.20, §3.21; ADR 0015 Decision 2; ADR 0027; ADR 0067; ADR 0068; ADR 0071.
 
 ## Change history
