@@ -60,3 +60,4 @@ No money cost.
 | 2026-12-05 | Decision 2: password re-checks count; first enrolment code doesn't (DM draft 3.3 Q-R4a) | Chief AI |
 | 2026-12-05 | Decision 2: staff reset TOTP step; `recheck_failed`; `cooldown_refused`; lock timeout (Guardian re-run 5) | Chief AI |
 | 2026-12-05 | Lock timeout on every cool-down path; code writers lock the account row first (Guardian re-run 6) | Chief AI |
+| 2026-12-31 | Status note: Decision 2 amended by ADR 0067 (the emailed reset code is checked during a cool-down; a lock wait on reset-password and verify-email answers "wrong code") | Chief AI |
