@@ -133,17 +133,17 @@ export function userIdByEmail(email: string): string {
   return sql(`SELECT id FROM lfh.app_user WHERE email = :'email';`, { email });
 }
 
-/** A family record with a live invite, as the office would make one. Returns the code. */
-export async function createInvite(): Promise<string> {
+/** A family record with this email and a live invite, as the office would make one (ADR 0071). Returns the code. */
+export async function createInvite(email: string): Promise<string> {
   const { crypto } = await apiCode();
   const code = Array.from(randomBytes(10), (b) => crypto.CODE_ALPHABET[b % 32]).join('');
   sql(
     `WITH a AS (SELECT id FROM lfh.app_user WHERE email = 'admin.1@example.invalid'),
-          g AS (INSERT INTO lfh.guardian (full_name, mobile_phone, created_by_user_id)
-                SELECT 'Synthetic Guardian', '+15550100099', a.id FROM a RETURNING id)
+          g AS (INSERT INTO lfh.guardian (full_name, contact_email, created_by_user_id)
+                SELECT 'Synthetic Guardian', :'email', a.id FROM a RETURNING id)
      INSERT INTO lfh.link_invite (guardian_id, code_hash, expires_at, created_by_user_id)
      SELECT g.id, decode(:'h', 'hex'), now() + interval '72 hours', a.id FROM g, a;`,
-    { h: crypto.hmac(keys().code, code).toString('hex') },
+    { h: crypto.hmac(keys().code, code).toString('hex'), email },
   );
   return code;
 }

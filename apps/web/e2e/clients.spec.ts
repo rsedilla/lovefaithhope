@@ -541,6 +541,7 @@ test('a family without an account: phone and email on the press, the invite code
   await fam.getByRole('button', { name: /^Create an invite code/ }).click();
   await expect(page.locator('.ch-box')).toBeFocused();
   await expect(page.locator('.ch-box')).toContainText(/Invite code for Dani.*Shown once\. Copy it now\./s);
+  await expect(page.locator('.ch-box')).toContainText('It works only with the email on file, so tell Dani which email to use.');
   await shoot(page, info, '60-family-contact-code');
 
   await fam.getByRole('button', { name: /^Edit email/ }).click();
@@ -560,7 +561,12 @@ test('a family without an account: phone and email on the press, the invite code
   await expect(saved(page, 'Dani’s email is saved')).toBeFocused();
   expect(sql(`SELECT contact_email FROM lfh.guardian WHERE id = :'g';`, { g: held })).toBe(`new.${mark}@example.com`);
   await expect(page.locator('.ch-shown', { hasText: 'No number on file.' })).toContainText(`new.${mark}@example.com`);
-  await expect(page.locator('.ch-box')).toBeVisible(); // the code shown once isn't lost
+  // ADR 0071: the code was for the old email, so it is void: it leaves the page, and a new one can be made.
+  await expect(page.locator('.ch-box')).toHaveCount(0);
+  await expect(fam.getByRole('button', { name: /^Create an invite code/ })).toBeVisible();
+  await expect(saved(page, 'Dani’s email is saved')).toContainText('An invite code made before works only with the new email.');
+  await expect(saved(page, 'Dani’s email is saved').getByRole('button')).toHaveCount(0);
+  expect(sql(`SELECT count(*) FROM lfh.link_invite WHERE guardian_id = :'g' AND voided_at IS NULL;`, { g: held })).toBe('0');
   await expectNoTrace(page, [mark]);
   await shoot(page, info, '63-email-saved');
 

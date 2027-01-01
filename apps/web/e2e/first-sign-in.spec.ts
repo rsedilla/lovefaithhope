@@ -80,6 +80,8 @@ test('first staff sign-in: first password, authenticator app, recovery codes, do
   // A-03
   await expectHeadingFocused(page, 'Choose your password');
   await expectStep(page, 1, 'Password');
+  await expect(page.getByText('never chose a password')).toHaveCount(0); // for parents only
+  await expect(page.getByRole('link', { name: 'Finish your account' })).toHaveCount(0);
   await expect(page.getByText('No email after a few minutes? Contact the project owner.')).toContainText('NEEDS CLINIC APPROVAL');
   await expect(page.getByText('Saving the new password signs you out')).toHaveCount(0);
   await expectNoAxeViolations(page);

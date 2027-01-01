@@ -69,6 +69,7 @@ const BOOKING = {
   '409 appointment_full': 'not_open',
   '409 appointment_closed': 'not_open',
   '409 invite_not_possible': 'not_open', // the invite route only
+  '409 invite_needs_email': 'not_open', // the invite route only; its own words on both pages (IE-08)
   '503 try_again': 'failed',
 };
 const UPLOAD = {

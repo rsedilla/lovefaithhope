@@ -3,11 +3,11 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '@/api/client';
-import { problemOf, retryAt } from '@/lib/auth';
+import { problemOf, rememberEmailToConfirm, retryAt } from '@/lib/auth';
 import { Flag } from '../Flag';
 import { Icon } from '../Icon';
 import { AuthFrame, AuthHead } from './AuthFrame';
-import { CodeTips, ResendButton, useResendWait } from './CodeHelp';
+import { CodeField, CodeTips, ResendButton, useResendWait } from './CodeHelp';
 import { PasswordField, TextField, passwordProblemText } from './Fields';
 import { StepLine, stepTitle, useStepTitle } from './RecoveryCodes';
 import { FormAlert, Paused, type PauseReason } from './SignIn';
@@ -39,6 +39,8 @@ export function ForgotPasswordFlow() {
   const [first, setFirst] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const backFromReset = useRef(false);
+  // One request at a time: a new code would cancel the one being sent in.
+  const inFlight = useRef(false);
   // The first code goes out from the email step, so the wait starts on the reset step.
   const wait = useResendWait(step === 'reset');
 
@@ -93,6 +95,9 @@ export function ForgotPasswordFlow() {
   }
 
   async function resend() {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setErrors({});
     setResent(false);
     setAlert(null);
     setPaused(null);
@@ -102,6 +107,7 @@ export function ForgotPasswordFlow() {
         setResent(true);
         setCode('');
         wait.start();
+        document.getElementById('code')?.focus();
       } else if (response.status === 429) {
         setPaused({ until: retryAt(response), reason: 'resend' });
       } else {
@@ -109,11 +115,14 @@ export function ForgotPasswordFlow() {
       }
     } catch {
       setAlert('We couldn’t reach the clinic’s server. Check your connection and try again.');
+    } finally {
+      inFlight.current = false;
     }
   }
 
   async function reset(e: React.FormEvent) {
     e.preventDefault();
+    if (inFlight.current) return;
     const errs: Errors = {};
     const typedCode = code.replace(/\s/g, '');
     const typedSecond = second.replace(/\s/g, '');
@@ -125,6 +134,7 @@ export function ForgotPasswordFlow() {
     setAlert(null);
     setPaused(null);
     if (Object.keys(errs).length) return focusFirst(errs);
+    inFlight.current = true;
     setBusy(true);
     try {
       const body = {
@@ -167,6 +177,7 @@ export function ForgotPasswordFlow() {
     } catch {
       setAlert('We couldn’t reach the clinic’s server. Check your connection and try again.');
     } finally {
+      inFlight.current = false;
       setBusy(false);
     }
   }
@@ -205,17 +216,7 @@ export function ForgotPasswordFlow() {
         ) : null}
         <form className="auth-form" noValidate onSubmit={reset}>
           <input type="email" name="username" autoComplete="username" value={email.trim()} readOnly hidden />
-          <TextField
-            id="code"
-            label="Code from the email"
-            className="code"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            maxLength={6}
-            value={code}
-            onChange={setCode}
-            error={errors.code}
-          />
+          <CodeField value={code} onChange={setCode} error={errors.code} />
           <PasswordField
             id="newPassword"
             label="New password"
@@ -258,15 +259,24 @@ export function ForgotPasswordFlow() {
           <button className="btn btn-primary btn-block" type="submit" disabled={busy}>
             {busy ? 'Saving…' : first ? 'Save password' : 'Save new password'}
           </button>
-          <ResendButton left={wait.left} onSend={() => void resend()} />
+          <ResendButton left={wait.left} onSend={resend} />
           <CodeTips />
           {first ? (
             <p className="form-note">
               {/* W8: NEEDS CLINIC APPROVAL (notes.md §5, Q13). */}
               No email after a few minutes? Contact the project owner. <Flag kind="clinic" />
             </p>
-          ) : null}
+          ) : (
+            <p className="form-note">
+              No code after a few minutes? If you started an account but never chose a password, finish that first.
+            </p>
+          )}
           <div className="auth-links">
+            {first ? null : (
+              <Link className="link-btn" href="/sign-up/confirm" onClick={() => rememberEmailToConfirm(email.trim())}>
+                Finish your account
+              </Link>
+            )}
             <button
               className="link-btn"
               type="button"

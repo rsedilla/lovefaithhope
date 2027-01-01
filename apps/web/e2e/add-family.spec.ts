@@ -11,6 +11,8 @@ import { type TherapistAccount, createTherapist, manilaDate, setUsualHours, sign
 // apps/api/test/permissions-families.test.ts and db/tests; these tests hold what the screens do.
 
 const SHOTS = fileURLToPath(new URL('../../../qa/dev-screens/add-family', import.meta.url));
+/** The pages of design/invite-needs-email, numbered as its pictures. */
+const INVITE = fileURLToPath(new URL('../../../qa/dev-screens/invite-needs-email', import.meta.url));
 const FAMILIES = /\/api\/v1\/staff\/families$/;
 const coordinator = "(SELECT id FROM lfh.app_user WHERE email = 'coordinator@example.invalid')";
 const BORN: [string, string, string] = ['3', 'May', '2021'];
@@ -23,15 +25,15 @@ test.beforeEach(async ({ context, page }) => {
 });
 
 /** 320 px, 200% zoom (half the width), the project's own size, targets, axe, and the picture. */
-async function shoot(page: Page, info: TestInfo, name: string): Promise<void> {
+async function shoot(page: Page, info: TestInfo, name: string, dir = SHOTS): Promise<void> {
   const size = page.viewportSize()!;
   await page.setViewportSize({ width: Math.max(320, Math.round(size.width / 2)), height: Math.round(size.height / 2) });
   await expectFits(page, `${name} at 200% zoom`);
   await page.setViewportSize(size);
-  await screen(page, info, name, SHOTS);
+  await screen(page, info, name, dir);
 }
 
-async function shootDialog(page: Page, info: TestInfo, name: string): Promise<void> {
+async function shootDialog(page: Page, info: TestInfo, name: string, dir = SHOTS): Promise<void> {
   const dialog = page.locator('dialog[open]');
   await expect(dialog).toBeVisible();
   const size = page.viewportSize()!;
@@ -41,7 +43,7 @@ async function shootDialog(page: Page, info: TestInfo, name: string): Promise<vo
   await expectFits(page, name);
   await expectTargets(page, name);
   await expectNoAxeViolations(page);
-  await shot(page, info, name, false, SHOTS);
+  await shot(page, info, name, false, dir);
 }
 
 async function staff(page: Page, role: 'admin' | 'coordinator' | 'therapist' = 'admin'): Promise<TherapistAccount> {
@@ -340,9 +342,12 @@ test('no email: what she must do herself, on every page, then an email is added'
   await expect(status(page, 'Booked.')).not.toContainText('An email');
   await expect(warn).toContainText('Ben has no email on file');
   await expect(warn).toContainText('Tell the family yourself: the day and time, and how to pay.');
-  await page.getByRole('button', { name: 'Make an invite code' }).click();
-  await expect(page.getByText('Ben can sign up with any email and this code.')).toBeVisible();
-  await shoot(page, info, '13-booked-no-email');
+  // ADR 0071: one box says why there is no code, and the invite card is not there.
+  const why = 'To make an invite code for Ben, add an email first. The code works only with that email.';
+  await expect(warn.locator('p')).toHaveText([/^Tell the family yourself:/, `${why} NEEDS CLINIC APPROVAL: wording`]);
+  await expect(page.getByRole('region', { name: 'Family without a portal account?' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /invite code/i })).toHaveCount(0);
+  await shoot(page, info, '08-booked-no-email', INVITE);
 
   // AF-105, AF-108 on Move and Cancel.
   const a = sql(`SELECT p.appointment_id FROM lfh.appointment_participant p JOIN lfh.client c ON c.id = p.client_id WHERE c.family_name = :'f';`, { f: fam });
@@ -363,20 +368,62 @@ test('no email: what she must do herself, on every page, then an email is added'
   await expect(family.getByRole('button', { name: /^Edit email/ })).toHaveCount(0);
   await family.getByRole('button', { name: /^Show phone/ }).click();
   await expect(page.locator('.ch-shown')).toBeFocused();
-  await family.getByRole('button', { name: /^Create an invite code/ }).click();
-  await expect(family).toContainText('Ben can sign up with any email and this code.');
-  await expect(family).not.toContainText('signs up with the email on file');
-  await shoot(page, info, '16-client-no-email');
+  await expect(family.locator('.bk-noemail p').last()).toHaveText(`${why} NEEDS CLINIC APPROVAL: wording`);
+  await expect(family.getByRole('button', { name: /invite code/i })).toHaveCount(0);
+  await shoot(page, info, '02-client-no-email', INVITE);
   await page.goto(`/staff/book?client=${ids[0]}&guardian=${ids[1]}`);
   await warn.getByRole('link', { name: 'Add an email' }).click();
   const dialog = page.getByRole('dialog', { name: 'Edit Ben’s email' });
   await expect(dialog).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`/staff/clients/client\\?id=${ids[0]}$`));
   const mail = mailOf('ben');
+  await expect(dialog.locator('#ch-email-hint')).toHaveText(
+    'Booking emails for this family go to this address, and an invite code works only with it. Read it back to the family. The change log keeps your name and the time. NEEDS CLINIC APPROVAL: wording',
+  );
+  await dialog.getByLabel('New email').fill(mail);
+  await shootDialog(page, info, '03-add-email', INVITE);
+  // The page's own reload fails: the saved email still brings the code button (spec §4).
+  const client = new RegExp(`/api/v1/staff/clients/${ids[0]}$`);
+  await page.route(client, (r) => r.abort());
+  await dialog.getByRole('button', { name: 'Save email' }).click();
+  const savedBox = status(page, 'Ben’s email is saved');
+  await expect(savedBox).toBeFocused();
+  await expect(savedBox).toContainText('You can now create an invite code for Ben. The code works only with this email. NEEDS CLINIC APPROVAL: wording');
+  await expect(family.getByRole('button', { name: /^Edit email/ })).toBeVisible();
+  await expect(family.getByRole('button', { name: /^Show phone and email/ })).toBeVisible();
+  await expect(family.locator('.bk-noemail')).toHaveCount(0);
+  await expect(family).toContainText('An invite code works only with the email on file. Check that email with Ben first.');
+  await expect(page.locator('main')).not.toContainText(mail); // the address is never shown by itself
+  await shoot(page, info, '04-first-email-saved', INVITE);
+  await page.keyboard.press('Tab');
+  await expect(savedBox.getByRole('button')).toBeFocused();
+  await page.keyboard.press('Enter');
+  const make = family.getByRole('button', { name: `Create an invite code for ${contact}` });
+  await expect(make).toBeFocused();
+  await expect(make).toBeInViewport({ ratio: 1 });
+  expect(sql(`SELECT count(*) FROM lfh.link_invite WHERE guardian_id = :'g';`, { g: ids[1]! })).toBe('0'); // it made none
+
+  // IE-08: somebody took the email away meanwhile. No code, its own words, and the page shows "No email on file" again.
+  await page.unroute(client);
+  noMail(ids[1]!);
+  await make.press('Enter');
+  await expect(family.getByRole('alert')).toHaveText('No code was made, because Ben has no email on file. Add an email, then try again. NEEDS CLINIC APPROVAL: wording');
+  await expect(family.locator('.bk-noemail')).toBeVisible();
+  await expect(make).toHaveCount(0);
+  await expect(savedBox).toHaveCount(0); // it said a code can be made
+  await shoot(page, info, '10-no-email-after-all', INVITE);
+  await family.getByRole('button', { name: /^Add an email/ }).click();
   await dialog.getByLabel('New email').fill(mail);
   await dialog.getByRole('button', { name: 'Save email' }).click();
-  await expect(status(page, 'Ben’s email is saved')).toBeFocused();
-  await expect(family.getByRole('button', { name: /^Edit email/ })).toBeVisible();
+  await expect(savedBox).toBeFocused();
+  await expect(family.getByRole('alert')).toHaveCount(0);
+  await openClient(page, ids[0]!, 'Rio');
+  await shoot(page, info, '05-client-email-on-file', INVITE);
+  await make.click();
+  await expect(family.locator('.ch-box')).toBeFocused();
+  await expect(family.locator('.ch-box')).toContainText('It works only with the email on file, so tell Ben which email to use.');
+  await expect(family).not.toContainText('Check that email with Ben first.');
+  await shoot(page, info, '06-client-code-made', INVITE);
 
   // With an email: AF-106, AF-104, AF-109, AF-107.
   await page.goto(`/staff/move?id=${a}`);
@@ -409,7 +456,8 @@ test('no email: what she must do herself, on every page, then an email is added'
   await expect(page.locator('main')).toContainText('Cara gets an email about the cancellation.');
   await expect(page.getByText('Dino has no email on file. Tell the family yourself.')).toBeVisible();
   await shoot(page, info, '19-cancel-several-families');
-  expect(problems).toEqual([]);
+  // Exactly the two this test makes itself: the reload that fails, and the code refused for a contact with no email.
+  expect(problems).toEqual([expect.stringContaining('net::ERR_FAILED'), expect.stringContaining('status of 409')]);
 });
 
 const endLink = (g: string, c: string) =>
@@ -1258,6 +1306,15 @@ test('a therapist has no way in: no buttons, no links, and the page says who can
   await page.getByRole('radio', { name: /^Initial Assessment/ }).check();
   await expect(page.getByText('This booking waits until a payment screenshot is added and the clinic office approves it. Ria has no portal account, so the office asks for the screenshot and adds it.').first()).toBeVisible();
   await expect(page.locator('main')).not.toContainText('you approve');
+  // Booked: the box without the invite line, which only the office can act on, and no invite card (invite-needs-email §2).
+  await page.getByRole('radio', { name: 'Face-to-face', exact: true }).check();
+  await page.getByLabel('Day', { exact: true }).fill(weekday(info.project.name === 'phone' ? 10 : 14));
+  await page.getByRole('radio', { name: '9:00 AM', exact: true }).check();
+  await page.getByRole('button', { name: /^Book/ }).last().click();
+  await expect(status(page, 'Booked.')).toBeVisible();
+  await expect(page.locator('.bk-noemail')).toContainText('Ria has no email on file');
+  await expect(page.locator('main')).not.toContainText(/invite code|Add an email|portal account/i);
+  await shoot(page, info, '08b-booked-no-email-therapist', INVITE);
   for (const q of ['from=clients', `client=${kid.clientId}`, `guardian=${kid.guardianId}&from=${kid.clientId}`]) {
     await page.goto(`/staff/clients/new?${q}`);
     await expect(h1(page)).toHaveText('You can’t do this');

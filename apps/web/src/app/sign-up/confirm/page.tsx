@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
-import { ConfirmEmailFlow } from '@/components/account/ConfirmEmail';
+import { FinishAccountFlow } from '@/components/account/FinishAccount';
 
 // Private (SKILL.md §9.7): under /sign-up, so never precached and never indexed (scripts/precache.mjs).
-export const metadata: Metadata = { title: 'Confirm your email | Love Faith Hope', robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: 'Finish your account | Love Faith Hope', robots: { index: false, follow: false } };
 
 // Launch 1 has no logins (SKILL.md §3.1). A build without accounts deletes this page (scripts/gating.mjs) and,
 // because the bundler folds this comparison in place, also carries none of the screen's code (the same pattern
@@ -12,5 +12,5 @@ const ACCOUNTS = process.env.NEXT_PUBLIC_LFH_ACCOUNTS
   : process.env.NEXT_PUBLIC_LFH_SITE !== 'production';
 
 export default function Page() {
-  return ACCOUNTS ? <ConfirmEmailFlow /> : null;
+  return ACCOUNTS ? <FinishAccountFlow /> : null;
 }

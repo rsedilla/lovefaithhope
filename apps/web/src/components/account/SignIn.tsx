@@ -4,10 +4,11 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '@/api/client';
 import { clockTime, currentSession, homeFor, problemOf, rememberEmailToConfirm, retryAt, signOut } from '@/lib/auth';
-import { Flag } from '../Flag';
+import { Flag, type FlagKind } from '../Flag';
 import { Icon } from '../Icon';
 import { AuthFrame, AuthHead } from './AuthFrame';
 import { PasswordField, TextField } from './Fields';
+import { FinishLink } from './FinishAccount';
 import { EnrolFlow } from './FirstSignIn';
 
 // Screen 01 (design/staff-dashboard): one sign-in for families and clinic staff. The API answers the same for
@@ -86,8 +87,11 @@ export function Paused({
   );
 }
 
-/** A plain-words error box; `link` adds one way forward after the text. Focus moves to it when it appears. */
-export function FormAlert({ text, link }: { text: string; link?: { href: string; label: string } }) {
+/**
+ * A plain-words error box; `link` adds one way forward after the text, `flag` marks words that wait for approval
+ * (SKILL.md §1.9). Focus moves to it when it appears.
+ */
+export function FormAlert({ text, link, flag }: { text: string; link?: { href: string; label: string }; flag?: FlagKind }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => ref.current?.focus(), [text]);
   return (
@@ -103,6 +107,12 @@ export function FormAlert({ text, link }: { text: string; link?: { href: string;
             </Link>
           </>
         ) : null}
+        {flag ? (
+          <>
+            {' '}
+            <Flag kind={flag} />
+          </>
+        ) : null}
       </div>
     </div>
   );
@@ -115,10 +125,10 @@ export function SignInForm() {
   const [busy, setBusy] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
   const [alert, setAlert] = useState<string | null>(null);
-  const [unconfirmed, setUnconfirmed] = useState(false);
+  const [refused, setRefused] = useState(false);
   const [paused, setPaused] = useState<Date | null | undefined>(undefined);
 
-  // A notice from the step before (email confirmed, password changed). No session check here: a visit to the
+  // A notice from the step before (account ready, password changed). No session check here: a visit to the
   // sign-in page shouldn't cost a request that answers 401, and signing in replaces any old session anyway.
   useEffect(() => {
     const done = new URLSearchParams(window.location.search).get('done');
@@ -134,7 +144,7 @@ export function SignInForm() {
     if (!password) errs.password = 'Type your password.';
     setFieldErrors(errs);
     setAlert(null);
-    setUnconfirmed(false);
+    setRefused(false);
     if (errs.email || errs.password) {
       document.getElementById(errs.email ? 'email' : 'password')?.focus();
       return;
@@ -152,17 +162,15 @@ export function SignInForm() {
       const problem = problemOf(error);
       if (response.status === 429) {
         setPaused(retryAt(response));
-      } else if (problem?.code === 'email_not_verified') {
-        // The stand-alone confirm screen gets the email in memory only (never the URL or storage, §3.7).
-        rememberEmailToConfirm(email.trim());
-        setUnconfirmed(true);
-        setAlert('Please confirm your email first. You can get a new code there.');
       } else if (problem?.code === 'validation_failed') {
         setFieldErrors({ email: 'Check that this is a full email address.' });
         document.getElementById('email')?.focus();
       } else if (response.status === 401) {
-        // One answer for a wrong password and an unknown email; it never says which field is wrong (§3.15, spec §3.3).
-        setAlert('That email and password don’t match. Check them, or reset your password.');
+        // One answer for a wrong password, an unknown email and an account never finished; it never says which (§3.15).
+        // "Finish your account" gets the email in memory only (never the URL or storage, §3.7).
+        rememberEmailToConfirm(email.trim());
+        setRefused(true);
+        setAlert('That email and password don’t match. Check them, or reset your password. Started an account but never chose a password?');
       } else {
         setAlert('Something went wrong on our side. Please try again in a moment.');
       }
@@ -179,7 +187,7 @@ export function SignInForm() {
       {notice === 'verified' ? (
         <div className="alert-box ok" role="status">
           <Icon name="check" />
-          <div>Your email is confirmed. Sign in to continue.</div>
+          <div>Your account is ready. Sign in to continue.</div>
         </div>
       ) : null}
       {notice === 'set' ? (
@@ -195,7 +203,7 @@ export function SignInForm() {
         </div>
       ) : null}
       {paused !== undefined ? <Paused until={paused} reason="sign-in" /> : null}
-      {alert ? <FormAlert text={alert} link={unconfirmed ? { href: '/sign-up/confirm', label: 'Confirm your email' } : undefined} /> : null}
+      {alert ? <FormAlert text={alert} link={refused ? { href: '/sign-up/confirm', label: 'Finish your account' } : undefined} /> : null}
       <form className="auth-form" noValidate onSubmit={submit}>
         <TextField
           id="email"
@@ -234,6 +242,7 @@ export function SignInForm() {
           <Link className="link-btn" href="/sign-up">
             New here? Create an account
           </Link>
+          <FinishLink />
         </div>
       </form>
     </AuthFrame>

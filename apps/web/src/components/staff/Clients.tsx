@@ -23,7 +23,7 @@ import {
   whenYear,
   unpaidLine,
 } from '@/lib/clients';
-import { type Just, everydayPhone, justOf, outsideAgeText, stillWaitingText } from '@/lib/families';
+import { type Just, emailFirst, everydayPhone, justOf, noEmailNoCode, outsideAgeText, stillWaitingText } from '@/lib/families';
 import { changedByParent, endedLine, firstWord as firstOfName, lastLinkLine } from '@/lib/account-details';
 import { attemptKeys } from '@/lib/parent-booking';
 import { dateOf, manilaToday, whenText } from '@/lib/schedule';
@@ -358,7 +358,8 @@ function years(n: number): string {
 type Box =
   | { kind: 'record'; saved: SavedRecord }
   | { kind: 'services'; names: readonly string[] }
-  | { kind: 'email'; parent: string }
+  /** `first`: there was no email before, so an invite code can be made now (ADR 0071). */
+  | { kind: 'email'; parent: string; guardianId: string; first: boolean }
   | { kind: 'arrived'; just: Exclude<Just, 'email'>; guardianId: string | null }
   | { kind: 'client'; saved: CorrectedClient }
   | { kind: 'contact'; name: string }
@@ -523,8 +524,23 @@ function OneClient({ id, just, guardianId, endedLink }: { id: string; just: Just
           </p>
         </Banner>
       ) : null}
-      {box?.kind === 'email' ? (
-        <Banner kind="ok" title={`${possessive(box.parent)} email is saved`}>
+      {box?.kind === 'email' && box.first ? (
+        // IE-03: the way on to the code. No link if the parent signed up meanwhile (spec invite-needs-email §4).
+        <Banner key={newEmail?.email} kind="ok" title={`${possessive(box.parent)} email is saved`}>
+          <p>
+            You can now create an invite code for {box.parent}. The code works only with this email. <Flag kind="clinic" note="wording" />
+          </p>
+          {c.family.some((g) => g.guardianId === box.guardianId && !g.hasAccount) ? (
+            <p>
+              <button className="link-btn" type="button" onClick={() => goToInvite(box.guardianId)}>
+                Go to “Create an invite code”<span className="sr"> for {box.parent}</span>
+              </button>
+            </p>
+          ) : null}
+        </Banner>
+      ) : null}
+      {box?.kind === 'email' && !box.first ? (
+        <Banner key={newEmail?.email} kind="ok" title={`${possessive(box.parent)} email is saved`}>
           <p>
             An invite code made before works only with the new email. <Flag kind="clinic" note="wording" />
           </p>
@@ -598,7 +614,18 @@ function OneClient({ id, just, guardianId, endedLink }: { id: string; just: Just
         </div>
 
         <div className="cl-stack">
-          <Family key={corrected} c={c} newEmail={newEmail} onEdit={(g) => setOpen({ kind: 'email', g })} onCorrect={(g) => setOpen({ kind: 'contact', g })} />
+          <Family
+            key={corrected}
+            c={c}
+            newEmail={newEmail}
+            onEdit={(g) => setOpen({ kind: 'email', g })}
+            onCorrect={(g) => setOpen({ kind: 'contact', g })}
+            onNoEmail={() => {
+              setNewEmail(null);
+              setBox(null); // "You can now create an invite code" is no longer true
+              refresh();
+            }}
+          />
           {c.services ? <BookCard c={c} onChoose={() => setOpen({ kind: 'services' })} /> : null}
           {c.aac ? <AacCard aac={c.aac} office={c.office} /> : null}
           <div className="info-box">
@@ -666,7 +693,12 @@ function OneClient({ id, just, guardianId, endedLink }: { id: string; just: Just
           onClose={close}
           onSaved={(email) => {
             setNewEmail({ guardianId: open.g.guardianId, email });
-            setBox({ kind: 'email', parent: firstName(open.g.name) });
+            setBox({
+              kind: 'email',
+              parent: firstName(open.g.name),
+              guardianId: open.g.guardianId,
+              first: !open.g.hasEmail && newEmail?.guardianId !== open.g.guardianId,
+            });
             setOpen(null);
             refresh();
           }}
@@ -828,11 +860,13 @@ function Family({
   newEmail,
   onEdit,
   onCorrect,
+  onNoEmail,
 }: {
   c: ClientProfile;
   newEmail: NewEmail | null;
   onEdit: (g: FamilyMember) => void;
   onCorrect: (g: FamilyMember) => void;
+  onNoEmail: () => void;
 }) {
   const adult = (c.ageYears ?? 0) >= ADULT;
   return (
@@ -862,6 +896,7 @@ function Family({
                   newEmail={newEmail?.guardianId === g.guardianId ? newEmail.email : null}
                   onEdit={() => onEdit(g)}
                   onCorrect={() => onCorrect(g)}
+                  onNoEmail={onNoEmail}
                 />
               ) : null}
               {c.office && g.linkId ? (
@@ -926,12 +961,34 @@ function LinkJustEnded({ c, linkId }: { c: ClientProfile; linkId: string }) {
   );
 }
 
-/** `newEmail`: just saved here, so an address already on screen never stays the old one. */
-function Contact({ g, newEmail, onEdit, onCorrect }: { g: FamilyMember; newEmail: string | null; onEdit: () => void; onCorrect: () => void }) {
+const inviteId = (guardianId: string): string => `invite-${guardianId}`;
+
+/** To the code button, in the middle of the screen so the sticky bar doesn't cover it. It makes no code. */
+function goToInvite(guardianId: string): void {
+  const button = document.getElementById(inviteId(guardianId));
+  button?.focus({ preventScroll: true });
+  button?.scrollIntoView({ block: 'center' });
+}
+
+interface ContactProps {
+  readonly g: FamilyMember;
+  /** Just saved here, so an address already on screen never stays the old one, and a first one counts before the reload. */
+  readonly newEmail: string | null;
+  readonly onEdit: () => void;
+  readonly onCorrect: () => void;
+  /** The server found no email after all: the page is out of date. */
+  readonly onNoEmail: () => void;
+}
+
+function Contact({ g, newEmail, onEdit, onCorrect, onNoEmail }: ContactProps) {
   const [state, setState] = useState<FamilyContact | 'busy' | 'error' | null>(null);
-  const [code, setCode] = useState<{ code: string; expiresAt: string } | null>(null);
+  // A code and an error belong to the email they were made with: a changed email ends the code (ADR 0071).
+  const [made, setMade] = useState<{ code: string; expiresAt: string; email: string | null } | null>(null);
+  const [failure, setFailure] = useState<{ text: string; flag?: boolean; email: string | null } | null>(null);
   const [making, setMaking] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const code = made?.email === newEmail ? made : null;
+  const error = failure?.email === newEmail ? failure : null;
+  const hasEmail = g.hasEmail || newEmail !== null;
   const shown = useRef<HTMLDivElement>(null);
   const codeBox = useRef<HTMLDivElement>(null);
   const has = typeof state === 'object' && state !== null;
@@ -959,7 +1016,8 @@ function Contact({ g, newEmail, onEdit, onCorrect }: { g: FamilyMember; newEmail
   async function invite() {
     if (making) return;
     setMaking(true);
-    setError(null);
+    setFailure(null);
+    const email = newEmail;
     const failed = 'The code wasn’t made. Check your signal or Wi-Fi, then try again.';
     try {
       const { data, error: err, response } = await api.POST('/api/v1/staff/guardians/{guardianId}/invite', {
@@ -967,10 +1025,14 @@ function Contact({ g, newEmail, onEdit, onCorrect }: { g: FamilyMember; newEmail
         headers: JSON_HEADERS,
       });
       if (leaveIfSignedOut(response.status)) return;
-      if (data) setCode(data);
-      else setError(problemOf(err)?.code === 'invite_not_possible' ? 'This family already has a portal account, so no code is needed.' : failed);
+      const why = problemOf(err)?.code;
+      if (data) setMade({ ...data, email });
+      else if (why === 'invite_needs_email') {
+        setFailure({ text: noEmailNoCode(name), flag: true, email: null });
+        onNoEmail();
+      } else setFailure({ text: why === 'invite_not_possible' ? 'This family already has a portal account, so no code is needed.' : failed, email });
     } catch {
-      setError(failed);
+      setFailure({ text: failed, email });
     } finally {
       setMaking(false);
     }
@@ -978,13 +1040,16 @@ function Contact({ g, newEmail, onEdit, onCorrect }: { g: FamilyMember; newEmail
 
   return (
     <div className="ch-contact">
-      {g.hasEmail || g.hasAccount ? null : (
-        <div className="info-box">
+      {hasEmail || g.hasAccount ? null : (
+        <div className="info-box bk-noemail">
           <Icon name="mail" />
           <div>
             <b>No email on file</b>
             <p>
-              Tell this family about bookings yourself. Send the Zoom link yourself, after a booking is confirmed. <Flag kind="clinic" note="wording" />
+              Tell this family about bookings yourself. Send the Zoom link yourself, after a booking is confirmed.
+            </p>
+            <p>
+              {emailFirst(name)} <Flag kind="clinic" note="wording" />
             </p>
             <button className="link-btn" type="button" onClick={onEdit}>
               Add an email<span className="sr"> for {g.name}</span>
@@ -1014,7 +1079,7 @@ function Contact({ g, newEmail, onEdit, onCorrect }: { g: FamilyMember; newEmail
           <button className="link-btn" type="button" onClick={() => void show()} aria-disabled={state === 'busy' || undefined}>
             <Icon name="phone" />
             <span>
-              {g.hasAccount ? 'Show phone number' : g.hasEmail ? 'Show phone and email' : 'Show phone'}
+              {g.hasAccount ? 'Show phone number' : hasEmail ? 'Show phone and email' : 'Show phone'}
               <span className="sr"> of {g.name}</span>
             </span>
           </button>
@@ -1036,8 +1101,8 @@ function Contact({ g, newEmail, onEdit, onCorrect }: { g: FamilyMember; newEmail
                   <span aria-hidden="true">{groupCode(code.code)}</span>
                 </p>
                 <p>
-                  It works until {whenText(code.expiresAt)} and stops after several wrong tries. {g.hasEmail ? `${name} signs up with the email on file.` : `${name} can sign up with any email and this code.`}{' '}
-                  <Flag kind="clinic" note="how codes are given out" />
+                  It works until {whenText(code.expiresAt)} and stops after several wrong tries. It works only with the email on file, so tell {name} which email to
+                  use. <Flag kind="clinic" note="how codes are given out" />
                 </p>
               </div>
             </div>
@@ -1045,19 +1110,26 @@ function Contact({ g, newEmail, onEdit, onCorrect }: { g: FamilyMember; newEmail
           {error ? (
             <p className="err" role="alert">
               <Icon name="alert" />
-              <span>{error}</span>
+              <span>
+                {error.text} {error.flag ? <Flag kind="clinic" note="wording" /> : null}
+              </span>
+            </p>
+          ) : null}
+          {hasEmail && !code ? (
+            <p>
+              An invite code works only with the email on file. Check that email with {name} first. <Flag kind="clinic" note="wording" />
             </p>
           ) : null}
           <div className="ch-acts">
-            {code ? null : (
-              <button className="link-btn" type="button" onClick={() => void invite()} aria-disabled={making || undefined}>
+            {code || !hasEmail ? null : (
+              <button className="link-btn" type="button" id={inviteId(g.guardianId)} onClick={() => void invite()} aria-disabled={making || undefined}>
                 Create an invite code<span className="sr"> for {g.name}</span>
               </button>
             )}
             <button className="link-btn" type="button" onClick={onCorrect}>
               Edit name and phone<span className="sr"> of {g.name}</span>
             </button>
-            {g.hasEmail ? (
+            {hasEmail ? (
               <button className="link-btn" type="button" onClick={onEdit}>
                 Edit email<span className="sr"> of {g.name}</span>
               </button>
@@ -1195,8 +1267,10 @@ function EmailDialog({ g, onClose, onSaved }: { g: FamilyMember; onClose: (stale
             />
             <FieldError id="ch-email-err" text={error} />
             <p className="hint" id="ch-email-hint">
-              Booking emails for this family go to the new address. If you already gave {name} an invite code, {name} must sign up with the new email. The
-              change log keeps your name and the time. <Flag kind="clinic" note="wording" />
+              {file.email
+                ? `Booking emails for this family go to the new address. If you already gave ${name} an invite code, ${name} must sign up with the new email.`
+                : 'Booking emails for this family go to this address, and an invite code works only with it. Read it back to the family.'}{' '}
+              The change log keeps your name and the time. <Flag kind="clinic" note="wording" />
             </p>
           </div>
           {online ? null : <OfflineBox />}

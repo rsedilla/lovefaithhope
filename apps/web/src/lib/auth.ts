@@ -32,8 +32,8 @@ export function clockTime(at: Date): string {
 }
 
 /**
- * The email a parent was signing in with when the API said it isn't confirmed yet, handed to the "Confirm your
- * email" screen on the next in-app step. Module memory only: never the URL, never browser storage (§3.7), and
+ * The email a parent typed at sign-up, or in a refused sign-in or a password reset, handed to "Finish your account" on
+ * the next in-app step. Module memory only: never the URL, never browser storage (§3.7), and
  * gone on a reload (the screen then simply asks for the email).
  */
 let emailToConfirm = '';

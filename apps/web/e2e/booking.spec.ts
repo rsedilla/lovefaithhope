@@ -12,6 +12,8 @@ import { addSession, createTherapist, manilaDate, setUsualHours, signInStaff } f
 // §12.12). Screenshots go to qa/dev-screens/increment-3 (§15.12).
 
 const SHOTS = fileURLToPath(new URL('../../../qa/dev-screens/increment-3', import.meta.url));
+/** The pages of design/invite-needs-email, numbered as its pictures. */
+const INVITE = fileURLToPath(new URL('../../../qa/dev-screens/invite-needs-email', import.meta.url));
 
 test.beforeEach(async ({ context }) => {
   await ownClientIp(context);
@@ -123,6 +125,7 @@ test.describe('Book for a family (screens 24-26)', () => {
     const t = await createTherapist('admin');
     setUsualHours(t);
     const fam = addFamily('Ana', 'Pia');
+    sql(`UPDATE lfh.guardian SET contact_email = :'e' WHERE id = :'g';`, { e: `ana.${fam.guardianId}@example.invalid`, g: fam.guardianId }); // ADR 0071
     const day = dayFor(info);
     await signInStaff(page, t);
     // Sign-in lands on My calendar, whose "Book for a family" button is the way in (ADR 0056 Decision 16).
@@ -204,13 +207,21 @@ test.describe('Book for a family (screens 24-26)', () => {
     // Screen 26: the invite code is made on request, shown once, and never stored on the device.
     const invite = page.getByRole('region', { name: 'Family without a portal account?' });
     await expect(invite).toBeVisible();
+    await expect(invite).toContainText(/The code works only with the email on .+’s? record\. NEEDS CLINIC APPROVAL/);
     await expectNoAxeViolations(page);
     await expectTargets(page);
+    await shot(page, info, '09a-booked-with-email', true, INVITE);
+    // IE-08: the server finds no email after all.
+    await page.route('**/invite', (r) => r.fulfill({ status: 409, contentType: 'application/problem+json', body: JSON.stringify({ status: 409, code: 'invite_needs_email' }) }), { times: 1 });
+    await invite.getByRole('button', { name: 'Make an invite code' }).click();
+    await expect(invite.getByRole('alert')).toHaveText(/^No code was made, because .+ has no email on file\. Add an email, then try again\. NEEDS CLINIC APPROVAL: wording$/);
     await invite.getByRole('button', { name: 'Make an invite code' }).click();
     const code = invite.getByRole('group', { name: /^Invite code/ });
     await expect(code).toBeVisible();
     expect(((await code.textContent()) ?? '').replace(/\s/g, '')).toMatch(/^[A-Z0-9]{8,16}$/);
     await expect(invite).toContainText('Shown only once');
+    await expect(invite).toContainText('“Sign up on our website with this code and the email you gave us. Then you can see your booking in the portal.”');
+    await expect(invite.getByRole('alert')).toHaveCount(0);
     // How a code reaches a family is the clinic's to decide (SKILL.md §1.9; ADR 0027 follow-up).
     await expect(invite.locator('.hint .flag[data-flag="clinic"]')).toContainText('how codes are given out');
     expect(sql(`SELECT count(*) FROM lfh.link_invite WHERE guardian_id = :'g';`, { g: fam.guardianId })).toBe('1');
@@ -218,7 +229,7 @@ test.describe('Book for a family (screens 24-26)', () => {
     expect(stored).toBe('[{},{}]');
     await expectNoAxeViolations(page);
     await noSidewaysScroll(page, '26');
-    await shot(page, info, '26-booked-invite-code', true, SHOTS);
+    await shot(page, info, '09b-booked-code-made', true, INVITE);
 
     // From the banner to the calendar: the session is there, with Move and Cancel in its details.
     await page.getByRole('link', { name: 'See it in my calendar' }).click();
@@ -228,7 +239,7 @@ test.describe('Book for a family (screens 24-26)', () => {
     await expect(details.getByRole('link', { name: 'Move', exact: true })).toHaveAttribute('href', /\/staff\/move\?id=/);
     await expect(details.getByRole('link', { name: 'Cancel session' })).toHaveAttribute('href', /\/staff\/cancel\?id=/);
     await shot(page, info, '26c-calendar-session-move-cancel', false, SHOTS);
-    expect(problems).toEqual([]);
+    expect(problems.filter((p) => !p.includes('status of 409'))).toEqual([]); // the one this test made up
   });
 
   // SKILL.md §13.1 (WCAG 2.1.1 Keyboard, 3.2.2 On Input, 2.4.3 Focus Order): with several families listed, a

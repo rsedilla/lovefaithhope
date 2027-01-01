@@ -54,6 +54,8 @@ interface TextFieldProps {
   readonly error?: string | null;
   readonly errorFlag?: FlagKind;
   readonly hint?: string;
+  /** Marks a hint whose words wait for approval (SKILL.md §1.9). */
+  readonly hintFlag?: FlagKind;
   readonly inputMode?: 'text' | 'numeric' | 'email';
   readonly className?: string;
   readonly maxLength?: number;
@@ -87,6 +89,12 @@ export function TextField(p: TextFieldProps) {
       {p.hint ? (
         <p className="hint" id={`${p.id}-hint`}>
           {p.hint}
+          {p.hintFlag ? (
+            <>
+              {' '}
+              <Flag kind={p.hintFlag} />
+            </>
+          ) : null}
         </p>
       ) : null}
       <FieldError id={`${p.id}-err`} text={p.error ?? null} flag={p.errorFlag} />
