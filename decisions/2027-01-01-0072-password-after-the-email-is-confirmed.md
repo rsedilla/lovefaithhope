@@ -2,7 +2,7 @@
 
 - **Status:** Accepted (2027-01-01): the project owner for Decision 1 (option A) and Decision 7; the Chief AI for Decisions 2 to 6, which the project owner may overrule. Built 2027-01-01 (branch `feat/invite-needs-email`, migration 0042).
 - **Amends:** ADR 0002 (parent sign-up: email and password first, then the code).
-- **Changes:** `SKILL.md` §3.20; the PRD ("Done when: Launch 2"); `STATUS.md`. When built: the API, the parent sign-up pages, a migration, `db/data-model.md`, `architecture/api-contracts.md`.
+- **Changes:** `SKILL.md` §3.19, §3.20 and §12.4, §16.27 (a question); the PRD ("Done when: Launch 2"); `STATUS.md`. When built: the API, the parent sign-up pages, a migration, `db/data-model.md`, `architecture/api-contracts.md`.
 - **Date:** 2027-01-01
 - **Deciders:** Project owner (Decisions 1 and 7). Chief AI (Decisions 2 to 6).
 
