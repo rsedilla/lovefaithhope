@@ -54,14 +54,14 @@ export const SAMPLE = {
   email: 'ana.halimbawa@example.invalid',
 } as const;
 
-/** Tabs through the whole page; returns each focused item that a fixed or sticky bar hides completely (WCAG 2.4.11). */
-export async function hiddenFocus(page: Page): Promise<string[]> {
+/** Tabs through the whole page, or from where focus is until it leaves `within` (an open menu); returns each focused item that a fixed or sticky bar hides completely (WCAG 2.4.11). */
+export async function hiddenFocus(page: Page, within?: string): Promise<string[]> {
   const hidden: string[] = [];
   for (let i = 0; i < 150; i += 1) {
     await page.keyboard.press('Tab');
-    const at = await page.evaluate(() => {
+    const at = await page.evaluate((inside) => {
       const el = document.activeElement as HTMLElement | null;
-      if (!el || el === document.body) return null;
+      if (!el || el === document.body || (inside && !el.closest(inside))) return null;
       const r = el.getBoundingClientRect();
       const overlay = (n: Element | null) => {
         for (let e = n; e && e !== document.body; e = e.parentElement) {
@@ -80,10 +80,10 @@ export async function hiddenFocus(page: Page): Promise<string[]> {
         }
       }
       return { seen, name: `${el.tagName} "${(el.getAttribute('aria-label') ?? el.textContent ?? '').trim().slice(0, 30)}" ${Math.round(r.top)}-${Math.round(r.bottom)}` };
-    });
+    }, within);
     if (at === null) {
       // Every page has at least the skip link, the logo, its own links and the footer's: fewer means Tab didn't work.
-      expect(i, 'Tab stops on the page').toBeGreaterThanOrEqual(8);
+      expect(i, 'Tab stops on the page').toBeGreaterThanOrEqual(within ? 5 : 8);
       return hidden;
     }
     if (!at.seen) hidden.push(at.name);

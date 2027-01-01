@@ -1,5 +1,8 @@
-import { expect, test } from '@playwright/test';
+import { type BrowserContext, type Page, expect, test } from '@playwright/test';
+import { createParent, createStaff, ownClientIp } from './account-kit';
+import { signInFamily } from './children-kit';
 import { hiddenFocus, shot } from './helpers';
+import { signInStaff } from './schedule-kit';
 
 // PWA checks (SKILL.md §9): manifest, service worker scope, the precache never holds /api/
 // or private paths, and offline navigation to a page that isn't saved shows /offline.
@@ -67,6 +70,15 @@ test('offline: saved pages open, other pages show /offline, nothing private cach
   await context.setOffline(false);
 });
 
+/** A new release: /sw.js now gives /offline another revision (scripts/serve.mjs test hook). */
+async function newRelease(page: Page, context: BrowserContext, baseURL: string): Promise<void> {
+  await context.addCookies([{ name: 'lfh-sw-test-rev', value: 'e2e-update', url: baseURL }]);
+  await page.evaluate(async () => {
+    const reg = await navigator.serviceWorker.getRegistration();
+    await reg?.update();
+  });
+}
+
 test('update: a new release waits, the bar offers Refresh, and old precache entries go (§9.12)', async ({ page, context, baseURL }, info) => {
   /** The precache keys for /offline, as path + query. */
   const offlineKeys = () =>
@@ -91,12 +103,7 @@ test('update: a new release waits, the bar offers Refresh, and old precache entr
   const bar = page.locator('.update-bar');
   await expect(bar).toBeHidden();
 
-  // A new release: /sw.js now gives /offline another revision (scripts/serve.mjs test hook).
-  await context.addCookies([{ name: 'lfh-sw-test-rev', value: 'e2e-update', url: baseURL! }]);
-  await page.evaluate(async () => {
-    const reg = await navigator.serviceWorker.getRegistration();
-    await reg?.update();
-  });
+  await newRelease(page, context, baseURL!);
 
   // The new worker waits (no skipWaiting by itself): the page offers the refresh, old entries stay.
   await expect(bar).toBeVisible({ timeout: 20_000 });
@@ -136,6 +143,64 @@ test('update: a new release waits, the bar offers Refresh, and old precache entr
     .toBe(false);
   await expect(page.locator('h1')).toBeVisible();
   await expect(bar).toBeHidden();
+});
+
+// A menu that is fixed or scrolls by itself gets no help from the page's own scroll room (WCAG 2.4.11).
+const SIZES = [[195, 422], [320, 568], [390, 844], [390, 500], [683, 320]] as const;
+
+for (const who of ['family', 'staff'] as const) {
+  test(`update: the bar covers nothing in the ${who} menu; "Sign out" can be reached and used`, async ({ page, context, baseURL }, info) => {
+    await ownClientIp(context);
+    if (who === 'family') await signInFamily(page, (await createParent()).email);
+    else await signInStaff(page, await createStaff('admin'));
+    const home = page.url();
+    await page.evaluate(async () => {
+      await navigator.serviceWorker.ready;
+    });
+    await page.reload();
+    await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+    await newRelease(page, context, baseURL!);
+    const bar = page.locator('.update-bar');
+    await expect(bar).toBeVisible({ timeout: 20_000 });
+
+    const drawer = page.locator('.drawer');
+    const open = async () => {
+      await page.getByRole('button', { name: 'Menu', exact: true }).click();
+      await expect(drawer).toBeFocused();
+    };
+    for (const [width, height] of SIZES) {
+      await page.setViewportSize({ width, height });
+      await page.goto(home, { waitUntil: 'networkidle' });
+      await expect(bar).toBeVisible();
+      await open();
+      if (width === 390 && height === 844) await shot(page, info, `41-${who}-menu-update-bar`, false);
+      expect.soft(await hiddenFocus(page, '.drawer'), `focus at ${width}x${height}`).toEqual([]);
+      // A trial click scrolls to each item and checks that a real one would land on it, not on the bar.
+      for (const item of await drawer.locator('a, button').all()) await item.click({ trial: true, timeout: 5_000 });
+    }
+    await drawer.getByRole('button', { name: 'Sign out' }).click({ timeout: 5_000 });
+    await page.waitForURL((url) => url.pathname === '/');
+    expect((await page.request.get('/api/v1/auth/session')).status()).toBe(401);
+  });
+}
+
+test('update: the bar covers nothing in the public Menu', async ({ page, context, baseURL }) => {
+  await page.goto('/', { waitUntil: 'networkidle' });
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+  await newRelease(page, context, baseURL!);
+  await expect(page.locator('.update-bar')).toBeVisible({ timeout: 20_000 });
+  for (const [width, height] of SIZES) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/', { waitUntil: 'networkidle' });
+    await expect(page.locator('.update-bar')).toBeVisible();
+    await page.getByRole('button', { name: 'Menu', exact: true }).click();
+    expect.soft(await hiddenFocus(page, '#m-menu'), `focus at ${width}x${height}`).toEqual([]);
+    for (const item of await page.locator('#m-menu a').all()) await item.click({ trial: true, timeout: 5_000 });
+  }
 });
 
 test('iPhone Safari: Add to Home Screen guide from the footer (§9.13)', async ({ browser }, info) => {
