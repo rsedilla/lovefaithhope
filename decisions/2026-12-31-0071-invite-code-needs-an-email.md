@@ -26,7 +26,7 @@
 
 ## Consequences
 - **Good:** a person with a code can sign up only with the email the clinic recorded for them.
-- **Not closed by this decision, open for the project owner:** someone who sees a family's code and knows their email can still sign up first with that email and their own password. If the parent then types the emailed code, the stranger can sign in, use the code, and the account is linked to the family's record and its confirmed children. This is so today for every contact with an email. It must be settled before accounts open on production (`STATUS.md`).
+- **Not closed by this decision (settled by ADR 0072):** someone who sees a family's code and knows their email can still sign up first with that email and their own password. If the parent then types the emailed code, the stranger can sign in, use the code, and the account is linked to the family's record and its confirmed children. This is so today for every contact with an email. ADR 0072 must be built before accounts open on production too.
 - **Bad:** the clinic must ask for an email before inviting a family. A mistyped email makes the code fail, and the answer does not say why (§3.15); staff correct the email. Until this is built, the problem stays; it must be built before accounts open on production.
 
 ## Cost
@@ -45,3 +45,4 @@
 |---|---|---|
 | 2026-12-31 | First version | Project owner / Chief AI |
 | 2026-12-31 | Guardian run 2: what this decision does not close; the Amends line | Chief AI |
+| 2027-01-01 | Status note: the leftover is settled by ADR 0072 | Chief AI |
