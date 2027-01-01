@@ -600,7 +600,7 @@ test('a family without an account: phone and email on the press, the invite code
   await expect(page.getByLabel('Parent’s or client’s name')).toBeFocused();
 });
 
-test('an invite code on screen is gone for good once the email changes: back to the old email, another contact, no answer', async ({ page }) => {
+test('an invite code on screen is gone for good once the email changes: back to the old email, another contact', async ({ page }) => {
   const t = await staff(page);
   const f = await family(['Rey']);
   const mark = randomUUID().slice(0, 8);
@@ -628,7 +628,6 @@ test('an invite code on screen is gone for good once the email changes: back to 
     return (await box(name).locator('.ch-code').innerText()).trim();
   };
   const live = (id: string) => sql(`SELECT count(*) FROM lfh.link_invite WHERE guardian_id = :'g' AND voided_at IS NULL;`, { g: id });
-  const emailOf = (id: string) => sql(`SELECT contact_email FROM lfh.guardian WHERE id = :'g';`, { g: id });
   const dialog = page.getByRole('dialog');
   const change = async (name: string, to: string): Promise<void> => {
     await row(name).getByRole('button', { name: /^Edit email/ }).click();
@@ -661,15 +660,154 @@ test('an invite code on screen is gone for good once the email changes: back to 
   await expect(box('Dani').locator('.ch-code')).toHaveText(fresh);
   expect([live(dani), live(lola)]).toEqual(['1', '0']);
 
-  // Saved, but the answer got lost and staff close the window: the code has ended, so it is not shown as working.
-  await loseReply(page, /\/staff\/guardians\/[^/]+\/email$/, 'PUT');
-  await change('Dani', `d.${mark}@example.invalid`);
+
+  // CH-73 asks for a new code only until one is made: after that it could be read as about the new one.
+  await change('Dani', `e.${mark}@example.invalid`);
+  await savedFor('Dani');
+  const savedBox = saved(page, 'Dani’s email is saved');
+  await expect(savedBox).toContainText('An invite code made before no longer works. Create a new one.');
+  await make('Dani');
+  await expect(savedBox).toContainText('An invite code made before no longer works. NEEDS CLINIC APPROVAL: wording');
+  await expect(savedBox).not.toContainText('Create a new one');
+});
+
+test('the email after a save without an answer: nothing old stays on screen, and a late answer puts the page right', async ({ page }) => {
+  const t = await staff(page);
+  const f = await family(['Rey']);
+  const mark = randomUUID().slice(0, 8);
+  const at = (x: string) => `${x}.${mark}@example.invalid`;
+  const contact = (name: string, relationship: string): string => {
+    const id = sql(
+      `INSERT INTO lfh.guardian (full_name, contact_email, created_by_user_id) VALUES (:'n', :'e', ${coordinator}) RETURNING id;`,
+      { n: `${name} Halimbawa`, e: at(name.toLowerCase()) },
+    );
+    sql(
+      `INSERT INTO lfh.guardian_client_link (guardian_id, client_id, relationship, status, requested_by_user_id, confirmed_by_user_id, confirmed_at)
+       VALUES (:'g', :'c', '${relationship}', 'confirmed', ${coordinator}, ${coordinator}, now());`,
+      { g: id, c: f.kids.Rey! },
+    );
+    return id;
+  };
+  const dani = contact('Dani', 'father');
+  contact('Lola', 'grandparent');
+  session(t, f, 'Rey', { start: ahead(3, '10:00'), code: 'initial_assessment' });
+  await open(page, f, 'Rey');
+  const row = (name: string) => card(page, 'Family').locator('.ch-list > li').filter({ hasText: `${name} Halimbawa` });
+  const button = (name: string, label: RegExp) => row(name).getByRole('button', { name: label });
+  const shownMail = async (): Promise<void> => {
+    await button('Dani', /^Show phone and email/).click();
+    await expect(row('Dani').locator('.ch-shown')).toBeFocused();
+  };
+  const emailOf = () => sql(`SELECT contact_email FROM lfh.guardian WHERE id = :'g';`, { g: dani });
+  const live = () => sql(`SELECT count(*) FROM lfh.link_invite WHERE guardian_id = :'g' AND voided_at IS NULL;`, { g: dani });
+  const dialog = page.getByRole('dialog');
+  const savedBox = saved(page, 'Dani’s email is saved');
+  const change = async (to: string): Promise<void> => {
+    await button('Dani', /^Edit email/).click();
+    await dialog.getByLabel('New email').fill(to);
+    await dialog.getByRole('button', { name: 'Save email' }).click();
+  };
+  const EMAIL = /\/staff\/guardians\/[^/]+\/email$/;
+
+  // One save goes well: Dani's new address and the green box are on screen, and Lola's code.
+  await shownMail();
+  await change(at('a'));
+  await expect(savedBox).toBeFocused();
+  await expect(row('Dani').locator('.ch-shown')).toContainText(at('a'));
+  await button('Lola', /^Create an invite code/).click();
+  await expect(row('Lola').locator('.ch-box')).toBeVisible();
+
+  // 1. Saved, but the answer got lost, then Close: the old address, the box and the code are gone. "Show" tells the truth.
+  await button('Dani', /^Create an invite code/).click();
+  await expect(row('Dani').locator('.ch-box')).toBeFocused();
+  await loseReply(page, EMAIL, 'PUT');
+  await change(at('b'));
   await expect(dialog.getByRole('alert')).toBeVisible();
   await dialog.getByRole('button', { name: 'Close' }).last().click();
   await expect(dialog).toHaveCount(0);
-  await expect(box('Dani')).toHaveCount(0);
-  await expect(row('Dani').getByRole('button', { name: /^Create an invite code/ })).toBeVisible();
-  expect([emailOf(dani), live(dani)]).toEqual([`d.${mark}@example.invalid`, '0']);
+  await expect(page.locator('main')).not.toContainText(at('a'));
+  await expect(row('Dani').locator('.ch-shown')).toHaveCount(0); // nor the address loaded before that
+  await expect(savedBox).toHaveCount(0);
+  await expect(row('Dani').locator('.ch-box')).toHaveCount(0);
+  await expect(row('Lola').locator('.ch-box')).toBeVisible();
+  await expect(row('Dani').getByRole('heading')).toBeFocused(); // the button that opened the dialog is new
+  expect([emailOf(), live()]).toEqual([at('b'), '0']);
+  await shownMail();
+  await expect(row('Dani').locator('.ch-shown')).toContainText(at('b'));
+  await page.unroute(EMAIL);
+
+  // 2. Closed while the save runs, for each way to close, and the answer never comes: nothing old stays.
+  const ways = [
+    () => dialog.getByRole('button', { name: 'Close' }).last().click(),
+    () => dialog.getByRole('button', { name: 'Close' }).first().click(),
+    () => page.keyboard.press('Escape'),
+  ];
+  for (const [i, leave] of ways.entries()) {
+    const to = at(`c${i}`);
+    const before = emailOf();
+    await expect(row('Dani').locator('.ch-shown')).toContainText(before);
+    await button('Dani', /^Create an invite code/).click();
+    await expect(row('Dani').locator('.ch-box')).toBeFocused();
+    let letGo = (): void => {};
+    const gate = new Promise<void>((resolve) => { letGo = resolve; });
+    let done = (): void => {};
+    const gone = new Promise<void>((resolve) => { done = resolve; });
+    await page.route(EMAIL, async (route) => {
+      await route.fetch(); // saved by the server
+      await gate;
+      await route.abort('connectionreset');
+      done();
+    });
+    await change(to);
+    await expect.poll(emailOf).toBe(to);
+    await leave();
+    await expect(dialog).toHaveCount(0);
+    await expect(row('Dani').locator('.ch-box')).toHaveCount(0);
+    await expect(page.locator('main')).not.toContainText(before);
+    letGo();
+    await gone;
+    await expect(button('Dani', /^Show phone and email/)).toBeVisible();
+    await expect(savedBox).toHaveCount(0);
+    await page.unroute(EMAIL);
+    await shownMail();
+    await expect(row('Dani').locator('.ch-shown')).toContainText(to);
+  }
+
+  // 3. Closed while the save runs, and the server does it only later: what was loaded meanwhile is replaced, and it is said.
+  const late = await hold(page, EMAIL, 'PUT');
+  await change(at('d'));
+  await expect.poll(late.count).toBe(1);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await shownMail();
+  await expect(row('Dani').locator('.ch-shown')).toContainText(at('c2')); // still true now
+  await button('Dani', /^Create an invite code/).click();
+  await expect(row('Dani').locator('.ch-box')).toBeFocused();
+  late.go();
+  await expect(savedBox).toBeFocused();
+  await expect(row('Dani').locator('.ch-shown')).toContainText(at('d'));
+  await expect(row('Dani').locator('.ch-box')).toHaveCount(0);
+  await expect(savedBox).toContainText('Create a new one.');
+  expect([emailOf(), live()]).toEqual([at('d'), '0']);
+  await page.unroute(EMAIL);
+
+  // 4. The same, but staff are in another dialog by then: it stays open with what they typed, and the page is right after it.
+  const later = await hold(page, EMAIL, 'PUT');
+  await change(at('e'));
+  await expect.poll(later.count).toBe(1);
+  await dialog.getByRole('button', { name: 'Close' }).last().click();
+  await shownMail();
+  await button('Dani', /^Edit email/).click();
+  await dialog.getByLabel('New email').fill(at('f'));
+  later.go();
+  await expect.poll(emailOf).toBe(at('e'));
+  await expect(page.locator('main .ch-shown')).toHaveCount(0);
+  await expect(dialog.getByLabel('New email')).toHaveValue(at('f'));
+  await expect(dialog.getByLabel('New email')).toBeFocused();
+  await dialog.getByRole('button', { name: 'Close' }).last().click();
+  await expect(dialog).toHaveCount(0);
+  await shownMail();
+  await expect(row('Dani').locator('.ch-shown')).toContainText(at('e'));
 });
 
 test('the calendar: record an AAC screening from its start, then correct it back to waiting and again to done', async ({ page }, info) => {
