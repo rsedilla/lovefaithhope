@@ -303,7 +303,7 @@ Brief = `00 Project Brief.md` · PRD = `03 Release Plan (PRD).md` · ADR 000N = 
 - **12.1** Migrations are plain SQL files in `db/migrations/`, run by dbmate in a one-shot container as `lfh_owner` during deploy. [ADR 0001 §4.3]
 - **12.2** Every migration has a `-- migrate:down` section or a written recovery note, and is reviewed with the `review-migration` skill before it runs. [ADR 0001 §4.3; DM §10; agent@phase0:database-engineer]
 - **12.3** Schema changes happen only through migrations in `db/migrations/`, written by the Full-Stack Developer. [ADR 0001 §4.3; ADR 0008 Decision 2; agent@phase0:full-stack-developer Rule 5]
-- **12.4** Migrations follow expand-then-contract: the previous release must still work on the new schema. [ADR 0003 Updates and rollback]
+- **12.4** Migrations follow expand-then-contract: the previous release must still work on the new schema. One exception, approved by the project owner for migration 0042 only: the previous release's email step at parent sign-up (ADR 0072 Decision 7). [ADR 0003 Updates and rollback; ADR 0072]
 - **12.5** Every table is created with `ENABLE ROW LEVEL SECURITY` in its own migration. App logins get no table grant before the access migration. [DM §10 Fail-closed order]
 - **12.6** On live tables: new CHECKs use `NOT VALID` then `VALIDATE`; new indexes use `CONCURRENTLY` with `transaction:false`; `ALTER TYPE ... ADD VALUE` carries a recovery note. [DM §10]
 - **12.7** Every foreign key states its `ON DELETE` (default `RESTRICT`) and gets a child-side index. [DM §0 ON DELETE, §7]
