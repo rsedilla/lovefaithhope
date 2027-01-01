@@ -42,7 +42,7 @@ Production keeps showing the "coming soon" page. Only staging gets the new site.
    ```
    docker run --rm -it caddy:2.11.9-alpine caddy hash-password
    ```
-4. DNS: `lfhspeechtherapy.com`, `www` and `staging` point to the VPS (done 2026-12-07, see `STATUS.md`).
+4. DNS: `lfhspeechtherapy.com`, `www` and `staging` point to the VPS (done 2026-12-07, see `STATUS.md`). IPv4 only: do not add an `AAAA` (IPv6) record before the per-IP limits are ready for it (`SKILL.md` §3.18, ADR 0069).
 5. Log in to the registry once: `docker login ghcr.io`.
 6. Start staging:
    ```
@@ -94,10 +94,26 @@ Only one container can hold ports 80 and 443, so the edge Caddy takes over from 
 - [ ] Logo and PWA icons approved. The current icons are an interim crop of `logo.png`, fine for staging only (§16.33).
 - [ ] The Facebook Messenger (`m.me`) link confirmed by the clinic (it carries a `NEEDS CLINIC APPROVAL` flag on the contact page).
 - [ ] `SKILL.md` §16.80 decided by the project owner (does the edge `Caddyfile` keep installing itself from `main` once production serves the site?), and the staging update set up to match (ADR 0049 Decision 7).
+- [ ] The IPv6 check below is done: no way in over IPv6, or the per-IP limits are ready for it (`SKILL.md` §3.18, ADR 0069).
 - [ ] The PRD's "Done when: Launch 1" items (`03 Release Plan (PRD).md`), in particular:
   - clinical copy approved by the SLP, and the FR-07a pages (Vision and Mission, Our Story, Learning Center, Testimonials, Join our team) marked `SLP APPROVED`;
   - the privacy notice approved by the clinic owner and published;
   - every approval flag still visible on the site accepted by the owner in writing.
+
+**IPv6 check (`SKILL.md` §3.18, ADR 0069).** It only reads. On the server:
+
+```
+ip -6 addr show scope global
+```
+
+- Nothing printed: the server has no public IPv6 address. Write the date and "none" in `STATUS.md`.
+- An `inet6` line printed: the server may have one (an address starting with `fc` or `fd` is private). Stop here and give the result to the Chief AI, who finds out from outside whether ports 80 and 443 answer on it. If they do, that way in is closed; or the per-IP limits are changed and a test from outside shows that the API gets each visitor's real address (ADR 0069 Decision 4).
+
+The Chief AI also checks, from any computer, that the three names (`lfhspeechtherapy.com`, `www` and `staging`) still have no `AAAA` record. For each name the answer must show no IPv6 address:
+
+```
+nslookup -type=AAAA lfhspeechtherapy.com 1.1.1.1
+```
 
 Then, in quiet hours:
 
