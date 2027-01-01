@@ -27,7 +27,15 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
   const clinicOnly = service.modes.includes('clinic-only');
   return (
     <>
-      <PageHead crumbs={[{ label: 'Services', href: '/services' }, { label: service.name }]} title={service.name} lede={service.lede}>
+      <PageHead
+        crumbs={[{ label: 'Services', href: '/services' }, { label: service.name }]}
+        title={service.name}
+        lede={
+          <>
+            {service.lede} <Flag kind="slp" />
+          </>
+        }
+      >
         <ModeTags service={service} />
       </PageHead>
       <div className="wrap page-body cols2">

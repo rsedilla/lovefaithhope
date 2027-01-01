@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { shot } from './helpers';
+import { hiddenFocus, shot } from './helpers';
 
 // PWA checks (SKILL.md §9): manifest, service worker scope, the precache never holds /api/
 // or private paths, and offline navigation to a page that isn't saved shows /offline.
@@ -113,6 +113,18 @@ test('update: a new release waits, the bar offers Refresh, and old precache entr
   await expect(bar).toBeHidden();
   await page.getByRole('link', { name: /Speech Therapy e-Clinic, home/ }).click();
   await expect(bar).toBeVisible();
+
+  // Keyboard focus never stops behind the bar, also with very large text, when it takes more room (WCAG 2.4.11).
+  const size = page.viewportSize()!;
+  for (const [width, height] of [[195, 422], [260, 563], [320, 568]] as const) {
+    await page.setViewportSize({ width, height });
+    for (const url of ['/', '/services', '/request']) {
+      await page.goto(url, { waitUntil: 'load' });
+      await expect(bar).toBeVisible();
+      expect(await hiddenFocus(page), `${url} at ${width}px`).toEqual([]);
+    }
+  }
+  await page.setViewportSize(size);
 
   // Refresh: the waiting worker takes over, the page reloads, and the old revision is removed.
   const reloaded = page.waitForEvent('load');

@@ -1,5 +1,5 @@
 import { type Page, expect, test } from '@playwright/test';
-import { expectNoAxeViolations, shot, watchConsole } from './helpers';
+import { expectNoAxeViolations, hiddenFocus, shot, watchConsole } from './helpers';
 
 // Every public page (Option B look; the testimonials page is absent while there are no stories, option-b.spec.ts), at phone and laptop size: one h1, no console
 // errors or CSP violations, WCAG 2.2 AA axe checks, and a full-page screenshot.
@@ -126,7 +126,7 @@ async function cutOff(page: Page): Promise<string[]> {
   });
 }
 
-for (const [width, spaced] of [[195, false], [320, false], [340, false], [360, false], [390, false], [320, true], [390, true]] as const) {
+for (const [width, spaced] of [[195, false], [260, false], [300, false], [320, false], [340, false], [360, false], [390, false], [320, true], [390, true]] as const) {
   test(`nothing cut off on any public page at ${width} px${spaced ? ' with wider text spacing' : ''}`, async ({ browser }, info) => {
     const ctx = await browser.newContext({ ...info.project.use, viewport: { width, height: 800 }, bypassCSP: true });
     const page = await ctx.newPage();
@@ -162,43 +162,6 @@ test('at 195 px Menu opens and its links can be used', async ({ page }) => {
   await expect(page).toHaveURL(/\/fees$/);
 });
 
-/** Tabs through the whole page; returns each focused item that a fixed or sticky bar hides completely (WCAG 2.4.11). */
-async function hiddenFocus(page: Page): Promise<string[]> {
-  const hidden: string[] = [];
-  for (let i = 0; i < 150; i += 1) {
-    await page.keyboard.press('Tab');
-    const at = await page.evaluate(() => {
-      const el = document.activeElement as HTMLElement | null;
-      if (!el || el === document.body) return null;
-      const r = el.getBoundingClientRect();
-      const overlay = (n: Element | null) => {
-        for (let e = n; e && e !== document.body; e = e.parentElement) {
-          if (['fixed', 'sticky'].includes(getComputedStyle(e).position) && !e.contains(el)) return true;
-        }
-        return false;
-      };
-      // Look at points over the item: it is hidden when every one is off the screen or covered by a bar.
-      let seen = false;
-      for (const fx of [0.05, 0.5, 0.95]) {
-        for (const fy of [0.1, 0.5, 0.9]) {
-          const x = r.left + r.width * fx;
-          const y = r.top + r.height * fy;
-          if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) continue;
-          if (!overlay(document.elementFromPoint(x, y))) seen = true;
-        }
-      }
-      return { seen, name: `${el.tagName} "${(el.getAttribute('aria-label') ?? el.textContent ?? '').trim().slice(0, 30)}" ${Math.round(r.top)}-${Math.round(r.bottom)}` };
-    });
-    if (at === null) {
-      // Every page has at least the skip link, the logo, its own links and the footer's: fewer means Tab didn't work.
-      expect(i, 'Tab stops on the page').toBeGreaterThanOrEqual(8);
-      return hidden;
-    }
-    if (!at.seen) hidden.push(at.name);
-  }
-  throw new Error('more than 150 Tab stops');
-}
-
 for (const [width, height, what] of [[390, 844, 'phone'], [683, 450, '200 % zoom'], [320, 568, 'small phone']] as const) {
   test(`keyboard focus is never hidden behind a bar: ${what} ${width}x${height}`, async ({ page }, info) => {
     test.skip(info.project.name !== 'laptop', 'Sizes are set in the test');
@@ -224,4 +187,19 @@ test('prepare online: the two Zoom lines carry a flag (SKILL.md §16.83)', async
   await page.goto('/prepare-online');
   await expect(page.locator('main p', { hasText: 'Only the people you have told the therapist about join the call.' }).locator('.flag')).toHaveText(['NEEDS SLP APPROVAL']);
   await expect(page.locator('main li', { hasText: 'The therapist keeps a Zoom waiting room and passcode on.' }).locator('.flag')).toHaveText(['NEEDS SLP APPROVAL']);
+});
+
+test('service introductions, the "What we work on" list and the language line carry a flag (SKILL.md §14.1)', async ({ page }) => {
+  const slp = ['NEEDS SLP APPROVAL'];
+  await page.goto('/services');
+  await expect(page.locator('.svc')).toHaveCount(3);
+  for (const card of await page.locator('.svc').all()) await expect(card.locator('.flag')).toHaveText(slp);
+  for (const slug of ['parent-coaching', 'speech-therapy', 'aac']) {
+    await page.goto(`/services/${slug}`);
+    await expect(page.locator('.page-head .lede .flag'), slug).toHaveText(slp);
+  }
+  await page.goto('/services/speech-therapy');
+  await expect(page.locator('h2:text-is("What we work on") + ul + p .flag')).toHaveText(slp);
+  await page.goto('/services/parent-coaching');
+  await expect(page.locator('li', { hasText: 'Keep using the language you are most comfortable with.' }).locator('.flag')).toHaveText(slp);
 });

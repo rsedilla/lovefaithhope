@@ -31,6 +31,7 @@ export interface Service {
   readonly fillClass: string;
   readonly modes: readonly ModeTag[];
   readonly note?: string;
+  /** Card text and page introduction: NEEDS SLP APPROVAL. Wherever one is shown, a flag goes with it (§14.1). */
   readonly short: string;
   readonly lede: string;
   readonly first: string;
@@ -72,7 +73,7 @@ export const SERVICES: readonly Service[] = [
           <li>Online by Zoom, or face-to-face in Binondo.</li>
           <li>
             Families who speak more than one language at home are welcome. Keep using the
-            language you are most comfortable with.
+            language you are most comfortable with. <Flag kind="slp" />
           </li>
         </ul>
         <SafetyBox lines={['child', 'meals']} />
@@ -104,6 +105,9 @@ export const SERVICES: readonly Service[] = [
           <li>Telling stories and having conversations</li>
           <li>Grammar, including for bilingual children</li>
         </ul>
+        <p>
+          <Flag kind="slp" />
+        </p>
         <h2>What a session involves</h2>
         <p>
           Play-based activities with the therapist, matched to your child&apos;s goals. You watch or

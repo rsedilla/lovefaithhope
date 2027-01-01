@@ -53,3 +53,40 @@ export const SAMPLE = {
   phone: '0917 123 4567',
   email: 'ana.halimbawa@example.invalid',
 } as const;
+
+/** Tabs through the whole page; returns each focused item that a fixed or sticky bar hides completely (WCAG 2.4.11). */
+export async function hiddenFocus(page: Page): Promise<string[]> {
+  const hidden: string[] = [];
+  for (let i = 0; i < 150; i += 1) {
+    await page.keyboard.press('Tab');
+    const at = await page.evaluate(() => {
+      const el = document.activeElement as HTMLElement | null;
+      if (!el || el === document.body) return null;
+      const r = el.getBoundingClientRect();
+      const overlay = (n: Element | null) => {
+        for (let e = n; e && e !== document.body; e = e.parentElement) {
+          if (['fixed', 'sticky'].includes(getComputedStyle(e).position) && !e.contains(el)) return true;
+        }
+        return false;
+      };
+      // Look at points over the item: it is hidden when every one is off the screen or covered by a bar.
+      let seen = false;
+      for (const fx of [0.05, 0.5, 0.95]) {
+        for (const fy of [0.1, 0.5, 0.9]) {
+          const x = r.left + r.width * fx;
+          const y = r.top + r.height * fy;
+          if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) continue;
+          if (!overlay(document.elementFromPoint(x, y))) seen = true;
+        }
+      }
+      return { seen, name: `${el.tagName} "${(el.getAttribute('aria-label') ?? el.textContent ?? '').trim().slice(0, 30)}" ${Math.round(r.top)}-${Math.round(r.bottom)}` };
+    });
+    if (at === null) {
+      // Every page has at least the skip link, the logo, its own links and the footer's: fewer means Tab didn't work.
+      expect(i, 'Tab stops on the page').toBeGreaterThanOrEqual(8);
+      return hidden;
+    }
+    if (!at.seen) hidden.push(at.name);
+  }
+  throw new Error('more than 150 Tab stops');
+}

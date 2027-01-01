@@ -99,7 +99,7 @@
   html { -webkit-text-size-adjust: 100%; scroll-padding-top: 96px; }
   /* Keyboard focus never stops behind the fixed bars (WCAG 2.4.11): the phone bar, and the "new version" bar above it. */
   @media (max-width: 899px) { html:has(.actionbar) { scroll-padding-bottom: calc(92px + env(safe-area-inset-bottom)); } }
-  html:has(.update-bar) { scroll-padding-bottom: calc(190px + env(safe-area-inset-bottom)); }
+  html:has(.update-bar) { scroll-padding-bottom: calc(205px + env(safe-area-inset-bottom)); }
   body { margin: 0; font-family: var(--font-sans); font-size: 16px; line-height: 1.55; color: var(--text); background: var(--bg); overflow-wrap: break-word; }
   h1, h2, h3, p, ul, ol, dl, dd, figure, blockquote { margin: 0; }
   h1, h2 { font-family: var(--font-head); font-weight: 900; color: var(--head); letter-spacing: -0.02em; line-height: 1.04; }
@@ -243,8 +243,8 @@
     .logo-word .tl { width: 0; min-width: 100%; }
     .menu-btn { padding: 0 12px; }
   }
-  /* Very large text on a phone (about 200 %): Menu goes under the logo, and the header scrolls away to leave room. */
-  @media (max-width: 259px) {
+  /* Very large text on a phone (about 130 % and up): Menu goes under the logo, and the header scrolls away to leave room. */
+  @media (max-width: 299px) {
     html { scroll-padding-top: 16px; }
     .topbar { position: static; }
     .topbar .bar { flex-wrap: wrap; padding-top: 8px; padding-bottom: 8px; }
@@ -640,12 +640,13 @@
   .actionbar .btn-primary + .btn-ghost { flex: 0 0 auto; padding: 0 18px; }
   /* Short of room, "Request an assessment" takes two lines and Call keeps its place; with very large text they stack. */
   .actionbar .btn-primary { white-space: normal; min-width: 0; }
-  @media (max-width: 259px) {
+  @media (max-width: 299px) {
     .actionbar { flex-direction: column; gap: 8px; padding-top: 8px; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
     .actionbar .btn, .actionbar .btn-primary + .btn-ghost { flex: none; min-height: 44px; }
     body:has(.actionbar) { padding-bottom: calc(114px + env(safe-area-inset-bottom)); }
     html:has(.actionbar) { scroll-padding-bottom: calc(126px + env(safe-area-inset-bottom)); }
     .update-bar { bottom: calc(122px + env(safe-area-inset-bottom)); }
+    html:has(.actionbar):has(.update-bar) { scroll-padding-bottom: calc(264px + env(safe-area-inset-bottom)); }
     /* One column and breakable words, so the page itself isn't wider than the screen. */
     body { overflow-wrap: anywhere; }
     .hero h1, .page-head h1, .center-page h1 { font-size: 28px; }
