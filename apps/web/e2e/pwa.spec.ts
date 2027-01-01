@@ -105,6 +105,15 @@ test('update: a new release waits, the bar offers Refresh, and old precache entr
   expect(await offlineKeys()).toContain(oldKey);
   await shot(page, info, '40-update-ready');
 
+  // Refresh reloads the page, so the bar waits while the request form holds answers, and comes back after.
+  await page.getByRole('link', { name: 'Request an assessment' }).first().click();
+  await expect(page.locator('#who-child')).toBeVisible();
+  await expect(bar).toBeVisible();
+  await page.locator('#who-child').check();
+  await expect(bar).toBeHidden();
+  await page.getByRole('link', { name: /Speech Therapy e-Clinic, home/ }).click();
+  await expect(bar).toBeVisible();
+
   // Refresh: the waiting worker takes over, the page reloads, and the old revision is removed.
   const reloaded = page.waitForEvent('load');
   await bar.getByRole('button', { name: 'Refresh' }).click();

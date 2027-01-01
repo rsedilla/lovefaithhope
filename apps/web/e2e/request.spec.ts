@@ -1,4 +1,4 @@
-import { type Page, expect, test } from '@playwright/test';
+import { type Locator, type Page, expect, test } from '@playwright/test';
 import { SAMPLE, expectNoAxeViolations, shot, watchConsole } from './helpers';
 
 // Request form states (PRD FR-09–FR-11, SKILL.md §8.16–8.18, §13.10). The "sent" test goes
@@ -173,4 +173,302 @@ test('nothing typed is kept in browser storage (SKILL.md §9.9)', async ({ page 
   const stored = await page.evaluate(() => JSON.stringify({ l: { ...localStorage }, s: { ...sessionStorage } }));
   expect(stored).not.toContain(SAMPLE.email);
   expect(stored).not.toContain('Halimbawa');
+});
+
+// ---------- Fixes after the first Launch 1 website test (qa/2027-01-02-launch-1.md M1, M4, M5, L1, L2, L5; parent F1, F5) ----------
+
+const SEND = '**/api/v1/assessment-requests';
+const received = { status: 202, contentType: 'application/json', body: JSON.stringify({ status: 'received' }) };
+const problem = (status: number, code: string, more: object = {}) => ({
+  status,
+  contentType: 'application/problem+json',
+  body: JSON.stringify({ type: 'about:blank', title: 'x', status, code, ...more }),
+});
+const step = (page: Page, n: number) => expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', String(n));
+const unknown = (page: Page): Locator => page.locator('.status-fail', { hasText: "We can't tell if your request was sent" });
+
+/** From another page of the site, as most families arrive, so Back from step 1 has somewhere to go. */
+async function openFromServices(page: Page): Promise<void> {
+  await page.goto('/services', { waitUntil: 'networkidle' });
+  await page.goto('/request', { waitUntil: 'networkidle' });
+}
+
+test('the Privacy notice opens in a new tab, says so, and the answers stay', async ({ page, context }) => {
+  await openFromServices(page);
+  await fillValid(page);
+  const link = page.locator('.consent').getByRole('link', { name: 'Privacy notice (opens in a new tab)' });
+  await expect(link).toHaveAttribute('rel', /noopener/);
+  const opened = context.waitForEvent('page');
+  await link.click();
+  await expect((await opened).locator('h1')).toHaveText('Privacy notice');
+  await expect(page.locator('.review')).toContainText(SAMPLE.email);
+  await expect(page.locator('#consent')).toBeChecked();
+  // No other link inside the form's own steps leaves the page in this tab.
+  const leaving = await page.locator('form.form a').evaluateAll((as) => as.filter((a) => (a as HTMLAnchorElement).target !== '_blank').length);
+  expect(leaving).toBe(0);
+});
+
+test("the browser's Back and Forward move between steps with the answers kept, one press per step", async ({ page }) => {
+  const problems = watchConsole(page);
+  await openFromServices(page);
+  await fillValid(page);
+  await step(page, 3);
+  await page.goBack();
+  await step(page, 2);
+  await expect(page.getByRole('heading', { level: 2, name: 'Your details' })).toBeFocused();
+  await expect(page.getByLabel('Your name')).toHaveValue(SAMPLE.name);
+  await page.goBack();
+  await step(page, 1);
+  await expect(page.getByRole('radio', { name: 'My child' })).toBeChecked();
+  await expect(page.getByLabel('Their age')).toHaveValue('3-5');
+  await page.goForward();
+  await step(page, 2);
+  await page.goForward();
+  await step(page, 3);
+  await expect(page.locator('.review')).toContainText(SAMPLE.email);
+  await expect(page.locator('#consent')).toBeChecked();
+
+  // History holds the step number only: no answer in its state, the address or any storage (SKILL.md §9.9).
+  const kept = await page.evaluate(() =>
+    JSON.stringify([history.state, location.href, { ...localStorage }, { ...sessionStorage }, document.cookie]),
+  );
+  expect(await page.evaluate(() => Object.keys(history.state).filter((k) => !/^__(NA|PRIVATE_NEXTJS)/.test(k)))).toEqual(['lfhStep']);
+  for (const secret of [SAMPLE.name, SAMPLE.email, '0917', 'speech', '3-5', '"child"', 'either']) expect(kept).not.toContain(secret);
+  await expect(page).toHaveURL(/\/request$/);
+
+  await page.goBack();
+  await page.goBack();
+  await step(page, 1);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/services$/);
+  expect(problems).toEqual([]);
+});
+
+test("the form's own Back, Change and error links leave no extra Back presses", async ({ page }) => {
+  await openFromServices(page);
+  await fillValid(page);
+  await page.getByRole('button', { name: 'Change who it’s for' }).click();
+  await expect(page.locator('#who-child')).toBeFocused();
+  await page.getByRole('button', { name: 'Continue to your details' }).click();
+  await page.getByRole('button', { name: 'Back' }).click();
+  await page.getByRole('button', { name: 'Continue to your details' }).click(); // at once: the move back may still be running
+  await page.getByRole('button', { name: 'Continue to review' }).click();
+  await step(page, 3);
+
+  // The API refuses a field of step 1 and one of step 2: the form opens step 1, and its summary can jump on to step 2.
+  await page.route(SEND, (route) =>
+    route.fulfill(problem(400, 'validation_failed', { errors: [{ field: 'email', code: 'isEmail' }, { field: 'age', code: 'isIn' }] })),
+  );
+  await page.getByRole('button', { name: 'Send request' }).click();
+  await step(page, 1);
+  await expect(page.locator('.err-summary')).toBeFocused();
+  await page.locator('.err-summary').getByRole('link', { name: 'Email' }).click();
+  await step(page, 2);
+  await expect(page.getByLabel('Email')).toBeFocused();
+  await expect(page.getByLabel('Email')).toHaveValue(SAMPLE.email);
+  await page.goBack();
+  await step(page, 1);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/services$/);
+});
+
+test('Back keeps the answers after the skip link was used', async ({ page }) => {
+  await openFromServices(page);
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter'); // "Skip to main content" adds a history entry of its own
+  await expect(page).toHaveURL(/#main$/);
+  await fillValid(page);
+  await page.goBack();
+  await step(page, 2);
+  await expect(page.getByLabel('Your name')).toHaveValue(SAMPLE.name);
+  await page.goBack();
+  await step(page, 1);
+  await expect(page.getByLabel('Which service are you asking about?')).toHaveValue('speech');
+});
+
+test('Forward never opens a step whose earlier answers are missing', async ({ page }) => {
+  await openFromServices(page);
+  await fillValid(page);
+  await page.goBack();
+  await step(page, 2);
+  await page.getByLabel('Your name').fill('');
+  await page.goForward();
+  await expect(page.getByLabel('Your name')).toBeVisible();
+  await step(page, 2);
+});
+
+test('a reload on step 3 starts at an empty step 1, and one Back leaves the form', async ({ page }) => {
+  await openFromServices(page);
+  await fillValid(page);
+  await page.reload({ waitUntil: 'networkidle' });
+  await step(page, 1);
+  await expect(page.getByRole('radio', { name: 'My child' })).not.toBeChecked();
+  await expect.poll(() => page.evaluate(() => history.state?.lfhStep)).toBe(1);
+  await page.goForward();
+  await expect(page.getByRole('button', { name: 'Continue to your details' })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => history.state?.lfhStep)).toBe(1);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/services$/);
+});
+
+test('after "Request sent", Back leaves the form and never shows the old answers', async ({ page }) => {
+  await openFromServices(page);
+  await fillValid(page);
+  await page.route(SEND, (route) => route.fulfill(received));
+  await page.getByRole('button', { name: 'Send request' }).click();
+  await expect(page.locator('.status-ok').getByRole('heading')).toBeFocused();
+  await expect.poll(() => page.evaluate(() => history.state?.lfhStep)).toBe(1);
+  await page.goForward();
+  await expect(page.locator('.status-ok')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => history.state?.lfhStep)).toBe(1);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/services$/);
+  await page.goForward();
+  await step(page, 1);
+  await expect(page.getByRole('radio', { name: 'My child' })).not.toBeChecked();
+  await expect(page.locator('main')).not.toContainText(SAMPLE.name);
+});
+
+test('the answer is lost after the API accepted: "We can\'t tell", and trying again sends no second email', async ({ page }, info) => {
+  await page.setExtraHTTPHeaders({ 'x-test-client-ip': info.project.name === 'phone' ? '198.51.100.201' : '198.51.100.202' });
+  await page.goto('/request', { waitUntil: 'networkidle' });
+  await fillValid(page);
+  const keys: string[] = [];
+  const answers: number[] = [];
+  await page.route(SEND, async (route) => {
+    keys.push(route.request().headers()['idempotency-key'] ?? '');
+    const res = await route.fetch(); // the real API, which accepts the request
+    answers.push(res.status());
+    if (keys.length === 1) await route.abort('connectionreset');
+    else await route.fulfill({ response: res });
+  });
+  await page.getByRole('button', { name: 'Send request' }).click();
+  await expect(unknown(page)).toBeFocused();
+  await expect(unknown(page)).toContainText('The connection dropped before we got an answer.');
+  await expect(unknown(page).locator('.flag')).toHaveText('NEEDS CLINIC APPROVAL');
+  await expect(page.locator('main')).not.toContainText("wasn't sent");
+  await expect(page.locator('main')).not.toContainText('nothing was saved');
+  await expect(unknown(page).getByRole('link', { name: /Call \+63/ })).toBeVisible();
+  await expect(unknown(page).getByRole('link', { name: /Messenger/ })).toBeVisible();
+  await expectNoAxeViolations(page);
+
+  await unknown(page).getByRole('button', { name: 'Try sending again' }).click();
+  await expect(page.locator('.review')).toContainText(SAMPLE.name);
+  await expect(page.getByRole('button', { name: 'Send request' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.status-ok')).toBeVisible();
+  expect(answers).toEqual([202, 202]);
+  expect(keys[1]).toBe(keys[0]); // the API answers a known key without sending again (api test "retries")
+});
+
+for (const [name, answer, text] of [
+  ['a proxy page', { status: 502, contentType: 'text/html', body: '<h1>Bad gateway</h1>' }, 'We didn’t get a clear answer'],
+  ['a sign-in page of a public Wi-Fi', { status: 200, contentType: 'text/html', body: '<h1>Welcome</h1>' }, 'before we got an answer'],
+  ['an unexpected error in our API', problem(500, 'internal_error'), 'We didn’t get a clear answer'],
+  ['the first try still being handled', problem(409, 'request_in_progress'), 'may still be on its way'],
+] as const) {
+  test(`unknown result, not "wasn't sent": ${name}`, async ({ page }) => {
+    await page.goto('/request', { waitUntil: 'networkidle' });
+    await fillValid(page);
+    await page.route(SEND, (route) => route.fulfill(answer));
+    await page.getByRole('button', { name: 'Send request' }).click();
+    await expect(unknown(page)).toContainText(text);
+    await expect(page.locator('main')).not.toContainText("wasn't sent");
+  });
+}
+
+test('after an unknown result, a refused retry does not claim that nothing was sent', async ({ page }) => {
+  await page.goto('/request', { waitUntil: 'networkidle' });
+  await fillValid(page);
+  let n = 0;
+  await page.route(SEND, (route) => (++n === 1 ? route.abort('connectionreset') : route.fulfill(problem(429, 'rate_limited'))));
+  await page.getByRole('button', { name: 'Send request' }).click();
+  await unknown(page).getByRole('button', { name: 'Try sending again' }).click();
+  await page.getByRole('button', { name: 'Send request' }).click();
+  await expect(unknown(page)).toContainText('We can’t take another try from this connection right now.');
+  await expect(page.locator('main')).not.toContainText('was not sent');
+});
+
+test('no answer in 20 seconds: stops waiting and says it can\'t tell; Back waits while sending', async ({ page }) => {
+  await page.clock.install();
+  await page.goto('/request', { waitUntil: 'networkidle' });
+  await fillValid(page);
+  await page.route(SEND, () => {}); // never answered
+  const send = page.getByRole('button', { name: 'Send request' });
+  await send.focus();
+  await page.keyboard.press('Enter');
+  const busy = page.getByRole('button', { name: 'Sending your request' });
+  await expect(busy).toBeDisabled();
+  await expect(busy).toBeFocused(); // keyboard focus isn't dropped to the top of the page
+  await page.evaluate(() => history.back());
+  await expect.poll(() => page.evaluate(() => history.state?.lfhStep)).toBe(3);
+  await expect(busy).toBeVisible();
+  await page.clock.runFor(21_000);
+  await expect(unknown(page)).toBeFocused();
+  await expect(unknown(page)).toContainText('may still be on its way');
+});
+
+test('an error goes away when its answer is corrected, and typing never adds one', async ({ page }) => {
+  await page.goto('/request', { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: 'Continue to your details' }).click();
+  const summary = page.locator('.err-summary');
+  await expect(summary.getByRole('listitem')).toHaveCount(4);
+  await page.getByLabel('Which service are you asking about?').selectOption('speech');
+  await expect(page.locator('#e-svc')).toBeHidden();
+  await expect(page.locator('#svc')).toHaveAttribute('aria-invalid', 'false');
+  await expect(summary.getByRole('link', { name: 'Service' })).toHaveCount(0);
+  await expect(summary.getByRole('heading')).toHaveText('Please check 3 things');
+  await fillStep1(page);
+  await expect(summary).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Continue to your details' }).click();
+  await page.getByLabel('Mobile number').pressSequentially('12');
+  await expect(page.locator('.err:visible')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Continue to review' }).click();
+  await expect(summary.getByRole('listitem')).toHaveCount(3);
+  await page.getByLabel('Email').fill('ana');
+  await expect(page.locator('#e-email')).toBeVisible(); // still wrong
+  await page.getByLabel('Email').fill(SAMPLE.email);
+  await expect(page.locator('#e-email')).toBeHidden();
+  await expect(summary.getByRole('listitem')).toHaveCount(2);
+});
+
+test('the form is drawn once: answers given before the script is ready stay, and never reach the address', async ({ page }) => {
+  const problems = watchConsole(page);
+  let release: () => void = () => {};
+  const held = new Promise<void>((r) => (release = r));
+  await page.route('**/_next/static/**/*.js', async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto('/request', { waitUntil: 'commit' });
+  await page.getByRole('radio', { name: 'My child' }).check();
+  await page.getByRole('radio', { name: 'Either is fine' }).check();
+  await page.getByLabel('Which service are you asking about?').selectOption('speech');
+  await page.evaluate(() => document.querySelector('form.form')!.setAttribute('data-first-drawing', ''));
+  await page.getByRole('button', { name: 'Continue to your details' }).click(); // too early: nothing may happen
+  await expect(page).toHaveURL(/\/request$/);
+  release();
+  await expect(page.getByLabel('Their age').locator('option')).toHaveCount(5); // the script took over the choice "My child"
+  await expect(page.locator('form.form')).toHaveAttribute('data-first-drawing', '');
+  await expect(page.getByRole('radio', { name: 'My child' })).toBeChecked();
+  await expect(page.getByRole('radio', { name: 'Either is fine' })).toBeChecked();
+  await expect(page.getByLabel('Which service are you asking about?')).toHaveValue('speech');
+  await page.getByLabel('Their age').selectOption('3-5');
+  await page.getByRole('button', { name: 'Continue to your details' }).click();
+  await step(page, 2);
+  await expect(page).toHaveURL(/\/request$/);
+  expect(problems).toEqual([]);
+});
+
+test('?service= pre-selects on a direct visit too, can be changed, and an unknown value is ignored', async ({ page }) => {
+  const problems = watchConsole(page);
+  const service = page.getByLabel('Which service are you asking about?');
+  await page.goto('/request?service=aac');
+  await expect(service).toHaveValue('aac');
+  await service.selectOption('');
+  await expect(service).toHaveValue('');
+  await page.goto('/request?service=nonsense', { waitUntil: 'networkidle' });
+  await expect(service).toHaveValue('');
+  expect(problems).toEqual([]);
 });
