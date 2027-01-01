@@ -15,6 +15,7 @@ import {
   furthestStep,
   hasAnswers,
   readAnswer,
+  unsettledAfter,
   type Answers,
   type FieldKey,
   type SendResult,
@@ -183,8 +184,10 @@ export function RequestForm() {
   const focusAfterStep = useRef<string | 'heading' | null>(null);
   // One Idempotency-Key per distinct set of answers, so a double tap or a retry of the same
   // answers never sends two emails (SKILL.md §15.9).
-  // `unsettled`: a try with this key ended without a known result.
-  const attempt = useRef<{ key: string; body: string; unsettled: boolean } | null>(null);
+  const attempt = useRef<{ key: string; body: string } | null>(null);
+  // An earlier try, with these or other answers, ended without a known result. Only a send that succeeds settles it:
+  // until then no later refusal may claim that the clinic has nothing.
+  const unsettled = useRef(false);
   const steps = useRef<StepHistory | null>(null);
   const latest = useRef({ a, status });
 
@@ -311,7 +314,10 @@ export function RequestForm() {
     show(STEP_OF[key]);
   }
 
-  /** From a failed or unknown send, back to the review with focus on Send. The same answers keep the same key. */
+  /**
+   * From a failed or unknown send, back to the review with focus on Send. It sends nothing itself. Unchanged answers go
+   * out with the same key; changed ones are a new request with a new key, and an unsettled earlier try stays unsettled.
+   */
   function tryAgain() {
     focusAfterStep.current = 'send';
     setStatus('form');
@@ -333,7 +339,7 @@ export function RequestForm() {
       ...(a.website ? { website: a.website } : {}),
     };
     const body = JSON.stringify(payload);
-    if (!attempt.current || attempt.current.body !== body) attempt.current = { key: newKey(), body, unsettled: false };
+    if (!attempt.current || attempt.current.body !== body) attempt.current = { key: newKey(), body };
     const current = attempt.current;
 
     setStatus('sending');
@@ -341,7 +347,7 @@ export function RequestForm() {
     const stop = new AbortController();
     const timer = setTimeout(() => stop.abort(), SEND_TIMEOUT_MS);
     const unknown = (reason: UnknownReason) => {
-      current.unsettled = true;
+      unsettled.current = true;
       setUnknownReason(reason);
       setStatus('unknown');
     };
@@ -352,7 +358,8 @@ export function RequestForm() {
         headers: { Accept: 'application/json' },
         signal: stop.signal,
       });
-      const result = readAnswer(response.status, data ?? error, current.unsettled);
+      const result = readAnswer(response.status, data ?? error, unsettled.current);
+      unsettled.current = unsettledAfter(unsettled.current, result);
       if (result === 'sent') {
         setGiven(UNTOUCHED);
         attempt.current = null;
@@ -371,6 +378,10 @@ export function RequestForm() {
           setStatus('form');
           show(STEP_OF[ordered[0]!]);
           showErrors(ordered);
+          return;
+        }
+        if (unsettled.current) {
+          unknown('unclear'); // refused without naming an answer we show: say nothing about the earlier try
           return;
         }
       }

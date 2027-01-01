@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { clientErrors, errorsAfterChange, furthestStep, hasAnswers, readAnswer } from '../src/lib/request-form.ts';
+import { clientErrors, errorsAfterChange, furthestStep, hasAnswers, readAnswer, unsettledAfter } from '../src/lib/request-form.ts';
 
 const EMPTY = { who: '', age: '', service: '', mode: '', name: '', phone: '', email: '', message: '', consent: false, website: '' };
 const STEP1 = { ...EMPTY, who: 'child', age: '3-5', service: 'speech', mode: 'online' };
@@ -63,9 +63,27 @@ describe('what an answer to a send means (SKILL.md §8.17, §15.9)', () => {
     }
   });
 
-  it('a later refusal does not settle an earlier try, but refused answers do', () => {
+  it('a later refusal does not settle an earlier try; refused answers still show their errors', () => {
     assert.equal(readAnswer(503, problem(503, 'send_failed'), true), 'unclear');
     assert.equal(readAnswer(429, problem(429, 'rate_limited'), true), 'limited');
     assert.equal(readAnswer(400, problem(400, 'validation_failed'), true), 'fields');
+  });
+
+  it('an earlier try stays unsettled through changed answers and refusals, until a send succeeds', () => {
+    let unsettled = unsettledAfter(false, readAnswer(502, '<h1>Bad gateway</h1>', false));
+    assert.equal(unsettled, true);
+    for (const [status, code, shown] of [
+      [400, 'validation_failed', 'fields'],
+      [429, 'rate_limited', 'limited'],
+      [503, 'send_failed', 'unclear'],
+    ]) {
+      const result = readAnswer(status, problem(status, code), unsettled);
+      assert.equal(result, shown);
+      unsettled = unsettledAfter(unsettled, result);
+      assert.equal(unsettled, true, code);
+    }
+    assert.equal(unsettledAfter(true, 'sent'), false);
+    // With no earlier unknown try, a plain refusal leaves nothing open.
+    for (const plain of ['fields', 'busy', 'general']) assert.equal(unsettledAfter(false, plain), false);
   });
 });

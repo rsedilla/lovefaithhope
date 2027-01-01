@@ -389,6 +389,41 @@ test('after an unknown result, a refused retry does not claim that nothing was s
   await expect(page.locator('main')).not.toContainText('was not sent');
 });
 
+for (const [name, refusal, text] of [
+  ['rate limited', problem(429, 'rate_limited'), 'We can’t take another try from this connection right now.'],
+  ['send failed', problem(503, 'send_failed'), 'We didn’t get a clear answer.'],
+  ['refused without a field', problem(400, 'validation_failed'), 'We didn’t get a clear answer.'],
+] as const) {
+  test(`after an unknown result, changed answers do not settle the first try: ${name}`, async ({ page }) => {
+    await page.goto('/request', { waitUntil: 'networkidle' });
+    await fillValid(page);
+    const keys: string[] = [];
+    await page.route(SEND, async (route) => {
+      keys.push(route.request().headers()['idempotency-key'] ?? '');
+      if (keys.length === 1) await route.abort('connectionreset');
+      // The second try has a changed name, which the API refuses: that says nothing about the first try.
+      else if (keys.length === 2) await route.fulfill(problem(400, 'validation_failed', { errors: [{ field: 'name', message: 'x' }] }));
+      else await route.fulfill(refusal);
+    });
+    const sendChanged = async (value: string) => {
+      await page.locator('#name').fill(value);
+      await page.getByRole('button', { name: 'Continue to review' }).click();
+      await page.getByRole('button', { name: 'Send request' }).click();
+    };
+    await page.getByRole('button', { name: 'Send request' }).click();
+    await unknown(page).getByRole('button', { name: 'Try sending again' }).click();
+    await page.getByRole('button', { name: /Change.*details/ }).click();
+    await sendChanged('Ana Halimbawa Uno');
+    await step(page, 2);
+    await expect(page.locator('#name')).toHaveAttribute('aria-invalid', 'true');
+    await sendChanged('Ana Halimbawa Dos');
+    await expect(unknown(page)).toContainText(text);
+    await expect(page.locator('main')).not.toContainText("wasn't sent");
+    await expect(page.locator('main')).not.toContainText('nothing was saved');
+    expect(new Set(keys).size).toBe(3); // each changed version is its own request
+  });
+}
+
 test('no answer in 20 seconds: stops waiting and says it can\'t tell; Back waits while sending', async ({ page }) => {
   await page.clock.install();
   await page.goto('/request', { waitUntil: 'networkidle' });
