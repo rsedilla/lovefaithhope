@@ -97,6 +97,9 @@
   *, *::before, *::after { box-sizing: border-box; }
   [hidden] { display: none !important; }
   html { -webkit-text-size-adjust: 100%; scroll-padding-top: 96px; }
+  /* Keyboard focus never stops behind the fixed bars (WCAG 2.4.11): the phone bar, and the "new version" bar above it. */
+  @media (max-width: 899px) { html:has(.actionbar) { scroll-padding-bottom: calc(92px + env(safe-area-inset-bottom)); } }
+  html:has(.update-bar) { scroll-padding-bottom: calc(190px + env(safe-area-inset-bottom)); }
   body { margin: 0; font-family: var(--font-sans); font-size: 16px; line-height: 1.55; color: var(--text); background: var(--bg); overflow-wrap: break-word; }
   h1, h2, h3, p, ul, ol, dl, dd, figure, blockquote { margin: 0; }
   h1, h2 { font-family: var(--font-head); font-weight: 900; color: var(--head); letter-spacing: -0.02em; line-height: 1.04; }
@@ -184,6 +187,8 @@
   .btn-block { width: 100%; }
   .btn[disabled] { opacity: 0.85; cursor: progress; }
   .btn[aria-disabled='true'] { background: var(--surf2); color: var(--text); border-color: var(--line); box-shadow: none; cursor: not-allowed; }
+  /* Waiting (sending, or offline) but still holding keyboard focus: looks like the disabled primary button. */
+  .btn.is-waiting[aria-disabled='true'] { background: var(--btn-bg); color: var(--btn-fg); border-color: transparent; box-shadow: var(--btn-shadow); opacity: 0.85; cursor: progress; }
   @media (forced-colors: active) { .btn { border-color: ButtonText; } }
   .link-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 4px; font-weight: 600; color: var(--link); text-decoration: underline; text-underline-offset: 3px; background: none; border: 0; cursor: pointer; font-size: 16px; }
   .icon-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 44px; min-height: 44px; padding: 0 16px; border-radius: var(--radius-pill); background: var(--surf); border: 2px solid var(--sec-line); cursor: pointer; font-size: 16px; font-weight: 600; color: var(--link); }
@@ -213,15 +218,17 @@
   .tile-ic .ic { width: 24px; height: 24px; }
 
   /* ---------- Public header (spec §2) ---------- */
-  .logo { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--color-navy); min-height: 44px; flex: none; }
+  .logo { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--color-navy); min-height: 44px; flex: 0 1 auto; min-width: 0; }
   .logo-mark { --s: 0.26; position: relative; flex: none; overflow: hidden; width: calc(180px * var(--s)); height: calc(200px * var(--s)); background: var(--color-white); border-radius: 12px; }
   .logo-mark img { position: absolute; max-width: none; width: calc(389px * var(--s)); height: calc(315px * var(--s)); left: calc(-125px * var(--s)); top: calc(-18px * var(--s)); }
-  .logo-word { display: flex; flex-direction: column; line-height: 1.1; }
+  /* When the header is short of room, the tagline takes two lines so Menu is never cut off. */
+  .logo-word { display: flex; flex-direction: column; line-height: 1.1; min-width: 0; }
   .logo-word b { font-family: var(--font-head); font-weight: 900; font-size: 19px; letter-spacing: -0.01em; white-space: nowrap; }
   .logo-word .w1 { color: var(--color-sage); }
   .logo-word .w2 { color: var(--color-peach); }
   .logo-word .w3 { color: var(--color-mist); }
-  .logo-word .tl { font-size: var(--text-label); color: var(--color-navy); font-weight: 500; margin-top: 2px; white-space: nowrap; }
+  .logo-word .tl { font-size: var(--text-label); color: var(--color-navy); font-weight: 500; margin-top: 2px; }
+  .logo-word .tl span { white-space: nowrap; }
   .topbar { position: sticky; top: 0; z-index: 40; background: var(--bg); border-bottom: 1px solid var(--line); }
   .topbar .bar { display: flex; align-items: center; gap: 16px; min-height: 68px; }
   .nav-desk { display: none; }
@@ -230,11 +237,18 @@
   @media (max-width: 359px) {
     .topbar .bar { gap: 8px; }
     .logo { gap: 8px; }
-    .logo-word b { font-size: 16px; }
-    /* The tagline keeps the label size (SKILL.md §13.4) and takes two lines, as wide as the name above it. */
-    .logo-word { width: min-content; }
-    .logo-word .tl { white-space: normal; }
+    .logo-word b { font-size: 16px; white-space: normal; }
+    /* The tagline keeps the label size (SKILL.md §13.4) and takes two lines, as wide as the name above it: a width of
+       0 keeps it from widening the block, and the minimum then fills it. */
+    .logo-word .tl { width: 0; min-width: 100%; }
     .menu-btn { padding: 0 12px; }
+  }
+  /* Very large text on a phone (about 200 %): Menu goes under the logo, and the header scrolls away to leave room. */
+  @media (max-width: 259px) {
+    html { scroll-padding-top: 16px; }
+    .topbar { position: static; }
+    .topbar .bar { flex-wrap: wrap; padding-top: 8px; padding-bottom: 8px; }
+    .hact { margin-left: 0; }
   }
   .lnk-si, .btn-hdr { display: none; }
   .lnk-si { align-items: center; min-height: 44px; padding: 0 8px; font-weight: 600; color: var(--text); text-decoration: none; }
@@ -332,6 +346,8 @@
   .pk legend .step { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--color-peach); color: var(--color-navy); font-family: var(--font-head-800); font-weight: 800; font-size: var(--text-label); margin-right: 8px; }
   .picker { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .picker.one, .picker.concern { grid-template-columns: 1fr; }
+  /* "Needs another way to communicate" doesn't fit half a phone's width: it stuck out of the card. */
+  @media (max-width: 429px) { .picker.long { grid-template-columns: minmax(0, 1fr); } }
   .chip { position: relative; }
   .chip input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; width: 100%; height: 100%; }
   .chip label { display: flex; flex-direction: column; justify-content: center; min-height: 60px; padding: 10px 40px 10px 16px; border-radius: 18px; background: var(--surf); border: 1.5px solid var(--input-line); cursor: pointer; line-height: 1.3; height: 100%; }
@@ -571,6 +587,8 @@
   .form-card .status-ok > .ic, .form-card .status-fail > .ic { width: 40px; height: 40px; }
   .form-card .status-ok > .ic { color: var(--link); }
   .form-card .status-fail > .ic { color: var(--err); }
+  .form-card .status-fail { padding: 18px; border-radius: 18px; }
+  .form-card .status-fail .btn { padding: 0 12px; }
   .form-card .status-ok h2, .form-card .status-fail h2 { margin-top: 10px; }
   .form-card .status-ok p, .form-card .status-fail p { margin-top: 8px; max-width: 52ch; }
   .form-card .status-ok .links a { display: inline-flex; align-items: center; min-height: 44px; }
@@ -620,6 +638,20 @@
   .actionbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: var(--surf); border-top: 1px solid var(--line); padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); display: flex; gap: 10px; }
   .actionbar .btn { flex: 1; min-height: 52px; white-space: nowrap; padding: 0 12px; font-size: 16px; box-shadow: none; }
   .actionbar .btn-primary + .btn-ghost { flex: 0 0 auto; padding: 0 18px; }
+  /* Short of room, "Request an assessment" takes two lines and Call keeps its place; with very large text they stack. */
+  .actionbar .btn-primary { white-space: normal; min-width: 0; }
+  @media (max-width: 259px) {
+    .actionbar { flex-direction: column; gap: 8px; padding-top: 8px; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+    .actionbar .btn, .actionbar .btn-primary + .btn-ghost { flex: none; min-height: 44px; }
+    body:has(.actionbar) { padding-bottom: calc(114px + env(safe-area-inset-bottom)); }
+    html:has(.actionbar) { scroll-padding-bottom: calc(126px + env(safe-area-inset-bottom)); }
+    .update-bar { bottom: calc(122px + env(safe-area-inset-bottom)); }
+    /* One column and breakable words, so the page itself isn't wider than the screen. */
+    body { overflow-wrap: anywhere; }
+    .hero h1, .page-head h1, .center-page h1 { font-size: 28px; }
+    .skip { top: -160px; }
+    .picker, .picker.four, .picker.concern, .slot { grid-template-columns: minmax(0, 1fr); }
+  }
 
   /* Small screens first; from 700 px some inner-page grids use two columns. */
   @media (min-width: 700px) {

@@ -220,7 +220,7 @@ export function Picker({ head }: { head?: ReactNode }) {
           <Chips
             name="ac"
             options={ACONCERN}
-            cls=""
+            cls="long"
             legend="What's the concern?"
             step={2}
             value={adultConcern}

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { type Page, expect, test } from '@playwright/test';
 import { expectNoAxeViolations, shot, watchConsole } from './helpers';
 
 // Every public page (Option B look; the testimonials page is absent while there are no stories, option-b.spec.ts), at phone and laptop size: one h1, no console
@@ -103,4 +103,125 @@ test('skip link is the first Tab stop and reaches main', async ({ page }) => {
   await expect(skip).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.locator('main')).toBeFocused();
+});
+
+// Narrow phones (qa/2027-01-02-launch-1.md L4, parent test F2): nothing is cut off and nothing scrolls sideways. 195 px is a
+// 390 px phone with text at 200 %. The spacing is the one WCAG 1.4.12 names.
+const SPACING =
+  '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }';
+
+async function cutOff(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const width = document.documentElement.clientWidth;
+    const out = document.documentElement.scrollWidth > width ? [`page is ${document.documentElement.scrollWidth} wide, window ${width}`] : [];
+    for (const el of document.querySelectorAll<HTMLElement>('body *')) {
+      // Left out: the carousel's other slides, the honeypot, the skip link, hidden labels, and the cropped logo picture
+      // and the placeholder map (a drawing).
+      if (el.closest('.car-view, .hp, .skip, .sr, [hidden], .logo-mark, .map')) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) continue;
+      if (r.right > width + 0.5 || r.left < -0.5) out.push(`${el.tagName}.${el.className} ${Math.round(r.left)}-${Math.round(r.right)}`);
+    }
+    return out;
+  });
+}
+
+for (const [width, spaced] of [[195, false], [320, false], [340, false], [360, false], [390, false], [320, true], [390, true]] as const) {
+  test(`nothing cut off on any public page at ${width} px${spaced ? ' with wider text spacing' : ''}`, async ({ browser }, info) => {
+    const ctx = await browser.newContext({ ...info.project.use, viewport: { width, height: 800 }, bypassCSP: true });
+    const page = await ctx.newPage();
+    for (const [, url] of PAGES) {
+      await page.goto(`http://localhost:8080${url}`, { waitUntil: 'load' });
+      if (spaced) await page.addStyleTag({ content: SPACING });
+      await page.evaluate(() => document.fonts.ready);
+      expect(await cutOff(page), `${url} at ${width}px`).toEqual([]);
+      if (url === '/offline') continue;
+      if (url === '/') {
+        await page.getByRole('radio', { name: 'An adult I care for' }).check();
+        await expect(page.getByRole('radio', { name: 'Needs another way to communicate' })).toBeVisible();
+        expect(await cutOff(page), `Home picker at ${width}px`).toEqual([]);
+        await page.evaluate(() => window.scrollTo(0, 0)); // at 195 px the header scrolls away with the page
+      }
+      for (const [control, word] of [[page.locator('.menu-btn'), 'Menu'], [page.locator('.actionbar a').last(), 'Call']] as const) {
+        await expect(control, url).toContainText(word);
+        await expect(control, url).toBeInViewport({ ratio: 1 });
+        const box = (await control.boundingBox())!;
+        expect(Math.min(box.width, box.height), `${word} on ${url}`).toBeGreaterThanOrEqual(44);
+      }
+    }
+    await ctx.close();
+  });
+}
+
+test('at 195 px Menu opens and its links can be used', async ({ page }) => {
+  await page.setViewportSize({ width: 195, height: 422 });
+  await page.goto('/', { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: 'Menu' }).click();
+  expect(await cutOff(page)).toEqual([]);
+  await page.locator('#m-menu').getByRole('link', { name: 'Fees & FAQ' }).click();
+  await expect(page).toHaveURL(/\/fees$/);
+});
+
+/** Tabs through the whole page; returns each focused item that a fixed or sticky bar hides completely (WCAG 2.4.11). */
+async function hiddenFocus(page: Page): Promise<string[]> {
+  const hidden: string[] = [];
+  for (let i = 0; i < 150; i += 1) {
+    await page.keyboard.press('Tab');
+    const at = await page.evaluate(() => {
+      const el = document.activeElement as HTMLElement | null;
+      if (!el || el === document.body) return null;
+      const r = el.getBoundingClientRect();
+      const overlay = (n: Element | null) => {
+        for (let e = n; e && e !== document.body; e = e.parentElement) {
+          if (['fixed', 'sticky'].includes(getComputedStyle(e).position) && !e.contains(el)) return true;
+        }
+        return false;
+      };
+      // Look at points over the item: it is hidden when every one is off the screen or covered by a bar.
+      let seen = false;
+      for (const fx of [0.05, 0.5, 0.95]) {
+        for (const fy of [0.1, 0.5, 0.9]) {
+          const x = r.left + r.width * fx;
+          const y = r.top + r.height * fy;
+          if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) continue;
+          if (!overlay(document.elementFromPoint(x, y))) seen = true;
+        }
+      }
+      return { seen, name: `${el.tagName} "${(el.getAttribute('aria-label') ?? el.textContent ?? '').trim().slice(0, 30)}" ${Math.round(r.top)}-${Math.round(r.bottom)}` };
+    });
+    if (at === null) {
+      // Every page has at least the skip link, the logo, its own links and the footer's: fewer means Tab didn't work.
+      expect(i, 'Tab stops on the page').toBeGreaterThanOrEqual(8);
+      return hidden;
+    }
+    if (!at.seen) hidden.push(at.name);
+  }
+  throw new Error('more than 150 Tab stops');
+}
+
+for (const [width, height, what] of [[390, 844, 'phone'], [683, 450, '200 % zoom'], [320, 568, 'small phone']] as const) {
+  test(`keyboard focus is never hidden behind a bar: ${what} ${width}x${height}`, async ({ page }, info) => {
+    test.skip(info.project.name !== 'laptop', 'Sizes are set in the test');
+    test.setTimeout(180_000);
+    await page.setViewportSize({ width, height });
+    for (const [, url] of PAGES) {
+      await page.goto(url, { waitUntil: 'load' });
+      expect(await hiddenFocus(page), url).toEqual([]);
+    }
+  });
+}
+
+test('Home: AAC starts with a screening, as on the Services page; both lines keep their flag (SKILL.md §16.29)', async ({ page }) => {
+  const line = 'Most new clients start with an Initial Assessment, so the therapist can help you choose. For AAC, an AAC screening comes first.';
+  await page.goto('/');
+  await expect(page.locator('main')).not.toContainText('Every service starts with');
+  await expect(page.locator('.sec-head .lede', { hasText: line }).locator('.flag')).toHaveText(['NEEDS SLP APPROVAL']);
+  await page.goto('/services');
+  await expect(page.locator('.lede', { hasText: line }).locator('.flag')).toHaveText(['NEEDS SLP APPROVAL']);
+});
+
+test('prepare online: the two Zoom lines carry a flag (SKILL.md §16.83)', async ({ page }) => {
+  await page.goto('/prepare-online');
+  await expect(page.locator('main p', { hasText: 'Only the people you have told the therapist about join the call.' }).locator('.flag')).toHaveText(['NEEDS SLP APPROVAL']);
+  await expect(page.locator('main li', { hasText: 'The therapist keeps a Zoom waiting room and passcode on.' }).locator('.flag')).toHaveText(['NEEDS SLP APPROVAL']);
 });
