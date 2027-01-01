@@ -220,6 +220,12 @@ test('the other clinical lines carry a flag, and ages do wherever they show (SKI
     await expect(page.locator('.aside-card dl > div').first().locator('.flag'), slug).toHaveText(ages);
   }
   await expect(page.locator('h2:text-is("Screening comes first") + ol + p .flag')).toHaveText(slp);
+  await page.goto('/learn/what-is-aac');
+  await expect(page.locator('.aside-card p', { hasText: 'For children and adults, online or in Binondo.' }).locator('.flag')).toHaveText(slp);
+  await page.goto('/request', { waitUntil: 'networkidle' });
+  await expect(page.getByLabel('Which service are you asking about?')).toHaveAccessibleDescription(
+    '"Not sure yet" is fine. The therapist helps you choose after the first visit. NEEDS SLP APPROVAL',
+  );
   await page.goto('/prepare-online');
   for (const h of ['The day before', 'The space']) await expect(page.locator(`h2:text-is("${h}") + ul + p .flag`), h).toHaveText(slp);
 });

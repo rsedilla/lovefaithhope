@@ -599,7 +599,8 @@ export function RequestForm() {
                         ))}
                       </select>
                       <p className="hint" id="h-svc">
-                        &quot;Not sure yet&quot; is fine. The therapist helps you choose after the first visit.
+                        &quot;Not sure yet&quot; is fine. The therapist helps you choose after the first visit.{' '}
+                        <Flag kind="slp" />
                       </p>
                       <FieldError id="e-svc" show={has('service')} text={FIELD.service.message} />
                     </div>

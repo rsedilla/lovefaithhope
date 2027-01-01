@@ -116,12 +116,12 @@ test('update: a new release waits, the bar offers Refresh, and old precache entr
 
   // Keyboard focus never stops behind the bar, also with very large text, when it takes more room (WCAG 2.4.11).
   const size = page.viewportSize()!;
-  for (const [width, height] of [[195, 422], [260, 563], [320, 568]] as const) {
+  for (const [width, height] of [[195, 422], [260, 563], [320, 568], [390, 500], [683, 450]] as const) {
     await page.setViewportSize({ width, height });
-    for (const url of ['/', '/services', '/request']) {
+    for (const url of ['/offline', '/sign-in', '/', '/services', '/request']) { // the first two have no phone bar
       await page.goto(url, { waitUntil: 'load' });
       await expect(bar).toBeVisible();
-      expect(await hiddenFocus(page), `${url} at ${width}px`).toEqual([]);
+      expect.soft(await hiddenFocus(page), `${url} at ${width}px`).toEqual([]);
     }
   }
   await page.setViewportSize(size);
