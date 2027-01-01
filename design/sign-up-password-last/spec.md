@@ -1,6 +1,6 @@
 # Sign-up with the password last: spec
 
-Status: **waiting for the project owner's approval (2027-01-01).** Nothing is built. Rule: `SKILL.md` §3.20, §3.21, ADR 0072 and ADR 0071. Parent pages, plus one line on the shared sign-in and password-reset pages.
+Status: **approved as drawn by the project owner (2027-01-01).** Words flagged C still wait for the clinic. Rule: `SKILL.md` §3.20, §3.21, ADR 0072 and ADR 0071. Parent pages, plus one line on the shared sign-in and password-reset pages.
 
 - Mockup: `mockup.html`, with a "Mockup, screen" list (13 screens). The links, "Send a new code" and "Show" work. Names, emails, codes and passwords are made up (§1.3).
 - Pictures: `screens/`, 390×844 and 1366×900, pages at full length. "Today" pictures are redrawn from the code, not the running site.

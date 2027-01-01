@@ -1,6 +1,6 @@
 # An invite code needs an email on record: spec
 
-Status: **waiting for the project owner's approval (2026-12-31).** Nothing is built. Rule: `SKILL.md` §3.20, §3.21, ADR 0071. Staff screens only.
+Status: **approved as drawn by the project owner (2027-01-01), with option A of section 6.** Words flagged C still wait for the clinic. Rule: `SKILL.md` §3.20, §3.21, ADR 0071. Staff screens only.
 
 - Mockup: `mockup.html`, with a "Mockup, screen" list (11 screens). The links and buttons this change touches work. All names, emails and codes are made up (§1.3).
 - Pictures: `screens/`, 390×844 and 1366×900, pages at full length. "Today" pictures are redrawn from the code, not the running site. The running site is in `qa/dev-screens/add-family/13-*` and `16-*`.
