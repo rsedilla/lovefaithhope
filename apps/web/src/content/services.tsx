@@ -151,6 +151,9 @@ export const SERVICES: readonly Service[] = [
           <li>AAC sessions, planned with you after the screening.</li>
         </ol>
         <p>
+          <Flag kind="slp" />
+        </p>
+        <p>
           The screening helps us plan the right support. It is not a test anyone has to pass.{' '}
           <Flag kind="slp" />
         </p>

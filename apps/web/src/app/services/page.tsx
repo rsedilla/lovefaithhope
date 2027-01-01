@@ -38,6 +38,9 @@ export default function ServicesPage() {
             <ServiceCard key={s.key} service={s} detail />
           ))}
         </div>
+        <p className="svc-flag">
+          <Flag kind="slp" note="ages and modes" />
+        </p>
         <div className="callout info mt-5">
           <Icon name="info" />
           <div>

@@ -140,6 +140,10 @@ for (const [width, spaced] of [[195, false], [260, false], [300, false], [320, f
         await page.getByRole('radio', { name: 'An adult I care for' }).check();
         await expect(page.getByRole('radio', { name: 'Needs another way to communicate' })).toBeVisible();
         expect(await cutOff(page), `Home picker at ${width}px`).toEqual([]);
+        await page.getByRole('radio', { name: 'My child' }).check();
+        await page.getByRole('radio', { name: '13 to 17' }).check();
+        await page.getByRole('radio', { name: 'Not sure yet' }).check();
+        expect(await cutOff(page), `Home picker, child, at ${width}px`).toEqual([]);
         await page.evaluate(() => window.scrollTo(0, 0)); // at 195 px the header scrolls away with the page
       }
       for (const [control, word] of [[page.locator('.menu-btn'), 'Menu'], [page.locator('.actionbar a').last(), 'Call']] as const) {
@@ -202,4 +206,45 @@ test('service introductions, the "What we work on" list and the language line ca
   await expect(page.locator('h2:text-is("What we work on") + ul + p .flag')).toHaveText(slp);
   await page.goto('/services/parent-coaching');
   await expect(page.locator('li', { hasText: 'Keep using the language you are most comfortable with.' }).locator('.flag')).toHaveText(slp);
+});
+
+test('the other clinical lines carry a flag, and ages do wherever they show (SKILL.md §14.1, §14.13)', async ({ page }) => {
+  const slp = ['NEEDS SLP APPROVAL'];
+  const ages = ['NEEDS SLP APPROVAL: ages and modes'];
+  await page.goto('/');
+  await expect(page.locator('.hero .lede', { hasText: 'Speech therapy and communication support for children and adults.' }).locator('.flag')).toHaveText(slp);
+  await page.goto('/services');
+  await expect(page.locator('.services + .svc-flag .flag')).toHaveText(ages);
+  for (const slug of ['parent-coaching', 'speech-therapy', 'aac']) {
+    await page.goto(`/services/${slug}`);
+    await expect(page.locator('.aside-card dl > div').first().locator('.flag'), slug).toHaveText(ages);
+  }
+  await expect(page.locator('h2:text-is("Screening comes first") + ol + p .flag')).toHaveText(slp);
+  await page.goto('/prepare-online');
+  for (const h of ['The day before', 'The space']) await expect(page.locator(`h2:text-is("${h}") + ul + p .flag`), h).toHaveText(slp);
+});
+
+test('home picker results: each flag follows the text it belongs to, as read aloud (SKILL.md §14.1)', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'networkidle' });
+  const result = page.locator('.picker-result'); // aria-live: read from top to bottom, flags included
+  const pick = (name: string) => page.getByRole('radio', { name, exact: true }).check();
+  const lines = async () => (await result.innerText()).split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  await pick('An adult I care for');
+  await expect(result).toContainText('NEEDS SLP APPROVAL');
+  expect((await lines())[0]).toBe(
+    "Right now, our service for adults is AAC, which starts with a screening. If you're asking about something else, message us and we'll tell you if we can help. NEEDS SLP APPROVAL",
+  );
+  await pick('My child');
+  await pick('3 to 5');
+  await pick('Not sure yet');
+  await expect(result).toContainText('may fit');
+  expect((await lines()).slice(0, 2)).toEqual(['3 services may fit.', 'The therapist helps you choose after the first visit. NEEDS SLP APPROVAL']);
+  await pick('13 to 17');
+  await pick('Not sure yet');
+  await expect(result).toContainText('1 service may fit.');
+  expect((await lines()).slice(0, 3)).toEqual([
+    '1 service may fit.',
+    'The therapist helps you choose after the first visit. NEEDS SLP APPROVAL',
+    'For other concerns at this age, please message us. NEEDS CLINIC APPROVAL',
+  ]);
 });

@@ -32,12 +32,18 @@ export default function PrepareOnlinePage() {
             <li>Charge the device, or keep it plugged in.</li>
             <li>Check that the camera and microphone work.</li>
           </ul>
+          <p>
+            <Flag kind="slp" />
+          </p>
           <h2>The space</h2>
           <ul className="check-list">
             <li>A quiet room with the TV off.</li>
             <li>If you can, seat your child at a table.</li>
             <li>Use the most stable internet you have. If mobile data is weak, move closer to a window.</li>
           </ul>
+          <p>
+            <Flag kind="slp" />
+          </p>
           <h2>Who is in the room</h2>
           <p>
             For children under 7, a parent or caregiver stays in the room for the whole session. Older children need an

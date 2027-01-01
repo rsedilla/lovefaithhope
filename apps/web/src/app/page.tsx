@@ -67,7 +67,7 @@ export default function HomePage() {
           </h1>
           <p className="lede">
             Speech therapy and communication support for children and adults. Face-to-face at our Binondo clinic, or
-            online by Zoom.
+            online by Zoom. <Flag kind="slp" />
           </p>
           <div className="cta-row">
             <Link className="btn btn-primary" href="/request">

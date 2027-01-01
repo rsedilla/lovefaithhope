@@ -109,16 +109,18 @@ function Chips({
 interface Result {
   readonly list: readonly ServiceKey[] | null;
   readonly msg: ReactNode;
-  readonly note?: string;
-  /** The note holds an AGE_NOTE line (unapproved wording, flagged). */
-  readonly noteFlag?: boolean;
+  /** The message names services that may fit: a line under it and one SLP flag for both (SKILL.md §14.1). */
+  readonly fit?: boolean;
+  /** The AGE_NOTE line, on its own line with its own clinic flag, so each flag's text is clear. */
+  readonly ageNote?: string;
   readonly safe?: string;
 }
 
 const adultMsg = (
   <>
     Right now, our service for adults is AAC, which starts with a screening. If you&apos;re asking about something
-    else, <MessengerLink>message us</MessengerLink> and we&apos;ll tell you if we can help.
+    else, <MessengerLink>message us</MessengerLink> and we&apos;ll tell you if we can help.{' '}
+    <Flag kind="slp" />
   </>
 );
 
@@ -139,8 +141,7 @@ export function Picker({ head }: { head?: ReactNode }) {
       result = {
         list: elig,
         msg: `${elig.length} ${elig.length === 1 ? 'service' : 'services'} for ${AGE_TXT[age]}.`,
-        note: AGE_NOTE[age],
-        noteFlag: !!AGE_NOTE[age],
+        ageNote: AGE_NOTE[age],
         safe: CHILD_SAFE,
       };
     } else {
@@ -155,8 +156,8 @@ export function Picker({ head }: { head?: ReactNode }) {
           : list.length === 1
             ? '1 service may fit.'
             : `${list.length} services may fit.`,
-        note: `The therapist helps you choose after the first visit.${AGE_NOTE[age] ? ` ${AGE_NOTE[age]}` : ''}`,
-        noteFlag: !!AGE_NOTE[age],
+        fit: true,
+        ageNote: AGE_NOTE[age],
         safe: CHILD_SAFE,
       };
     }
@@ -229,15 +230,14 @@ export function Picker({ head }: { head?: ReactNode }) {
         ) : null}
         <div className="picker-result" aria-live="polite">
           {result.msg}
-          {result.note ? (
+          {result.fit ? (
             <span className="note">
-              {result.note}
-              {result.noteFlag ? (
-                <>
-                  {' '}
-                  <Flag kind="clinic" />
-                </>
-              ) : null}
+              The therapist helps you choose after the first visit. <Flag kind="slp" />
+            </span>
+          ) : null}
+          {result.ageNote ? (
+            <span className="note">
+              {result.ageNote} <Flag kind="clinic" />
             </span>
           ) : null}
           {result.safe ? (

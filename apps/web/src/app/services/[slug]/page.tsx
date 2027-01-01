@@ -45,7 +45,9 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
           <dl>
             <div>
               <dt>Ages</dt>
-              <dd>{service.ages}</dd>
+              <dd>
+                {service.ages} <Flag kind="slp" note="ages and modes" />
+              </dd>
               <AgeScale service={service} className="mt-2" />
             </div>
             <div>
