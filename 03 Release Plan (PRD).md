@@ -278,6 +278,8 @@ Measurement: form counts and bookings from the database; Google Search Console; 
 ## Done when: Launch 2 (booking, portal, dashboard, teleconsult, push)
 - [ ] Parent sign-up, verification, sign-in and recovery work; staff use a second factor.
 - [ ] The wording of the code and change-of-email emails, and of the new recovery codes notice (W37, ADR 0045) (`apps/api/src/notifications/code-emails.ts`), approved by the clinic / SLP before accounts open on production (`SKILL.md` §16.32, ADR 0042).
+- [ ] An invite code can be made only for a contact with an email on record, and works only with that email (`SKILL.md` §3.21, ADR 0071).
+- [ ] At sign-up, a parent's first password is saved only together with the right emailed code (`SKILL.md` §3.20, ADR 0072).
 - [ ] A parent can only see children linked to them (tested by QA trying another family's IDs).
 - [ ] Booking works for the 3 services (Parent Coaching, Speech Therapy, AAC; ADR 0019) and the Initial Assessment, with the clinic-approved rules; online only where allowed.
 - [ ] Double booking is impossible at the database level (tested with two simultaneous bookings).
@@ -346,3 +348,5 @@ Measurement: form counts and bookings from the database; Google Search Console; 
 | 2026-12-30 | Done when: Launch 2: the weekly look at the backup store has started (ADR 0066) | Chief AI |
 | 2026-12-31 | Section 6, API speed target: exception for the sign-in answers that wait 1 second on purpose (ADR 0068) | Chief AI |
 | 2026-12-31 | Done when: Launch 1: the server is checked for an IPv6 address (ADR 0069) | Chief AI |
+| 2026-12-31 | Done when: Launch 2: an invite code needs an email on record (ADR 0071) | Chief AI |
+| 2027-01-01 | Done when: Launch 2: at sign-up, a parent's first password is saved only with the right emailed code (ADR 0072) | Chief AI |

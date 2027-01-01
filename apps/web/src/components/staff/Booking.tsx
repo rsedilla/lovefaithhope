@@ -36,7 +36,7 @@ import {
   spellCode,
   unmetRules,
 } from '@/lib/booking';
-import { type Just, justOf, landing } from '@/lib/families';
+import { type Just, emailFirst, justOf, landing, noEmailNoCode } from '@/lib/families';
 import { clockOf, clockOptions, dateOf, instant, isYmd, manilaToday, shortDay, time12, whenRange, whenText } from '@/lib/schedule';
 import { Flag } from '../Flag';
 import { Icon } from '../Icon';
@@ -336,16 +336,35 @@ function NoFamily({ searched, office }: { searched: boolean; office: boolean }) 
   );
 }
 
+interface NoEmailProps {
+  readonly title: string;
+  readonly office: boolean;
+  readonly clientId: string;
+  readonly guardianId: string;
+  /** The contact's first name, to also say why no invite code can be made (IE-01). */
+  readonly noCodeFor?: string;
+  readonly children: ReactNode;
+}
+
 /** "Add an email" opens the client's page with the email dialog (add-family spec §7). Only the office can add one. */
-function NoEmailBox({ title, office, clientId, guardianId, children }: { title: string; office: boolean; clientId: string; guardianId: string; children: ReactNode }) {
+function NoEmailBox({ title, office, clientId, guardianId, noCodeFor, children }: NoEmailProps) {
   return (
     <div className="info-box bk-noemail">
       <Icon name="mail" />
       <div>
         <b>{title}</b>
-        <p>
-          {children} <Flag kind="clinic" note="wording" />
-        </p>
+        {noCodeFor ? (
+          <>
+            <p>{children}</p>
+            <p>
+              {emailFirst(noCodeFor)} <Flag kind="clinic" note="wording" />
+            </p>
+          </>
+        ) : (
+          <p>
+            {children} <Flag kind="clinic" note="wording" />
+          </p>
+        )}
         {office ? (
           <a className="link-btn" href={landing('client', clientId, guardianId, 'email')}>
             Add an email
@@ -1029,11 +1048,13 @@ function Booked({ appointment: a, office, onAnother }: { appointment: StaffAppoi
   const [code, setCode] = useState<{ code: string; expiresAt: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [needsEmail, setNeedsEmail] = useState(false);
 
   async function makeCode() {
     if (!seat) return;
     setBusy(true);
     setError(null);
+    setNeedsEmail(false);
     try {
       const { data, error: err, response } = await api.POST('/api/v1/staff/guardians/{guardianId}/invite', {
         params: { path: { guardianId: seat.guardianId } },
@@ -1043,12 +1064,15 @@ function Booked({ appointment: a, office, onAnother }: { appointment: StaffAppoi
       if (data) setCode(data);
       else {
         const p = problemOf(err);
+        setNeedsEmail(p?.code === 'invite_needs_email');
         setError(
-          p?.code === 'invite_not_possible'
-            ? 'This family already has a portal account, so no code is needed.'
-            : response.status === 403
-              ? 'Only the clinic office can make an invite code.'
-              : 'The code wasn’t made. Check your signal or Wi-Fi, then try again.',
+          p?.code === 'invite_needs_email'
+            ? noEmailNoCode(contact)
+            : p?.code === 'invite_not_possible'
+              ? 'This family already has a portal account, so no code is needed.'
+              : response.status === 403
+                ? 'Only the clinic office can make an invite code.'
+                : 'The code wasn’t made. Check your signal or Wi-Fi, then try again.',
         );
       }
     } catch {
@@ -1080,17 +1104,25 @@ function Booked({ appointment: a, office, onAnother }: { appointment: StaffAppoi
         </p>
       </Banner>
       {seat?.guardianHasEmail === false ? (
-        <NoEmailBox title={`${contact} has no email on file`} office={office} clientId={seat.clientId} guardianId={seat.guardianId}>
+        <NoEmailBox
+          title={`${contact} has no email on file`}
+          office={office}
+          clientId={seat.clientId}
+          guardianId={seat.guardianId}
+          noCodeFor={office && !seat.guardianHasAccount ? contact : undefined}
+        >
           Tell the family yourself: the day and time{seat.state === 'waiting_for_payment' ? ', and how to pay' : ''}. For an online session, send the Zoom
           link yourself, after the booking is confirmed.
         </NoEmailBox>
       ) : null}
-      {seat && !seat.guardianHasAccount ? (
+      {/* No card without an email: no code can be made (ADR 0071). If the page can't tell (null), the server decides. */}
+      {seat && !seat.guardianHasAccount && seat.guardianHasEmail !== false ? (
         <section className="card panel bk-invite" aria-labelledby="bk-invite-h">
           <h2 id="bk-invite-h">Family without a portal account?</h2>
           <p>
             {seat.guardianName ?? 'This family'} has no portal account yet. Give them an invite code so they can sign up and see this booking
-            {seat.state === 'waiting_for_payment' ? ', and later upload their proof of payment' : ''}.
+            {seat.state === 'waiting_for_payment' ? ', and later upload their proof of payment' : ''}. The code works only with the email on{' '}
+            {possessive(contact)} record. <Flag kind="clinic" note="wording" />
           </p>
           <div aria-live="polite">
             {code ? (
@@ -1106,9 +1138,7 @@ function Booked({ appointment: a, office, onAnother }: { appointment: StaffAppoi
                   <Icon name="chat" />
                   <p>
                     <b>What to tell the family. </b>
-                    “Sign up on our website with this code. Then you can see your booking in the portal.”{' '}
-                    {seat.guardianHasEmail !== false ? '' : `${contact} can sign up with any email and this code. `}
-                    <Flag kind="clinic" note="wording" />
+                    “Sign up on our website with this code and the email you gave us. Then you can see your booking in the portal.” <Flag kind="clinic" note="wording" />
                   </p>
                 </div>
               </>
@@ -1123,7 +1153,9 @@ function Booked({ appointment: a, office, onAnother }: { appointment: StaffAppoi
           {error ? (
             <p className="err" role="alert">
               <Icon name="alert" />
-              <span>{error}</span>
+              <span>
+                {error} {needsEmail ? <Flag kind="clinic" note="wording" /> : null}
+              </span>
             </p>
           ) : null}
         </section>

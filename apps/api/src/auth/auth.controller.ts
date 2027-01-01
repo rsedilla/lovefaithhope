@@ -39,12 +39,11 @@ import { AuthIpLimitGuard, CurrentPrincipal } from './session.guard.js';
 //
 // Whether an email has an account (§3.15). Six signed-out routes take an email: sign-in, sign-up, verify-email,
 // verify-email/resend, forgot-password and reset-password. The status, text and headers of their answers don't say it,
-// unless the sender has the account's password or its emailed code (ADR 0067). Known exceptions:
+// unless the sender has the account's password or its emailed code (ADR 0067). Known exceptions, all accepted (ADR 0070):
 //   - at sign-in: the account's row stays locked for over 2 s (429 with no Retry-After); failures by someone else
 //     already count, so the 429 comes before the sender's 5th try; an API restart forgets the pause of an email with no
-//     account only;
-//   - sign-up with a live invite code that has no email recorded, then a sign-in with the same password: 403 if the
-//     email was new, 401 if it already had an account.
+//     account only, and so does a flood of over 50,000 other emails within 15 minutes, which fills the list they are kept
+//     in (limits.ts).
 // These six answer no sooner than 1 second, except a success that proves the sender has the password or the code, and a
 // refusal before the work starts (a malformed body, the per-IP limit). So on them the time can show an account only when
 // the work takes over 1 second: a busy server, or an account whose row is locked (ADR 0068, answer-time.ts).
@@ -200,9 +199,10 @@ export class AuthController {
 
   /**
    * Parent sign-up with the clinic's invite code; there is no sign-up without one (§3.20, §3.21, ADR 0027).
-   * The code is checked first: one that isn't live gets 400 `invite_invalid`, whatever the reason. It is
-   * redeemed after the email is verified and the parent signs in (POST /auth/invite). With a live code the
-   * answer is the same whether or not the email already has an account (§3.15).
+   * The code is checked with the email: one that isn't live for that email gets 400 `invite_invalid`, whatever the
+   * reason (ADR 0071). It is redeemed after the email is verified and the parent signs in (POST /auth/invite). With a
+   * live code the answer is the same whether or not the email already has an account (§3.15); an account that still
+   * waits gets a new emailed code. The name and the password are not taken here (ADR 0072).
    */
   @Public()
   @Post('sign-up')
@@ -212,21 +212,29 @@ export class AuthController {
   @ApiProblems(400, 403, 415, 429)
   async signUp(@Body() body: SignUpDto, @Res({ passthrough: true }) res: Response): Promise<Accepted> {
     await this.answerTime.holdAll(() =>
-      this.auth.signUp(body.inviteCode, body.displayName, body.email, body.password, reqIdOf(res)),
+      this.auth.signUp(body.inviteCode, body.email, reqIdOf(res)),
     );
     return { status: 'accepted' };
   }
 
+  /**
+   * The end of parent sign-up: the emailed code, the name and the password, saved together (ADR 0072). Starts no session.
+   * 400 `validation_failed` for the password uses up neither the code nor a try; 400 `code_invalid` is the one answer for
+   * everything else that fails. During a cool-down only the right code gets 429 (§3.15).
+   */
   @Public()
   @Post('verify-email')
   @HttpCode(204)
   @UseGuards(AuthIpLimitGuard)
-  @ApiNoContentResponse({ description: 'Email verified; the account can sign in.' })
+  @ApiNoContentResponse({ description: 'Email confirmed, name and password saved; the account can sign in.' })
   @ApiProblems(400, 403, 415, 429)
   async verifyEmail(@Body() body: VerifyEmailDto, @Res({ passthrough: true }) res: Response): Promise<void> {
-    await this.answerTime.holdErrors(() => this.auth.verifyEmail(body.email, body.code, reqIdOf(res)));
+    await this.answerTime.holdErrors(() =>
+      this.auth.verifyEmail(body.email, body.code, body.displayName, body.password, reqIdOf(res)),
+    );
   }
 
+  /** A new code for a parent account that still waits; the same answer for any email, also when nothing is sent (§3.15). */
   @Public()
   @Post('verify-email/resend')
   @HttpCode(202)

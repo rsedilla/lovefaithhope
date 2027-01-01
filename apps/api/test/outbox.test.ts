@@ -31,7 +31,7 @@ import {
   classify,
   retryDelaySeconds,
 } from '../src/notifications/outbox.worker.js';
-import { Browser, NEW_PASSWORD, PASSWORD, createAccount, createInvite, createUnclaimedStaff, syntheticEmail } from './auth-kit.js';
+import { Browser, NEW_PASSWORD, PASSWORD, createAccount, createInvite, createUnclaimedStaff, finishBody, syntheticEmail } from './auth-kit.js';
 import { type FakeSmtp, closedPort, startFakeSmtp } from './fake-smtp.js';
 import { ORIGIN, type TestServer, apiDbEnv, holdsCode, loginPool, ownerPool, startServer, testDbEnv } from './helpers.js';
 
@@ -298,6 +298,7 @@ describe('outbox worker rules without a database (ADR 0038 Decisions 3, 5, 6; SK
     }
     assert.equal(fits('recovery_codes_notice', 'therapist', 'erased'), false);
     assert.equal(fits('verify_email_code', 'parent', 'pending_verification'), true);
+    assert.equal(fits('verify_email_code', 'admin', 'pending_verification'), false, '§4.23: never to an unclaimed staff account');
     assert.equal(fits('verify_email_code', 'parent', 'active'), false);
     assert.equal(fits('verify_email_code', 'parent', 'disabled'), false);
     assert.equal(fits('change_email_notice', 'parent', 'active'), true);
@@ -309,12 +310,12 @@ describe('outbox worker rules without a database (ADR 0038 Decisions 3, 5, 6; SK
 describe('(a) each of the five kinds is sent to the right address and ends sent with no payload (DM 3.7)', () => {
   it('(a) through the real API: sign-up, change of email, forgot password and a first staff password each send one email, and the emailed code works', async () => {
     // verify_email_code -> the account email.
-    const invite = await createInvite(owner);
     const email = syntheticEmail('outbox.parent');
+    const invite = await createInvite(owner, { contactEmail: email });
     const newEmail = syntheticEmail('outbox.moved');
     usedAddresses.push(email, newEmail);
     const b = new Browser(server);
-    assert.equal((await b.post('/auth/sign-up', { inviteCode: invite, displayName: 'Synthetic Outbox Parent', email, password: PASSWORD })).status, 202);
+    assert.equal((await b.post('/auth/sign-up', { inviteCode: invite, email })).status, 202);
     const userId = (await owner.query<{ id: string }>('SELECT id FROM lfh.app_user WHERE email = $1', [email])).rows[0]!.id;
     assert.equal(fake.messages.length, 0, 'nothing is sent until the worker runs');
     assert.deepEqual(await worker.runOnce(), { sent: 1, failed: 0, retries: 0, cancelled: 0 });
@@ -323,7 +324,7 @@ describe('(a) each of the five kinds is sent to the right address and ends sent 
     usedCodes.push(verifyCode);
     assert.equal(header(fake.messages[0]!.raw, 'Reply-To'), CLINIC_INBOX);
     assert.doesNotMatch(header(fake.messages[0]!.raw, 'Subject'), /\d/);
-    assert.equal((await b.post('/auth/verify-email', { email, code: verifyCode })).status, 204, 'the emailed code confirms the email');
+    assert.equal((await b.post('/auth/verify-email', finishBody(email, verifyCode))).status, 204, 'the emailed code confirms the email');
 
     // change_email_code -> payload.to (the new address); change_email_notice -> payload.to (the old address).
     assert.equal((await b.signIn(email)).status, 200);

@@ -80,6 +80,14 @@ interface UserRow {
   display_name: string;
 }
 
+/** A parent account between "email me a code" and the emailed code. Never a staff account, which waits too (§4.23). */
+function isWaitingParent(user: UserRow | undefined): user is UserRow {
+  return user?.role === 'parent' && user.status === 'pending_verification';
+}
+
+/** Holds the place of the name until the parent gives it with the emailed code. Nobody sees it: the account can't sign in. */
+const NAME_NOT_GIVEN = 'Name not given yet';
+
 export function areaOf(role: HumanRole): 'portal' | 'staff' {
   return role === 'parent' ? 'portal' : 'staff';
 }
@@ -199,7 +207,6 @@ export class AuthService {
       | { kind: 'cooldown'; until: Date | null }
       | { kind: 'wrong'; until: Date | null }
       | { kind: 'not_usable' }
-      | { kind: 'unverified' }
       | { kind: 'ok'; signedIn: SignedIn; userId: string };
 
     const outcome = await this.db.tx<Outcome>(async (c) => {
@@ -213,12 +220,12 @@ export class AuthService {
         await this.event(c, user.id, 'cooldown_refused', null, reqId);
         return { kind: 'cooldown', until };
       }
-      if (!(await verifyPassword(user.password_hash, password))) {
+      // An account that still waits for its emailed code has no password that counts: one typed before ADR 0072 is
+      // answered, and counted, as a wrong one (§3.15).
+      const right = await verifyPassword(user.password_hash, password);
+      if (!right || user.status === 'pending_verification') {
         await this.event(c, user.id, 'signin_failed', null, reqId);
         return { kind: 'wrong', until: await this.failureCooldown(c, user.id, reqId) };
-      }
-      if (user.status === 'pending_verification') {
-        return { kind: 'unverified' };
       }
       if (user.status !== 'active') {
         return { kind: 'not_usable' };
@@ -276,12 +283,6 @@ export class AuthService {
       case 'wrong':
         log('info', 'auth.signin', { reqId, outcome: outcome.until ? 'cooldown_started' : 'failed' });
         throw outcome.until ? tooManyAttempts(outcome.until) : SIGN_IN_FAILED();
-      case 'unverified':
-        throw new ProblemException(
-          403,
-          'email_not_verified',
-          'Please confirm your email first. We can send you a new code.',
-        );
       case 'not_usable':
         log('info', 'auth.signin', { reqId, outcome: 'account_not_active' });
         throw SIGN_IN_FAILED();
@@ -487,41 +488,50 @@ export class AuthService {
     return { id: live.id, newEmail: live.new_email };
   }
 
-  // ---- parent sign-up, invite only (§3.20, §3.21; ADR 0027) ---------------------------------------------------
-  // The code is checked before the account is made (lfh.check_invite(), yes or no, nothing used up) and redeemed
-  // only after the email is verified (redeemInvite, consume_invite() on lfh_app). A code that isn't live gets one
-  // answer whatever the reason. The check doesn't depend on whether the email has an account, so a live code
-  // with a taken email still gets the same 202 as a new one (§3.15).
-  async signUp(inviteCode: string, displayName: string, email: string, password: string, reqId: string): Promise<void> {
+  // ---- parent sign-up, invite only (§3.20, §3.21; ADR 0027, ADR 0071, ADR 0072) ------------------------------
+  // Three steps. signUp: the invite code and the email are checked together (lfh.check_invite(), yes or no, nothing used
+  // up) and a 6-digit code is emailed. verifyEmail: that code comes with the name and the password, and only then does
+  // the account have either. redeemInvite: after she signs in, the invite code links the account.
+  // The accounts these steps may touch are picked by role (a parent) and status (still waiting), never by "has a
+  // password": an unclaimed staff account also waits without one, and has its own way in (§4.23, ADR 0035).
+
+  /**
+   * Same answer whether the email is new, waiting or already has an account (§3.15). A waiting one gets a new code, so
+   * who stopped halfway can go on; within the send limit (§3.18), and nothing typed earlier is kept (ADR 0072 Decision 3).
+   */
+  async signUp(inviteCode: string, email: string, reqId: string): Promise<void> {
     const normalised = normaliseTypedCode(inviteCode);
     if (!isCodeOfLength(normalised, INVITE_CODE_LENGTH)) {
       throw new ProblemException(400, 'validation_failed', 'Some answers need checking.', [
         { field: 'inviteCode', code: 'invite_code_format' },
       ]);
     }
-    const problem = passwordProblem(password);
-    if (problem) {
-      throw passwordRejected('password', problem);
-    }
-    const hash = await hashPassword(password);
-    const outcome = await this.db.tx(async (c): Promise<'invalid' | 'exists' | { created: string }> => {
+    // BUSY (the row stayed locked) is answered "accepted" like the rest: only an email with an account can cause it.
+    const outcome = await this.db.txOrBusy(async (c): Promise<'invalid' | 'created' | 'sent' | 'limited' | 'none'> => {
       const check = await c.query<{ ok: boolean }>(SQL.CHECK_INVITE, [hmac(this.config.keys.codeHmac, normalised), email]);
       if (check.rows[0]?.ok !== true) {
         return 'invalid';
       }
-      const row = (await c.query<{ id: string }>(SQL.INSERT_PARENT, [email, displayName, hash])).rows[0];
-      if (!row) {
-        return 'exists'; // the email already has an account: same answer, nothing sent (no account discovery)
+      const made = (await c.query<{ id: string }>(SQL.INSERT_PARENT, [email, NAME_NOT_GIVEN])).rows[0];
+      if (made) {
+        await this.sendCode(c, made.id, 'verify_email', 'verify_email_code', reqId);
+        return 'created';
       }
-      await this.sendCode(c, row.id, 'verify_email', 'verify_email_code', reqId);
-      return { created: row.id };
+      return this.sendToWaitingParent(c, email, reqId);
     });
+    log('info', 'auth.signup', { reqId, outcome: outcome === BUSY ? 'busy' : outcome === 'invalid' ? 'invite_invalid' : outcome });
     if (outcome === 'invalid') {
-      log('info', 'auth.signup', { reqId, outcome: 'invite_invalid' });
       throw INVITE_INVALID('inviteCode');
     }
-    const userId = outcome === 'exists' ? undefined : outcome.created;
-    log('info', 'auth.signup', { reqId, userId, outcome: userId ? 'created' : 'exists' });
+  }
+
+  /** A new code for a parent account that waits for one; nothing for any other account, or none. */
+  private async sendToWaitingParent(c: pg.PoolClient, email: string, reqId: string): Promise<'sent' | 'limited' | 'none'> {
+    const user = (await c.query<UserRow>(SQL.LOCK_USER_BY_EMAIL, [email])).rows[0];
+    if (!isWaitingParent(user)) {
+      return 'none';
+    }
+    return (await this.sendCode(c, user.id, 'verify_email', 'verify_email_code', reqId)) ? 'sent' : 'limited';
   }
 
   /**
@@ -529,45 +539,57 @@ export class AuthService {
    * locked (BUSY), which only an email with an account can cause. Nothing is sent then, and nothing retried.
    */
   async resendVerification(email: string, reqId: string): Promise<void> {
-    const outcome = await this.db.txOrBusy(async (c): Promise<'sent' | 'limited' | 'none'> => {
-      const user = (await c.query<UserRow>(SQL.LOCK_USER_BY_EMAIL, [email])).rows[0];
-      // Only an account this code can activate: one that has a password (a parent after sign-up). A staff
-      // account with no password yet gets its first code through "Forgot password" instead (§3.15, ADR 0035).
-      if (user?.status === 'pending_verification' && user.password_hash !== null) {
-        return (await this.sendCode(c, user.id, 'verify_email', 'verify_email_code', reqId)) ? 'sent' : 'limited';
-      }
-      return 'none';
-    });
+    const outcome = await this.db.txOrBusy((c) => this.sendToWaitingParent(c, email, reqId));
     // The outcome alone, with no email and no user ID (§10.8).
     log('info', 'auth.resend_verification', { reqId, outcome: outcome === BUSY ? 'busy' : outcome });
   }
 
-  /** A locked account row (BUSY) answers "code invalid", like an email with no account (§3.15, ADR 0067 Decision 4). */
-  async verifyEmail(email: string, code: string, reqId: string): Promise<void> {
-    const outcome = await this.db.txOrBusy(async (c) => {
+  /**
+   * The emailed code with the name and the password, saved together or not at all (ADR 0072 Decisions 1, 2). The password
+   * is checked first, so a refused one uses up neither the code nor a try; it is hashed before the account is looked up,
+   * so the slow step is the same for every email. One answer for every refusal (§3.15): a wrong or expired code, no
+   * account, an account that doesn't wait, a staff account, a locked row (BUSY, ADR 0067 Decision 4). Only the right code
+   * learns of a cool-down, during which no password is saved; it keeps its tries and works after it.
+   */
+  async verifyEmail(email: string, code: string, displayName: string, password: string, reqId: string): Promise<void> {
+    const problem = passwordProblem(password);
+    if (problem) {
+      throw passwordRejected('password', problem);
+    }
+    const hash = await hashPassword(password);
+    type Outcome = { kind: 'invalid' } | { kind: 'cooldown'; until: Date } | { kind: 'ok'; userId: string };
+    const result = await this.db.txOrBusy<Outcome>(async (c) => {
       const user = (await c.query<UserRow>(SQL.LOCK_USER_BY_EMAIL, [email])).rows[0];
-      if (!user || user.status !== 'pending_verification' || user.password_hash === null) {
-        return null;
+      if (!isWaitingParent(user)) {
+        return { kind: 'invalid' };
       }
       const ok = await this.checkCode(c, user.id, 'verify_email', code, reqId);
       if (!ok) {
-        return null;
+        return { kind: 'invalid' };
       }
-      const activated = await c.query(SQL.ACTIVATE_VERIFIED, [user.id]);
-      if (activated.rowCount !== 1) {
+      const until = await this.cooldownUntil(c, user.id);
+      if (until) {
+        await this.event(c, user.id, 'cooldown_refused', null, reqId);
+        return { kind: 'cooldown', until };
+      }
+      const saved = await c.query<{ ok: boolean }>(SQL.FINISH_PARENT_SIGN_UP, [ok.id, hash, displayName]);
+      if (saved.rows[0]?.ok !== true) {
         throw new Error('verify: account not activated');
       }
-      await c.query(SQL.MARK_CODE_USED, [ok.id]);
       await this.event(c, user.id, 'email_verified', null, reqId);
-      return user.id;
+      await this.event(c, user.id, 'password_set', null, reqId);
+      return { kind: 'ok', userId: user.id };
     });
-    const userId = outcome === BUSY ? null : outcome;
+    const outcome = result === BUSY ? { kind: 'invalid' as const } : result;
     log('info', 'auth.verify_email', {
       reqId,
-      userId: userId ?? undefined,
-      outcome: outcome === BUSY ? 'busy' : userId ? 'ok' : 'failed',
+      userId: outcome.kind === 'ok' ? outcome.userId : undefined,
+      outcome: result === BUSY ? 'busy' : outcome.kind === 'invalid' ? 'failed' : outcome.kind,
     });
-    if (!userId) {
+    if (outcome.kind === 'cooldown') {
+      throw tooManyAttempts(outcome.until);
+    }
+    if (outcome.kind === 'invalid') {
       throw CODE_INVALID();
     }
   }

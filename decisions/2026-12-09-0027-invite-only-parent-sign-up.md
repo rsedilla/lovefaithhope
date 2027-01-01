@@ -55,3 +55,4 @@ None.
 |---|---|
 | 2026-12-09 | Accepted by the project owner in chat |
 | 2026-12-09 | Decision 4 clarified: also covers a code other than the one tied to the email (Guardian run 3 note; no change to the decision) |
+| 2026-12-31 | Status note: Decision 2 is amended by ADR 0071 (a code needs an email on the contact's record; built 2027-01-01, migration 0042) |

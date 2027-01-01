@@ -13,6 +13,7 @@ import {
   createAccount,
   createInvite,
   createUnclaimedStaff,
+  finishBody,
   currentTotp,
   inviteHash,
   latestCode,
@@ -74,10 +75,8 @@ describe('case 8: nobody changes their own role or status (SKILL.md §4.19, ADR 
   it('case 8: a parent signing up can’t make anything but a parent account', async () => {
     const email = syntheticEmail('wannabe');
     const res = await new Browser(server).post('/auth/sign-up', {
-      inviteCode: await createInvite(owner),
-      displayName: 'Synthetic Wannabe',
+      inviteCode: await createInvite(owner, { contactEmail: email }),
       email,
-      password: PASSWORD,
       role: 'admin',
     });
     assert.equal(res.status, 400);
@@ -312,18 +311,19 @@ describe('case 13: the sign-in login and the worker login can’t read what they
   });
 
   it('case 13: only lfh_auth may call check_invite() (ADR 0027), and it answers only yes or no', async () => {
-    const invite = await createInvite(owner);
+    const email = syntheticEmail('c13');
+    const invite = await createInvite(owner, { contactEmail: email });
     const auth = loginPool('lfh_auth');
     const app = loginPool('lfh_app');
     const worker = loginPool('lfh_worker');
     try {
       const sql = 'SELECT lfh.check_invite($1, $2) AS ok';
-      const live = await auth.query<{ ok: boolean }>(sql, [inviteHash(invite), syntheticEmail('c13')]);
+      const live = await auth.query<{ ok: boolean }>(sql, [inviteHash(invite), email]);
       assert.deepEqual(live.rows, [{ ok: true }], 'lfh_auth: a live code -> true, one boolean column only');
-      const madeUp = await auth.query<{ ok: boolean }>(sql, [inviteHash('ZZZZZ99999'), syntheticEmail('c13')]);
+      const madeUp = await auth.query<{ ok: boolean }>(sql, [inviteHash('ZZZZZ99999'), email]);
       assert.deepEqual(madeUp.rows, [{ ok: false }], 'lfh_auth: a made-up code -> false');
-      await assert.rejects(app.query(sql, [inviteHash(invite), syntheticEmail('c13')]), denied, 'lfh_app');
-      await assert.rejects(worker.query(sql, [inviteHash(invite), syntheticEmail('c13')]), denied, 'lfh_worker');
+      await assert.rejects(app.query(sql, [inviteHash(invite), email]), denied, 'lfh_app');
+      await assert.rejects(worker.query(sql, [inviteHash(invite), email]), denied, 'lfh_worker');
     } finally {
       await Promise.all([auth.end(), app.end(), worker.end()]);
     }
@@ -380,14 +380,14 @@ describe('case 14: no secret, code, session ID or personal data in logs or audit
     const changeLogFrom = (await owner.query<{ id: string }>('SELECT coalesce(max(id), 0)::text AS id FROM audit.change_log')).rows[0]!.id;
 
     // Parent: sign-up with invite, verify, sign in, link, change email, reset, sign out.
-    const invite = await createInvite(owner);
     const email = syntheticEmail('leakcheck');
+    const invite = await createInvite(owner, { contactEmail: email });
     const name = 'Synthetic Leakcheck Parent 5531';
     const b = new Browser(server);
-    await b.post('/auth/sign-up', { inviteCode: invite, displayName: name, email, password: PASSWORD });
+    await b.post('/auth/sign-up', { inviteCode: invite, email });
     const userId = (await owner.query<{ id: string }>('SELECT id FROM lfh.app_user WHERE email = $1', [email])).rows[0]!.id;
     const verifyCode = await latestCode(owner, userId, 'verify_email_code');
-    await b.post('/auth/verify-email', { email, code: verifyCode });
+    await b.post('/auth/verify-email', finishBody(email, verifyCode, PASSWORD, name));
     await b.signIn(email, 'synthetic wrong password 7777');
     await b.signIn(email);
     const parentCookie = b.cookie!;
@@ -435,7 +435,7 @@ describe('case 14: no secret, code, session ID or personal data in logs or audit
       holder.release();
     }
     assert.equal(await latestCode(owner, firstTimer.id, 'set_password_code'), firstCode, 'the locked-row request queued nothing');
-    await new Browser(server).post('/auth/verify-email', { email: firstTimer.email, code: firstCode });
+    await new Browser(server).post('/auth/verify-email', finishBody(firstTimer.email, firstCode));
     await new Browser(server).post('/auth/reset-password', { email: firstTimer.email, code: firstCode, newPassword: NEW_PASSWORD });
 
     const secrets = [

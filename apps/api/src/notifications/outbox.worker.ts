@@ -97,7 +97,7 @@ export function retryDelaySeconds(attempts: number): number {
  *     the account `active` in the same statement (DM 1.1), and the undo step makes it `disabled` (ADR 0034),
  *     so "staff and still pending_verification" is "still unclaimed".
  *   - `reset_password_code`, `change_email_code`: only an `active` account can use them.
- *   - `verify_email_code`: only an account still waiting to be verified can use it.
+ *   - `verify_email_code`: only a parent account still waiting to be verified can use it (§4.23).
  *   - `change_email_notice`: no code. It tells the old address about a change that already happened, so it
  *     goes out unless the account was erased.
  *   - `recovery_codes_notice` (ADR 0045): no code. A notice about a security change should reach her even if the
@@ -109,7 +109,7 @@ export function accountFits(kind: CodeEmailKind, role: string, status: string): 
     case 'set_password_code':
       return status === 'pending_verification' && role !== 'parent';
     case 'verify_email_code':
-      return status === 'pending_verification';
+      return status === 'pending_verification' && role === 'parent';
     case 'reset_password_code':
     case 'change_email_code':
       return status === 'active';

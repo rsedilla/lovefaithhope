@@ -261,18 +261,19 @@ describe('accounts off: no code, no email, no trace', () => {
     const signedIn = new Browser(on);
     await signedIn.signInFully(parent);
     const guardian = await owner.query<{ id: string }>(
-      `INSERT INTO lfh.guardian (full_name, mobile_phone, created_by_user_id)
-       SELECT 'Synthetic Guardian', '+15550100098', id FROM lfh.app_user WHERE email = 'admin.1@example.invalid' RETURNING id`,
+      `INSERT INTO lfh.guardian (full_name, contact_email, created_by_user_id)
+       SELECT 'Synthetic Guardian', 'accounts.off@example.invalid', id FROM lfh.app_user WHERE email = 'admin.1@example.invalid' RETURNING id`,
     );
 
+    const newcomer = syntheticEmail('new');
     const requests: [path: string, body: Record<string, unknown>, cookie: string | null, onStatus: number][] = [
-      ['/auth/sign-up', { inviteCode: await createInvite(owner), displayName: 'Synthetic New', email: syntheticEmail('new'), password: PASSWORD }, null, 202],
+      ['/auth/sign-up', { inviteCode: await createInvite(owner, { contactEmail: newcomer }), email: newcomer }, null, 202],
       ['/auth/forgot-password', { email: parent.email }, null, 202],
       ['/auth/forgot-password', { email: unclaimed.email }, null, 202],
       ['/auth/verify-email/resend', { email: pending }, null, 202],
       ['/auth/sign-in', { email: parent.email, password: PASSWORD }, null, 200],
       ['/auth/email', { currentPassword: PASSWORD, newEmail: syntheticEmail('moved') }, signedIn.cookie, 202],
-      ['/auth/invite', { inviteCode: await createInvite(owner) }, signedIn.cookie, 200],
+      ['/auth/invite', { inviteCode: await createInvite(owner, { contactEmail: parent.email }) }, signedIn.cookie, 200],
       ['/auth/recovery-codes', { currentPassword: PASSWORD }, admin.cookie, 200],
       [`/staff/guardians/${guardian.rows[0]!.id}/invite`, {}, admin.cookie, 201],
     ];

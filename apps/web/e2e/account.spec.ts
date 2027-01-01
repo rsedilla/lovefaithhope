@@ -1,4 +1,5 @@
 import { type Locator, type Page, expect, test } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import {
   NEW_PASSWORD,
@@ -19,6 +20,8 @@ import { expectNoAxeViolations, shot, watchConsole } from './helpers';
 // Synthetic accounts only. Screenshots go to qa/dev-screens/option-b/auth (§15.12).
 
 const SHOTS = fileURLToPath(new URL('../../../qa/dev-screens/option-b/auth', import.meta.url));
+/** The pages of design/sign-up-password-last, numbered as its pictures. */
+const LAST = fileURLToPath(new URL('../../../qa/dev-screens/sign-up-password-last', import.meta.url));
 
 test.beforeEach(async ({ context }) => {
   await ownClientIp(context);
@@ -298,83 +301,172 @@ test('03 cool-down after 5 wrong codes: paused, says when, recovery codes wait t
   await shot(page, info, '03-cool-down', true, SHOTS);
 });
 
-test('parent sign-up with an invite: details, code, linked portal', async ({ page }, info) => {
+const FINISH = '/sign-up/confirm';
+const REFUSED = 'That invite code and email didn’t work together. Check both, and use the email you gave the clinic. Still not working? Ask the clinic for help.';
+const invitee = (label: string): string => `${label}.${randomUUID().slice(0, 8)}@example.invalid`;
+const codeBox = (page: Page) => page.getByLabel('Code from the email');
+const nameBox = (page: Page) => page.getByLabel('Your name');
+const passwordBox = (page: Page) => page.getByLabel('Password', { exact: true });
+const createButton = (page: Page) => page.getByRole('button', { name: 'Create account' });
+
+/** Every link, button and box of an account screen is at least 44 px high (SKILL.md §13.4). */
+async function expectAuthTargets(page: Page): Promise<void> {
+  const small = await page.locator('.auth a:visible, .auth button:visible, .auth input:visible').evaluateAll((els) =>
+    els.filter((e) => e.getBoundingClientRect().height < 43.5 || e.getBoundingClientRect().width < 43.5).map((e) => e.outerHTML.slice(0, 120)),
+  );
+  expect(small, 'targets under 44 px').toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), 'sideways scroll').toBeLessThanOrEqual(0);
+}
+
+/** Page 1 to page 2, as a parent does it. */
+async function startSignUp(page: Page, email: string): Promise<string> {
+  const invite = await createInvite(email);
+  await page.goto('/sign-up', { waitUntil: 'networkidle' });
+  await page.getByLabel('Invite code').fill(invite);
+  await page.getByLabel('Email', { exact: true }).fill(email);
+  await page.getByRole('button', { name: 'Email me a code' }).click();
+  await expect(page.locator('h1')).toHaveText('Check your email');
+  return invite;
+}
+
+test('parent sign-up: invite code and email, then the emailed code with the name and password, linked portal (ADR 0072)', async ({ page }, info) => {
   const problems = watchConsole(page);
-  const invite = await createInvite();
-  const email = syntheticEmail('newparent');
+  const email = invitee('ana');
+  const invite = await createInvite(email);
+  const bodies: string[] = [];
+  page.on('request', (r) => {
+    if (r.method() === 'POST' && r.url().includes('/auth/')) bodies.push(`${new URL(r.url()).pathname.split('/auth/')[1]} ${Object.keys((r.postDataJSON() ?? {}) as object).sort().join(',')}`);
+  });
   await page.clock.install(); // real time flows; lets the test skip the resend wait
   await page.goto('/sign-up', { waitUntil: 'networkidle' });
   await expect(page.locator('h1')).toHaveText('Create a parent account');
-  await expect(page.getByLabel('Password', { exact: true })).toHaveAttribute('autocomplete', 'new-password');
-  await expect(page.getByLabel('Email')).toHaveAttribute('autocomplete', 'username');
+  await expect(page.locator('.auth input')).toHaveCount(2); // no name, no password
+  await expect(page.getByLabel('Invite code')).toHaveAttribute('autocomplete', 'off');
+  await expect(page.getByLabel('Email', { exact: true })).toHaveAttribute('autocomplete', 'email');
+  await expect(page.locator('#email-hint')).toContainText('Use the email you gave the clinic. The invite code works only with that email. NEEDS CLINIC APPROVAL');
   await expectClinicContact(page, '.auth-foot');
-  await expect(page.getByRole('link', { name: 'Already have a code? Confirm your email' })).toHaveAttribute('href', '/sign-up/confirm');
+  await expect(page.getByRole('link', { name: 'Already started? Finish your account' })).toHaveAttribute('href', FINISH);
   await expectNoAxeViolations(page);
-  await shot(page, info, '06-sign-up', true, SHOTS);
+  await expectAuthTargets(page);
+  await shot(page, info, '03-page-1', true, LAST);
 
-  // A short password is refused with the reason tied to the field.
-  await page.getByLabel('Invite code').fill(invite);
-  await page.getByLabel('Your name').fill('Ana Halimbawa (synthetic)');
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password', { exact: true }).fill('too short');
-  await page.getByRole('button', { name: 'Create account' }).click();
-  // The error says what is new (the count), not the hint again word for word.
-  await expect(page.locator('#password-err')).toHaveText('Your password has 9 characters. Add 6 more, or try a short sentence.');
-  await expect(page.locator('#password-hint')).toContainText('At least 15 characters.');
-  await expect(page.getByLabel('Password', { exact: true })).toBeFocused();
-  await shot(page, info, '06b-sign-up-short-password', true, SHOTS);
-
-  // Invite-only (ADR 0027): a code the clinic didn't give is refused under the code field, and no account is made.
+  // A code that doesn't go with the email: one box for every reason, no field marked, nothing typed is lost.
   await page.getByLabel('Invite code').fill('ZZZZZ-99999');
-  await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
-  await page.getByRole('button', { name: 'Create account' }).click();
-  await expect(page.locator('#inviteCode-err')).toContainText('That invite code didn’t work. Check it, or ask the clinic for a new one.');
-  await expect(page.locator('#inviteCode-err').getByText('NEEDS CLINIC APPROVAL')).toBeVisible();
-  await expect(page.getByLabel('Invite code')).toBeFocused();
-  await expect(page.locator('h1')).toHaveText('Create a parent account');
+  await page.getByLabel('Email', { exact: true }).fill(email);
+  await page.getByRole('button', { name: 'Email me a code' }).click();
+  const alert = page.locator('.alert-box[role="alert"]');
+  await expect(alert).toHaveText(`${REFUSED} NEEDS CLINIC APPROVAL`);
+  await expect(alert).toBeFocused();
+  await expect(page.locator('[aria-invalid="true"]')).toHaveCount(0);
+  await expect(page.getByLabel('Invite code')).toHaveValue('ZZZZZ-99999');
+  await expect(page.getByLabel('Email', { exact: true })).toHaveValue(email);
   expect(userIdByEmail(email)).toBe('');
   await expectNoAxeViolations(page);
-  await shot(page, info, '06c-sign-up-invite-invalid', true, SHOTS);
-
+  await shot(page, info, '04-page-1-refused', true, LAST);
   await page.getByLabel('Invite code').fill(invite);
-  await page.getByRole('button', { name: 'Create account' }).click();
+  await page.getByLabel('Email', { exact: true }).fill(invitee('other'));
+  await page.getByRole('button', { name: 'Email me a code' }).click();
+  await expect(alert).toHaveText(`${REFUSED} NEEDS CLINIC APPROVAL`);
+
+  await page.getByLabel('Email', { exact: true }).fill(email);
+  await page.getByRole('button', { name: 'Email me a code' }).click();
   await expect(page.locator('h1')).toHaveText('Check your email');
+  await expect(page.locator('h1')).toBeFocused();
+  await expect(page.locator('.sub')).toHaveText(`Look for a 6-digit code in ${email}. It works for 15 minutes. Type it here, then your name and a password.`);
   await expectCodeScreenHelp(page);
+  await expect(codeBox(page)).toHaveAttribute('maxlength', '12');
+  await expect(codeBox(page)).toHaveAttribute('autocomplete', 'one-time-code');
+  await expect(page.locator('#code-hint')).toHaveText('6 numbers. This is not your invite code.');
+  await expect(passwordBox(page)).toHaveAttribute('autocomplete', 'new-password');
+  // The order of the form; the hidden email sits just before the password, so a manager pairs the two.
+  expect(await page.locator('form input, form button').evaluateAll((els) => els.map((e) => e.getAttribute('name') ?? e.textContent?.trim()))).toEqual([
+    'code', 'Send a new code', 'displayName', 'username', 'password', 'Show password', 'Create account', 'Back to the invite code',
+  ]);
+  await expect(page.locator('input[name="username"]')).toHaveValue(email);
+  await expectClinicContact(page, '.auth-foot');
   // Right after the first send, "Send a new code" waits, and says so.
-  const resend = page.getByRole('button', { name: 'Send a new code' });
+  const resend = page.locator('.resend button');
   await expect(resend).toHaveAttribute('aria-disabled', 'true');
   await expect(page.getByText(/You can ask for a new code in [01]:\d{2}\./)).toBeVisible();
   await expectNoAxeViolations(page);
-  await shot(page, info, '07-sign-up-code', true, SHOTS);
+  await expectAuthTargets(page);
+  await shot(page, info, '05-page-2', true, LAST);
 
-  // "Wrong email? Change it" goes back with the answers kept in memory.
-  await page.getByRole('button', { name: 'Wrong email? Change it' }).click();
-  await expect(page.locator('h1')).toHaveText('Create a parent account');
-  await expect(page.getByLabel('Email')).toBeFocused();
-  await expect(page.getByLabel('Email')).toHaveValue(email);
-  await expect(page.getByLabel('Invite code')).toHaveValue(invite);
-  await page.getByRole('button', { name: 'Create account' }).click();
-  await expect(page.locator('h1')).toHaveText('Check your email');
+  // Mistakes: focus goes to the first, in the order of the form.
+  await createButton(page).click();
+  await expect(codeBox(page)).toBeFocused();
+  await expect(page.locator('#displayName-err')).toHaveText('Type your name.');
+  await codeBox(page).fill('123 456');
+  await expect(codeBox(page)).toHaveValue('123456'); // spaces are dropped
+  await nameBox(page).fill('Ana Halimbawa');
+  await passwordBox(page).fill('too short');
+  await createButton(page).click();
+  await expect(page.locator('#password-err')).toHaveText('Your password has 9 characters. Add 6 more, or try a short sentence.');
+  await expect(passwordBox(page)).toBeFocused();
 
-  // After the wait, a new code is really sent; the older one stops working.
+  // A wrong code: the error is tied to the box, and the name and password stay.
   const userId = userIdByEmail(email);
   const first = latestCode(userId, 'verify_email_code');
+  await codeBox(page).fill(first === '000000' ? '111111' : '000000');
+  await passwordBox(page).fill(PASSWORD);
+  await createButton(page).click();
+  await expect(page.locator('#code-err')).toHaveText('That code didn’t work, or it has expired. Check the email, or ask for a new code.');
+  await expect(codeBox(page)).toBeFocused();
+  await expect(codeBox(page)).toHaveAttribute('aria-describedby', 'code-hint code-err');
+  await expect(nameBox(page)).toHaveValue('Ana Halimbawa');
+  await expect(passwordBox(page)).toHaveValue(PASSWORD);
+  await expectNoAxeViolations(page);
+  await shot(page, info, '06-page-2-code-refused', true, LAST);
+
+  // "Back to the invite code" keeps both answers, and the address follows.
+  await expect(page).toHaveURL(new RegExp(`${FINISH}$`));
+  await page.getByRole('button', { name: 'Back to the invite code' }).click();
+  await expect(page.locator('h1')).toHaveText('Create a parent account');
+  await expect(page).toHaveURL(/\/sign-up$/);
+  await expect(page.getByLabel('Invite code')).toBeFocused();
+  await expect(page.getByLabel('Invite code')).toHaveValue(invite);
+  await expect(page.getByLabel('Email', { exact: true })).toHaveValue(email);
+  await page.getByRole('button', { name: 'Email me a code' }).click(); // a new code: the account waits already
+  await expect(page.locator('h1')).toHaveText('Check your email');
+  const second = latestCode(userId, 'verify_email_code');
+  expect(second).not.toBe(first);
+
+  // After the wait, two fast presses send one request; "Create account" meanwhile does nothing.
+  await nameBox(page).fill('Ana Halimbawa');
+  await passwordBox(page).fill(PASSWORD);
+  await codeBox(page).fill(second);
   await resend.focus();
   await page.keyboard.press('Enter'); // still waiting: nothing is sent
-  expect(latestCode(userId, 'verify_email_code')).toBe(first);
   await page.clock.fastForward('01:01');
   await expect(resend).not.toHaveAttribute('aria-disabled', 'true');
-  await resend.click();
-  await expect(page.getByText('a new one is on its way')).toBeVisible();
+  const before = bodies.length;
+  let letGo = (): void => {};
+  const gate = new Promise<void>((resolve) => { letGo = resolve; });
+  await page.route('**/auth/verify-email/resend', async (r) => { await gate; await r.continue(); });
+  await resend.evaluate((b: HTMLElement) => { b.click(); b.click(); });
+  await expect(resend).toHaveText('Sending…');
   await expect(resend).toHaveAttribute('aria-disabled', 'true');
-  await expect.poll(() => latestCode(userId, 'verify_email_code')).not.toBe(first);
+  await resend.click({ force: true });
+  await expect(resend).toBeFocused();
+  await createButton(page).click();
+  await shot(page, info, '07-page-2-sending', true, LAST);
+  letGo();
+  await expect(page.locator('.alert-box.ok[role="status"]')).toHaveText('If the email can get a code, a new one is on its way. Older codes stop working.');
+  expect(bodies.slice(before)).toEqual(['verify-email/resend email']);
+  await expect(codeBox(page)).toHaveValue('');
+  await expect(codeBox(page)).toBeFocused();
+  await expect(nameBox(page)).toHaveValue('Ana Halimbawa');
+  await expect(passwordBox(page)).toHaveValue(PASSWORD);
+  await expect(resend).toHaveAttribute('aria-disabled', 'true'); // the wait again
   await expectNoAxeViolations(page);
-  await shot(page, info, '07b-sign-up-code-resent', true, SHOTS);
+  await shot(page, info, '08-page-2-new-code', true, LAST);
 
-  const code = latestCode(userId, 'verify_email_code');
-  await page.getByLabel('Code from the email').fill(code);
-  await page.getByRole('button', { name: 'Confirm my email' }).click();
+  const third = latestCode(userId, 'verify_email_code');
+  await codeBox(page).fill(`${third.slice(0, 3)} ${third.slice(3)}`);
+  await createButton(page).click();
   await page.waitForURL('**/portal');
+  expect(bodies.filter((b) => b.startsWith('sign-up'))).toEqual(Array(4).fill('sign-up email,inviteCode'));
+  expect(new Set(bodies.filter((b) => b.startsWith('verify-email ')))).toEqual(new Set(['verify-email code,displayName,email,password']));
   // Linked at sign-up: the home lists the family's appointments (none yet) and offers booking (build step (c)).
   await expect(page.getByRole('heading', { name: 'No upcoming appointments' })).toBeVisible();
   await expect(page.locator('main').getByRole('link', { name: 'Book a session' }).first()).toBeVisible();
@@ -404,13 +496,21 @@ test('forgot password: code by email, new password, sign in with it', async ({ p
   await expect(page.getByText('signs you out on your other phones and computers')).toBeVisible();
   const resend = page.getByRole('button', { name: 'Send a new code' });
   await expect(resend).toHaveAttribute('aria-disabled', 'true');
+  await expect(page.getByText('If you started an account but never chose a password, finish that first.')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Finish your account' })).toHaveAttribute('href', FINISH);
+  await expect(codeBox(page)).toHaveAttribute('maxlength', '12');
   await expectNoAxeViolations(page);
-  await shot(page, info, '10-reset-password', true, SHOTS);
+  await expectAuthTargets(page);
+  await shot(page, info, '13-reset', true, LAST);
 
   // "Send a new code" sends one to the same email (it no longer just goes back a step).
   const first = latestCode(parent.id, 'reset_password_code');
   await page.clock.fastForward('01:01');
-  await resend.click();
+  const sends: string[] = [];
+  page.on('request', (r) => { if (r.url().endsWith('/auth/forgot-password')) sends.push(r.url()); });
+  await page.locator('.resend button').evaluate((b: HTMLElement) => { b.click(); b.click(); }); // two fast presses, one request
+  await expect(codeBox(page)).toBeFocused();
+  expect(sends).toHaveLength(1);
   await expect(page.getByText(`If ${parent.email} has an account, a new code is on its way.`)).toBeVisible();
   await expect(page.locator('h1')).toHaveText('Set a new password');
   await expect.poll(() => latestCode(parent.id, 'reset_password_code')).not.toBe(first);
@@ -462,88 +562,130 @@ test('forgot password: code by email, new password, sign in with it', async ({ p
   expect(problems.filter((p) => !p.includes('status of 400') && !p.includes('status of 429')), 'console errors').toEqual([]);
 });
 
-test('confirm your email after the tab reloads on the code step (the sign-up loop is gone)', async ({ page }, info) => {
+test('a reload on page 2 opens "Finish your account"; a refused sign-in leads there too; it ends at "Not linked yet"', async ({ page }, info) => {
   const problems = watchConsole(page);
-  const invite = await createInvite();
-  const email = syntheticEmail('reloadparent');
-  await page.goto('/sign-up', { waitUntil: 'networkidle' });
-  await page.getByLabel('Invite code').fill(invite);
-  await page.getByLabel('Your name').fill('Ana Halimbawa (synthetic)');
-  await page.getByLabel('Email', { exact: true }).fill(email);
-  await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
-  await page.getByRole('button', { name: 'Create account' }).click();
-  await expect(page.locator('h1')).toHaveText('Check your email');
+  const email = invitee('ben');
+  const invite = await startSignUp(page, email);
   const userId = userIdByEmail(email);
   const firstCode = latestCode(userId, 'verify_email_code');
+  await nameBox(page).fill('Ben Halimbawa');
+  await passwordBox(page).fill(PASSWORD);
 
-  // The phone drops the tab while the parent reads the email: everything typed is gone (nothing in storage).
+  // The phone drops the tab while the parent reads the email. What was typed is gone, in storage and address too.
+  expect(await page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]))).not.toContain(email);
   await page.reload({ waitUntil: 'networkidle' });
-  await expect(page.locator('h1')).toHaveText('Create a parent account');
-  await expect(page.getByLabel('Email', { exact: true })).toHaveValue('');
-
-  // From sign-up: the stand-alone screen. The email isn't known after a reload, so it is asked for.
-  await page.getByRole('link', { name: 'Already have a code? Confirm your email' }).click();
-  await page.waitForURL('**/sign-up/confirm');
-  await expect(page.locator('h1')).toHaveText('Confirm your email');
+  await expect(page).toHaveURL(new RegExp(`${FINISH}$`));
+  await expect(page.locator('h1')).toHaveText('Finish your account');
+  await expect(page).toHaveTitle(/^Finish your account/);
   await expect(page.getByLabel('Email', { exact: true })).toHaveValue('');
   await expect(page.getByLabel('Email', { exact: true })).toHaveAttribute('autocomplete', 'username');
+  await expect(page.getByText('Keep your invite code near. We ask for it after this, to link your account to your family’s record.')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Start again with your invite code' })).toHaveAttribute('href', '/sign-up');
+  await expect(page.locator('.resend button')).not.toHaveAttribute('aria-disabled', 'true'); // no wait at first
   await expectCodeScreenHelp(page);
   await expectNoAxeViolations(page);
-  await shot(page, info, '12-confirm-email', true, SHOTS);
+  await expectAuthTargets(page);
+  await shot(page, info, '09-finish', true, LAST);
+  await page.locator('.resend button').click();
+  await expect(page.locator('#email-err')).toHaveText('Type your email, then ask for a new code.');
+  await expect(page.getByLabel('Email', { exact: true })).toBeFocused();
 
-  // From sign-in: the unconfirmed answer links here instead of back to sign-up.
-  await page.getByRole('link', { name: 'Back to sign in' }).click();
+  // Sign-in never says that an account is unfinished: the same words for everyone, with a way back.
+  await page.getByRole('link', { name: 'Sign in', exact: true }).click();
   await page.waitForURL('**/sign-in');
-  await page.getByLabel('Email', { exact: true }).fill(email);
-  await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  const alert = page.locator('.alert-box[role="alert"]');
-  await expect(alert).toContainText('Please confirm your email first.');
-  await expect(alert).toBeFocused();
+  await expect(page.getByRole('link', { name: 'Already started? Finish your account' })).toHaveAttribute('href', FINISH);
   await expectNoAxeViolations(page);
-  await shot(page, info, '01b-sign-in-not-confirmed', true, SHOTS);
-  await alert.getByRole('link', { name: 'Confirm your email' }).click();
-  await page.waitForURL('**/sign-up/confirm');
-  expect(page.url()).not.toContain('example.test'); // the email never goes in the URL
+  await expectAuthTargets(page);
+  await shot(page, info, '11-sign-in', true, LAST);
+  const alert = page.locator('.alert-box[role="alert"]');
+  const said: string[] = [];
+  for (const who of [(await createParent()).email, invitee('nobody'), email]) {
+    await page.getByLabel('Email', { exact: true }).fill(who);
+    await passwordBox(page).fill('synthetic other password 31');
+    await Promise.all([page.waitForResponse('**/auth/sign-in'), page.getByRole('button', { name: 'Sign in' }).click()]);
+    await expect(alert).toBeFocused();
+    said.push(await alert.innerText());
+  }
+  expect(new Set(said).size).toBe(1);
+  await expect(alert).toHaveText(
+    'That email and password don’t match. Check them, or reset your password. Started an account but never chose a password? Finish your account',
+  );
+  await expectNoAxeViolations(page);
+  await shot(page, info, '12-sign-in-refused', true, LAST);
+  await alert.getByRole('link', { name: 'Finish your account' }).click();
+  await page.waitForURL(`**${FINISH}`); // exactly: the email never goes in the address
   await expect(page.getByLabel('Email', { exact: true })).toHaveValue(email);
 
-  // A wrong code gets the same answer as an email with nothing waiting (§3.15).
-  await page.getByLabel('Code from the email').fill(firstCode === '000000' ? '111111' : '000000');
-  await page.getByRole('button', { name: 'Confirm my email' }).click();
-  await expect(page.locator('#code-err')).toContainText('That code didn’t work, or it has expired.');
-
-  await page.getByRole('button', { name: 'Send a new code' }).click();
-  await expect(page.getByText(`If ${email} is waiting to be confirmed, a new code is on its way.`)).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Send a new code' })).toHaveAttribute('aria-disabled', 'true');
-  await expect(page.getByLabel('Code from the email')).toBeFocused();
+  await nameBox(page).fill('Ben Halimbawa');
+  await passwordBox(page).fill(PASSWORD);
+  await page.locator('.resend button').click();
+  await expect(page.locator('.alert-box.ok[role="status"]')).toHaveText(`If ${email} can get a code, a new one is on its way. Older codes stop working.`);
+  await expect(page.locator('.resend button')).toHaveAttribute('aria-disabled', 'true');
+  await expect(codeBox(page)).toBeFocused();
   await expect.poll(() => latestCode(userId, 'verify_email_code')).not.toBe(firstCode);
   await expectNoAxeViolations(page);
-  await shot(page, info, '12b-confirm-email-sent', true, SHOTS);
-
-  await page.getByLabel('Code from the email').fill(latestCode(userId, 'verify_email_code'));
-  await page.getByRole('button', { name: 'Confirm my email' }).click();
-  await page.waitForURL('**/sign-in?done=verified');
-  await expect(page.getByText('Your email is confirmed.')).toBeVisible();
-
-  // Sign in, then the invite in the portal links the account.
-  await page.getByLabel('Email', { exact: true }).fill(email);
-  await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
-  await page.getByRole('button', { name: 'Sign in' }).click();
+  await shot(page, info, '10-finish-new-code', true, LAST);
+  await codeBox(page).fill(latestCode(userId, 'verify_email_code'));
+  await createButton(page).click();
   await page.waitForURL('**/portal');
+  await expect(page.getByText('links your account to your family’s record')).toBeVisible(); // "Not linked yet"
   await page.getByLabel('Invite code from the clinic').fill(invite);
   await page.getByRole('button', { name: 'Link my account' }).click();
   await expect(page.getByText('Your account is linked to your family’s record.')).toBeVisible();
-  expect(problems.filter((p) => !p.includes('status of 400') && !p.includes('status of 403')), 'console errors').toEqual([]);
+  expect(problems.filter((p) => !p.includes('status of 400') && !p.includes('status of 401')), 'console errors').toEqual([]);
 });
 
-test('the stand-alone confirm screen answers the same for an email with no account (§3.15)', async ({ page }) => {
-  await page.goto('/sign-up/confirm', { waitUntil: 'networkidle' });
-  const nobody = syntheticEmail('nobody');
+test('the Back and Forward buttons around page 2, and a sign-in that fails after saving', async ({ page }) => {
+  const problems = watchConsole(page);
+  const email = invitee('cara');
+  await page.goto('/sign-in', { waitUntil: 'networkidle' });
+  await page.getByRole('link', { name: 'New here? Create an account' }).click();
+  await page.waitForURL('**/sign-up');
+  const invite = await createInvite(email);
+  await page.getByLabel('Invite code').fill(invite);
+  await page.getByLabel('Email', { exact: true }).fill(email);
+  await page.getByRole('button', { name: 'Email me a code' }).click();
+  await expect(page.locator('h1')).toHaveText('Check your email');
+  await expect(page).toHaveURL(new RegExp(`${FINISH}$`));
+
+  // Back leaves sign-up, as it does from page 1. Forward opens the page that takes the code she has.
+  await page.goBack();
+  await expect(page.locator('h1')).toHaveText('Sign in');
+  await page.goForward();
+  await expect(page).toHaveURL(new RegExp(`${FINISH}$`));
+  await expect(page.locator('h1')).toHaveText('Finish your account');
+  await expect(page.getByLabel('Email', { exact: true })).toHaveValue(email); // the same visit: still in memory
+  // And from page 2 by a link, then Back.
+  await page.getByRole('link', { name: 'Reset your password' }).click();
+  await expect(page.locator('h1')).toHaveText('Reset your password');
+  await page.goBack();
+  await expect(page.locator('h1')).toHaveText('Finish your account');
+
+  await codeBox(page).fill(latestCode(userIdByEmail(email), 'verify_email_code'));
+  await nameBox(page).fill('Cara Halimbawa');
+  await passwordBox(page).fill(PASSWORD);
+  await page.route('**/auth/sign-in', (r) => r.abort());
+  await createButton(page).click();
+  await page.waitForURL('**/sign-in?done=verified');
+  await expect(page.locator('.alert-box.ok')).toHaveText('Your account is ready. Sign in to continue.');
+  await page.unroute('**/auth/sign-in');
+  await page.getByLabel('Email', { exact: true }).fill(email);
+  await passwordBox(page).fill(PASSWORD);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.waitForURL('**/portal');
+  expect(problems.filter((p) => !p.includes('ERR_FAILED')), 'console errors').toEqual([]);
+});
+
+test('"Finish your account" answers the same for an email with no account (§3.15)', async ({ page }) => {
+  await page.goto(FINISH, { waitUntil: 'networkidle' });
+  const nobody = invitee('nobody');
   await page.getByLabel('Email', { exact: true }).fill(nobody);
-  await page.getByRole('button', { name: 'Send a new code' }).click();
-  await expect(page.getByText(`If ${nobody} is waiting to be confirmed, a new code is on its way.`)).toBeVisible();
-  await page.getByLabel('Code from the email').fill('123456');
-  await page.getByRole('button', { name: 'Confirm my email' }).click();
+  await page.locator('.resend button').click();
+  await expect(page.getByText(`If ${nobody} can get a code, a new one is on its way.`)).toBeVisible();
+  await codeBox(page).fill('123456');
+  await nameBox(page).fill('Nobody Halimbawa');
+  await passwordBox(page).fill(PASSWORD);
+  await createButton(page).click();
   await expect(page.locator('#code-err')).toContainText('That code didn’t work, or it has expired.');
 });
 

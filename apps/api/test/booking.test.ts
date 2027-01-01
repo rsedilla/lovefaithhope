@@ -481,6 +481,7 @@ describe('staff: moving and cancelling (PRD FR-30)', () => {
 describe('staff: an invite code for a family without an account (SKILL.md §3.20, §3.21)', () => {
   it('the office gets a code once; only its HMAC is stored; a new one voids the old; it lasts 72 hours', async () => {
     const f = await makeFamily(owner, { account: false });
+    await owner.query('UPDATE lfh.guardian SET contact_email = $1 WHERE id = $2', [`invitee.${f.guardianId}@example.invalid`, f.guardianId]);
     const logFrom = server.logs.length;
     const r = await office.post(`/staff/guardians/${f.guardianId}/invite`);
     assert.equal(r.status, 201, JSON.stringify(r.body));
@@ -500,6 +501,18 @@ describe('staff: an invite code for a family without an account (SKILL.md §3.20
     assert.notEqual((second.body as Json).code, code);
     const after = await owner.query('SELECT 1 FROM lfh.link_invite WHERE guardian_id = $1 AND voided_at IS NULL', [f.guardianId]);
     assert.equal(after.rowCount, 1);
+  });
+
+  it('ADR 0071: no code for a family with no email on record: its own answer, no email in it, nothing made', async () => {
+    const f = await makeFamily(owner, { account: false });
+    const r = await office.post(`/staff/guardians/${f.guardianId}/invite`);
+    assert.equal(r.status, 409);
+    assert.equal(r.body?.code, 'invite_needs_email');
+    assert.equal((await owner.query('SELECT 1 FROM lfh.link_invite WHERE guardian_id = $1', [f.guardianId])).rowCount, 0);
+    // A family with an account and no email on the contact record (the account has it) is the other answer.
+    assert.equal((await office.post(`/staff/guardians/${(await makeFamily(owner)).guardianId}/invite`)).body?.code, 'invite_not_possible');
+    await owner.query('UPDATE lfh.guardian SET contact_email = $1 WHERE id = $2', [`invitee.${f.guardianId}@example.invalid`, f.guardianId]);
+    assert.equal((await office.post(`/staff/guardians/${f.guardianId}/invite`)).status, 201, 'with an email it works');
   });
 
   it('no code for a family that has an account, for an unknown family, or from a therapist-role account', async () => {

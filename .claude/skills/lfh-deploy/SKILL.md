@@ -32,7 +32,7 @@ Staging updates itself (§2.24, ADR 0020) and installs its own server files: the
 4. One-shot `migrate` container as `lfh_owner` (dbmate).
 5. `up -d api web`.
 6. Playwright smoke checks: home, services, the request form, `/api/v1/health`, no console errors. While the production build has no account pages (§3.1, ADR 0029): `/sign-in` and `/api/v1/auth/session` answer 404. Once accounts are on in production: also sign-in, booking and the staff dashboard.
-7. **If a smoke check fails: roll back.** If step 3 installed a compose file, put the old one back first (`infra/README.md` §5). Then go back to the previous SHA tag and alert. Rolling back code does not undo a migration: follow that migration's recovery note (§12.2, §12.4).
+7. **If a smoke check fails: roll back.** If step 3 installed a compose file, put the old one back first (`infra/README.md` §5). Then go back to the previous SHA tag and alert. Rolling back code does not undo a migration: follow that migration's recovery note (§12.2, §12.4). Once accounts are open on production, never go back to a release from before migration 0042 (§12.4, ADR 0072 Decision 7).
 
 ## 4. Backups and restore
 - Nightly `pg_dump -Fc` → restic (encrypted) → Backblaze B2; keep 14 daily, 8 weekly, 12 monthly and the last 3 days. Staging is not backed up (§2.18). A removed backup can be recovered for 14 days, and the server's key must not be able to delete for good (§2.18, ADR 0062). A person looks at the store from the Backblaze account every week: `RELEASE.md` section 4 (§2.18, ADR 0066). Set-up, timers, day-to-day commands and a real restore: `infra/README.md` section 8 (ADR 0058).

@@ -764,6 +764,7 @@
   .alert-box.ok > .ic { color: var(--link); }
   .resend .link-btn[aria-disabled='true'] { color: var(--text); text-decoration: none; cursor: not-allowed; }
   .resend .hint { margin-top: 4px; }
+  .field + .resend { margin-top: -12px; }
   .code-tips { display: grid; gap: 8px; font-size: 16px; }
   .code-tips p { display: flex; gap: 10px; align-items: flex-start; }
   .code-tips .ic { width: 20px; height: 20px; flex: none; margin-top: 2px; color: var(--link); }
@@ -1582,7 +1583,7 @@
   .ch-acts .link-btn, .ch-cards .link-btn, .ch-list .link-btn { padding: 0; min-width: 44px; }
   .ch-contact { display: grid; gap: 6px; justify-items: start; min-width: 0; width: 100%; }
   .ch-shown { display: grid; gap: 2px; }
-  .ch-shown:focus-visible, .ch-box:focus-visible, #ch-book-h:focus-visible, .ch-list ~ h2:focus-visible, .cl-card h2:focus-visible { outline: 3px solid var(--focus-c); outline-offset: 3px; border-radius: 6px; }
+  .ch-shown:focus-visible, .ch-box:focus-visible, .ch-list h3:focus-visible, #ch-book-h:focus-visible, .ch-list ~ h2:focus-visible, .cl-card h2:focus-visible { outline: 3px solid var(--focus-c); outline-offset: 3px; border-radius: 6px; }
   .alert-box.ch-box { margin: 0; }
   .ch-box p { margin: 6px 0 0; }
   .ch-code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 24px; font-weight: 700; letter-spacing: 0.08em; color: var(--head); }
@@ -1643,6 +1644,7 @@
   .bk-noemail > div { min-width: 0; }
   .bk-noemail b { display: block; color: var(--head); }
   .bk-noemail p { margin: 4px 0 0; }
+  .bk-noemail p + p { margin-top: 10px; }
   .phead-acts { display: flex; flex-wrap: wrap; gap: 10px; }
   /* "Book for a family" with its approval tag (ADR 0056 Decision 16): full width on a phone, like every page-head button. */
   .book-family { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; width: 100%; }

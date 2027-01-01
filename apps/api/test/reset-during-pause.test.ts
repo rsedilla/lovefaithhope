@@ -6,10 +6,10 @@ import {
   type Answer,
   Browser,
   NEW_PASSWORD,
-  PASSWORD,
   createAccount,
   createInvite,
   createUnclaimedStaff,
+  finishBody,
   currentTotp,
   latestCode,
   syntheticEmail,
@@ -226,10 +226,10 @@ describe('an account row locked for over 2 s (ADR 0067 Decision 4)', () => {
 
   it('verify-email: like an email with no account, and nothing is written', async () => {
     const email = syntheticEmail('verifybusy');
-    const inviteCode = await createInvite(owner);
-    assert.equal((await post('/auth/sign-up', { inviteCode, displayName: 'Synthetic Verify Busy', email, password: PASSWORD })).status, 202);
+    const inviteCode = await createInvite(owner, { contactEmail: email });
+    assert.equal((await post('/auth/sign-up', { inviteCode, email })).status, 202);
     const { id } = (await owner.query<{ id: string }>('SELECT id FROM lfh.app_user WHERE email = $1', [email])).rows[0]!;
     const code = await latestCode(owner, id, 'verify_email_code');
-    await check(id, email, (to) => post('/auth/verify-email', { email: to, code }));
+    await check(id, email, (to) => post('/auth/verify-email', finishBody(to, code)));
   });
 });

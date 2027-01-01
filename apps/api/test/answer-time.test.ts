@@ -15,10 +15,10 @@ import {
   type Answer,
   Browser,
   NEW_PASSWORD,
-  PASSWORD,
   createAccount,
   createInvite,
   createUnclaimedStaff,
+  finishBody,
   latestCode,
   syntheticEmail,
 } from './auth-kit.js';
@@ -41,7 +41,7 @@ after(() => owner.end());
 const post = (server: TestServer, path: string, body: Record<string, unknown>): Promise<Answer> => new Browser(server).post(path, body);
 
 const signUp = async (server: TestServer, email: string): Promise<Answer> =>
-  post(server, '/auth/sign-up', { inviteCode: await createInvite(owner), displayName: 'Synthetic Answer Time', email, password: PASSWORD });
+  post(server, '/auth/sign-up', { inviteCode: await createInvite(owner, { contactEmail: email }), email });
 
 const idOf = async (email: string): Promise<string> =>
   (await owner.query<{ id: string }>('SELECT id FROM lfh.app_user WHERE email = $1', [email])).rows[0]!.id;
@@ -141,9 +141,7 @@ describe('with the real 1 second: a real account and an email with no account (Â
     const disabled = await createAccount(owner, 'parent', { status: 'disabled' });
     await both(401, disabled.email, (email) => new Browser(server).signIn(email));
     const { email } = await pending(server);
-    const { answer, ms } = await timed(() => new Browser(server).signIn(email));
-    assert.equal(answer.body!.code, 'email_not_verified');
-    assert.ok(ms >= ANSWER_FLOOR_MS, `answered after ${ms.toFixed(1)} ms`);
+    await both(401, email, (to) => new Browser(server).signIn(to));
   });
 
   it('sign-in during a pause; whoever obeys Retry-After is not back too early', async () => {
@@ -171,7 +169,7 @@ describe('with the real 1 second: a real account and an email with no account (Â
 
   it('verify-email/resend, and verify-email with a wrong code while the right one is live', async () => {
     const { email: real, id, code } = await pending(server);
-    await both(400, real, (email) => post(server, '/auth/verify-email', { email, code: wrongFor(code) }));
+    await both(400, real, (email) => post(server, '/auth/verify-email', finishBody(email, wrongFor(code))));
     await both(202, real, (email) => post(server, '/auth/verify-email/resend', { email }));
     assert.notEqual(await latestCode(owner, id, 'verify_email_code'), code);
   });
@@ -204,7 +202,7 @@ describe('what does not wait (ADR 0068 Decision 2)', () => {
     await setup.close();
     await whileHeld(async (server, { waits }) => {
       assert.equal((await atOnce(waits, () => new Browser(server).signIn(parent.email))).status, 200);
-      assert.equal((await atOnce(waits, () => post(server, '/auth/verify-email', { email: fresh.email, code: fresh.code }))).status, 204);
+      assert.equal((await atOnce(waits, () => post(server, '/auth/verify-email', finishBody(fresh.email, fresh.code)))).status, 204);
       for (const [email, code] of [[parent.email, resetCode], [unclaimed.email, firstCode]]) {
         const answer = await atOnce(waits, () => post(server, '/auth/reset-password', { email, code, newPassword: NEW_PASSWORD }));
         assert.equal(answer.status, 204);
@@ -252,7 +250,7 @@ describe('while answers wait (ADR 0068 Decision 3)', () => {
         const waiting = [
           new Browser(server).signIn(email),
           signUp(server, email),
-          post(server, '/auth/verify-email', { email, code: '000000' }),
+          post(server, '/auth/verify-email', finishBody(email, '000000')),
           post(server, '/auth/verify-email/resend', { email }),
           post(server, '/auth/forgot-password', { email }),
           post(server, '/auth/reset-password', { email, code: '000000', newPassword: NEW_PASSWORD }),

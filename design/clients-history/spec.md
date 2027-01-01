@@ -180,9 +180,9 @@ Who decides (`SKILL.md` §16.88): what counts as done and which service it opens
 | CH-68 | Part of a page or a dialog not loaded | **The session didn’t load** (record dialog) / **The email didn’t load** (email dialog) / That month didn’t load. (Show {month}) / The next clients didn’t load. (Show more). Each is followed by: Nothing was changed. Check the connection, then try again. | – |
 | CH-69 | Choose services, when the assessment was corrected meanwhile | **The assessment no longer counts as done** It was changed a moment ago. Nothing was saved. Close this to see the latest. | – |
 | CH-70 | Email | **Edit {parent}’s email** Email on file: {email} / none. **New email** [Save email] [Close] | – |
-| CH-71 | Email | Booking emails for this family go to the new address. If you already gave {parent} an invite code, {parent} must sign up with the new email. The change log keeps your name and the time. | C |
+| CH-71 | Email | Booking emails for this family go to the new address. If you already gave {parent} an invite code, it stops working when you save. Create a new one after that. The change log keeps your name and the time. | C |
 | CH-72 | Email error | Enter a full email address, like name@example.com. / This is already the email on file. | – |
-| CH-73 | Email saved | **{Parent}’s email is saved** An invite code made before works only with the new email. | C |
+| CH-73 | Email saved | **{Parent}’s email is saved** An invite code made before no longer works. Create a new one. (The last sentence goes once a new code is made.) | C |
 | CH-74 | Account made | **{Parent} now has a portal account** {Parent} changes the email in the account. Nothing was changed just now. | – |
 | CH-75 | Effects, off, when the step still counts. Replaces the "no longer counts" and "can’t be booked" lines of CH-51 and CH-54, the booked list and CH-52 | The {Initial Assessment or screening} still counts as done for {child}: another one was attended, or the clinic marked it as done. | S |
 | CH-76 | Effects, AAC off: another screening was attended | {child}’s screening request stays in Done, with the other screening that was attended. | C |

@@ -1,12 +1,13 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { CLINIC } from '@/content/clinic';
 import { Flag } from '../Flag';
 import { Icon } from '../Icon';
 import { MessengerLink } from '../Messenger';
+import { TextField } from './Fields';
 
-// Shared parts of the emailed-code screens (sign-up code, confirm your email, set a new password) and the
+// Shared parts of the emailed-code screens (sign-up, finish your account, set a new password) and the
 // "ways out" at dead ends (design/parent-account/research-comparison.md §2, §5).
 
 /**
@@ -53,25 +54,65 @@ export function useResendWait(startNow: boolean): { left: number; start: () => v
   return { left, start };
 }
 
+/** The box for an emailed code. Spaces are dropped, and there is room for a pasted "123 456"; 6 numbers on submit. */
+export function CodeField({ value, onChange, error, hint }: { value: string; onChange: (v: string) => void; error?: string; hint?: string }) {
+  return (
+    <TextField
+      id="code"
+      label="Code from the email"
+      className="code"
+      inputMode="numeric"
+      autoComplete="one-time-code"
+      maxLength={12}
+      value={value}
+      onChange={(v) => onChange(v.replace(/\s/g, ''))}
+      error={error}
+      hint={hint}
+    />
+  );
+}
+
 /**
- * "Send a new code", with a visible wait after each send. While waiting the button stays focusable but does
- * nothing (aria-disabled), and the wait is written under it. The countdown isn't a live region: a reader
- * would hear it every second.
+ * "Send a new code", with a visible wait after each send. The first press locks it in the same moment (a ref: screen
+ * state would let a quick second press through), and it opens again only when `onSend` is done. While it sends or waits
+ * the button stays focusable but does nothing (aria-disabled), and the wait is written under it. The countdown isn't a
+ * live region: a reader would hear it every second.
  */
-export function ResendButton({ left, onSend, label = 'Send a new code' }: { left: number; onSend: () => void; label?: string }) {
+export function ResendButton({
+  left,
+  onSend,
+  label = 'Send a new code',
+}: {
+  left: number;
+  onSend: () => Promise<void>;
+  label?: string;
+}) {
+  const [sending, setSending] = useState(false);
+  const locked = useRef(false);
   const waiting = left > 0;
+
+  async function press() {
+    if (waiting || locked.current) return;
+    locked.current = true;
+    setSending(true);
+    try {
+      await onSend();
+    } finally {
+      locked.current = false;
+      setSending(false);
+    }
+  }
+
   return (
     <div className="resend">
       <button
         className="link-btn"
         type="button"
-        aria-disabled={waiting ? true : undefined}
+        aria-disabled={waiting || sending ? true : undefined}
         aria-describedby={waiting ? 'resend-wait' : undefined}
-        onClick={() => {
-          if (!waiting) onSend();
-        }}
+        onClick={() => void press()}
       >
-        {label}
+        {sending ? 'Sending…' : label}
       </button>
       {waiting ? (
         <p className="hint" id="resend-wait">

@@ -438,6 +438,14 @@ export function landing(to: 'book' | 'client', clientId: string, guardianId: str
   return `${to === 'book' ? '/staff/book' : '/staff/clients/client'}?${q.toString()}`;
 }
 
+// ---- an invite code needs an email on record (design/invite-needs-email/spec.md; ADR 0071) ----
+
+/** IE-01, in both "no email on file" boxes. */
+export const emailFirst = (parent: string): string => `To make an invite code for ${parent}, add an email first. The code works only with that email.`;
+
+/** IE-08: the server found no email after all (409 `invite_needs_email`). */
+export const noEmailNoCode = (parent: string): string => `No code was made, because ${parent} has no email on file. Add an email, then try again.`;
+
 // ---- corrections (spec §6) ----
 
 /** AF-81, the second sentence; '' when every booked session still fits. */

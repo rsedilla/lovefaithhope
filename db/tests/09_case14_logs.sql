@@ -50,10 +50,11 @@ SELECT test.is(lfh.change_own_phone('+15550109999') || '/' || lfh.change_own_nam
 UPDATE lfh.app_user SET password_hash = '$argon2id$TESTHASHSECRET', password_changed_at = now() WHERE id = test.uid('parent.c@example.invalid');
 INSERT INTO lfh.user_session (id_hash, user_id, last_seen_at, idle_expires_at, absolute_expires_at)
 VALUES (test.h('TESTSESSION'), test.uid('parent.c@example.invalid'), now(), now() + interval '1 hour', now() + interval '1 day');
+INSERT INTO lfh.app_user (email, role, status, display_name) VALUES ('parent.waiting@example.invalid', 'parent', 'pending_verification', 'Synthetic Waiting Parent');
 INSERT INTO lfh.auth_code (id, user_id, purpose, code_hash, expires_at)
-VALUES ('00000000-0000-7000-8000-000000000a21', test.uid('parent.c@example.invalid'), 'verify_email', test.h('TESTCODE'), now() + interval '15 minutes');
+VALUES ('00000000-0000-7000-8000-000000000a21', test.uid('parent.waiting@example.invalid'), 'verify_email', test.h('TESTCODE'), now() + interval '15 minutes');
 INSERT INTO lfh.notification (kind, channel, recipient_user_id, auth_code_id, payload)
-VALUES ('verify_email_code', 'email', test.uid('parent.c@example.invalid'), '00000000-0000-7000-8000-000000000a21', '{"code":"918273"}');
+VALUES ('verify_email_code', 'email', test.uid('parent.waiting@example.invalid'), '00000000-0000-7000-8000-000000000a21', '{"code":"918273"}');
 INSERT INTO audit.auth_event (user_id, kind, actor_user_id) VALUES (test.uid('parent.c@example.invalid'), 'signin_ok', test.uid('parent.c@example.invalid'));
 
 -- The worker sends the code: a sent row must drop its payload.
