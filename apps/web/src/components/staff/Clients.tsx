@@ -396,7 +396,6 @@ function OneClient({ id, just, guardianId, endedLink }: { id: string; just: Just
   const [open, setOpen] = useState<Open>(null);
   /** Raised when a contact is corrected, so a number already on screen never stays the old one. */
   const [corrected, setCorrected] = useState(0);
-  const [newEmail, setNewEmail] = useState<NewEmail | null>(null);
   const [marks, setMarks] = useState<Readonly<Record<string, EmailMark>>>({});
   const markOf = (guardianId: string): EmailMark => marks[guardianId] ?? NO_MARK;
   /** The contact whose email may have changed without an answer: the focus goes there if its place is gone. */
@@ -442,21 +441,19 @@ function OneClient({ id, just, guardianId, endedLink }: { id: string; just: Just
   }, [unknown]);
 
   const refresh = useCallback(() => setTick((t) => t + 1), []);
-  const nextRound = (guardianId: string, reload: boolean) =>
+  const mark = (guardianId: string, change: (old: EmailMark) => Partial<EmailMark>) =>
     setMarks((m) => {
       const old = m[guardianId] ?? NO_MARK;
-      return { ...m, [guardianId]: { ...old, round: old.round + 1, reloads: old.reloads + (reload ? 1 : 0) } };
+      return { ...m, [guardianId]: { ...old, ...change(old) } };
     });
   const emailSaved = (g: FamilyMember, email: string, first: boolean) => {
-    nextRound(g.guardianId, false);
-    setNewEmail({ guardianId: g.guardianId, email });
+    mark(g.guardianId, (old) => ({ round: old.round + 1, email }));
     setBox({ kind: 'email', parent: firstName(g.name), guardianId: g.guardianId, first });
     refresh();
   };
   /** Nobody knows which email is on file now: nothing about it stays on screen, and the page asks the server again. */
   const emailUnknown = (guardianId: string) => {
-    nextRound(guardianId, true);
-    setNewEmail((e) => (e?.guardianId === guardianId ? null : e));
+    mark(guardianId, (old) => ({ round: old.round + 1, reloads: old.reloads + 1, email: null }));
     setBox((b) => (b?.kind === 'email' && b.guardianId === guardianId ? null : b));
     setUnknown({ guardianId });
     refresh();
@@ -561,7 +558,7 @@ function OneClient({ id, just, guardianId, endedLink }: { id: string; just: Just
       ) : null}
       {box?.kind === 'email' && box.first ? (
         // IE-03: the way on to the code. No link once a code is made, or if the parent signed up meanwhile (spec invite-needs-email §4).
-        <Banner key={boxMark.round} kind="ok" title={`${possessive(box.parent)} email is saved`}>
+        <Banner key={`${box.guardianId}-${boxMark.round}`} kind="ok" title={`${possessive(box.parent)} email is saved`}>
           <p>
             You can now create an invite code for {box.parent}. The code works only with this email. <Flag kind="clinic" note="wording" />
           </p>
@@ -575,7 +572,7 @@ function OneClient({ id, just, guardianId, endedLink }: { id: string; just: Just
         </Banner>
       ) : null}
       {box?.kind === 'email' && !box.first ? (
-        <Banner key={boxMark.round} kind="ok" title={`${possessive(box.parent)} email is saved`}>
+        <Banner key={`${box.guardianId}-${boxMark.round}`} kind="ok" title={`${possessive(box.parent)} email is saved`}>
           <p>
             An invite code made before no longer works.{coded ? '' : ' Create a new one.'} <Flag kind="clinic" note="wording" />
           </p>
@@ -652,13 +649,12 @@ function OneClient({ id, just, guardianId, endedLink }: { id: string; just: Just
           <Family
             key={corrected}
             c={c}
-            newEmail={newEmail}
             markOf={markOf}
             onEdit={(g) => setOpen({ kind: 'email', g })}
             onCorrect={(g) => setOpen({ kind: 'contact', g })}
-            onCode={(guardianId, round) => setMarks((m) => ({ ...m, [guardianId]: { ...(m[guardianId] ?? NO_MARK), codedIn: round } }))}
+            onCode={(guardianId, round) => mark(guardianId, () => ({ codedIn: round }))}
             onNoEmail={(guardianId) => {
-              setNewEmail((e) => (e?.guardianId === guardianId ? null : e));
+              mark(guardianId, () => ({ email: null }));
               setBox((b) => (b?.kind === 'email' && b.guardianId === guardianId ? null : b)); // "You can now create an invite code" is no longer true
               refresh();
             }}
@@ -727,19 +723,20 @@ function OneClient({ id, just, guardianId, endedLink }: { id: string; just: Just
       {open?.kind === 'email' ? (
         <EmailDialog
           g={open.g}
+          reloads={markOf(open.g.guardianId).reloads}
           onClose={(stale, unsure) => {
             if (unsure) emailUnknown(open.g.guardianId);
             close(stale);
           }}
           onSaved={(email) => {
-            emailSaved(open.g, email, !open.g.hasEmail && newEmail?.guardianId !== open.g.guardianId);
+            emailSaved(open.g, email, !open.g.hasEmail && markOf(open.g.guardianId).email === null);
             setOpen(null);
           }}
           onLate={(email) => {
             const id = open.g.guardianId;
             // Said as usual, unless staff are in another dialog or this email was changed again since.
             const undisturbed = now.current.open === null && (now.current.marks[id] ?? NO_MARK).round === markOf(id).round + 1;
-            if (email !== null && undisturbed) emailSaved(open.g, email, !open.g.hasEmail && newEmail?.guardianId !== id);
+            if (email !== null && undisturbed) emailSaved(open.g, email, !open.g.hasEmail && markOf(id).email === null);
             else emailUnknown(id);
           }}
         />
@@ -884,18 +881,18 @@ function SessionItem({ s, office, children }: { s: ClientSession; office: boolea
 
 // ---- the family: contact details on the press only, each look logged (§10.5) ----
 
-type NewEmail = { guardianId: string; email: string };
-
 /** What happened to one contact's email on this page. A code belongs to the round it was made in (ADR 0071). */
 interface EmailMark {
   /** Raised when the email was changed here, or may have been. */
   readonly round: number;
   /** Raised when it isn't known whether it changed: what was loaded about the contact is dropped. */
   readonly reloads: number;
+  /** The email saved here last; null when none was, or nobody knows. */
+  readonly email: string | null;
   /** The round the last code was made in. */
   readonly codedIn: number | null;
 }
-const NO_MARK: EmailMark = { round: 0, reloads: 0, codedIn: null };
+const NO_MARK: EmailMark = { round: 0, reloads: 0, email: null, codedIn: null };
 const contactId = (guardianId: string): string => `contact-${guardianId}`;
 
 /** One approval flag, after the last of AF-82 and AF-83. */
@@ -909,7 +906,6 @@ const ADULT = 18;
 
 function Family({
   c,
-  newEmail,
   markOf,
   onEdit,
   onCorrect,
@@ -917,7 +913,6 @@ function Family({
   onNoEmail,
 }: {
   c: ClientProfile;
-  newEmail: NewEmail | null;
   markOf: (guardianId: string) => EmailMark;
   onEdit: (g: FamilyMember) => void;
   onCorrect: (g: FamilyMember) => void;
@@ -951,7 +946,7 @@ function Family({
                 <Contact
                   key={`${g.hasAccount}-${markOf(g.guardianId).reloads}`}
                   g={g}
-                  newEmail={newEmail?.guardianId === g.guardianId ? newEmail.email : null}
+                  newEmail={markOf(g.guardianId).email}
                   round={markOf(g.guardianId).round}
                   onEdit={() => onEdit(g)}
                   onCorrect={() => onCorrect(g)}
@@ -1210,6 +1205,8 @@ const FULL = 'Enter a full email address, like name@example.com.';
 
 interface EmailDialogProps {
   readonly g: FamilyMember;
+  /** Raised by a late answer about this contact: the email on file is asked for again. */
+  readonly reloads: number;
   /** `unsure`: a save got no answer, or not yet, so the email may have changed. */
   readonly onClose: (stale: boolean, unsure: boolean) => void;
   readonly onSaved: (email: string) => void;
@@ -1217,7 +1214,7 @@ interface EmailDialogProps {
   readonly onLate: (email: string | null) => void;
 }
 
-function EmailDialog({ g, onClose, onSaved, onLate }: EmailDialogProps) {
+function EmailDialog({ g, reloads, onClose, onSaved, onLate }: EmailDialogProps) {
   const name = firstName(g.name);
   const [file, setFile] = useState<FamilyContact | 'loading' | 'error'>('loading');
   const [tick, setTick] = useState(0);
@@ -1233,18 +1230,21 @@ function EmailDialog({ g, onClose, onSaved, onLate }: EmailDialogProps) {
 
   useEffect(() => {
     let live = true;
+    // A reload that fails keeps the form, with what was typed in it.
+    const failed = () => setFile((old) => (typeof old === 'object' ? old : 'error'));
     void api
       .GET('/api/v1/staff/guardians/{guardianId}/contact', { params: { path: { guardianId: g.guardianId } } })
       .then(({ data, response }) => {
         if (!live || leaveIfSignedOut(response.status)) return;
-        setFile(data ?? 'error');
+        if (data) setFile(data);
+        else failed();
         if (data?.hasAccount) setAccount(true);
       })
-      .catch(() => live && setFile('error'));
+      .catch(() => live && failed());
     return () => {
       live = false;
     };
-  }, [g.guardianId, tick]);
+  }, [g.guardianId, tick, reloads]);
 
   function wrong(text: string) {
     setError(text);
@@ -1260,10 +1260,7 @@ function EmailDialog({ g, onClose, onSaved, onLate }: EmailDialogProps) {
       wrong(FULL);
       return;
     }
-    if (value === file.email) {
-      wrong(SAME);
-      return;
-    }
+    // No check against the email on file here: it may be out of date, and only the server knows ("same").
     setBusy(true);
     try {
       const { data, error: err, response } = await api.PUT('/api/v1/staff/guardians/{guardianId}/email', {
@@ -1277,11 +1274,15 @@ function EmailDialog({ g, onClose, onSaved, onLate }: EmailDialogProps) {
       }
       const p = problemOf(err);
       const unsure = !data && (response.status >= 500 || !p || p.code === 'request_in_progress');
-      if (unsure) unsureOnce.current = true;
-      else keys.settle();
+      const same = p?.code === 'validation_failed' && p.errors?.[0]?.code === 'same';
+      if (!unsure) keys.settle();
+      if (unsure || (same && value !== file.email)) {
+        unsureOnce.current = true; // the email on file isn't the one shown here
+        setTick((t) => t + 1);
+      }
       if (data) onSaved(value);
       else if (p?.code === 'has_account') setAccount(true);
-      else if (p?.code === 'validation_failed') wrong(p.errors?.[0]?.code === 'same' ? SAME : FULL);
+      else if (p?.code === 'validation_failed') wrong(same ? SAME : FULL);
       else setProblem(unsure ? 'unsure' : 'refused');
     } catch {
       if (closed.current) {
@@ -1289,6 +1290,7 @@ function EmailDialog({ g, onClose, onSaved, onLate }: EmailDialogProps) {
         return;
       }
       unsureOnce.current = true;
+      setTick((t) => t + 1);
       setProblem('unsure');
     } finally {
       setBusy(false);

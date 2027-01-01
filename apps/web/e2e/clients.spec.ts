@@ -636,6 +636,8 @@ test('an invite code on screen is gone for good once the email changes: back to 
   };
   const savedFor = (name: string) => expect(saved(page, `${name}’s email is saved`)).toBeFocused();
 
+  await row('Dani').getByRole('button', { name: /^Show phone and email/ }).click();
+  await expect(row('Dani').locator('.ch-shown')).toContainText(`dani.${mark}@example.invalid`);
   await change('Dani', `b.${mark}@example.invalid`);
   await savedFor('Dani');
   await make('Dani');
@@ -658,8 +660,8 @@ test('an invite code on screen is gone for good once the email changes: back to 
   await savedFor('Lola');
   await expect(box('Lola')).toHaveCount(0);
   await expect(box('Dani').locator('.ch-code')).toHaveText(fresh);
+  await expect(row('Dani').locator('.ch-shown')).toContainText(`b.${mark}@example.invalid`); // still the new one, not the one loaded first
   expect([live(dani), live(lola)]).toEqual(['1', '0']);
-
 
   // CH-73 asks for a new code only until one is made: after that it could be read as about the new one.
   await change('Dani', `e.${mark}@example.invalid`);
@@ -804,10 +806,121 @@ test('the email after a save without an answer: nothing old stays on screen, and
   await expect(page.locator('main .ch-shown')).toHaveCount(0);
   await expect(dialog.getByLabel('New email')).toHaveValue(at('f'));
   await expect(dialog.getByLabel('New email')).toBeFocused();
+  await expect(dialog).toContainText(`Email on file: ${at('e')}`); // the window asked again
+  await page.unroute(EMAIL);
+  // Back to the address that was on file when this window opened: it is a change again, so it is sent and saved.
+  await dialog.getByLabel('New email').fill(at('d'));
+  await dialog.getByRole('button', { name: 'Save email' }).click();
+  await expect(savedBox).toBeFocused();
+  expect(emailOf()).toBe(at('d'));
+
+  // 5. A save without an answer, then the old address typed in the same window. The window asks for the email on file again.
+  const save = dialog.getByRole('button', { name: 'Save email' });
+  const field = dialog.getByLabel('New email');
+  const first = await loseReply(page, EMAIL, 'PUT');
+  await change(at('g'));
+  await expect(dialog.getByRole('alert')).toBeVisible();
+  await expect(dialog).toContainText(`Email on file: ${at('g')}`);
+  await expect(field).toHaveValue(at('g'));
+  await field.fill(at('d'));
+  await save.click();
+  await expect(savedBox).toBeFocused();
+  expect(emailOf()).toBe(at('d'));
+  expect(new Set(first.keys).size, 'another address is another attempt').toBe(2);
+  await page.unroute(EMAIL);
+
+  // 6. The same while the window can't ask again: it still shows the old address, but only the server says "already".
+  const CONTACT = /\/staff\/guardians\/[^/]+\/contact$/;
+  await button('Dani', /^Edit email/).click();
+  await expect(field).toBeVisible();
+  await page.route(CONTACT, (r) => r.abort());
+  await loseReply(page, EMAIL, 'PUT');
+  await field.fill(at('h'));
+  await save.click();
+  await expect(dialog.getByRole('alert')).toBeVisible();
+  await expect(dialog).toContainText(`Email on file: ${at('d')}`);
+  await field.fill(at('d'));
+  await save.click();
+  await expect(savedBox).toBeFocused();
+  expect(emailOf()).toBe(at('d'));
+  await page.unroute(EMAIL);
+  await page.unroute(CONTACT);
+
+  // 7. Saved without an answer, another address refused, then the first again: the server says "already", and after
+  // Close the page shows nothing old.
+  await shownMail();
+  await expect(row('Dani').locator('.ch-shown')).toContainText(at('d'));
+  await loseReply(page, EMAIL, 'PUT');
+  await change(at('i'));
+  await expect(dialog).toContainText(`Email on file: ${at('i')}`);
+  await page.unroute(EMAIL);
+  await page.route(EMAIL, (r) => r.fulfill({ status: 429, contentType: 'application/problem+json', body: JSON.stringify({ type: 'about:blank', title: 'Error', status: 429, code: 'rate_limited' }) }));
+  await field.fill(at('j'));
+  await save.click();
+  await expect(dialog.getByRole('alert')).toBeVisible();
+  await page.unroute(EMAIL);
+  await field.fill(at('i'));
+  await save.click();
+  await expect(dialog.getByText('This is already the email on file.')).toBeVisible();
+  await expect(field).toBeFocused();
   await dialog.getByRole('button', { name: 'Close' }).last().click();
   await expect(dialog).toHaveCount(0);
+  await expect(page.locator('main')).not.toContainText(at('d'));
+  await expect(savedBox).toHaveCount(0);
   await shownMail();
-  await expect(row('Dani').locator('.ch-shown')).toContainText(at('e'));
+  await expect(row('Dani').locator('.ch-shown')).toContainText(at('i'));
+
+  // 8. A colleague changed it while the window was open: "already" again, with the email on file as it is now.
+  await button('Dani', /^Edit email/).click();
+  await expect(dialog).toContainText(`Email on file: ${at('i')}`);
+  sql(`UPDATE lfh.guardian SET contact_email = :'e' WHERE id = :'g';`, { e: at('k'), g: dani });
+  await field.fill(at('k'));
+  await save.click();
+  await expect(dialog.getByText('This is already the email on file.')).toBeVisible();
+  await expect(dialog).toContainText(`Email on file: ${at('k')}`);
+  await dialog.getByRole('button', { name: 'Close' }).last().click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator('main')).not.toContainText(at('i'));
+});
+
+test('two contacts with the same first name and no email: each keeps their own new email, and each saved box takes the focus', async ({ page }) => {
+  const t = await staff(page);
+  const f = await family(['Rey']);
+  const mark = randomUUID().slice(0, 8);
+  for (const [last, relationship] of [['Halimbawa', 'father'], ['Sample', 'grandparent']] as const) {
+    const id = sql(`INSERT INTO lfh.guardian (full_name, mobile_phone, created_by_user_id) VALUES (:'n', '+15550110002', ${coordinator}) RETURNING id;`, { n: `Dani ${last}` });
+    sql(
+      `INSERT INTO lfh.guardian_client_link (guardian_id, client_id, relationship, status, requested_by_user_id, confirmed_by_user_id, confirmed_at)
+       VALUES (:'g', :'c', '${relationship}', 'confirmed', ${coordinator}, ${coordinator}, now());`,
+      { g: id, c: f.kids.Rey! },
+    );
+  }
+  session(t, f, 'Rey', { start: ahead(3, '10:00'), code: 'initial_assessment' });
+  await open(page, f, 'Rey');
+  const row = (last: string) => card(page, 'Family').locator('.ch-list > li').filter({ hasText: `Dani ${last}` });
+  const dialog = page.getByRole('dialog');
+  const savedBox = saved(page, 'Dani’s email is saved');
+  const change = async (last: string, label: RegExp, to: string): Promise<void> => {
+    await row(last).getByRole('button', { name: label }).click();
+    await dialog.getByLabel('New email').fill(to);
+    await dialog.getByRole('button', { name: 'Save email' }).click();
+    await expect(dialog).toHaveCount(0);
+  };
+  await page.route(CLIENT, (r) => r.abort()); // the page can't reload: it has only what was saved here
+
+  await change('Halimbawa', /^Add an email/, `one.${mark}@example.invalid`);
+  await expect(savedBox).toBeFocused();
+  await expect(savedBox).toContainText('You can now create an invite code for Dani.');
+  await change('Sample', /^Add an email/, `two.${mark}@example.invalid`);
+  await expect(savedBox).toBeFocused();
+  await expect(savedBox).toContainText('You can now create an invite code for Dani.');
+
+  // The first one still counts as having an email, also for the words of the next change.
+  await expect(row('Halimbawa').locator('.bk-noemail')).toHaveCount(0);
+  await expect(row('Halimbawa').getByRole('button', { name: /^Create an invite code/ })).toBeVisible();
+  await change('Halimbawa', /^Edit email/, `three.${mark}@example.invalid`);
+  await expect(savedBox).toBeFocused();
+  await expect(savedBox).toContainText('An invite code made before no longer works. Create a new one.');
 });
 
 test('the calendar: record an AAC screening from its start, then correct it back to waiting and again to done', async ({ page }, info) => {
