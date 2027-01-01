@@ -24,7 +24,7 @@ One box says there is no email, and the same box says why no code can be made. N
 | 6 | After booking, no email, office | The "{parent} has no email on file" box, with IE-01 as a second paragraph. **No** "Family without a portal account?" card | 08 (today: 07) |
 | 7 | After booking, email on file | The card, with IE-06 at the end of its first paragraph, before and after the code is made; IE-07 once it is made | 09 |
 
-Unchanged: a contact with an account; changing an email that was already on file (CH-71, CH-73); the no-email box on the booking form before booking (AF-64); making the code, its loading state and its "The code wasn’t made" error; the copy that says how long a code works.
+Unchanged: a contact with an account; changing an email that was already on file (CH-71, CH-73, whose words now say that an earlier code stops working); the no-email box on the booking form before booking (AF-64); making the code, its loading state and its "The code wasn’t made" error; the copy that says how long a code works.
 
 **Therapist, state 6:** the box as today, without IE-01 (a therapist can't make a code or add an email), and no card. If the page can't tell whether there is an email, it stays as today and the server decides.
 
@@ -43,7 +43,7 @@ All tagged C = `NEEDS CLINIC APPROVAL`. One flag at the end of each box's text, 
 | IE-07 | After booking, "What to tell the family." | “Sign up on our website with this code and the email you gave us. Then you can see your booking in the portal.” | The quote, and the "any email" line |
 | IE-08 | Error, if the server finds no email after all | No code was made, because {parent} has no email on file. Add an email, then try again. | New |
 
-**Goes away:** "{parent} can sign up with any email and this code." on both pages (AF-110). The last sentence of `../add-family/spec.md` §7 is out of date too.
+**Goes away:** "{parent} can sign up with any email and this code." on both pages (AF-110).
 
 ## 4. Behaviour
 

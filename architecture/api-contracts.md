@@ -31,9 +31,9 @@ These rules apply to every route:
 | `POST /auth/sign-out` | Public | Ends this session, if any (§3.10) | 204 |
 | `POST /auth/sign-out-everywhere` | Signed in | Ends all of the account's sessions (§3.10) | 204 |
 | `GET /auth/session` | Step 1, Enrol or signed in | Who is signed in, and the stage | 200 |
-| `POST /auth/sign-up` | Public (IP) | Parent sign-up; invite-only (ADR 0027). The code is checked, not used up, before the account is made (§3.20, §3.21) | 202 for a live code, the same answer whether or not the email exists (§3.15); 400 `invite_invalid` otherwise |
-| `POST /auth/verify-email` | Public (IP) | Confirms the email with its code (§3.5, §3.6). Acts only on an account that has a password; for one that has none (an unclaimed staff account) the answer is `code_invalid` | 204 |
-| `POST /auth/verify-email/resend` | Public (IP) | Sends a new code; the old code stops working. Sends nothing to an account that has no password | 202, the same answer for any email |
+| `POST /auth/sign-up` | Public (IP) | Parent sign-up, step 1; invite-only (ADR 0027). Takes `{inviteCode, email}` only; no name or password here (ADR 0072). The code is checked, not used up (§3.20, §3.21), and works only with the email on the family's record (ADR 0071). Sends a 6-digit code; a parent account that already waits gets a new one | 202 for a live code, the same answer whether or not the email exists (§3.15); 400 `invite_invalid` otherwise |
+| `POST /auth/verify-email` | Public (IP) | Parent sign-up, step 2 (§3.5, §3.6, §3.20). Takes `{email, code, displayName, password}` and saves them together: confirmed email, name, password, active account (ADR 0072). The name and password rules are checked first, so a refused one uses up neither the code nor a try. Acts only on a parent account that waits; any other gets `code_invalid` | 204; 400 `validation_failed` or `code_invalid`; 429 `too_many_attempts` for the right code during a cool-down |
+| `POST /auth/verify-email/resend` | Public (IP) | Sends a new code; the old code stops working. Sends nothing unless a parent account waits for its code (§4.23) | 202, the same answer for any email |
 | `POST /auth/forgot-password` | Public (IP) | Sends a reset code to an active account. For a staff account that has never had a password it sends the first-password (`set_password`) code instead (§3.15, ADR 0035 Decision 2). Anything else gets nothing | 202, the same answer in every case: no account, parent, staff with or without a password, disabled, erased, over the send limit, or the account row busy |
 | `POST /auth/reset-password` | Public (IP) | New password with the code. Staff also need the authenticator or a recovery code (§3.16). Ends all sessions. With a `set_password` code for a staff account that has no password yet, it sets the first password instead: one statement sets the password, confirms the email and makes the account active; no second factor asked, because none is set up yet (ADR 0035, ADR 0044) | 204; no session starts (§3.15) |
 | `POST /auth/authenticator/start` | Staff session at any stage (IP) | Makes a new setup key for the first authenticator set-up and returns it with its QR content and the sealed copy (Q4 ruling below). Stores nothing | 200 `{setupKey, otpauthUri, sealedKey}`; 403 for a parent; 409 `authenticator_already_set_up` |
@@ -99,7 +99,7 @@ All are **Staff** routes under `/staff`. `:therapistId` is `me` or a therapist's
 | `GET /staff/appointments/:appointmentId` | Staff | One session, for Move and Cancel. It names the session's therapist (`therapistId`): Move asks for that calendar's free times | 200; 404 |
 | `POST /staff/appointments/:appointmentId/move` | Staff | Changes the time only | 200; 404; 409 `slot_taken`, `child_already_booked`, `appointment_closed`, `session_recorded` |
 | `POST /staff/appointments/:appointmentId/cancel` | Staff | Cancels, with a reason from the list | 200; 404; 409 `appointment_closed`, `session_recorded` |
-| `POST /staff/guardians/:guardianId/invite` | Office | A one-time invite code for a family with no portal account (§3.21) | 201; 403; 409 `invite_not_possible` |
+| `POST /staff/guardians/:guardianId/invite` | Office | A one-time invite code for a family with no portal account (§3.21) | 201; 403; 409 `invite_not_possible`; 409 `invite_needs_email` |
 | `GET /portal/clients/:clientId/services` | Parent | The services the parent can book for this client | 200; 404 |
 | `GET /portal/booking/slots?clientId&bookingTypeId&mode&from&to` | Parent | Free times inside the booking window | 200; 404 |
 | `POST /portal/appointments` | Parent | Books; the status follows the service and the clinic setting (§5.16) | 201; codes below |
@@ -242,7 +242,6 @@ The email change uses the existing `/auth/email` and `/auth/email/confirm` (§3.
 | Status | `code` | Meaning |
 |---|---|---|
 | 401 | `sign_in_failed` | Wrong email or password, or an account that can't sign in. It never says which (§3.15) |
-| 403 | `email_not_verified` | Right password, but the email is not confirmed yet. Shown only after the right password |
 | 401 | `second_factor_required` | A staff session that hasn't done step 2 called a staff route (§3.13, case 10) |
 | 400 | `second_factor_required` | `reset-password` for a staff account without the authenticator or recovery code (§3.16) |
 | 400 | `second_factor_invalid` | Wrong authenticator or recovery code |
@@ -252,10 +251,10 @@ The email change uses the existing `/auth/email` and `/auth/email/confirm` (§3.
 | 409 | `email_unavailable` | The new email can't be used. It doesn't say why |
 | 400 | `setup_expired` | First authenticator set-up: the sealed setup key was altered, belongs to another session, or is more than 10 minutes old. The page fetches a new key (Q4 ruling) |
 | 409 | `authenticator_already_set_up` | The account already has an authenticator, for example set up in another tab or by someone else. Screen A-06c tells her to contact the project owner (ADR 0044) |
-| 400 | `invite_invalid` | Invite code wrong, used, expired, voided, or recorded for another email. One answer for every reason. On sign-up the field error is on `inviteCode` |
+| 400 | `invite_invalid` | Invite code wrong, used, expired, voided, recorded for another email, or made for a contact with no email on record. One answer for every reason. On sign-up the field error is on `inviteCode` |
 | 429 | `invite_locked` | Too many wrong invite codes |
 | 409 | `invite_needs_staff` | The invite must be finished by the clinic (for example, a duplicate check, §3.21) |
-| 429 | `too_many_attempts` | Cool-down after 5 wrong tries (ADR 0015) or the per-IP limit. The same words for both, so they don't say which; on the six routes of ADR 0068 the per-IP limit answers sooner, which says nothing about the email. The code-send limit (5 per hour) never answers 429: the route still answers 202 and sends nothing, so it can't reveal an account (§3.15). On `POST /auth/forgot-password` and `POST /auth/verify-email/resend` a busy account row (the short lock wait) also answers 202 and sends nothing, never 429 (ADR 0035 Decision 2). On `POST /auth/reset-password` only the right emailed code gets this answer during the cool-down; a wrong code gets 400 `code_invalid`, like an email with no account. A busy account row there, and on `POST /auth/verify-email`, also answers 400 `code_invalid` (ADR 0067). At `POST /auth/sign-in` a busy account row answers 429 with no `Retry-After` (accepted, ADR 0070 Decision 4). `Retry-After` gives the wait in seconds when it is known; the screen shows "Try again at HH:MM" in Manila time |
+| 429 | `too_many_attempts` | Cool-down after 5 wrong tries (ADR 0015) or the per-IP limit. The same words for both, so they don't say which; on the six routes of ADR 0068 the per-IP limit answers sooner, which says nothing about the email. The code-send limit (5 per hour) never answers 429: the route still answers 202 and sends nothing, so it can't reveal an account (§3.15). On `POST /auth/forgot-password`, `POST /auth/verify-email/resend` and `POST /auth/sign-up` a busy account row (the short lock wait) also answers 202 and sends nothing, never 429 (ADR 0035 Decision 2). On `POST /auth/reset-password` and `POST /auth/verify-email` only the right emailed code gets this answer during the cool-down; a wrong code gets 400 `code_invalid`, like an email with no account. A busy account row on these two also answers 400 `code_invalid` (ADR 0067). At `POST /auth/sign-in` a busy account row answers 429 with no `Retry-After` (accepted, ADR 0070 Decision 4). `Retry-After` gives the wait in seconds when it is known; the screen shows "Try again at HH:MM" in Manila time |
 
 ### Availability, time off, links and calendar
 | Status | `code` | Meaning |
@@ -287,6 +286,7 @@ Field codes inside `validation_failed`: `not_https`, `too_long`, `not_a_link` (l
 | 409 | `too_late_to_change` | Parent: past the cut-off for moving or cancelling (§5.15) |
 | 409 | `first_session_by_clinic`, `contact_clinic` | Parent: the clinic books this one; the screen says to contact the clinic |
 | 409 | `invite_not_possible` | The family already has a portal account |
+| 409 | `invite_needs_email` | The contact has no email on record. Add one first (ADR 0071) |
 | 503 | `try_again` | The database refused after one retry (deadlock) |
 
 `request_in_progress` and `idempotency_key_reused` are under "Every route".

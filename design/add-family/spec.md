@@ -168,7 +168,7 @@ How the clinic checks a caller is open (§16.84, clinic question 90). The words 
 | Moved, Cancelled | AF-105, AF-108 |
 | Client's page, on the contact | AF-66, with "Add an email" |
 
-"Add an email" opens the client's page with the email dialog. How the clinic sends the Zoom link by itself is open (clinic question 89). An invite code for a contact with no email works with any email address the family signs up with, so the panel must not say "the email on file" for them.
+"Add an email" opens the client's page with the email dialog. How the clinic sends the Zoom link by itself is open (clinic question 89). No invite code can be made for a contact with no email (ADR 0071; `../invite-needs-email/spec.md`).
 
 ## 8. Saving, leaving and trouble
 
@@ -392,7 +392,7 @@ Curly quotes as written. – = plain screen text, C = `NEEDS CLINIC APPROVAL`, S
 | AF-109 | Cancel form | {contact} gets an email about the cancellation. It doesn’t give the reason. | – |
 | AF-129 | Move and Cancel, therapist who no longer sees the contact | You can’t see whether an email reaches this family. Ask the clinic office to tell them. | C |
 | AF-134 | Move form; Moved; Cancel form; Cancelled: the contact’s link to the client has ended (section 10.3) | {contact}’s link to {child} has ended, so {contact} gets no email about {child}’s session, and nobody is emailed instead. Decide who needs to know, then tell them yourself. | C |
-| AF-110 | Invite panel, no email | {contact} can sign up with any email and this code. | C |
+| AF-110 | Invite panel, no email | Removed: no code without an email (ADR 0071) | |
 | AF-111 | Payment note beside the form | If the service needs payment, the session waits until a payment screenshot is added and you approve it. The family can add it in the portal, or you can add it for them. There is no way to confirm it without that. | C |
 | AF-122 | AF-111 for a therapist | If the service needs payment, the session waits until a payment screenshot is added and the clinic office approves it. The family can add it in the portal, or the office can add it for them. There is no way to confirm it without that. | C |
 | AF-123 | AF-103 for a therapist | This booking waits until a payment screenshot is added and the clinic office approves it. {contact} has no portal account, so the office asks for the screenshot and adds it. | C |

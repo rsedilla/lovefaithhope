@@ -1,6 +1,6 @@
 # ADR 0071: An invite code needs an email on the family's record first
 
-- **Status:** Accepted (2026-12-31): the project owner for Decision 1 (option A); the Chief AI for Decisions 2 and 3, which the project owner may overrule. Not built.
+- **Status:** Accepted (2026-12-31): the project owner for Decision 1 (option A); the Chief AI for Decisions 2 and 3, which the project owner may overrule. Built 2027-01-01 (branch `feat/invite-needs-email`, migration 0042).
 - **Amends:** ADR 0027 Decision 2 (the email must match only "if the clinic recorded one").
 - **Changes:** `SKILL.md` §3.20 and §3.21; `STATUS.md`. When built: a migration, the API, two staff screens, `db/data-model.md`, `architecture/api-contracts.md`.
 - **Date:** 2026-12-31
@@ -46,3 +46,4 @@
 | 2026-12-31 | First version | Project owner / Chief AI |
 | 2026-12-31 | Guardian run 2: what this decision does not close; the Amends line | Chief AI |
 | 2027-01-01 | Status note: the leftover is settled by ADR 0072 | Chief AI |
+| 2027-01-01 | Built with ADR 0072. In the build: changing the contact's email also ends a live code, so a code given for the old address can't be used with the new one | Chief AI |

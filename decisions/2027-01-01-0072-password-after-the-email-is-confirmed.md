@@ -1,6 +1,6 @@
 # ADR 0072: A parent chooses the password only after confirming the email
 
-- **Status:** Accepted (2027-01-01): the project owner for Decision 1 (option A); the Chief AI for Decisions 2 to 6, which the project owner may overrule. Not built.
+- **Status:** Accepted (2027-01-01): the project owner for Decision 1 (option A); the Chief AI for Decisions 2 to 6, which the project owner may overrule. Built 2027-01-01 (branch `feat/invite-needs-email`, migration 0042).
 - **Amends:** ADR 0002 (parent sign-up: email and password first, then the code).
 - **Changes:** `SKILL.md` §3.20; the PRD ("Done when: Launch 2"); `STATUS.md`. When built: the API, the parent sign-up pages, a migration, `db/data-model.md`, `architecture/api-contracts.md`.
 - **Date:** 2027-01-01
@@ -46,3 +46,4 @@
 |---|---|---|
 | 2027-01-01 | First version | Project owner / Chief AI |
 | 2027-01-01 | Guardian run 3: limited to sign-up; Decision 6 (the database refuses it); Decision 5 corrected | Chief AI |
+| 2027-01-01 | Built with ADR 0071: `finish_parent_sign_up()` saves the password, name and confirmed email in one step | Chief AI |
