@@ -1,10 +1,10 @@
 # ADR 0072: A parent chooses the password only after confirming the email
 
-- **Status:** Accepted (2027-01-01): the project owner for Decision 1 (option A); the Chief AI for Decisions 2 to 5, which the project owner may overrule. Not built.
+- **Status:** Accepted (2027-01-01): the project owner for Decision 1 (option A); the Chief AI for Decisions 2 to 6, which the project owner may overrule. Not built.
 - **Amends:** ADR 0002 (parent sign-up: email and password first, then the code).
-- **Changes:** `SKILL.md` §3.20; the PRD ("Done when: Launch 2"); `STATUS.md`. When built: the API, the parent sign-up pages, a migration if the database rules need it, `db/data-model.md`, `architecture/api-contracts.md`.
+- **Changes:** `SKILL.md` §3.20; the PRD ("Done when: Launch 2"); `STATUS.md`. When built: the API, the parent sign-up pages, a migration, `db/data-model.md`, `architecture/api-contracts.md`.
 - **Date:** 2027-01-01
-- **Deciders:** Project owner. Chief AI (Decisions 2 to 5).
+- **Deciders:** Project owner. Chief AI (Decisions 2 to 6).
 
 ## Context
 - Today a parent types the invite code, their name, their email and a password, and then confirms the email with a 6-digit code we send.
@@ -17,11 +17,12 @@
 - **B. Accept it:** nothing to build, but it can show a child's details.
 
 ## Decision
-1. **A parent's password is saved only together with the right emailed code.** Nothing typed before that can become the password of the account.
+1. **At sign-up, a parent's first password is saved only together with the right emailed code.** Nothing typed before that can become the password of the account. Later changes of password, name and email keep their own rules (§3.10, §3.17).
 2. **The parent's name is taken in the same step,** so that nothing a stranger typed earlier stays on the account.
 3. **Until then the account has no password.** Signing up again with the same email and a live invite code sends a new code, within the limit of §3.18. The answer stays the same whether or not the email has an account (§3.15).
 4. **An account that still waits with a password from before this change** gets the new password in its place.
-5. **ADR 0071 stays needed:** without it, someone with a leaked code could use it with their own email.
+5. **ADR 0071 stays needed:** without it, a leaked code made for a contact with no email on record works with any email, the stranger's own included.
+6. **The database refuses it too,** not only the API: a parent account can't become active with a password that was saved before its email was confirmed.
 
 ## Consequences
 - **Good:** nobody can prepare an account for someone else's email. Signing up and then signing in no longer shows whether an email had an account, because nobody can set a password without the emailed code.
@@ -33,6 +34,7 @@
 
 ## Follow-ups
 - Designer: the parent sign-up pages. The project owner sees them before the build.
+- Chief AI: ask the clinic owner how long an unfinished sign-up, which holds an email address, is kept (`SKILL.md` §16.27, `clinic-questions.md` item 105).
 - Full-Stack Developer, before Launch 2: the build together with ADR 0071, with tests over HTTP that play the stranger and the parent.
 
 ## Sources
@@ -43,3 +45,4 @@
 | Date | Change | By |
 |---|---|---|
 | 2027-01-01 | First version | Project owner / Chief AI |
+| 2027-01-01 | Guardian run 3: limited to sign-up; Decision 6 (the database refuses it); Decision 5 corrected | Chief AI |
