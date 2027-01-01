@@ -358,8 +358,8 @@ function years(n: number): string {
 type Box =
   | { kind: 'record'; saved: SavedRecord }
   | { kind: 'services'; names: readonly string[] }
-  /** `first`: there was no email before, so an invite code can be made now (ADR 0071). */
-  | { kind: 'email'; parent: string; guardianId: string; first: boolean }
+  /** `first`: there was no email before, so an invite code can be made now (ADR 0071); `coded`: one was made since. */
+  | { kind: 'email'; parent: string; guardianId: string; first: boolean; coded: boolean }
   | { kind: 'arrived'; just: Exclude<Just, 'email'>; guardianId: string | null }
   | { kind: 'client'; saved: CorrectedClient }
   | { kind: 'contact'; name: string }
@@ -397,6 +397,9 @@ function OneClient({ id, just, guardianId, endedLink }: { id: string; just: Just
   /** Raised when a contact is corrected, so a number already on screen never stays the old one. */
   const [corrected, setCorrected] = useState(0);
   const [newEmail, setNewEmail] = useState<NewEmail | null>(null);
+  /** Per contact, raised when their email changed here or may have: a code on screen from before it has ended (ADR 0071). */
+  const [emailRounds, setEmailRounds] = useState<Readonly<Record<string, number>>>({});
+  const nextRound = (guardianId: string) => setEmailRounds((m) => ({ ...m, [guardianId]: (m[guardianId] ?? 0) + 1 }));
   const title = useRef<HTMLHeadingElement>(null);
   const arrived = useRef(just);
   const loaded = typeof data === 'object';
@@ -525,12 +528,12 @@ function OneClient({ id, just, guardianId, endedLink }: { id: string; just: Just
         </Banner>
       ) : null}
       {box?.kind === 'email' && box.first ? (
-        // IE-03: the way on to the code. No link if the parent signed up meanwhile (spec invite-needs-email §4).
+        // IE-03: the way on to the code. No link once a code is made, or if the parent signed up meanwhile (spec invite-needs-email §4).
         <Banner key={newEmail?.email} kind="ok" title={`${possessive(box.parent)} email is saved`}>
           <p>
             You can now create an invite code for {box.parent}. The code works only with this email. <Flag kind="clinic" note="wording" />
           </p>
-          {c.family.some((g) => g.guardianId === box.guardianId && !g.hasAccount) ? (
+          {!box.coded && c.family.some((g) => g.guardianId === box.guardianId && !g.hasAccount) ? (
             <p>
               <button className="link-btn" type="button" onClick={() => goToInvite(box.guardianId)}>
                 Go to “Create an invite code”<span className="sr"> for {box.parent}</span>
@@ -542,7 +545,7 @@ function OneClient({ id, just, guardianId, endedLink }: { id: string; just: Just
       {box?.kind === 'email' && !box.first ? (
         <Banner key={newEmail?.email} kind="ok" title={`${possessive(box.parent)} email is saved`}>
           <p>
-            An invite code made before works only with the new email. <Flag kind="clinic" note="wording" />
+            An invite code made before no longer works. Create a new one. <Flag kind="clinic" note="wording" />
           </p>
         </Banner>
       ) : null}
@@ -618,8 +621,10 @@ function OneClient({ id, just, guardianId, endedLink }: { id: string; just: Just
             key={corrected}
             c={c}
             newEmail={newEmail}
+            emailRounds={emailRounds}
             onEdit={(g) => setOpen({ kind: 'email', g })}
             onCorrect={(g) => setOpen({ kind: 'contact', g })}
+            onCode={(guardianId) => setBox((b) => (b?.kind === 'email' && b.guardianId === guardianId ? { ...b, coded: true } : b))}
             onNoEmail={() => {
               setNewEmail(null);
               setBox(null); // "You can now create an invite code" is no longer true
@@ -690,14 +695,19 @@ function OneClient({ id, just, guardianId, endedLink }: { id: string; just: Just
       {open?.kind === 'email' ? (
         <EmailDialog
           g={open.g}
-          onClose={close}
+          onClose={(stale, unsure) => {
+            if (unsure) nextRound(open.g.guardianId);
+            close(stale || unsure);
+          }}
           onSaved={(email) => {
+            nextRound(open.g.guardianId);
             setNewEmail({ guardianId: open.g.guardianId, email });
             setBox({
               kind: 'email',
               parent: firstName(open.g.name),
               guardianId: open.g.guardianId,
               first: !open.g.hasEmail && newEmail?.guardianId !== open.g.guardianId,
+              coded: false,
             });
             setOpen(null);
             refresh();
@@ -858,14 +868,18 @@ const ADULT = 18;
 function Family({
   c,
   newEmail,
+  emailRounds,
   onEdit,
   onCorrect,
+  onCode,
   onNoEmail,
 }: {
   c: ClientProfile;
   newEmail: NewEmail | null;
+  emailRounds: Readonly<Record<string, number>>;
   onEdit: (g: FamilyMember) => void;
   onCorrect: (g: FamilyMember) => void;
+  onCode: (guardianId: string) => void;
   onNoEmail: () => void;
 }) {
   const adult = (c.ageYears ?? 0) >= ADULT;
@@ -894,8 +908,10 @@ function Family({
                   key={String(g.hasAccount)}
                   g={g}
                   newEmail={newEmail?.guardianId === g.guardianId ? newEmail.email : null}
+                  round={emailRounds[g.guardianId] ?? 0}
                   onEdit={() => onEdit(g)}
                   onCorrect={() => onCorrect(g)}
+                  onCode={() => onCode(g.guardianId)}
                   onNoEmail={onNoEmail}
                 />
               ) : null}
@@ -974,20 +990,23 @@ interface ContactProps {
   readonly g: FamilyMember;
   /** Just saved here, so an address already on screen never stays the old one, and a first one counts before the reload. */
   readonly newEmail: string | null;
+  /** A code and an error show only in the round they were made in: a changed email ends the code (ADR 0071). */
+  readonly round: number;
   readonly onEdit: () => void;
   readonly onCorrect: () => void;
+  /** A code was made and is on screen. */
+  readonly onCode: () => void;
   /** The server found no email after all: the page is out of date. */
   readonly onNoEmail: () => void;
 }
 
-function Contact({ g, newEmail, onEdit, onCorrect, onNoEmail }: ContactProps) {
+function Contact({ g, newEmail, round, onEdit, onCorrect, onCode, onNoEmail }: ContactProps) {
   const [state, setState] = useState<FamilyContact | 'busy' | 'error' | null>(null);
-  // A code and an error belong to the email they were made with: a changed email ends the code (ADR 0071).
-  const [made, setMade] = useState<{ code: string; expiresAt: string; email: string | null } | null>(null);
-  const [failure, setFailure] = useState<{ text: string; flag?: boolean; email: string | null } | null>(null);
+  const [made, setMade] = useState<{ code: string; expiresAt: string; round: number } | null>(null);
+  const [failure, setFailure] = useState<{ text: string; flag?: boolean; round: number } | null>(null);
   const [making, setMaking] = useState(false);
-  const code = made?.email === newEmail ? made : null;
-  const error = failure?.email === newEmail ? failure : null;
+  const code = made?.round === round ? made : null;
+  const error = failure?.round === round ? failure : null;
   const hasEmail = g.hasEmail || newEmail !== null;
   const shown = useRef<HTMLDivElement>(null);
   const codeBox = useRef<HTMLDivElement>(null);
@@ -1017,7 +1036,6 @@ function Contact({ g, newEmail, onEdit, onCorrect, onNoEmail }: ContactProps) {
     if (making) return;
     setMaking(true);
     setFailure(null);
-    const email = newEmail;
     const failed = 'The code wasn’t made. Check your signal or Wi-Fi, then try again.';
     try {
       const { data, error: err, response } = await api.POST('/api/v1/staff/guardians/{guardianId}/invite', {
@@ -1026,13 +1044,15 @@ function Contact({ g, newEmail, onEdit, onCorrect, onNoEmail }: ContactProps) {
       });
       if (leaveIfSignedOut(response.status)) return;
       const why = problemOf(err)?.code;
-      if (data) setMade({ ...data, email });
-      else if (why === 'invite_needs_email') {
-        setFailure({ text: noEmailNoCode(name), flag: true, email: null });
+      if (data) {
+        setMade({ ...data, round });
+        onCode();
+      } else if (why === 'invite_needs_email') {
+        setFailure({ text: noEmailNoCode(name), flag: true, round });
         onNoEmail();
-      } else setFailure({ text: why === 'invite_not_possible' ? 'This family already has a portal account, so no code is needed.' : failed, email });
+      } else setFailure({ text: why === 'invite_not_possible' ? 'This family already has a portal account, so no code is needed.' : failed, round });
     } catch {
-      setFailure({ text: failed, email });
+      setFailure({ text: failed, round });
     } finally {
       setMaking(false);
     }
@@ -1144,7 +1164,14 @@ function Contact({ g, newEmail, onEdit, onCorrect, onNoEmail }: ContactProps) {
 const SAME = 'This is already the email on file.';
 const FULL = 'Enter a full email address, like name@example.com.';
 
-function EmailDialog({ g, onClose, onSaved }: { g: FamilyMember; onClose: (stale: boolean) => void; onSaved: (email: string) => void }) {
+interface EmailDialogProps {
+  readonly g: FamilyMember;
+  /** `unsure`: a save got no answer, so the email may have changed. */
+  readonly onClose: (stale: boolean, unsure: boolean) => void;
+  readonly onSaved: (email: string) => void;
+}
+
+function EmailDialog({ g, onClose, onSaved }: EmailDialogProps) {
   const name = firstName(g.name);
   const [file, setFile] = useState<FamilyContact | 'loading' | 'error'>('loading');
   const [tick, setTick] = useState(0);
@@ -1152,6 +1179,7 @@ function EmailDialog({ g, onClose, onSaved }: { g: FamilyMember; onClose: (stale
   const [error, setError] = useState<string | null>(null);
   const [problem, setProblem] = useState<'unsure' | 'refused' | null>(null);
   const [account, setAccount] = useState(false);
+  const unsureOnce = useRef(false);
   const [busy, setBusy] = useState(false);
   const [keys] = useState(() => attemptKeys(() => crypto.randomUUID()));
   const online = useOnline();
@@ -1198,19 +1226,21 @@ function EmailDialog({ g, onClose, onSaved }: { g: FamilyMember; onClose: (stale
       if (leaveIfSignedOut(response.status)) return;
       const p = problemOf(err);
       const unsure = !data && (response.status >= 500 || !p || p.code === 'request_in_progress');
-      if (!unsure) keys.settle();
+      if (unsure) unsureOnce.current = true;
+      else keys.settle();
       if (data) onSaved(value);
       else if (p?.code === 'has_account') setAccount(true);
       else if (p?.code === 'validation_failed') wrong(p.errors?.[0]?.code === 'same' ? SAME : FULL);
       else setProblem(unsure ? 'unsure' : 'refused');
     } catch {
+      unsureOnce.current = true;
       setProblem('unsure');
     } finally {
       setBusy(false);
     }
   }
 
-  const close = () => onClose(account);
+  const close = () => onClose(account, unsureOnce.current);
   return (
     <Dialog title={`Edit ${possessive(name)} email`} onClose={close}>
       {account ? (
@@ -1268,7 +1298,7 @@ function EmailDialog({ g, onClose, onSaved }: { g: FamilyMember; onClose: (stale
             <FieldError id="ch-email-err" text={error} />
             <p className="hint" id="ch-email-hint">
               {file.email
-                ? `Booking emails for this family go to the new address. If you already gave ${name} an invite code, ${name} must sign up with the new email.`
+                ? `Booking emails for this family go to the new address. If you already gave ${name} an invite code, it stops working when you save. Create a new one after that.`
                 : 'Booking emails for this family go to this address, and an invite code works only with it. Read it back to the family.'}{' '}
               The change log keeps your name and the time. <Flag kind="clinic" note="wording" />
             </p>

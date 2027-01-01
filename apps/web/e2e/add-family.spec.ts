@@ -417,6 +417,12 @@ test('no email: what she must do herself, on every page, then an email is added'
   await dialog.getByRole('button', { name: 'Save email' }).click();
   await expect(savedBox).toBeFocused();
   await expect(family.getByRole('alert')).toHaveCount(0);
+  // Once the code is made, the box's link has nothing to go to: it leaves, and the focus is on the code (spec §4).
+  await expect(savedBox.getByRole('button')).toBeVisible();
+  await make.click();
+  await expect(family.locator('.ch-box')).toBeFocused();
+  await expect(savedBox).toContainText('The code works only with this email.');
+  await expect(savedBox.getByRole('button')).toHaveCount(0);
   await openClient(page, ids[0]!, 'Rio');
   await shoot(page, info, '05-client-email-on-file', INVITE);
   await make.click();

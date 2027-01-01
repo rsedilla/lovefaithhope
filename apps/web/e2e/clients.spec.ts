@@ -11,6 +11,7 @@ import { type TherapistAccount, createTherapist, manilaDate, setUsualHours, sign
 // against the real API and the test database. Synthetic people only (SKILL.md §1.3). The access cases are held by
 // apps/api/test/permissions-clients.test.ts, the database rules by db/tests/38 and 39.
 
+const INVITE = fileURLToPath(new URL('../../../qa/dev-screens/invite-needs-email', import.meta.url));
 const SHOTS = fileURLToPath(new URL('../../../qa/dev-screens/clients-history', import.meta.url));
 const coordinator = "(SELECT id FROM lfh.app_user WHERE email = 'coordinator@example.invalid')";
 const RECORD = /\/api\/v1\/staff\/appointments\/[^/]+\/clients\/[^/]+\/record$/;
@@ -27,7 +28,7 @@ test.beforeEach(async ({ context, page }) => {
 const shoot = (page: Page, info: TestInfo, name: string) => screen(page, info, name, SHOTS);
 
 /** An open dialog: fits at 320 px, targets, axe, then the shot at the screen's size, as the design's captures. */
-async function shootDialog(page: Page, info: TestInfo, name: string, scrollEnd = false): Promise<void> {
+async function shootDialog(page: Page, info: TestInfo, name: string, scrollEnd = false, dir = SHOTS): Promise<void> {
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
   const size = page.viewportSize()!;
@@ -38,7 +39,7 @@ async function shootDialog(page: Page, info: TestInfo, name: string, scrollEnd =
   await expectTargets(page, name);
   await expectNoAxeViolations(page);
   await dialog.evaluate((d, end) => d.scrollTo(0, end ? d.scrollHeight : 0), scrollEnd);
-  await shot(page, info, name, false, SHOTS);
+  await shot(page, info, name, false, dir);
 }
 
 const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString();
@@ -556,7 +557,11 @@ test('a family without an account: phone and email on the press, the invite code
   await dialog.getByRole('button', { name: 'Save email' }).click();
   await expect(dialog.getByText('This is already the email on file.')).toBeVisible();
   await field.fill(`new.${mark}@example.com`);
+  await expect(dialog.locator('#ch-email-hint')).toHaveText(
+    'Booking emails for this family go to the new address. If you already gave Dani an invite code, it stops working when you save. Create a new one after that. The change log keeps your name and the time. NEEDS CLINIC APPROVAL: wording',
+  );
   await shootDialog(page, info, '62-edit-email');
+  await shootDialog(page, info, '11-edit-email-on-file', false, INVITE);
   await dialog.getByRole('button', { name: 'Save email' }).click();
   await expect(saved(page, 'Dani’s email is saved')).toBeFocused();
   expect(sql(`SELECT contact_email FROM lfh.guardian WHERE id = :'g';`, { g: held })).toBe(`new.${mark}@example.com`);
@@ -564,11 +569,12 @@ test('a family without an account: phone and email on the press, the invite code
   // ADR 0071: the code was for the old email, so it is void: it leaves the page, and a new one can be made.
   await expect(page.locator('.ch-box')).toHaveCount(0);
   await expect(fam.getByRole('button', { name: /^Create an invite code/ })).toBeVisible();
-  await expect(saved(page, 'Dani’s email is saved')).toContainText('An invite code made before works only with the new email.');
+  await expect(saved(page, 'Dani’s email is saved')).toContainText('An invite code made before no longer works. Create a new one.');
   await expect(saved(page, 'Dani’s email is saved').getByRole('button')).toHaveCount(0);
   expect(sql(`SELECT count(*) FROM lfh.link_invite WHERE guardian_id = :'g' AND voided_at IS NULL;`, { g: held })).toBe('0');
   await expectNoTrace(page, [mark]);
   await shoot(page, info, '63-email-saved');
+  await screen(page, info, '12-changed-email-saved', INVITE);
 
   // CH-74: the parent signed up while the dialog was open.
   await fam.getByRole('button', { name: /^Edit email/ }).click();
@@ -592,6 +598,78 @@ test('a family without an account: phone and email on the press, the invite code
   await shoot(page, info, '65-book-client-chosen');
   await page.getByRole('button', { name: 'Change the family' }).click();
   await expect(page.getByLabel('Parent’s or client’s name')).toBeFocused();
+});
+
+test('an invite code on screen is gone for good once the email changes: back to the old email, another contact, no answer', async ({ page }) => {
+  const t = await staff(page);
+  const f = await family(['Rey']);
+  const mark = randomUUID().slice(0, 8);
+  const contact = (name: string, relationship: string): string => {
+    const id = sql(
+      `INSERT INTO lfh.guardian (full_name, contact_email, created_by_user_id) VALUES (:'n', :'e', ${coordinator}) RETURNING id;`,
+      { n: `${name} Halimbawa`, e: `${name.toLowerCase()}.${mark}@example.invalid` },
+    );
+    sql(
+      `INSERT INTO lfh.guardian_client_link (guardian_id, client_id, relationship, status, requested_by_user_id, confirmed_by_user_id, confirmed_at)
+       VALUES (:'g', :'c', '${relationship}', 'confirmed', ${coordinator}, ${coordinator}, now());`,
+      { g: id, c: f.kids.Rey! },
+    );
+    return id;
+  };
+  const dani = contact('Dani', 'father');
+  const lola = contact('Lola', 'grandparent');
+  session(t, f, 'Rey', { start: ahead(3, '10:00'), code: 'initial_assessment' });
+  await open(page, f, 'Rey');
+  const row = (name: string) => card(page, 'Family').locator('.ch-list > li').filter({ hasText: `${name} Halimbawa` });
+  const box = (name: string) => row(name).locator('.ch-box');
+  const make = async (name: string): Promise<string> => {
+    await row(name).getByRole('button', { name: /^Create an invite code/ }).click();
+    await expect(box(name)).toBeFocused();
+    return (await box(name).locator('.ch-code').innerText()).trim();
+  };
+  const live = (id: string) => sql(`SELECT count(*) FROM lfh.link_invite WHERE guardian_id = :'g' AND voided_at IS NULL;`, { g: id });
+  const emailOf = (id: string) => sql(`SELECT contact_email FROM lfh.guardian WHERE id = :'g';`, { g: id });
+  const dialog = page.getByRole('dialog');
+  const change = async (name: string, to: string): Promise<void> => {
+    await row(name).getByRole('button', { name: /^Edit email/ }).click();
+    await dialog.getByLabel('New email').fill(to);
+    await dialog.getByRole('button', { name: 'Save email' }).click();
+  };
+  const savedFor = (name: string) => expect(saved(page, `${name}’s email is saved`)).toBeFocused();
+
+  await change('Dani', `b.${mark}@example.invalid`);
+  await savedFor('Dani');
+  await make('Dani');
+  await make('Lola');
+  await change('Dani', `c.${mark}@example.invalid`);
+  await savedFor('Dani');
+  await expect(box('Dani')).toHaveCount(0);
+  await expect(box('Lola')).toBeVisible(); // her email didn't change, and her code still works
+  expect([live(dani), live(lola)]).toEqual(['0', '1']);
+
+  // Back to the email the code was made with: that code stays dead, so it stays away.
+  await change('Dani', `b.${mark}@example.invalid`);
+  await savedFor('Dani');
+  await expect(box('Dani')).toHaveCount(0);
+  expect(live(dani)).toBe('0');
+
+  // Changing another contact's email doesn't bring it back either, and a new code for the one stays.
+  const fresh = await make('Dani');
+  await change('Lola', `lola2.${mark}@example.invalid`);
+  await savedFor('Lola');
+  await expect(box('Lola')).toHaveCount(0);
+  await expect(box('Dani').locator('.ch-code')).toHaveText(fresh);
+  expect([live(dani), live(lola)]).toEqual(['1', '0']);
+
+  // Saved, but the answer got lost and staff close the window: the code has ended, so it is not shown as working.
+  await loseReply(page, /\/staff\/guardians\/[^/]+\/email$/, 'PUT');
+  await change('Dani', `d.${mark}@example.invalid`);
+  await expect(dialog.getByRole('alert')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Close' }).last().click();
+  await expect(dialog).toHaveCount(0);
+  await expect(box('Dani')).toHaveCount(0);
+  await expect(row('Dani').getByRole('button', { name: /^Create an invite code/ })).toBeVisible();
+  expect([emailOf(dani), live(dani)]).toEqual([`d.${mark}@example.invalid`, '0']);
 });
 
 test('the calendar: record an AAC screening from its start, then correct it back to waiting and again to done', async ({ page }, info) => {
