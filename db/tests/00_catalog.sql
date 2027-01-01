@@ -87,7 +87,7 @@ SELECT test.is((SELECT array_agg(p.proname::text ORDER BY p.proname) FROM pg_pro
                '{meeting_link_for_notification,notification_link_ended,run_retention}'::text[], 'DM 4.7: lfh_worker may execute exactly three functions (0040: the ended-link check)');
 SELECT test.is((SELECT array_agg(p.proname::text ORDER BY p.proname) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
                 WHERE n.nspname IN ('lfh', 'audit') AND has_function_privilege('lfh_auth', p.oid, 'EXECUTE')),
-               '{auth_cooldown_until,check_invite}'::text[], 'DM 4.7: lfh_auth may execute exactly two functions (ADR 0027)');
+               '{auth_cooldown_until,check_invite,finish_parent_sign_up}'::text[], 'DM 4.7: lfh_auth may execute exactly three functions (ADR 0027, ADR 0072)');
 SELECT test.ok((SELECT prosecdef FROM pg_proc WHERE oid = 'lfh.notification_failed_ref_guard()'::regprocedure),
                'draft 3.3 L3: notification_failed_ref_guard is SECURITY DEFINER');
 SELECT test.ok(NOT (SELECT prosecdef FROM pg_proc WHERE oid = 'lfh.auth_cooldown_until(uuid)'::regprocedure), 'auth_cooldown_until is SECURITY INVOKER');

@@ -144,11 +144,12 @@ DROP ROLE lfh_t_probe;
 
 -- lfh_auth: code and change-of-email kinds only, each keyed by its auth_code (F6, G8).
 :as_auth
+INSERT INTO lfh.app_user (email, role, status, display_name) VALUES ('parent.waiting@example.invalid', 'parent', 'pending_verification', 'Synthetic Waiting Parent');
 INSERT INTO lfh.auth_code (id, user_id, purpose, code_hash, new_email, expires_at)
 VALUES ('00000000-0000-7000-8000-000000000721', test.uid('parent.b@example.invalid'), 'change_email', test.h('code'), 'parent.b.new@example.invalid', now() + interval '15 minutes'),
-       ('00000000-0000-7000-8000-000000000722', test.uid('parent.c@example.invalid'), 'verify_email', test.h('code2'), NULL, now() + interval '15 minutes');
+       ('00000000-0000-7000-8000-000000000722', test.uid('parent.waiting@example.invalid'), 'verify_email', test.h('code2'), NULL, now() + interval '15 minutes');
 SELECT test.lives($$INSERT INTO lfh.notification (kind, channel, recipient_user_id, auth_code_id, payload)
-                    VALUES ('verify_email_code', 'email', test.uid('parent.c@example.invalid'), '00000000-0000-7000-8000-000000000722', '{"code":"123456"}')$$,
+                    VALUES ('verify_email_code', 'email', test.uid('parent.waiting@example.invalid'), '00000000-0000-7000-8000-000000000722', '{"code":"123456"}')$$,
                   'G8: lfh_auth queues a verification code');
 SELECT test.lives($$INSERT INTO lfh.notification (kind, channel, recipient_user_id, auth_code_id, payload)
                     VALUES ('change_email_code', 'email', test.uid('parent.b@example.invalid'), '00000000-0000-7000-8000-000000000721', '{"code":"654321","to":"parent.b.new@example.invalid"}')$$,
@@ -157,7 +158,7 @@ SELECT test.lives($$INSERT INTO lfh.notification (kind, channel, recipient_user_
                     VALUES ('change_email_notice', 'email', test.uid('parent.b@example.invalid'), '00000000-0000-7000-8000-000000000721', '{"to":"parent.b.new@example.invalid"}')$$,
                   'F6: and change_email_notice for the same auth_code');
 SELECT test.throws($$INSERT INTO lfh.notification (kind, channel, recipient_user_id, auth_code_id, payload)
-                     VALUES ('verify_email_code', 'email', test.uid('parent.c@example.invalid'), '00000000-0000-7000-8000-000000000722', '{"code":"123456"}')$$,
+                     VALUES ('verify_email_code', 'email', test.uid('parent.waiting@example.invalid'), '00000000-0000-7000-8000-000000000722', '{"code":"123456"}')$$,
                    '23505', 'the same code notice twice -> 23505 (one per auth_code, kind and channel)');
 SELECT test.throws($$INSERT INTO lfh.notification (kind, channel, recipient_user_id) VALUES ('staff_new_request', 'email', test.uid('coordinator@example.invalid'))$$,
                    '42501', 'G8: lfh_auth inserts staff_new_request -> 42501');
@@ -169,7 +170,7 @@ SELECT test.throws($$INSERT INTO lfh.notification (kind, channel, recipient_user
                      VALUES ('reset_password_code', 'email', test.uid('parent.c@example.invalid'), '00000000-0000-7000-8000-000000000722', '{"code":"000000","amount":"1"}')$$,
                    '23514', 'F11: payload with an extra key (lfh_auth) -> 23514');
 :as_owner
-SELECT test.throws($$INSERT INTO lfh.notification (kind, channel, recipient_user_id, payload) VALUES ('verify_email_code', 'email', test.uid('parent.c@example.invalid'), '{"code":"000000","url":"https://x"}')$$,
+SELECT test.throws($$INSERT INTO lfh.notification (kind, channel, recipient_user_id, payload) VALUES ('verify_email_code', 'email', test.uid('parent.waiting@example.invalid'), '{"code":"000000","url":"https://x"}')$$,
                    '23514', 'F11: payload with an extra key (owner) -> 23514');
 :as_coordinator
 SELECT test.throws($$SELECT payload FROM lfh.notification$$, '42501', 'office cannot read outbox payloads (codes) -> permission denied');

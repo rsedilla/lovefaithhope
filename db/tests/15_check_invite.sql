@@ -6,15 +6,17 @@
 -- Setup (owner): one guardian record per invite, as the office would make them.
 :as_owner
 INSERT INTO lfh.guardian (id, full_name, contact_email, mobile_phone, created_by_user_id) VALUES
-  ('00000000-0000-7000-8000-000000001501', 'Synthetic Invitee Live',    NULL, '+15550101501', test.uid('admin.1@example.invalid')),
-  ('00000000-0000-7000-8000-000000001502', 'Synthetic Invitee Used',    NULL, '+15550101502', test.uid('admin.1@example.invalid')),
-  ('00000000-0000-7000-8000-000000001503', 'Synthetic Invitee Expired', NULL, '+15550101503', test.uid('admin.1@example.invalid')),
-  ('00000000-0000-7000-8000-000000001504', 'Synthetic Invitee Voided',  NULL, '+15550101504', test.uid('admin.1@example.invalid')),
-  ('00000000-0000-7000-8000-000000001505', 'Synthetic Invitee Limit',   NULL, '+15550101505', test.uid('admin.1@example.invalid')),
-  ('00000000-0000-7000-8000-000000001506', 'Synthetic Invitee Email',   'invitee.1506@example.invalid', NULL, test.uid('admin.1@example.invalid'));
+  ('00000000-0000-7000-8000-000000001501', 'Synthetic Invitee Live', 'new.parent@example.invalid', '+15550101501', test.uid('admin.1@example.invalid')),
+  ('00000000-0000-7000-8000-000000001502', 'Synthetic Invitee Used', 'new.parent@example.invalid', '+15550101502', test.uid('admin.1@example.invalid')),
+  ('00000000-0000-7000-8000-000000001503', 'Synthetic Invitee Expired', 'new.parent@example.invalid', '+15550101503', test.uid('admin.1@example.invalid')),
+  ('00000000-0000-7000-8000-000000001504', 'Synthetic Invitee Voided', 'new.parent@example.invalid', '+15550101504', test.uid('admin.1@example.invalid')),
+  ('00000000-0000-7000-8000-000000001505', 'Synthetic Invitee Limit', 'new.parent@example.invalid', '+15550101505', test.uid('admin.1@example.invalid')),
+  ('00000000-0000-7000-8000-000000001506', 'Synthetic Invitee Email',   'invitee.1506@example.invalid', NULL, test.uid('admin.1@example.invalid')),
+  ('00000000-0000-7000-8000-000000001507', 'Synthetic Invitee Without', NULL, '+15550101507', test.uid('admin.1@example.invalid'));
 INSERT INTO lfh.link_invite (guardian_id, code_hash, expires_at, created_by_user_id) VALUES
   ('00000000-0000-7000-8000-000000001501', test.h('invite-live'),  now() + interval '72 hours', test.uid('admin.1@example.invalid')),
-  ('00000000-0000-7000-8000-000000001506', test.h('invite-email'), now() + interval '72 hours', test.uid('admin.1@example.invalid'));
+  ('00000000-0000-7000-8000-000000001506', test.h('invite-email'), now() + interval '72 hours', test.uid('admin.1@example.invalid')),
+  ('00000000-0000-7000-8000-000000001507', test.h('invite-without'), now() + interval '72 hours', test.uid('admin.1@example.invalid'));
 INSERT INTO lfh.link_invite (guardian_id, code_hash, expires_at, created_by_user_id, consumed_at, consumed_by_user_id) VALUES
   ('00000000-0000-7000-8000-000000001502', test.h('invite-used'), now() + interval '72 hours', test.uid('admin.1@example.invalid'),
    now(), test.uid('parent.c@example.invalid'));
@@ -65,7 +67,7 @@ SELECT test.throws($$SELECT lfh.check_invite(test.h('invite-live'), 'someone@exa
 -- lfh_auth: yes only for a live invite.
 :as_auth
 SELECT test.is(lfh.check_invite(test.h('invite-live'), 'new.parent@example.invalid'), true,
-               'ADR 0027: live invite without a recorded email -> true');
+               'ADR 0027: live invite, the email on record -> true');
 SELECT test.is(lfh.check_invite(test.h('made-up'), 'new.parent@example.invalid'), false, 'ADR 0027: made-up code -> false');
 SELECT test.is(lfh.check_invite(test.h('invite-used'), 'new.parent@example.invalid'), false, 'ADR 0027: used invite -> false');
 SELECT test.is(lfh.check_invite(test.h('invite-expired'), 'new.parent@example.invalid'), false, 'ADR 0027: expired invite -> false');
@@ -76,12 +78,13 @@ SELECT test.is(lfh.check_invite(test.h('invite-email'), 'invitee.1506@example.in
                'ADR 0027: invite with a recorded email, same email -> true');
 SELECT test.is(lfh.check_invite(test.h('invite-email'), 'someone.else@example.invalid'), false,
                'ADR 0027 / §3.21: invite with a recorded email, another email -> false');
+-- ADR 0071 Decision 2: a live code of a contact with no email works with no email at all.
+SELECT test.is(lfh.check_invite(test.h('invite-without'), e), false, 'ADR 0071: live code of a contact with no email, ' || e || ' -> false')
+FROM unnest(ARRAY['someone@example.invalid', 'invitee.1506@example.invalid', '']) e;
 -- Guardian run 2 (High): the answer must not depend on whether the typed email is recorded on some other invite.
 SELECT test.is(lfh.check_invite(test.h('invite-live'), 'invitee.1506@example.invalid'),
                lfh.check_invite(test.h('invite-live'), 'fresh.person@example.invalid'),
-               'Guardian run 2: unbound live code + an email recorded on another live invite -> the same answer as a fresh email (no leak)');
-SELECT test.is(lfh.check_invite(test.h('invite-live'), 'invitee.1506@example.invalid'), true,
-               'Guardian run 2: unbound live code + an email recorded on another live invite -> true (only the code and its own email count)');
+               'Guardian run 2: a live code + an email recorded on another live invite -> the same answer as a fresh email (no leak)');
 SELECT test.is(lfh.check_invite(test.h('made-up'), 'invitee.1506@example.invalid'), false,
                'ADR 0027: made-up code with a recorded email -> false');
 SELECT test.is(lfh.check_invite(test.h('invite-email'), 'INVITEE.1506@example.invalid'), false,

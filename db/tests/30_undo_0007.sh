@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# The real undo steps, 0041's to 0007's down sections, run once on this test's own clone (guardian finding 13).
+# The real undo steps, 0042's to 0007's down sections, run once on this test's own clone (guardian finding 13).
 # This is a test OF the undo, not a reset: the suite never resets with undo steps (ADR 0015). Checks:
+#   down 0042 -> 0040's app_user_guard() is back and finish_parent_sign_up() is gone; the stricter invite functions, the
+#                void-on-change trigger and the auth_code policy stay (kept on purpose), every row stays;
 #   down 0041 -> nothing changes (validation only); down 0040 -> its ten functions and two triggers are gone, 0006's
 #                enqueue_one(), 0014's meeting_link_for_notification(), 0025's screening_back_to_waiting() and 0037's
 #                correct_client() are back; the column, its CHECKs and the stricter guards stay (kept on purpose), every
@@ -136,6 +138,14 @@ ACCOLD="SELECT (SELECT count(*) FROM pg_proc WHERE pronamespace = 'lfh'::regname
 ACCKEEP="SELECT (SELECT count(*) FROM pg_attribute WHERE attrelid = 'lfh.guardian'::regclass AND attname = 'phone_changed_by_parent_at' AND NOT attisdropped) || '/' || (SELECT count(*) FROM pg_constraint WHERE conname = 'notification_details_notice')"
 ACCIDX="SELECT count(*) FROM pg_index WHERE indexrelid = to_regclass('lfh.notification_details_once') AND indisvalid AND indisunique"
 check "$(sql -c "$ACCFN")/$(sql -c "$ACCTRG")/$(sql -c "$ACCOLD")/$(sql -c "$ACCKEEP")/$(sql -c "$ACCIDX")" "10/2/4/2/1/1/1" "before the undo: 0038-0041's functions, triggers, column, CHECK and index"
+GUARD40="SELECT position('0040' IN prosrc) > 0 AND position('0042' IN prosrc) = 0 FROM pg_proc WHERE oid = 'lfh.app_user_guard()'::regprocedure"
+V42="SELECT (SELECT count(*) FROM pg_proc WHERE oid = to_regprocedure('lfh.finish_parent_sign_up(uuid, text, text)')) || '/' || (SELECT count(*) FROM pg_trigger WHERE tgname = 'void_invite_on_email_change') || '/' || (SELECT count(*) FROM pg_proc WHERE pronamespace = 'lfh'::regnamespace AND proname IN ('create_invite', 'check_invite', 'consume_invite') AND position('0042' IN prosrc) > 0)"
+VERIFYPOL="SELECT pg_get_expr(polwithcheck, polrelid) LIKE '%verify_email%' FROM pg_policy WHERE polname = 'auth_code_auth_insert'"
+check "$(sql -c "$V42")/$(sql -c "$GUARD40")/$(sql -c "$VERIFYPOL")" "1/1/2/f/t" "before the undo: 0042's functions, trigger, guard and policy"
+dm down > "$WORK/down42.out" 2>&1; rc=$?
+check "$rc/$(sql -c "$V42")/$(sql -c "$GUARD40")/$(sql -c "$VERIFYPOL")/$(sql -c "$TABLES")/$(sql -c "$ROWS")" "0/0/1/2/t/t/$before_tables/$before_rows" \
+      "0042 down runs: 0040's guard is back and finish_parent_sign_up() is gone; the invite rules, the policy, every table and row stay"
+full_snap=$before_snap; before_snap=$(sql -c "$SNAP")
 dm down > "$WORK/down41.out" 2>&1; rc=$?
 check "$rc/$(sql -c "$SNAP")" "0/$before_snap" "0041 down runs and changes no policy, grant, function or trigger"
 dm down > "$WORK/down40.out" 2>&1; rc=$?
@@ -287,8 +297,8 @@ check "$(sql -c "$TABLES")" "$before_tables" "0007 down: every table is still th
 check "$(sql -c "$ROWS")" "$before_rows" "0007 down: every row is still there"
 check "$(sql -c "SELECT has_table_privilege('lfh_backup', 'lfh.client', 'SELECT')")" "t" "0007 down: lfh_backup keeps its SELECT"
 dm up > "$WORK/up.out" 2>&1; rc=$?
-check "$rc" 0 "0007 to 0041 up run again after their downs"
-check "$(sql -c "$SNAP")" "$before_snap" "0007 to 0041 up again: policies, grants, functions and triggers exactly as before"
+check "$rc" 0 "0007 to 0042 up run again after their downs"
+check "$(sql -c "$SNAP")" "$full_snap" "0007 to 0042 up again: policies, grants, functions and triggers exactly as before"
 check "$(sql -c "$FAMFN")/$(sql -c "$GUARDS")" "7/guardian_guard,link_guard" "0037 up again: its functions and guards"
 check "$(sql -c "$ACCFN")/$(sql -c "$ACCTRG")/$(sql -c "$ACCOLD")/$(sql -c "$ACCKEEP")/$(sql -c "$ACCIDX")" "10/2/4/2/1/1/1" "0038 to 0041 up again: the functions, triggers, column, CHECK and index"
 check "$(sql -c "$RECFN")/$(sql -c "$STEPIDX")/$(sql -c "$A1STEP")" "8/participant_recorded_by,step_client,step_live,step_participant/2/false" "0029 to 0036 up again: the functions and the indexes, and the ended steps still don't count"
@@ -303,7 +313,7 @@ check "$(sql -c "$TLINK")" "1/1" "0015 up again: its trigger and function"
 check "$(sql -c "$STAFF")/$(sql -c "$SRCDEF")" "2/1/1/none" "0016 up again: its policies and function, and the source column without a default"
 check "$(sql -c "SELECT count(*) FROM pg_constraint WHERE conrelid = 'lfh.notification'::regclass AND NOT convalidated")" 0 "0013 up again: every notification CHECK is validated"
 check "$(sql -c "SELECT count(*) FROM pg_index WHERE indexrelid = 'lfh.notification_recovery_once'::regclass AND indisvalid AND indisunique")" 1 "0011 up again: the unique index is valid"
-for v in 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27 26 25 24 23 22 21 20 19 18 17 16 15 14 13 12 11 10; do dm down > "$WORK/down${v}b.out" 2>&1; done
+for v in 42 41 40 39 38 37 36 35 34 33 32 31 30 29 28 27 26 25 24 23 22 21 20 19 18 17 16 15 14 13 12 11 10; do dm down > "$WORK/down${v}b.out" 2>&1; done
 dm down > "$WORK/down9b.out" 2>&1
 dm down > "$WORK/down0b.out" 2>&1
 dm down > "$WORK/down1b.out" 2>&1
