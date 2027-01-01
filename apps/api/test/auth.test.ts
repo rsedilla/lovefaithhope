@@ -10,6 +10,7 @@ import {
   createAccount,
   createInvite,
   createUnclaimedStaff,
+  finishBody,
   currentTotp,
   latestCode,
   syntheticEmail,
@@ -338,15 +339,10 @@ describe('per-IP limit (§3.18)', () => {
 
 describe('parent sign-up with an invite, email check, and linking (§3.2, §3.5, §3.21)', () => {
   it('invite code, sign-up, verify, sign in, redeem: the account is linked', async () => {
-    const invite = await createInvite(owner);
     const email = syntheticEmail('newparent');
+    const invite = await createInvite(owner, { contactEmail: email });
     const b = new Browser(server);
-    const signUp = await b.post('/auth/sign-up', {
-      inviteCode: invite,
-      displayName: 'Synthetic New Parent',
-      email,
-      password: PASSWORD,
-    });
+    const signUp = await b.post('/auth/sign-up', { inviteCode: invite, email });
     assert.equal(signUp.status, 202);
     assert.deepEqual(signUp.body, { status: 'accepted' });
     const user = (await owner.query<{ id: string; status: string }>('SELECT id, status FROM lfh.app_user WHERE email = $1', [email]))
@@ -354,15 +350,15 @@ describe('parent sign-up with an invite, email check, and linking (§3.2, §3.5,
     assert.equal(user.status, 'pending_verification');
 
     const early = await b.signIn(email);
-    assert.equal(early.status, 403);
-    assert.equal(early.body!.code, 'email_not_verified');
+    assert.equal(early.status, 401);
+    assert.equal(early.body!.code, 'sign_in_failed');
 
     const code = await latestCode(owner, user.id, 'verify_email_code');
-    const wrong = await b.post('/auth/verify-email', { email, code: code === '000000' ? '111111' : '000000' });
+    const wrong = await b.post('/auth/verify-email', finishBody(email, code === '000000' ? '111111' : '000000'));
     assert.equal(wrong.status, 400);
     assert.equal(wrong.body!.code, 'code_invalid');
-    assert.equal((await b.post('/auth/verify-email', { email, code })).status, 204);
-    assert.equal((await b.post('/auth/verify-email', { email, code })).status, 400, 'a code works once');
+    assert.equal((await b.post('/auth/verify-email', finishBody(email, code))).status, 204);
+    assert.equal((await b.post('/auth/verify-email', finishBody(email, code))).status, 400, 'a code works once');
 
     assert.equal((await b.signIn(email)).status, 200);
     assert.deepEqual((await b.get('/portal/me')).body, { linked: false });
@@ -375,55 +371,52 @@ describe('parent sign-up with an invite, email check, and linking (§3.2, §3.5,
   it('sign-up with a valid invite and an email that already has an account answers the same 202 and sends nothing (§3.15)', async () => {
     const existing = await createAccount(owner, 'parent');
     const res = await new Browser(server).post('/auth/sign-up', {
-      inviteCode: await createInvite(owner),
-      displayName: 'Synthetic Someone',
+      inviteCode: await createInvite(owner, { contactEmail: existing.email }),
       email: existing.email,
-      password: PASSWORD,
     });
     assert.equal(res.status, 202);
     assert.deepEqual(res.body, { status: 'accepted' });
     assert.equal(await queued(existing.id, 'verify_email_code'), 0);
   });
 
-  it('sign-up needs an invite code of the right shape, and a password of 15+ characters not on the breached list', async () => {
-    const base = { inviteCode: 'ABCDE12345', displayName: 'Synthetic P', email: syntheticEmail('p'), password: PASSWORD };
+  it('sign-up needs an invite code of the right shape, and takes no name and no password (ADR 0072)', async () => {
+    const base = { inviteCode: 'ABCDE12345', email: syntheticEmail('p') };
     const noInvite = await new Browser(server).post('/auth/sign-up', { ...base, inviteCode: 'short' });
     assert.equal(noInvite.status, 400);
     assert.deepEqual(noInvite.body!.errors, [{ field: 'inviteCode', code: 'invite_code_format' }]);
     const missing = await new Browser(server).post('/auth/sign-up', { ...base, inviteCode: undefined });
     assert.equal(missing.status, 400);
-    const short = await new Browser(server).post('/auth/sign-up', { ...base, password: 'fourteen chars' });
-    assert.deepEqual(short.body!.errors, [{ field: 'password', code: 'too_short' }]);
-    const breached = await new Browser(server).post('/auth/sign-up', { ...base, password: '000000000000000' });
-    assert.deepEqual(breached.body!.errors, [{ field: 'password', code: 'breached' }]);
+    for (const extra of [{ password: PASSWORD }, { displayName: 'Synthetic P' }]) {
+      const res = await new Browser(server).post('/auth/sign-up', { ...base, ...extra });
+      assert.equal(res.status, 400, Object.keys(extra)[0]);
+      assert.equal(res.body!.code, 'validation_failed');
+    }
   });
 
   it('a new code replaces the old one; 5 wrong tries end a code', async () => {
-    const invite = await createInvite(owner);
     const email = syntheticEmail('codes');
+    const invite = await createInvite(owner, { contactEmail: email });
     const b = new Browser(server);
-    await b.post('/auth/sign-up', { inviteCode: invite, displayName: 'Synthetic C', email, password: PASSWORD });
+    await b.post('/auth/sign-up', { inviteCode: invite, email });
     const id = (await owner.query<{ id: string }>('SELECT id FROM lfh.app_user WHERE email = $1', [email])).rows[0]!.id;
     const first = await latestCode(owner, id, 'verify_email_code');
     assert.equal((await b.post('/auth/verify-email/resend', { email })).status, 202);
     const second = await latestCode(owner, id, 'verify_email_code');
     if (first !== second) {
-      assert.equal((await b.post('/auth/verify-email', { email, code: first })).status, 400, 'old code is dead');
+      assert.equal((await b.post('/auth/verify-email', finishBody(email, first))).status, 400, 'old code is dead');
     }
     for (let i = 0; i < 5; i += 1) {
       const bad = second === '000000' ? '111111' : '000000';
-      await b.post('/auth/verify-email', { email, code: bad });
+      await b.post('/auth/verify-email', finishBody(email, bad));
     }
-    assert.equal((await b.post('/auth/verify-email', { email, code: second })).status, 400, 'ended after 5 tries');
+    assert.equal((await b.post('/auth/verify-email', finishBody(email, second))).status, 400, 'ended after 5 tries');
   });
 
   it('ADR 0027: sign-up with a made-up invite code is refused and makes no account and sends nothing', async () => {
     const email = syntheticEmail('madeup');
     const res = await new Browser(server).post('/auth/sign-up', {
       inviteCode: 'ZZZZZ99999',
-      displayName: 'Synthetic Made Up',
       email,
-      password: PASSWORD,
     });
     assert.equal(res.status, 400);
     assert.equal(res.body!.code, 'invite_invalid');
@@ -440,12 +433,13 @@ describe('parent sign-up with an invite, email check, and linking (§3.2, §3.5,
       expired: await createInvite(owner, { state: 'expired' }),
       voided: await createInvite(owner, { state: 'voided' }),
       'another email': await createInvite(owner, { contactEmail: recorded }),
+      'no email on record (ADR 0071)': await createInvite(owner, { contactEmail: null }),
     };
     const invitesBefore = (await owner.query<{ s: string }>("SELECT md5(string_agg(i::text, '|' ORDER BY i.id)) AS s FROM lfh.link_invite i")).rows[0]!.s;
     const answers = new Set<string>();
     for (const [reason, inviteCode] of Object.entries(codes)) {
       const email = syntheticEmail('reason');
-      const res = await new Browser(server).post('/auth/sign-up', { inviteCode, displayName: 'Synthetic R', email, password: PASSWORD });
+      const res = await new Browser(server).post('/auth/sign-up', { inviteCode, email });
       assert.equal(res.status, 400, reason);
       answers.add(JSON.stringify(res.body));
       assert.equal((await owner.query('SELECT 1 FROM lfh.app_user WHERE email = $1', [email])).rowCount, 0, `${reason}: no account`);
@@ -459,32 +453,32 @@ describe('parent sign-up with an invite, email check, and linking (§3.2, §3.5,
   it('ADR 0027: an invalid code with an email that has an account gets the same invite_invalid (no account discovery)', async () => {
     const existing = await createAccount(owner, 'parent');
     const fresh = syntheticEmail('fresh');
-    const a = await new Browser(server).post('/auth/sign-up', { inviteCode: 'XXXXX77777', displayName: 'Synthetic E', email: existing.email, password: PASSWORD });
-    const b = await new Browser(server).post('/auth/sign-up', { inviteCode: 'XXXXX77777', displayName: 'Synthetic E', email: fresh, password: PASSWORD });
+    const a = await new Browser(server).post('/auth/sign-up', { inviteCode: 'XXXXX77777', email: existing.email });
+    const b = await new Browser(server).post('/auth/sign-up', { inviteCode: 'XXXXX77777', email: fresh });
     assert.equal(a.status, 400);
     assert.deepEqual(a.body, b.body);
   });
 
-  it('Guardian run 2: an unbound code answers the same for an email recorded on another invite and for a fresh email', async () => {
+  it('Guardian run 2: a live code answers the same for an email recorded on another invite and for a fresh email', async () => {
     const recorded = syntheticEmail('recorded');
     await createInvite(owner, { contactEmail: recorded });
-    const unbound = await createInvite(owner);
-    const body = (email: string) => ({ inviteCode: unbound, displayName: 'Synthetic Probe', email, password: PASSWORD });
+    const other = await createInvite(owner);
+    const body = (email: string) => ({ inviteCode: other, email });
     const a = await new Browser(server).post('/auth/sign-up', body(recorded));
     const b = await new Browser(server).post('/auth/sign-up', body(syntheticEmail('fresh')));
     assert.equal(a.status, b.status);
     assert.deepEqual(a.body, b.body);
-    assert.equal(a.status, 202);
+    assert.equal(a.status, 400);
   });
 
   it('ADR 0027: an invite with a recorded email works for that email, end to end through linking', async () => {
     const email = syntheticEmail('recorded');
     const invite = await createInvite(owner, { contactEmail: email });
     const b = new Browser(server);
-    const signUp = await b.post('/auth/sign-up', { inviteCode: invite, displayName: 'Synthetic Recorded', email: email.toUpperCase(), password: PASSWORD });
+    const signUp = await b.post('/auth/sign-up', { inviteCode: invite, email: email.toUpperCase() });
     assert.equal(signUp.status, 202, 'the email is compared after lowercasing');
     const id = (await owner.query<{ id: string }>('SELECT id FROM lfh.app_user WHERE email = $1', [email])).rows[0]!.id;
-    assert.equal((await b.post('/auth/verify-email', { email, code: await latestCode(owner, id, 'verify_email_code') })).status, 204);
+    assert.equal((await b.post('/auth/verify-email', finishBody(email, await latestCode(owner, id, 'verify_email_code')))).status, 204);
     assert.equal((await b.signIn(email)).status, 200);
     const linked = await b.post('/auth/invite', { inviteCode: invite });
     assert.deepEqual(linked.body, { result: 'linked' });
@@ -788,8 +782,8 @@ describe('forgot password: the first-password code, and one answer for every cas
     const code = await latestCode(owner, staff.id, 'set_password_code');
 
     // The first-password code is not an email-verification code, even when it is right.
-    const verifyStaff = await new Browser(server).post('/auth/verify-email', { email: staff.email, code });
-    const verifyNobody = await new Browser(server).post('/auth/verify-email', { email: nobody, code });
+    const verifyStaff = await new Browser(server).post('/auth/verify-email', finishBody(staff.email, code));
+    const verifyNobody = await new Browser(server).post('/auth/verify-email', finishBody(nobody, code));
     assert.equal(verifyStaff.status, 400);
     assert.equal(verifyStaff.body!.code, 'code_invalid');
     assert.deepEqual(seen(verifyStaff), seen(verifyNobody));
@@ -813,9 +807,9 @@ describe('forgot password: the first-password code, and one answer for every cas
   });
 
   it('"send the code again" for email verification: a locked account row answers like an email with no account and writes nothing (§3.15)', async () => {
-    const invite = await createInvite(owner);
     const email = syntheticEmail('resendbusy');
-    await new Browser(server).post('/auth/sign-up', { inviteCode: invite, displayName: 'Synthetic Resend Busy', email, password: PASSWORD });
+    const invite = await createInvite(owner, { contactEmail: email });
+    await new Browser(server).post('/auth/sign-up', { inviteCode: invite, email });
     const id = (await owner.query<{ id: string }>('SELECT id FROM lfh.app_user WHERE email = $1', [email])).rows[0]!.id;
     assert.equal(await queued(id, 'verify_email_code'), 1, 'setup: the sign-up queued one code');
     const eventsBefore = (await owner.query('SELECT 1 FROM audit.auth_event WHERE user_id = $1', [id])).rowCount;

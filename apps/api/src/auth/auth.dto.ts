@@ -63,6 +63,21 @@ export class SignUpDto {
   @Length(1, 24)
   inviteCode!: string;
 
+  @EmailField()
+  email!: string;
+}
+
+/** The emailed code, the name and the password come together; there is no request with the code alone (ADR 0072). */
+export class VerifyEmailDto {
+  @EmailField()
+  email!: string;
+
+  @ApiProperty({ pattern: '^\\d{6}$', description: 'The 6-digit code from the email.' })
+  @Transform(({ value }) => (typeof value === 'string' ? value.replace(/\s/g, '') : value))
+  @IsString()
+  @Matches(/^\d{6}$/)
+  code!: string;
+
   @ApiProperty({ minLength: 1, maxLength: 120, description: 'Your name as the clinic should see it.' })
   @Transform(trim)
   @IsString()
@@ -70,22 +85,8 @@ export class SignUpDto {
   @Matches(NO_CONTROL_CHARS)
   displayName!: string;
 
-  @EmailField()
-  email!: string;
-
-  @PasswordField('At least 15 characters (SKILL.md §3.3).')
+  @PasswordField('The password of the new account: at least 15 characters (SKILL.md §3.3).')
   password!: string;
-}
-
-export class VerifyEmailDto {
-  @EmailField()
-  email!: string;
-
-  @ApiProperty({ pattern: '^\\d{6}$' })
-  @Transform(({ value }) => (typeof value === 'string' ? value.replace(/\s/g, '') : value))
-  @IsString()
-  @Matches(/^\d{6}$/)
-  code!: string;
 }
 
 export class EmailOnlyDto {

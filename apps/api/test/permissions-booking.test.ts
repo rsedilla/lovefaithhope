@@ -751,6 +751,8 @@ describe('case 12: a retried booking with the same Idempotency-Key (SKILL.md §1
 describe('case 14: booking leaves no personal data, code or link in the logs (SKILL.md §10.8, §7.8)', () => {
   it('case 14: API logs hold no name, email or invite code; the outbox payload and change log of a booking hold no link', async () => {
     const f = await makeFamily(owner, { account: false });
+    const email = `case14.${f.guardianId}@example.invalid`;
+    await owner.query('UPDATE lfh.guardian SET contact_email = $1 WHERE id = $2', [email, f.guardianId]);
     const logFrom = server.logs.length;
     const changeFrom = (await owner.query<{ id: string }>('SELECT coalesce(max(id), 0)::text AS id FROM audit.change_log')).rows[0]!.id;
     await giveConsent(owner, f, plain);
@@ -773,6 +775,7 @@ describe('case 14: booking leaves no personal data, code or link in the logs (SK
       f.firstName,
       f.familyName,
       f.guardianName,
+      email,
       famA.firstName,
       famA.guardianName,
       famA.parent!.email,

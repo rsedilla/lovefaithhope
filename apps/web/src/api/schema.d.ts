@@ -1742,12 +1742,8 @@ export interface components {
         SignUpDto: {
             /** @description The invite code the clinic gave (10 characters). */
             inviteCode: string;
-            /** @description Your name as the clinic should see it. */
-            displayName: string;
             /** Format: email */
             email: string;
-            /** @description At least 15 characters (SKILL.md §3.3). */
-            password: string;
         };
         Accepted: {
             /**
@@ -1759,7 +1755,12 @@ export interface components {
         VerifyEmailDto: {
             /** Format: email */
             email: string;
+            /** @description The 6-digit code from the email. */
             code: string;
+            /** @description Your name as the clinic should see it. */
+            displayName: string;
+            /** @description The password of the new account: at least 15 characters (SKILL.md §3.3). */
+            password: string;
         };
         EmailOnlyDto: {
             /** Format: email */
@@ -4569,7 +4570,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Email verified; the account can sign in. */
+            /** @description Email confirmed, name and password saved; the account can sign in. */
             204: {
                 headers: {
                     [name: string]: unknown;

@@ -283,6 +283,11 @@ export const STAFF_CANCEL = `
 export const CREATE_INVITE = `
   SELECT lfh.create_invite($1::uuid, $2, now() + make_interval(hours => $3::int)) AS id`;
 
+/** Why no code was made: this contact has no account and no email on record (§3.21, ADR 0071). No row: unknown contact. */
+export const INVITE_NEEDS_EMAIL = `
+  SELECT g.user_id IS NULL AND g.anonymised_at IS NULL AND NOT lfh.guardian_has_email(g.id) AS needs_email
+  FROM lfh.guardian g WHERE g.id = $1::uuid`;
+
 /** $1 = the invite lfh.create_invite() just made. Office only, as the function is. */
 export const INVITE_EXPIRY = `
   SELECT v.expires_at FROM lfh.link_invite v WHERE v.id = $1::uuid AND lfh.is_office()`;

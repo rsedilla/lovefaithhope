@@ -146,21 +146,24 @@ export const MARK_CODE_USED = 'UPDATE lfh.auth_code SET consumed_at = now() WHER
 
 // ---- sign-up and email verification -------------------------------------------------------------------------
 /**
- * Is this invite code live for this email (ADR 0027, SKILL.md §3.20)? Yes or no only; it uses nothing up and
- * counts nothing. $1 = HMAC of the normalised code (CODE_HMAC_KEY), $2 = the lowercased email. Migration 0008.
+ * Is this invite code live for this email (ADR 0027, ADR 0071, SKILL.md §3.20)? Yes or no only; it uses nothing up and
+ * counts nothing. $1 = HMAC of the normalised code (CODE_HMAC_KEY), $2 = the lowercased email. Migration 0042.
  */
 export const CHECK_INVITE = 'SELECT lfh.check_invite($1, $2) AS ok';
 
+/** No password and no name yet (ADR 0072). display_name can't be empty, so $2 holds its place until the code comes. */
 export const INSERT_PARENT = `
-  INSERT INTO lfh.app_user (email, role, status, display_name, password_hash, password_changed_at)
-  VALUES ($1, 'parent', 'pending_verification', $2, $3, now())
+  INSERT INTO lfh.app_user (email, role, status, display_name)
+  VALUES ($1, 'parent', 'pending_verification', $2)
   ON CONFLICT (email) DO NOTHING
   RETURNING id`;
 
-/** Only an account that has a password is activated by its email code; a staff account with none is not (F8). */
-export const ACTIVATE_VERIFIED = `
-  UPDATE lfh.app_user SET status = 'active', email_verified_at = now()
-  WHERE id = $1 AND status = 'pending_verification' AND password_hash IS NOT NULL`;
+/**
+ * The end of sign-up: saves the password, the name, email_verified_at and status = 'active' together and uses the code
+ * up (ADR 0072 Decisions 1, 2, 6). Only for a parent account that waits; the database refuses this login every other way
+ * to make one active. $1 = the code row, $2 = the password's hash, $3 = the name. Migration 0042.
+ */
+export const FINISH_PARENT_SIGN_UP = 'SELECT lfh.finish_parent_sign_up($1, $2, $3) AS ok';
 
 // ---- password reset (DM 1.1, staff with the TOTP step) -----------------------------------------------------
 // The reset locks the account with LOCK_USER_BY_EMAIL (any status): an unclaimed staff account takes the

@@ -113,18 +113,20 @@ export type InviteState = 'live' | 'used' | 'expired' | 'voided';
 
 /**
  * A guardian record with an invite, as the office would make one (synthetic). Returns the code. `state` makes
- * an invite that is no longer live (ADR 0027 tests); `contactEmail` records the email the clinic expects.
+ * an invite that is no longer live (ADR 0027 tests). `contactEmail` is the email on the family's record, the only one
+ * the code works with (ADR 0071); left out, it is an address nobody uses; null makes a record with a phone only.
  */
 export async function createInvite(
   owner: pg.Pool,
-  opts: { contactEmail?: string; state?: InviteState } = {},
+  opts: { contactEmail?: string | null; state?: InviteState } = {},
 ): Promise<string> {
   const admin = await owner.query<{ id: string }>("SELECT id FROM lfh.app_user WHERE email = 'admin.1@example.invalid'");
   const adminId = admin.rows[0]!.id;
+  const contactEmail = opts.contactEmail === undefined ? syntheticEmail('contact') : opts.contactEmail;
   const g = await owner.query<{ id: string }>(
     `INSERT INTO lfh.guardian (full_name, contact_email, mobile_phone, created_by_user_id)
      VALUES ('Synthetic Guardian', $1, $2, $3) RETURNING id`,
-    [opts.contactEmail ?? null, opts.contactEmail ? null : '+15550100099', adminId],
+    [contactEmail, contactEmail ? null : '+15550100099', adminId],
   );
   const code = Array.from(randomBytes(10), (b) => CODE_ALPHABET[b % 32]).join('');
   const state = opts.state ?? 'live';
@@ -142,6 +144,14 @@ export async function createInvite(
   await owner.query(insert[state], [g.rows[0]!.id, inviteHash(code), adminId]);
   return code;
 }
+
+/** The body of POST /auth/verify-email: the emailed code with the name and the password (ADR 0072). */
+export const finishBody = (email: string, code: string, password = PASSWORD, displayName = 'Synthetic New Parent') => ({
+  email,
+  code,
+  displayName,
+  password,
+});
 
 export interface Answer {
   readonly status: number;

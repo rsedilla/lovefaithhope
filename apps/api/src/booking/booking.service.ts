@@ -797,9 +797,9 @@ export class BookingService {
   }
 
   /**
-   * A new invite code for a family without a portal account (§3.20, §3.21). Office only; lfh.create_invite()
-   * checks that again, stores only the HMAC and voids an earlier live code. The code is in this answer once
-   * and in no log.
+   * A new invite code for a family without a portal account and with an email on record (§3.20, §3.21, ADR 0071).
+   * Office only; lfh.create_invite() checks all of that again, stores only the HMAC and voids an earlier live code. The
+   * code is in this answer once and in no log.
    */
   async invite(principal: Principal, reqId: string, guardianId: string): Promise<InviteCode> {
     const code = newAlphabetCode(INVITE_CODE_LENGTH);
@@ -808,11 +808,15 @@ export class BookingService {
         await c.query<{ id: string | null }>(SQL.CREATE_INVITE, [guardianId, hmac(this.config.keys.codeHmac, code), INVITE_HOURS])
       ).rows[0]?.id;
       if (!id) {
-        return null;
+        const why = (await c.query<{ needs_email: boolean | null }>(SQL.INVITE_NEEDS_EMAIL, [guardianId])).rows[0];
+        return why?.needs_email ? 'needs_email' : null;
       }
       return (await c.query<{ expires_at: Date }>(SQL.INVITE_EXPIRY, [id])).rows[0]?.expires_at ?? null;
     });
-    log('info', 'booking.invite', { reqId, userId: principal.userId, outcome: made ? 'made' : 'refused' });
+    log('info', 'booking.invite', { reqId, userId: principal.userId, outcome: made instanceof Date ? 'made' : (made ?? 'refused') });
+    if (made === 'needs_email') {
+      throw new ProblemException(409, 'invite_needs_email', 'An invite code needs an email on the family’s record first.');
+    }
     if (!made) {
       throw new ProblemException(409, 'invite_not_possible', 'An invite code is only for a family without a portal account.');
     }
