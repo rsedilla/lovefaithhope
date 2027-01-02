@@ -217,6 +217,9 @@ jobs:
       # Searches send names as ?q=; no Caddy log may keep a query string (SKILL.md §1.6, §10.9; Guardian M2).
       - name: Edge Caddy logs hold no query string
         run: bash infra/test/caddy-log-check.sh
+      # The password-protected copy of the live version (SKILL.md §2.13, §2.16, ADR 0073).
+      - name: Preview copy asks for the password, and its faults do not stop a staging update
+        run: bash infra/test/preview-check.sh
       - name: Web image Caddyfile
         run: |
           docker run --rm -v "$PWD/infra/web/Caddyfile:/etc/caddy/Caddyfile:ro" \

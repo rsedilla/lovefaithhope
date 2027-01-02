@@ -18,10 +18,10 @@
 1. **A password-protected copy of the live version runs on the server,** at `preview.lfhspeechtherapy.com`. QA, the project owner and the clinic owner test a version there before production gets it.
 2. **It is part of the staging project** (§2.13): its own `web` and `api` containers, in `compose.staging.yaml`. It always runs the same version as staging and updates with it (§2.24), so nothing is installed by hand. While QA tests a version for release, nothing is merged to `main`, or QA looks again.
 3. **It shows what production shows:** the production build (`LFH_ENV` `prod`) and an API with accounts off (§3.1).
-4. **It is still staging underneath:** staging's database with made-up data, staging's email settings, and only the addresses on staging's recipient list (ADR 0043). It never gets a production setting, key or password.
+4. **It is still staging underneath:** staging's database with made-up data, staging's email settings, and only the addresses on staging's recipient list (ADR 0043). It never gets a production setting, key or password. Its request form can send a test email when staging can, but it never sends staging's queued emails (codes, bookings): their links would open the copy, which has no portal.
 5. **The same sign-in as staging,** so there is no new password to keep. `noindex`, and `robots.txt` refuses everything.
-6. **A fault in the copy never stops a staging update.** The update's health check stays on staging's own `web` and `api`.
-7. **Its limits:** CPU and memory limits like staging's, so it can't slow down production.
+6. **A fault in the copy never stops a staging update.** The update's health check stays on staging's own `web` and `api`. One exception: if Docker can't create or start the copy's containers at all, the update fails and staging goes back to the version before.
+7. **Its limits:** its own CPU and memory limits, and a lower CPU priority than every other container, so that the other containers go first when the server is busy. The server has 2 CPUs (ADR 0003).
 
 ## What it can't prove
 - Production's own settings: its email key, its database and its `.env`. Those are checked behind the "coming soon" page on opening day (`infra/README.md` section 3).
