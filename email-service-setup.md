@@ -36,29 +36,40 @@ Before you start: points 1 and 5 of `clinic-questions-launch-1.md` are answered.
 6. Ask for **production access**: transactional email, the website's address, only people who asked for it, and how undelivered emails are handled. Describe only what really exists on that day. The first answer comes within 96 hours; they may ask more. We don't bring up that the sender address has no mailbox (ADR 0065 Amendment 1). If Amazon asks, give a true answer. If it objects, stop: the fallback is a mailbox (option B).
 
 ## Part 3. Put a sending key on the server (project owner)
-In the hPanel web console, one box at a time. These boxes are for the live site; for staging, write `/opt/lfh/staging/.env` in every box. Nothing shows while you paste, and nothing stays in the shell history.
+In the hPanel web console, one box at a time. Nothing of the key shows while you paste, and nothing stays in the shell history.
 
-1. The key's user name:
+1. Choose the file, **once**. For staging:
    ```
-   read -rs -p 'SMTP user name: ' v; sed -i '/^SMTP_USER=/d' /opt/lfh/prod/.env; printf "SMTP_USER='%s'\n" "$v" >> /opt/lfh/prod/.env; unset v; echo
+   f=/opt/lfh/staging/.env; ls "$f"
    ```
-2. The key's password:
+   Or for the live site:
    ```
-   read -rs -p 'SMTP password: ' v; sed -i '/^SMTP_PASS=/d' /opt/lfh/prod/.env; printf "SMTP_PASS='%s'\n" "$v" >> /opt/lfh/prod/.env; unset v; echo
+   f=/opt/lfh/prod/.env; ls "$f"
    ```
-3. The sender, as approved by the clinic owner, in the form `Name <address>`. For staging it is the sender of `SKILL.md` §2.13. This one shows while you paste:
+   It must print the file's name. If not, stop. The next boxes all use this choice; in a new console window, do this box again.
+2. The key's user name:
    ```
-   read -r -p 'Sender: ' v; sed -i '/^MAIL_FROM=/d' /opt/lfh/prod/.env; printf "MAIL_FROM='%s'\n" "$v" >> /opt/lfh/prod/.env; unset v
+   [ -f "$f" ] && read -rs -p 'SMTP user name: ' v && sed -i '/^SMTP_USER=/d' "$f" && printf "SMTP_USER='%s'\n" "$v" >> "$f"; unset v; echo
    ```
-4. The inbox that receives the requests. On staging this is a test address, **never the clinic's inbox**:
+3. The key's password:
    ```
-   read -r -p 'Inbox: ' v; sed -i '/^CLINIC_INBOX=/d' /opt/lfh/prod/.env; printf "CLINIC_INBOX='%s'\n" "$v" >> /opt/lfh/prod/.env; unset v; clear
+   [ -f "$f" ] && read -rs -p 'SMTP password: ' v && sed -i '/^SMTP_PASS=/d' "$f" && printf "SMTP_PASS='%s'\n" "$v" >> "$f"; unset v; echo
    ```
-5. Check, without showing a value. It must print `4`:
+4. The sender, in the form `Name <address>`, with no apostrophe ('). For the live site: as approved by the clinic owner. For staging: the sender of `SKILL.md` §2.13. This one shows while you paste:
    ```
-   grep -cE "^(SMTP_USER|SMTP_PASS|MAIL_FROM|CLINIC_INBOX)='.+'$" /opt/lfh/prod/.env
+   [ -f "$f" ] && read -r -p 'Sender: ' v && sed -i '/^MAIL_FROM=/d' "$f" && printf "MAIL_FROM='%s'\n" "$v" >> "$f"; unset v
    ```
-6. Copy the user name and the password into the password manager too, before Amazon's page is closed.
+5. The inbox that receives the requests. On staging this is a test address, **never the clinic's inbox**:
+   ```
+   [ -f "$f" ] && read -r -p 'Inbox: ' v && sed -i '/^CLINIC_INBOX=/d' "$f" && printf "CLINIC_INBOX='%s'\n" "$v" >> "$f"; unset v; clear
+   ```
+6. Check, without showing a value. It must print `4`:
+   ```
+   grep -cE "^(SMTP_USER|SMTP_PASS|MAIL_FROM|CLINIC_INBOX)='.+'$" "$f"
+   ```
+7. Copy the user name and the password into the password manager too, before Amazon's page is closed.
+
+**Staging needs more before it can send:** the mail server's address and port, the list of test addresses, and the switch to `smtp` last. The Chief AI gives those boxes on the day. Until the switch, staging keeps sending nothing.
 
 ## Before any real family's email is sent
 - [ ] The clinic owner accepted the agreement (`SKILL.md` §16.36).
