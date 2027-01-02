@@ -62,17 +62,17 @@ Backblaze's page offers only "Read and Write", "Read Only" and "Write Only", and
    ```powershell
    $bucket = (Invoke-Store $account 'b2_list_buckets' @{ accountId = $account.accountId; bucketName = (Read-Host 'bucket name').Trim() }).buckets[0]
    ```
-4. Check the 14 days. It must print `allPrivate` and `14`:
+4. Check the 14 days. It must print `allPrivate`, then `1 rule(s)`, `14 days` and `all files: True`:
    ```powershell
-   $bucket.bucketType; $bucket.lifecycleRules.daysFromHidingToDeleting
+   $bucket.bucketType; $rules = @($bucket.lifecycleRules); "$($rules.Count) rule(s)"; "$($rules[0].daysFromHidingToDeleting) days"; "all files: $($rules[0].fileNamePrefix -eq '')"
    ```
 5. Make the key:
    ```powershell
    $made = Invoke-Store $account 'b2_create_key' @{ accountId = $account.accountId; keyName = 'lfh-prod-backup'; bucketIds = @($bucket.bucketId); capabilities = @('listBuckets', 'readBuckets', 'listFiles', 'readFiles', 'writeFiles') }
    ```
-6. Check its rights. It must print exactly these five, in any order: `listBuckets, readBuckets, listFiles, readFiles, writeFiles`. **Anything more: stop.**
+6. Check its rights. It must print exactly these five, in any order: `listBuckets, readBuckets, listFiles, readFiles, writeFiles`, then `only this bucket: True`. **Anything else: stop.**
    ```powershell
-   $made.capabilities -join ', '
+   $made.capabilities -join ', '; "only this bucket: $((@($made.bucketIds) -join ',') -eq $bucket.bucketId)"
    ```
 7. Show the key. **It can be shown only now.** Copy both lines into the password manager, then go on to `infra/README.md` 8.2 step 5:
    ```powershell
@@ -93,7 +93,7 @@ This is step 9 of `infra/README.md` 8.3. Do steps 1 to 8 there first: then the s
    ```
    cd /opt/lfh/prod && docker compose run --rm backup status
    ```
-2. Remove it. Replace `<ID>` with its 8 characters. It must name that one ID as removed and show no error:
+2. Remove it. Replace `<ID>` with its 8 characters. It must show no error; step 4 proves that it is gone:
    ```
    cd /opt/lfh/prod && docker compose run --rm --entrypoint sh backup -c 'export RESTIC_REPOSITORY="$BACKUP_STORE" RESTIC_PASSWORD="$BACKUP_PASSWORD" AWS_ACCESS_KEY_ID="$BACKUP_STORE_KEY_ID" AWS_SECRET_ACCESS_KEY="$BACKUP_STORE_KEY"; restic --no-cache forget <ID>'
    ```
@@ -174,7 +174,9 @@ It is normal that other files change and are hidden: the clean-up does that ever
    ```powershell
    foreach ($mark in $marks) { $null = Invoke-Store $account 'b2_delete_file_version' @{ fileName = $mark.fileName; fileId = $mark.fileId } }; 'done'
    ```
-7. The Chief AI then checks the store and the newest good backup, and decides about the server: one that was broken into is not trusted again. A restore follows `RELEASE.md` section 5.
+7. Run step 5 again. It must print `0`.
+8. **Files that were replaced are not in that count.** The server's key can also upload a bad file under an old name. The Chief AI looks for files with a newer upload after that time.
+9. The Chief AI then checks the store and the newest good backup, and decides about the server: one that was broken into is not trusted again. A restore follows `RELEASE.md` section 5.
 
 Files the normal clean-up removed after that time come back too. That does no harm: the next good nightly run removes them again. But data of an erased family may be among them, so that run must not wait.
 

@@ -256,6 +256,7 @@ Measurement: form counts and bookings from the database; Google Search Console; 
 - [ ] All pages in FR-01 are live on the real domain over HTTPS, built from the approved design and SLP-approved copy.
 - [ ] No `NEEDS CLINIC APPROVAL` placeholder is visible, except ones the owner explicitly accepted in writing.
 - [ ] FR-07a pages (Vision and Mission, Our Story, Learning Center, Testimonials, Join our team) are `SLP APPROVED`; testimonials have written consent.
+- [ ] The clinic owner confirmed that Dyad and Play Group are not offered for now and that every session is one patient (`SKILL.md` §16.70, ADR 0019; `clinic-questions.md` item 115).
 - [ ] Team profiles show only verified names, titles and PRC numbers (or are hidden).
 - [ ] Request form works end to end: clinic receives the email, parent gets a confirmation, errors are friendly, consent box required, spam protection on.
 - [ ] Messenger and tap-to-call work from every page; phone bottom bar shows Request + Call.

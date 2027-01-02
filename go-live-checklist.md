@@ -14,7 +14,7 @@ This is the order of work. The commands stay in the guides it names, so there is
 |---|---|---|---|
 | A | Questions and decisions | CO, PO | Now |
 | B | Text, photos and approvals | CO, SLP | Now |
-| C | Accounts the clinic owns | CO with PO | After A1; Amazon also after A4 |
+| C | Accounts the clinic owns | CO with PO | After A1; Amazon also after point 5 of A2 |
 | D | Email | PO with AI | After C1 |
 | E | Live server and backups, still closed to visitors | PO with AI | After C2 and C3; E1 now |
 | F | Final version and last checks | AI, then PO and CO | After A, B, D and E |
@@ -34,8 +34,8 @@ This is the order of work. The commands stay in the guides it names, so there is
 
 ## B. Text, photos and approvals
 - [ ] **B1. CO sends** what the pages still need: therapist names, titles, PRC numbers, photos and written consent (items 1, 2); clinic days and hours (11); cancellation policy (16); the exact address and landmark (24); the logo as SVG or a large PNG, and the house icon (27); which services adults may book (39). Without the details in items 1 and 2, the team profiles stay hidden.
-- [ ] **B2. CO confirms in writing:** our summary of her list (item 52); her own photo, first name and words on the site (item 60); the Messenger link; public use of the clinic's email address; the sender name and address of the website's emails.
-- [ ] **B3. AI, then SLP:** first add the search descriptions to `clinical/launch-1-wording-review.md`. Then the SLP answers that file and signs the clinical text, the Vision and Mission, Our Story, Join our team and Learning Center pages.
+- [ ] **B2. CO confirms in writing:** Dyad and Play Group are not offered for now, and every session is for one patient (item 115, `SKILL.md` §16.70); our summary of her list (item 52); her own photo, first name and words on the site (item 60); the Messenger link; public use of the clinic's email address; the sender name and address of the website's emails.
+- [ ] **B3. AI, then SLP:** first add the search descriptions to `clinical/launch-1-wording-review.md`. Then the SLP answers that file and signs the clinical text, the Vision and Mission, Our Story, Testimonials, Join our team and Learning Center pages.
 - [ ] **B4. CO approves** the wording that is not clinical: both request emails, the offline page, and the "We can't tell if your request was sent" lines (item 114).
 - [ ] **B5. PO with CO decide:** the Learning Center. The plan asks for starter articles on AAC and Parent Coaching (PRD FR-07a), but only the AAC one is written; the other titles say "Coming soon". Either the Parent Coaching article is written and approved, or the plan is changed in writing. ("When to talk to a speech therapist" waits until after the opening, decided 2027-01-02.)
 - [ ] **B6. CO approves** the privacy notice, with its blanks filled from A2.
@@ -50,10 +50,10 @@ Each with two-step sign-in where it is offered, and the sign-in in a password ma
 - [ ] **C4. CO with PO:** the UptimeRobot account, for "is the site up". `infra/README.md` 8.1. Its checks are added on opening day.
 
 ## D. Email
-- [ ] **D1. PO with AI:** the domain records, tracking off, encryption required, and the notices to her two inboxes. `email-service-setup.md` part 2, steps 1 to 4. One domain record at a time.
-- [ ] **D2. CO with PO:** two sending keys, one for staging and one for the live site. Part 1 step 8.
+- [ ] **D1. PO with AI:** the domain records, tracking off, encryption required, and the notices to her two inboxes. `email-service-setup.md` part 2, steps 1 to 4. Step 4, the notices, only after she said yes to item 113 (A2). One domain record at a time.
+- [ ] **D2. CO with PO:** the sending key for staging, typed straight into staging's settings. Part 1 step 8. The live site's key waits for E7: Amazon shows a key once, and its place on the server does not exist before E3.
 - [ ] **D3. PO with AI:** test emails from staging with made-up data, only if she said yes to them. Links are not rewritten, there is no tracking picture, and a test bounce reaches **both** inboxes. Part 2 step 5.
-- [ ] **D4. PO:** ask Amazon for production access. Part 2 step 6. The first answer comes within 96 hours, so do this at least a week before the day you want to open.
+- [ ] **D4. PO:** ask Amazon for production access, **and Amazon said yes.** Part 2 step 6. The first answer comes within 96 hours, so do this at least a week before the day you want to open.
 - [ ] **D5. AI, then CO:** correct `undelivered-email-guide.md` against the real test notice, then give it to her. It is not sent before that.
 
 ## E. The live server and backups (still closed to visitors)
@@ -63,19 +63,23 @@ Each with two-step sign-in where it is offered, and the sign-in in a password ma
 - [ ] **E4. PO with AI:** the database, the backup store, the first backup and the first restore test. `infra/README.md` 8.3 steps 1 to 8. AI writes the result in `RELEASE.md`.
 - [ ] **E5. PO with AI:** test the backup key. `backblaze-setup.md` part 3. AI writes the result in `RELEASE.md`.
 - [ ] **E6. PO:** turn on the nightly backup and the monthly restore test. `infra/README.md` 8.4.
-- [ ] **E7. PO and CO:** Healthchecks.io's test alert reached both of you.
-- [ ] **E8. PO:** start the Monday look, and try its steps the first time together with AI. `backblaze-setup.md` part 4.
+- [ ] **E7. CO with PO:** the live site's own sending key (`email-service-setup.md` part 1 step 8), typed straight into the live settings, with the sender address and the clinic inbox. Then this must print `0`:
+  ```
+  grep -c CHANGE_ME /opt/lfh/prod/.env
+  ```
+- [ ] **E8. PO and CO:** Healthchecks.io's test alert reached both of you.
+- [ ] **E9. PO:** start the Monday look, and try its steps the first time together with AI. `backblaze-setup.md` part 4.
 
 ## F. Final version and last checks
 - [ ] **F1. AI:** one last change with the approved text, photos, icons and privacy notice. Every approval flag is gone, except one the owners accepted in writing. The clean-up of the form's short memory is in it.
 - [ ] **F2. AI, then RN:** Guardian review, GitHub's checks, Ranee's approval, merge. PO checks `IMAGE_TAG` on staging.
 - [ ] **F3. AI:** QA tests exactly that version on the server (the way chosen in A5): every page, the form with real emails to test addresses, accessibility, security headers, phone speed. The parent test is run again on what changed.
-- [ ] **F4. PO and CO:** try it on your own phones, one Android and one iPhone: request form, call, Messenger, "Add to Home Screen". *Recommended, not required:* 3 to 5 real parents try it too, with made-up details.
+- [ ] **F4. PO and CO:** try it on your own phones, one Android and one iPhone: request form, call, Messenger, "Add to Home Screen". *Recommended, not required:* 3 to 5 real parents try it too. Everyone types made-up details and the test email address you give them: a made-up address could belong to a real person, and staging sends only to addresses on its list.
 - [ ] **F5. AI:** QA's written **GO** for that exact SHA. Any later change needs a new GO.
 - [ ] **F6. CO and PO:** both approve the opening in writing. AI records it in `RELEASE.md`.
 
 ## G. Opening day (quiet hours, about 1 to 2 hours together)
-- [ ] **G1. AI:** go through `infra/README.md` section 3 and the PRD list one last time. **One open box means no opening.**
+- [ ] **G1. AI:** go through `infra/README.md` section 3 and the PRD list one last time. **One open box means no opening,** except the boxes that can only be ticked once the site is open: those are G4 to G7 and H1.
 - [ ] **G2. PO:** if the server does not hold the approved version yet, put it in: "Production's release" in `infra/README.md` section 5, steps 1 to 5. No backup, no release.
 - [ ] **G3. PO:** start the live site behind the "coming soon" page, and check that accounts are off. `infra/README.md` section 3 steps 2 and 3. It must print `404`.
 - [ ] **G4. PO:** open the site. Section 3 step 4. **From here visitors can see it.**
@@ -83,7 +87,7 @@ Each with two-step sign-in where it is offered, and the sign-in in a password ma
 - [ ] **G6. PO:** the two UptimeRobot checks, and its test alert reached both owners. Section 3 step 6, the same day.
 - [ ] **G7. AI:** write the release in `RELEASE.md` and `STATUS.md`.
 
-**If something is wrong after G4:** go back to the "coming soon" page (`infra/README.md` section 3 step 5). It takes about a minute, and no family data is lost, because the website keeps none.
+**If something is wrong after G4:** go back to the "coming soon" page (`infra/README.md` section 3 step 5). It should take a few minutes (not tried yet), and no family data is lost, because the website keeps none.
 
 ## H. After opening
 - [ ] **H1. CO with PO, the first week:** Google Search Console with the sitemap, the Google Business Profile with the website's address, and the link on the Facebook page. The PRD's Launch 1 list is complete only then.
