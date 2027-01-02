@@ -58,7 +58,7 @@ Each with two-step sign-in where it is offered, and the sign-in in a password ma
 - [ ] **D5. AI, then CO:** correct `undelivered-email-guide.md` against the real test notice, then give it to her. It is not sent before that.
 
 ## E. The live server and backups (still closed to visitors)
-- [ ] **E1. PO:** the IPv6 check. `infra/README.md` section 3, "IPv6 check". It only reads, and **can be done today.** AI checks the three domain names.
+- [ ] **E1. PO:** the IPv6 check. `infra/README.md` section 3, "IPv6 check". It only reads, and **can be done today.** AI checks the four domain names.
 - [ ] **E2. AI:** give the version to use, as the full SHA, and the checksums of the files, read from Git.
 - [ ] **E3. PO:** the live site's files and settings. `infra/README.md` section 3 step 1, then 8.2. First make the server's backup key with `backblaze-setup.md` part 2. **Save every secret in the password manager before going on:** without `BACKUP_PASSWORD` no backup can ever be opened.
 - [ ] **E4. PO with AI:** the database, the backup store, the first backup and the first restore test. `infra/README.md` 8.3 steps 1 to 8. AI writes the result in `RELEASE.md`.
@@ -74,8 +74,8 @@ Each with two-step sign-in where it is offered, and the sign-in in a password ma
 ## F. Final version and last checks
 - [ ] **F1. AI:** one last change with the approved text, photos, icons and privacy notice. Every approval flag is gone, except one the owners accepted in writing. The clean-up of the form's short memory is in it.
 - [ ] **F2. AI, then RN:** Guardian review, GitHub's checks, Ranee's approval, merge. PO checks `IMAGE_TAG` on staging.
-- [ ] **F3. AI:** QA tests exactly that version on the server, at the password-protected copy (A5). Nothing is merged to `main` meanwhile: every page, the form with real emails to test addresses, accessibility, security headers, phone speed. The parent test is run again on what changed.
-- [ ] **F4. PO and CO:** try the password-protected copy on your own phones, one Android and one iPhone: request form, call, Messenger, "Add to Home Screen". *Recommended, not required:* 3 to 5 real parents try it too. Everyone types made-up details and the test email address you give them: a made-up address could belong to a real person, and staging sends only to addresses on its list.
+- [ ] **F3. AI:** QA tests exactly that version on the server, at the password-protected copy (A5): every page, the form with real emails to test addresses, accessibility, security headers, phone speed. Installing the site as an app is tested on AI's own computer, because it can't work behind a password. The parent test is run again on what changed. Nothing is merged to `main` during these tests.
+- [ ] **F4. PO and CO:** try the password-protected copy on your own phones, one Android and one iPhone: request form, call, Messenger. ("Add to Home Screen" can't work behind a password: G5.) *Recommended, not required:* 3 to 5 real parents try it too. Everyone types made-up details and the test email address you give them: a made-up address could belong to a real person, and staging sends only to addresses on its list.
 - [ ] **F5. AI:** QA's written **GO** for that exact SHA. Any later change needs a new GO.
 - [ ] **F6. CO and PO:** both approve the opening in writing. AI records it in `RELEASE.md`.
 
@@ -84,7 +84,7 @@ Each with two-step sign-in where it is offered, and the sign-in in a password ma
 - [ ] **G2. PO:** if the server does not hold the approved version yet, put it in: "Production's release" in `infra/README.md` section 5, steps 1 to 5. No backup, no release.
 - [ ] **G3. PO:** start the live site behind the "coming soon" page, and check that accounts are off. `infra/README.md` section 3 steps 2 and 3. It must print `404`. AI also gives one command that checks that the live email key can sign in at Amazon; it sends nothing. AI writes and tries it on staging before this day.
 - [ ] **G4. PO:** open the site. Section 3 step 4. **From here visitors can see it.**
-- [ ] **G5. PO and AI:** the checks in section 4, then one real request with your own details: it reaches the clinic inbox, and the confirmation reaches you. CO deletes that test request.
+- [ ] **G5. PO and AI:** the checks in section 4, then one real request with your own details: it reaches the clinic inbox, and the confirmation reaches you. CO deletes that test request. Then "Add to Home Screen" on one Android and one iPhone.
 - [ ] **G6. PO:** the two UptimeRobot checks, and its test alert reached both owners. Section 3 step 6, the same day.
 - [ ] **G7. AI:** write the release in `RELEASE.md` and `STATUS.md`.
 

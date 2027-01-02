@@ -2,7 +2,7 @@
 
 - **Status:** Accepted (2027-01-02): the project owner for Decision 1; the Chief AI for Decisions 2 to 7, which the project owner may overrule.
 - **Settles:** `SKILL.md` §16.73 (a follow-up of ADR 0029).
-- **Changes:** `SKILL.md` §2.13, §2.16, §16.73; the staging compose file and the edge `Caddyfile`; `infra/README.md`; `go-live-checklist.md`; the `lfh-deploy` runbook.
+- **Changes:** `SKILL.md` §2.13, §2.16, §2.24, §16.73; a new API setting, `LFH_OUTBOX_WORKER`, which narrows ADR 0038 Decision 1 (the outbox worker starts only with `smtp` **and** this setting not `off`; production refuses `off`); the staging compose file and the edge `Caddyfile`; `infra/README.md`; `go-live-checklist.md`; the `lfh-deploy` runbook.
 - **Date:** 2027-01-02
 - **Deciders:** Project owner. Chief AI (Decisions 2 to 7).
 
@@ -17,7 +17,7 @@
 ## Decision
 1. **A password-protected copy of the live version runs on the server,** at `preview.lfhspeechtherapy.com`. QA, the project owner and the clinic owner test a version there before production gets it.
 2. **It is part of the staging project** (§2.13): its own `web` and `api` containers, in `compose.staging.yaml`. It always runs the same version as staging and updates with it (§2.24), so nothing is installed by hand. While QA tests a version for release, nothing is merged to `main`, or QA looks again.
-3. **It shows what production shows:** the production build (`LFH_ENV` `prod`) and an API with accounts off (§3.1).
+3. **It shows what production shows:** the production build (`LFH_ENV` `prod`) and an API with accounts off (§3.1). When Launch 2 turns accounts on for production, the copy changes in the same pull request.
 4. **It is still staging underneath:** staging's database with made-up data, staging's email settings, and only the addresses on staging's recipient list (ADR 0043). It never gets a production setting, key or password. Its request form can send a test email when staging can, but it never sends staging's queued emails (codes, bookings): their links would open the copy, which has no portal.
 5. **The same sign-in as staging,** so there is no new password to keep. `noindex`, and `robots.txt` refuses everything.
 6. **A fault in the copy never stops a staging update.** The update's health check stays on staging's own `web` and `api`. One exception: if Docker can't create or start the copy's containers at all, the update fails and staging goes back to the version before.
@@ -25,6 +25,7 @@
 
 ## What it can't prove
 - Production's own settings: its email key, its database and its `.env`. Those are checked behind the "coming soon" page on opening day (`infra/README.md` section 3).
+- Installing the site as an app ("Add to Home Screen"): behind a password the browser can't load the app's manifest (tried in Chromium, 2027-01-02). QA tests it on a local production build, and the owners on the real address right after opening.
 - It sends real email only once staging does (ADR 0043).
 - It differs from production on purpose in the password, `noindex` and `robots.txt`, so the sitemap and search settings are checked after opening.
 

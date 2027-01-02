@@ -69,7 +69,7 @@ In the hPanel web console, one box at a time. Nothing of the key shows while you
    ```
 7. Copy the user name and the password into the password manager too, before Amazon's page is closed.
 
-**Staging needs more before it can send:** the mail server's address and port, the list of test addresses, and the switch to `smtp` last. The Chief AI gives those boxes on the day. Until the switch, staging keeps sending nothing.
+**Staging needs more before it can send:** the mail server's address and port, the list of test addresses, and the switch to `smtp` last. The Chief AI gives those boxes on the day; they restart staging and its password-protected copy together (`docker compose up -d api preview-api`). Until the switch, staging keeps sending nothing.
 
 ## Before any real family's email is sent
 - [ ] The clinic owner accepted the agreement (`SKILL.md` §16.36).

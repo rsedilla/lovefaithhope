@@ -69,14 +69,14 @@ Brief = `00 Project Brief.md` · PRD = `03 Release Plan (PRD).md` · ADR 000N = 
 - **2.22** Email goes through Amazon SES in the Singapore region, over SMTP with `nodemailer` behind a small `Mailer` interface. Only its email service is used, and its notice service for undelivered email (§8.26). The Amazon account is the clinic's, opened by the clinic owner, with two-step sign-in on and a budget alert; the website's keys can only send email, one for staging and one for production; a delivery that can't be encrypted is refused (TLS required). No real family's email is sent before the clinic owner accepts Amazon's agreement (§16.36). Brevo is not used: its terms refuse sensitive data. [ADR 0064; ADR 0065; ADR 0005 §2; ADR 0037 Decision 1]
 - **2.23** Every ADR has a Cost section in ₱. The current monthly estimate is kept in `decisions/README.md`. [decisions/README Estimated monthly cost, How to use]
 - **2.24** Staging updates itself:
-  - A timer on the server checks the latest commit on `main`. When all three of its images exist, it moves staging to that SHA: pull, pre-deploy dump, `migrate`, switch. It checks health and rolls back the images if a check fails. A failed `migrate` means no switch.
+  - A timer on the server checks the latest commit on `main`. When all three of its images exist, it moves staging to that SHA: pull, pre-deploy dump, `migrate`, switch. It checks the health of staging's own `web` and `api`, not of the password-protected copy (§2.13, ADR 0073), and rolls back the images if a check fails. A failed `migrate` means no switch.
   - GitHub gets no key or access to the server.
   - The update touches only the staging images, the `IMAGE_TAG` line of the staging `.env`, the staging database and three named files: the staging `compose.yaml` and `compose.staging.yaml`, and the edge `Caddyfile`. Never production, any other `.env` line or file, the edge `compose.yaml` or its own script and unit (ADR 0049).
   - Before it pulls, the update compares those three files with the ones at the new SHA (public repository, no token). A file that differs is checked first (`docker compose config -q`; `caddy validate` with the edge's own image and mounts), and only a valid one is installed, in place, keeping the old copy. Staging compose files go in before the pull; the edge `Caddyfile` only after the pull, the database start, the pre-deploy dump and `migrate` succeeded (at once when staging already runs the SHA and only the `Caddyfile` changed), so a server fault never touches the edge. The edge reloads without a restart, and staging and the production holding page must still answer. If a file fails its check, nothing changes: one log line names the file, the run fails, and the SHA is not recorded as failed. If anything after the install fails, the old files and the previous images go back. A run with no new SHA still checks the files once for the SHA staging runs, if it has not yet confirmed them (ADR 0039 Decision 2, ADR 0049).
   - A SHA that failed is not retried. A timeout or Docker fault in `migrate` counts as a server fault and is retried (ADR 0026).
   - Production never deploys itself (§2.15, §2.16).
   
-  [ADR 0020; ADR 0026; ADR 0039; ADR 0049]
+  [ADR 0020; ADR 0026; ADR 0039; ADR 0049; ADR 0073]
 
 ## §3 Accounts and sign-in
 
