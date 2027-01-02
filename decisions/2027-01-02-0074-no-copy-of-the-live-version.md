@@ -30,7 +30,7 @@
 ₱0.
 
 ## Follow-ups / open questions
-- None for the project owner. §16.80 (who updates the edge `Caddyfile` once the site is open) stays open and still holds back the opening.
+- None for the project owner. §16.80 (who updates the edge `Caddyfile` once the site is open) stays open and still holds back the opening. Decided 2027-01-02: ADR 0075.
 
 ## Sources
 - Project owner, 2027-01-02. ADR 0029, ADR 0039. `SKILL.md` §2.7, §2.13, §2.16, §15.17.
@@ -39,3 +39,4 @@
 | Date | Change | By |
 |---|---|---|
 | 2027-01-02 | First version | Chief AI |
+| 2027-01-02 | Follow-up: §16.80 decided by ADR 0075 | Chief AI |

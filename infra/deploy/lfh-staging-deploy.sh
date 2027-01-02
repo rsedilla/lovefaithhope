@@ -16,12 +16,16 @@
 # The Caddyfile only while production shows the holding page. Once the real site is open, or when
 # PROD_SITE in the edge .env cannot be read for certain, this script never checks, writes or reloads
 # the edge: that file then changes only with a planned release (ADR 0075, infra/README.md section 5).
+# One exception: a run that installed the Caddyfile on the holding page and then fails puts the old
+# file back and reloads the edge, even if the site was opened in between. That restores what the edge
+# ran before. The pause before the opening (infra/README.md section 3 step 4) prevents it.
 # Never production, any .env but staging's IMAGE_TAG line, the edge compose.yaml, or this script and
 # its unit (ADR 0020 Decision 3). The edge is shared with the production holding page: it is checked
 # before and after a Caddyfile change, and the old file goes back if it does not answer as before.
 # Reads, besides staging's .env: PROD_SITE in the edge .env; the latest SHA (git ls-remote) and the
-# three files at that SHA (curl), from the public repository with no token. The server's copies replaced by a run are kept in
-# $STATE_DIR/files/pending while it runs, then in files/previous until the next good install.
+# three files at that SHA (curl), from the public repository with no token. The server's copies
+# replaced by a run are kept in $STATE_DIR/files/pending while it runs, then in files/previous until
+# the next good install.
 # Logs SHAs, steps, results and sha256 sums only: never file contents, .env contents, tokens or
 # docker output that could hold them (SKILL.md §10.6).
 #

@@ -109,6 +109,7 @@ case "$1 $2" in
       mv "$LFH_DEPLOY_STATE_DIR/files/pending/compose.yaml" "$LFH_DEPLOY_STATE_DIR/hidden-compose.yaml"
     fi
     echo "Container lfh-staging-api-1 Started" >&2
+    open_site up
     if [[ "$tag" == "${FAKE_UP_SLEEP_TAG:-none}" ]]; then : > "$LFH_STAGING_DIR/../up-started"; sleep 2; fi
     rc="${FAKE_UP_RC:-0}"
     [[ " ${FAKE_UP_FAIL_TAGS:-} " == *" $tag "* ]] && rc=1
@@ -845,6 +846,16 @@ will_open validate; same_sha; printf '# newer\n' >> "$FAKE_RAW_DIR/$OLD/caddy/Ca
 rc_is 0; env_unchanged; no_pull; no_app_up; skipped_edge
 [[ "$OUT" == "$(left_line "$OLD" "$OPEN")" ]] && ok "only the one line" || bad "unexpected output: $OUT"
 grep -qx "$OLD" "$LFH_DEPLOY_STATE_DIR/files-sha" && ok "files-sha written" || bad "files-sha not written"
+
+# The one exception (infra/README.md 6.4): the rollback restores the file the edge ran before.
+setup "ADR 0075: the real site opens after this run installed the Caddyfile, then the new SHA is unhealthy: old file back, edge reloaded, old images"
+will_open up; change_raw caddy/Caddyfile "c3"; export FAKE_BAD_TAG="$NEW"; deploy
+rc_is 1; tag_is "$OLD"; is_failed; no_marker; no_pending; no_secret; others_same
+grep -qx 'PROD_SITE=site' "$LFH_EDGE_DIR/.env" && ok "the site was opened during the run" || bad "the site was not opened"
+[[ "$OUT" == *"$NEW: installed $LFH_EDGE_DIR/Caddyfile "* ]] && ok "the new file had been installed" || bad "not installed: $OUT"
+file_is "$LFH_EDGE_DIR/Caddyfile" "$CASE/before.Caddyfile" "its old bytes again"; same_inode "$LFH_EDGE_DIR/Caddyfile"
+loaded_is "$CASE/before.Caddyfile" "the old Caddyfile"; reloads_are 2
+[[ "$OUT" == *"rollback: the edge runs the old Caddyfile and answers"* && "$OUT" == *"rollback: $OLD is healthy"* ]] && ok "edge and old images checked" || bad "no rollback lines: $OUT"
 
 setup "ADR 0075: back to the holding page: nothing for the same SHA, installed with the next new one"
 edge_env 'PROD_SITE=site\n'; change_raw caddy/Caddyfile "x"; deploy

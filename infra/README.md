@@ -225,7 +225,7 @@ Staging gets every merge to `main`. Production only after QA GO and clinic appro
    rm -r ~/lfh-prod-install
    ```
 
-**Production: a new edge `Caddyfile`** (`SKILL.md` §2.15, ADR 0075). Once the real site is open, the staging update leaves this file alone, so it changes only here. Do this only if `infra/caddy/Caddyfile` at the release commit differs from the one the edge runs. The Chief AI says in the release whether it does, and gives the release commit SHA (`<SHA>`) and the `sha256` of the file at it. Staging and production share this file, so **a change that only staging needs is also a production release**, with everything that asks for (§2.16).
+**Production: a new edge `Caddyfile`** (`SKILL.md` §2.15, ADR 0075). Once the real site is open, the staging update leaves this file alone, so it changes only here. Do this only if `infra/caddy/Caddyfile` at the release commit differs from the one the edge runs. The Chief AI says in the release whether it does, and gives the release commit SHA (`<SHA>`) and two `sha256` values: the **new** one (the file at that commit) and the **old** one (the file the edge runs now). Staging and production share this file, so **a change that only staging needs is also a production release**, with everything that asks for (§2.16).
 
 By default it goes in **last**, once the new version is healthy (step 7 of the release below), so a fault has one clear cause. The Chief AI says so in the release if it must go in first. In quiet hours, one box at a time, no typed domain names. The staging update does not need a pause.
 
@@ -237,13 +237,21 @@ By default it goes in **last**, once the new version is healthy (step 7 of the r
    ```
    sha256sum ~/lfh-edge-install/new-caddyfile
    ```
-3. Keep the old one, in case you need to go back:
+3. Look at the live file first:
    ```
-   cat /opt/lfh/edge/Caddyfile > ~/lfh-edge-install/old-caddyfile
+   sha256sum /opt/lfh/edge/Caddyfile
    ```
-   Check the copy. Both values must be the same:
+   - The **old** value: go on below.
+   - The **new** value: the file is already in place, from an earlier try. Go to step 6.
+   - Anything else: stop here and tell the Chief AI.
+
+   Keep the old file, in case you need to go back. The copy's name ends with the first 12 characters of its own `sha256`, so no later copy can overwrite it with another file. This must print `kept`:
    ```
-   sha256sum /opt/lfh/edge/Caddyfile ~/lfh-edge-install/old-caddyfile
+   test -s /opt/lfh/edge/Caddyfile && cat /opt/lfh/edge/Caddyfile > ~/lfh-edge-install/caddyfile-$(sha256sum < /opt/lfh/edge/Caddyfile | cut -c1-12) && echo kept
+   ```
+   Check the copies. One line must show the whole **old** value, with its first 12 characters at the end of the name. Lines from earlier releases may be there too. **If that line is not there, stop here.**
+   ```
+   sha256sum ~/lfh-edge-install/caddyfile-*
    ```
 4. Make the new one readable by the edge container (it holds nothing secret, it is in the repository):
    ```
@@ -253,14 +261,17 @@ By default it goes in **last**, once the new version is healthy (step 7 of the r
    ```
    cd /opt/lfh/edge && docker compose run --rm --no-deps -v "$HOME/lfh-edge-install/new-caddyfile:/etc/caddy/Caddyfile.candidate:ro" caddy caddy validate --config /etc/caddy/Caddyfile.candidate --adapter caddyfile
    ```
-5. Write it over the live file **in place** with `cat`, never `cp`, `mv` or `install`: the edge has this one file mounted, and would keep the old one if the file were replaced.
+5. Write it over the live file **in place** with `cat`, never `cp`, `mv` or `install`: the edge has this one file mounted, and would keep the old one if the file were replaced. It writes nothing if the downloaded file is missing or empty. It must print `written`:
    ```
-   cat ~/lfh-edge-install/new-caddyfile > /opt/lfh/edge/Caddyfile
+   test -s ~/lfh-edge-install/new-caddyfile && cat ~/lfh-edge-install/new-caddyfile > /opt/lfh/edge/Caddyfile && echo written
    ```
-   Check it. The value must be the one from step 2. **If not, do step 8.**
+   Check the live file, whatever the last command printed:
    ```
    sha256sum /opt/lfh/edge/Caddyfile
    ```
+   - The **new** value: go on.
+   - The **old** value: nothing was written and the edge is as it was. Do not do step 6; start again at step 1.
+   - Anything else: do step 8.
 6. Make the running edge read it, without a restart. If it prints an error, the edge keeps running the old settings: do step 8.
    ```
    cd /opt/lfh/edge && docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
@@ -269,15 +280,18 @@ By default it goes in **last**, once the new version is healthy (step 7 of the r
    ```
    cd /opt/lfh/edge && docker compose up -d --force-recreate
    ```
-7. Right after, do all the checks in section 4, `www` (the redirect) and staging (`401`) included, and the check the Chief AI names for what this change was for. **If one fails, do step 8.** When all are good, remove the copies:
+7. Right after, do all the checks in section 4, `www` (the redirect) and staging (`401`) included, and the check the Chief AI names for what this change was for. **If one fails, do step 8.** Leave the folder `~/lfh-edge-install` as it is, also when all is good: a later rollback needs the old copy. The files are small, and the next release of this file adds its own copy beside them.
+8. **To put the old one back,** now or later. Replace `<OLD12>` with the first 12 characters of the **old** value (the Chief AI gives them). It writes nothing if that copy is missing or empty. It must print `written`:
    ```
-   rm -r ~/lfh-edge-install
+   test -s ~/lfh-edge-install/caddyfile-<OLD12> && cat ~/lfh-edge-install/caddyfile-<OLD12> > /opt/lfh/edge/Caddyfile && echo written
    ```
-8. **To put the old one back,** write it in place:
+   Check the live file. It must show the whole **old** value:
    ```
-   cat ~/lfh-edge-install/old-caddyfile > /opt/lfh/edge/Caddyfile
+   sha256sum /opt/lfh/edge/Caddyfile
    ```
-   Make the edge read it (if step 6 restarted the edge, use its second command again instead):
+   **If it did not print `written`, or the value differs, do not reload or restart the edge:** it keeps running what it has loaded. Tell the Chief AI. If the copy is gone or wrong, the same file comes from the repository: do steps 1, 2, 4 and 5 with the commit SHA of the **previous** release of this file and the **old** value (the Chief AI gives both) in place of the new ones, and come back here only when the live file shows the old value.
+
+   Then make the edge read it (if step 6 restarted the edge, use its second command again instead):
    ```
    cd /opt/lfh/edge && docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
    ```
@@ -289,7 +303,7 @@ By default it goes in **last**, once the new version is healthy (step 7 of the r
    ```
    cd /opt/lfh/prod && docker compose run --rm backup backup pre-deploy
    ```
-2. The new `compose.yaml`, if it changed (steps 1 to 4 above).
+2. The new `compose.yaml`, if it changed (steps 1 to 4 of its part above). Then the new edge `Caddyfile`, **only if the Chief AI said it must go in first**: all of its part above, checks included. If its checks fail, put the old file back (its step 8) and stop the release.
 3. The new version. Replace `<SHA>` with the full 40-character SHA:
    ```
    sed -i 's/^IMAGE_TAG=.*/IMAGE_TAG=<SHA>/' /opt/lfh/prod/.env
@@ -306,7 +320,7 @@ By default it goes in **last**, once the new version is healthy (step 7 of the r
    ```
    cd /opt/lfh/prod && docker compose up -d
    ```
-7. The new edge `Caddyfile`, if it changed, once those checks are good ("Production: a new edge `Caddyfile`" above), unless the Chief AI said it must go in first.
+7. The new edge `Caddyfile`, if it changed and did not go in at step 2, once those checks are good ("Production: a new edge `Caddyfile`" above).
 
 Staging by hand, as a fallback only: set `IMAGE_TAG` in `/opt/lfh/staging/.env`, then:
 
@@ -316,7 +330,7 @@ cd /opt/lfh/staging && docker compose pull && docker compose up -d
 
 With the database (section 7), staging's order is: pull, database up, pre-deploy dump, `docker compose run --rm migrate`, then `up -d` (§2.15). The script in section 6 does exactly that. Production's order is the same work by hand, with the backup first (above).
 
-**Roll back** on production: if a new edge `Caddyfile` was installed for this release, put the old one back first (step 8 of its part above) and check section 4 again, because that alone may be the cure. If the version must go back too: if a new `compose.yaml` was installed, put the old one back (step 5 of its part above); then set `IMAGE_TAG` back to the previous SHA, pull and `up -d` again (steps 3, 4 and 6 of the release, without `migrate`). On staging, the script's rollback (section 6) puts back the previous images and any server file the same run installed (the two compose files and, while production shows the holding page, the edge `Caddyfile`; ADR 0049, ADR 0075; 6.4 "Server files"). **Migrations are never rolled back**, by the script or by hand (`dbmate rollback` is not used; §12.13). The previous version keeps working on the newer schema, because every migration is expand-then-contract (§12.4). A wrong migration is fixed by a new migration. On staging, a broken database is recreated instead (section 7.6).
+**Roll back** on production: if a new edge `Caddyfile` was installed for this release, put the old one back first (step 8 of its part above), whether it went in first or last. If it went in last, check section 4 again before you go on, because that alone may be the cure. If it went in first, the new version needs the new file, so go straight on. To put the version back: if a new `compose.yaml` was installed, put the old one back (step 5 of its part above); then set `IMAGE_TAG` back to the previous SHA, pull and `up -d` again (steps 3, 4 and 6 of the release, without `migrate`). On staging, the script's rollback (section 6) puts back the previous images and any server file the same run installed (the two compose files and, while production shows the holding page, the edge `Caddyfile`; ADR 0049, ADR 0075; 6.4 "Server files"). **Migrations are never rolled back**, by the script or by hand (`dbmate rollback` is not used; §12.13). The previous version keeps working on the newer schema, because every migration is expand-then-contract (§12.4). A wrong migration is fixed by a new migration. On staging, a broken database is recreated instead (section 7.6).
 
 **Launch 2: turning accounts on.** Nothing is typed on the server and no `.env` value does it. One reviewed pull request changes all of it, after every item on the PRD's "Done when: Launch 2" list that can be met before opening, and always the wording approvals (`SKILL.md` §16.32), the retention periods (§10.11, ADR 0059), privacy readiness (§16.38), QA's GO and the written approvals (§2.16):
 
@@ -506,21 +520,22 @@ Run the script only through systemd (`systemctl start`), not by typing `lfh-stag
   A failed pull is not written to `failed-shas`; it is tried again on the next run.
 - **Server files** (`SKILL.md` §2.24, ADR 0049). The update installs `/opt/lfh/staging/compose.yaml`, `/opt/lfh/staging/compose.staging.yaml` and `/opt/lfh/edge/Caddyfile` itself, from the SHA it deploys (the `Caddyfile` only while production shows the holding page, next point); you do nothing for them after a merge. Before it pulls, it downloads the three files at the new SHA from the public repository and compares their `sha256` with the server's. Only a file that differs is checked (`docker compose config` with the staging `.env`; `caddy validate` with the edge's own image, `.env` and mounts) and, if every check passes, written in place, keeping its owner and mode. The staging compose files go in before the pull. A `Caddyfile` change goes in only after the pull, the database, the dump and `migrate` have worked, and is checked twice: the edge must answer as expected before the change, and again after `caddy reload`, which changes the running edge without a restart. The edge checks send no password and ask the edge on the server itself: staging must ask for its password (`401`), production must answer (`200`), and `www` must redirect to production (`301`). They cannot see a broken route from the edge to staging's containers, because staging's password prompt answers first; the containers' own health check covers the containers, not that route. If anything after an install fails, the old files go back (and the edge reloads them) together with the old images. The update also checks the files once when staging already runs the newest `main`, so a file changed by a merge that staging took before this version of the script was installed still arrives.
   - **Once the real site is open** (ADR 0075). The update reads `PROD_SITE` in `/opt/lfh/edge/.env` on every run with something to do, and again just before it would write the `Caddyfile`. It goes on only if that clearly says the holding page: one line `PROD_SITE=holding`, or no such line. Otherwise it does not check, write or reload the edge; staging's own files and images go on as usual, and a `Caddyfile` that differs gives one log line (above). The file then changes only by section 5. After a return to the holding page, the update installs it again from the next new version on.
+    One exception: if a run installed the `Caddyfile` while the holding page was on, the site is opened before that run ends, and the run then fails, its rollback still puts the old file back and reloads the edge. That restores the file the edge ran before. The pause in section 3 step 4 prevents it.
   - **The old copies.** While a run installs files, the server's old copies are in `/var/lib/lfh-staging-deploy/files/pending/`. After a good run they move to `/var/lib/lfh-staging-deploy/files/previous/`, where they stay until the next good run that installs a file. The folder may also hold a hidden `.good-run` file (the SHA of the run that kept the copies); it is not a server file, never put it back. To list them:
     ```
     ls -l /var/lib/lfh-staging-deploy/files/previous/
     ```
-  - **To put an old file back by hand** (only if the Chief AI asks: the update does it itself after a failure). Pause the timer ("Pause" above) and check that no run is busy (`systemctl is-active lfh-staging-deploy.service` must print `inactive` or `failed`), then write the copy over the file **in place** with `cat`, never `cp` or `install` (they change the file, and the edge would keep the old one). For the `Caddyfile`, only while production shows the holding page (once the real site is open, this copy may be much older than the file the site runs: use section 5 instead):
+  - **To put an old file back by hand** (only if the Chief AI asks: the update does it itself after a failure). Pause the timer ("Pause" above) and check that no run is busy (`systemctl is-active lfh-staging-deploy.service` must print `inactive` or `failed`), then write the copy over the file **in place** with `cat`, never `cp` or `install` (they change the file, and the edge would keep the old one). For the `Caddyfile`, only while production shows the holding page (once the real site is open, this copy may be much older than the file the site runs: use section 5 instead). It writes nothing if the copy is missing or empty. It must print `written`; **if not, stop: do not reload the edge**, and tell the Chief AI.
     ```
-    cat /var/lib/lfh-staging-deploy/files/previous/Caddyfile > /opt/lfh/edge/Caddyfile
+    test -s /var/lib/lfh-staging-deploy/files/previous/Caddyfile && cat /var/lib/lfh-staging-deploy/files/previous/Caddyfile > /opt/lfh/edge/Caddyfile && echo written
     ```
     Then make the running edge read it:
     ```
     cd /opt/lfh/edge && docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
     ```
-    For a staging compose file (here `compose.yaml`), write it back:
+    For a staging compose file (here `compose.yaml`), write it back. It must print `written`; **if not, stop: do not start staging**, and tell the Chief AI.
     ```
-    cat /var/lib/lfh-staging-deploy/files/previous/compose.yaml > /opt/lfh/staging/compose.yaml
+    test -s /var/lib/lfh-staging-deploy/files/previous/compose.yaml && cat /var/lib/lfh-staging-deploy/files/previous/compose.yaml > /opt/lfh/staging/compose.yaml && echo written
     ```
     Then start staging on it:
     ```
