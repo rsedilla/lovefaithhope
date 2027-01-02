@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { type Service, agesModesLine } from '@/content/services';
+import { Flag } from './Flag';
 import { Icon } from './Icon';
 
 export function ModeTags({ service }: { service: Service }) {
@@ -66,7 +67,11 @@ export function ServiceCard({
         <Link href={href}>{service.name}</Link>
       </h3>
       <p className="ages">{agesModesLine(service)}</p>
-      {detail ? <p>{service.short}</p> : null}
+      {detail ? (
+        <p>
+          {service.short} <Flag kind="slp" />
+        </p>
+      ) : null}
       <Link className="more" href={href}>
         About {service.key === 'aac' ? 'AAC' : service.shortName}
       </Link>

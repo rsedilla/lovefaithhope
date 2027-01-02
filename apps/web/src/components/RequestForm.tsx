@@ -1,12 +1,28 @@
 'use client';
 
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
-import { Suspense, useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react';
 import { api, type AssessmentRequest, type Problem } from '@/api/client';
 import { CLINIC } from '@/content/clinic';
 import { ADULT_911, MEALS, REGRESSION } from '@/content/safety';
 import { SERVICES, requestLabel } from '@/content/services';
+import {
+  MESSAGE_MAX,
+  SEND_TIMEOUT_MS,
+  STEP_OF,
+  clientErrors,
+  errorsAfterChange,
+  furthestStep,
+  hasAnswers,
+  readAnswer,
+  unsettledAfter,
+  type Answers,
+  type FieldKey,
+  type SendResult,
+  type Step,
+} from '@/lib/request-form';
+import { StepHistory } from '@/lib/step-history';
+import { holdAnswers } from '@/lib/unsent-answers';
 import { Flag } from './Flag';
 import { Icon, type IconName } from './Icon';
 import { MessengerLink } from './Messenger';
@@ -14,8 +30,8 @@ import { MessengerLink } from './Messenger';
 // Request an assessment (PRD FR-09, FR-10; design/emc-style/spec-option-b.md §3.2). Still the same emailed form:
 // the same fields, honeypot and API (POST /api/v1/assessment-requests, which emails the clinic and stores
 // nothing, SKILL.md §8.16–8.18). The three steps are only screens of one form. Answers live in React state only,
-// never in browser storage or cookies (§9.9), so Back and Change keep them and a reload clears them. The request
-// goes through the typed client generated from the API's OpenAPI document (§11.7).
+// never in browser storage, cookies, history or the address (§9.9), so Back and Change keep them and a reload clears
+// them. The browser's own Back button goes to the step before (lib/step-history.ts). The request goes through the typed client generated from the API's OpenAPI document (§11.7).
 
 const AGE_OPTIONS = {
   child: [
@@ -48,36 +64,27 @@ const MODE_OPTIONS = [
   ['either', 'Either is fine', ''],
 ] as const;
 
-const PH_MOBILE = /^(\+?63|0)9\d{9}$/;
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const MESSAGE_MAX = 300;
-
-type FieldKey = 'who' | 'age' | 'service' | 'mode' | 'name' | 'phone' | 'email' | 'consent' | 'message';
-type Step = 1 | 2 | 3;
-
-/** Error summary order, labels, focus targets, field messages, and the step each field is on. */
-const FIELDS: readonly { key: FieldKey; label: string; target: string; message: string; step: Step }[] = [
-  { key: 'who', label: 'Who the help is for', target: 'who-child', message: 'Choose who the help is for.', step: 1 },
-  { key: 'age', label: 'Their age', target: 'age', message: 'Choose an age range.', step: 1 },
-  { key: 'service', label: 'Service', target: 'svc', message: 'Choose a service, or "Not sure yet".', step: 1 },
-  { key: 'mode', label: 'Online or face-to-face', target: 'mode-online', message: 'Choose online, face-to-face or either.', step: 1 },
-  { key: 'name', label: 'Your name', target: 'name', message: 'Enter your name.', step: 2 },
+/** Error summary order, labels, focus targets and field messages (the step of each: STEP_OF). */
+const FIELDS: readonly { key: FieldKey; label: string; target: string; message: string }[] = [
+  { key: 'who', label: 'Who the help is for', target: 'who-child', message: 'Choose who the help is for.' },
+  { key: 'age', label: 'Their age', target: 'age', message: 'Choose an age range.' },
+  { key: 'service', label: 'Service', target: 'svc', message: 'Choose a service, or "Not sure yet".' },
+  { key: 'mode', label: 'Online or face-to-face', target: 'mode-online', message: 'Choose online, face-to-face or either.' },
+  { key: 'name', label: 'Your name', target: 'name', message: 'Enter your name.' },
   {
     key: 'phone',
     label: 'Mobile number',
     target: 'tel',
     message: 'Enter the full mobile number: 11 digits starting with 09, or +63.',
-    step: 2,
   },
-  { key: 'email', label: 'Email', target: 'email', message: 'Enter an email like name@example.com.', step: 2 },
+  { key: 'email', label: 'Email', target: 'email', message: 'Enter an email like name@example.com.' },
   {
     key: 'message',
     label: 'Message',
     target: 'msg',
     message: `Keep the message under ${MESSAGE_MAX} characters, without special symbols.`,
-    step: 2,
   },
-  { key: 'consent', label: 'Agreement to the Privacy notice', target: 'consent', message: 'Tick the box so we can reply to you.', step: 3 },
+  { key: 'consent', label: 'Agreement to the Privacy notice', target: 'consent', message: 'Tick the box so we can reply to you.' },
 ];
 const FIELD = Object.fromEntries(FIELDS.map((f) => [f.key, f])) as Record<FieldKey, (typeof FIELDS)[number]>;
 
@@ -86,19 +93,6 @@ const STEPS: readonly { n: Step; title: string; heading: string; detail: string;
   { n: 2, title: 'Your details', heading: 'Your details', detail: 'Name, mobile, email', icon: 'user' },
   { n: 3, title: 'Review and send', heading: 'Check and send', detail: 'Check, then send', icon: 'tick' },
 ];
-
-interface Answers {
-  who: '' | 'child' | 'self' | 'adult';
-  age: string;
-  service: string;
-  mode: '' | 'online' | 'f2f' | 'either';
-  name: string;
-  phone: string;
-  email: string;
-  message: string;
-  consent: boolean;
-  website: string;
-}
 
 const EMPTY: Answers = {
   who: '',
@@ -112,23 +106,21 @@ const EMPTY: Answers = {
   consent: false,
   website: '',
 };
+const UNTOUCHED = { ...EMPTY, service: null };
 
-type Status = 'form' | 'sending' | 'sent' | 'failed';
+/** `unknown`: the clinic may or may not have the request. `failed`: the API says it sent nothing. */
+type Status = 'form' | 'sending' | 'sent' | 'failed' | 'unknown';
+type UnknownReason = Extract<SendResult, 'slow' | 'unclear' | 'limited'> | 'dropped';
 
-/** Every client-side problem, in summary order. */
-function clientErrors(a: Answers): FieldKey[] {
-  const bad: FieldKey[] = [];
-  if (!a.who) bad.push('who');
-  if (!a.age) bad.push('age');
-  if (!a.service) bad.push('service');
-  if (!a.mode) bad.push('mode');
-  if (!a.name.trim()) bad.push('name');
-  if (!PH_MOBILE.test(a.phone.replace(/[\s-]/g, ''))) bad.push('phone');
-  if (!EMAIL.test(a.email.trim())) bad.push('email');
-  if (a.message.length > MESSAGE_MAX) bad.push('message');
-  if (!a.consent) bad.push('consent');
-  return bad;
-}
+/** NEEDS CLINIC APPROVAL. None of these promises that a second try can't arrive twice: the API forgets keys on a restart. */
+const UNKNOWN_TEXT: Record<UnknownReason, string> = {
+  dropped:
+    'The connection dropped before we got an answer. Your answers are still here. You can try again, or call or message us.',
+  slow: 'We have no answer yet, so your request may still be on its way. Your answers are still here. Please wait a minute before you try again, or call or message us.',
+  unclear: 'We didn’t get a clear answer. Your answers are still here. You can try again, or call or message us.',
+  limited:
+    'We can’t take another try from this connection right now. Your answers are still here. Please call or message us to check.',
+};
 
 function newKey(): string {
   return crypto.randomUUID();
@@ -137,6 +129,24 @@ function newKey(): string {
 /** A service key from ?service=… (links from service pages), or '' if missing or unknown. */
 function knownService(value: string | null): string {
   return value && SERVICE_OPTIONS.some(([v]) => v === value) ? value : '';
+}
+
+function subscribeAddress(cb: () => void): () => void {
+  window.addEventListener('popstate', cb);
+  return () => window.removeEventListener('popstate', cb);
+}
+
+/**
+ * The service a link asked for. The static HTML can't know it, so it is '' there and while the page starts up; then the
+ * same form gets it. (useSearchParams would leave the form out of the static HTML, and drawing a stand-in and then
+ * the form again made the page's largest content late.) The value is a service key, not personal data.
+ */
+function useServiceFromAddress(): string {
+  return useSyncExternalStore(
+    subscribeAddress,
+    () => knownService(new URLSearchParams(window.location.search).get('service')),
+    () => '',
+  );
 }
 
 function subscribeOnline(cb: () => void): () => void {
@@ -153,41 +163,91 @@ function useOnline(): boolean {
   return useSyncExternalStore(subscribeOnline, () => navigator.onLine, () => true);
 }
 
-/**
- * The static HTML holds the form without a service (the Suspense fallback). After hydration the
- * form is shown again with the service from the address pre-selected; the query value is not
- * personal data. A new ?service= value gives a fresh form.
- */
 export function RequestForm() {
-  return (
-    <Suspense fallback={<Form initialService="" />}>
-      <FormWithPrefill />
-    </Suspense>
-  );
-}
-
-function FormWithPrefill() {
-  const service = knownService(useSearchParams().get('service'));
-  return <Form key={service} initialService={service} />;
-}
-
-function Form({ initialService }: { initialService: string }) {
-  const [a, setA] = useState<Answers>(() => ({ ...EMPTY, service: initialService }));
+  const fromAddress = useServiceFromAddress();
+  // `service` stays null until the visitor touches that list; the service from the address shows until then.
+  const [given, setGiven] = useState<Omit<Answers, 'service'> & { service: string | null }>(UNTOUCHED);
+  const a: Answers = { ...given, service: given.service ?? fromAddress };
   const [step, setStep] = useState<Step>(1);
   const [errors, setErrors] = useState<FieldKey[]>([]);
   const [status, setStatus] = useState<Status>('form');
   const [failReason, setFailReason] = useState<'general' | 'busy'>('general');
+  const [unknownReason, setUnknownReason] = useState<UnknownReason>('dropped');
   const [counterNote, setCounterNote] = useState('');
   const online = useOnline();
   const summary = useRef<HTMLDivElement>(null);
   const stepHeading = useRef<HTMLHeadingElement>(null);
   const sentHeading = useRef<HTMLHeadingElement>(null);
   const failBox = useRef<HTMLDivElement>(null);
+  const form = useRef<HTMLFormElement>(null);
   const baseTitle = useRef<string | null>(null);
   const focusAfterStep = useRef<string | 'heading' | null>(null);
   // One Idempotency-Key per distinct set of answers, so a double tap or a retry of the same
   // answers never sends two emails (SKILL.md §15.9).
   const attempt = useRef<{ key: string; body: string } | null>(null);
+  // An earlier try, with these or other answers, ended without a known result. Only a send that succeeds settles it:
+  // until then no later refusal may claim that the clinic has nothing.
+  const unsettled = useRef(false);
+  const steps = useRef<StepHistory | null>(null);
+  const latest = useRef({ a, status });
+
+  useEffect(() => {
+    latest.current = { a, status };
+  });
+
+  // Choices made before this script was ready are in the page, not in React yet: take them over. Only step 1 is in the
+  // static HTML, and the age list is empty until "who" is known.
+  useLayoutEffect(() => {
+    const f = form.current;
+    if (!f) return;
+    const picked = (name: string) => f.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`)?.value;
+    const who = WHO_OPTIONS.find(([v]) => v === picked('who'))?.[0];
+    const mode = MODE_OPTIONS.find(([v]) => v === picked('mode'))?.[0];
+    const service = knownService(f.querySelector<HTMLSelectElement>('#svc')?.value ?? null);
+    if (who || mode || service) {
+      setGiven((prev) => ({ ...prev, ...(who ? { who } : {}), ...(mode ? { mode } : {}), ...(service ? { service } : {}) }));
+    }
+  }, []);
+
+  // The browser's Back and Forward buttons move between the steps.
+  useEffect(() => {
+    const here = window.location.pathname + window.location.search;
+    steps.current ??= new StepHistory(
+      window.history,
+      (to) => {
+        // While sending, stay until there is an answer (at most SEND_TIMEOUT_MS). Once sent, the old steps are gone.
+        if (latest.current.status === 'sending') return 3;
+        if (latest.current.status === 'sent') return 1;
+        return Math.min(to, furthestStep(latest.current.a)) as Step;
+      },
+      (to) => {
+        if (latest.current.status === 'sent') return;
+        focusAfterStep.current = 'heading';
+        setErrors([]);
+        setStatus('form');
+        setStep(to);
+      },
+    );
+    // Focus decides where a step opens, as it does for the form's own buttons. New entries copy this setting, so it is
+    // put back on the page that follows.
+    window.history.scrollRestoration = 'manual';
+    steps.current.start();
+    const onPop = () => {
+      if (window.location.pathname + window.location.search === here) steps.current?.popped();
+    };
+    window.addEventListener('popstate', onPop);
+    return () => {
+      window.removeEventListener('popstate', onPop);
+      window.history.scrollRestoration = 'auto';
+    };
+  }, []);
+
+  // A new version of the site waits with its Refresh while there is something to lose.
+  const touched = hasAnswers({ ...a, service: given.service ?? '' });
+  useEffect(() => {
+    holdAnswers(touched);
+    return () => holdAnswers(false);
+  }, [touched]);
 
   // Step change: focus the step's heading (or the field a Change link asked for) and name the step in the title.
   useEffect(() => {
@@ -207,18 +267,17 @@ function Form({ initialService }: { initialService: string }) {
       document.title = 'Request sent | Request an assessment | Love Faith Hope';
       sentHeading.current?.focus();
     }
-    if (status === 'failed') failBox.current?.focus();
+    if (status === 'failed' || status === 'unknown') failBox.current?.focus();
   }, [status]);
 
   const ageOptions = a.who === 'child' ? AGE_OPTIONS.child : a.who ? AGE_OPTIONS.adult : [];
   const has = (k: FieldKey) => errors.includes(k);
 
   function update<K extends keyof Answers>(key: K, value: Answers[K]) {
-    setA((prev) => {
-      const next = { ...prev, [key]: value };
-      if (key === 'who') next.age = '';
-      return next;
-    });
+    const next: Answers = { ...a, [key]: value };
+    if (key === 'who') next.age = '';
+    setGiven((prev) => ({ ...prev, [key]: value, ...(key === 'who' ? { age: '' } : {}) }));
+    if (key !== 'website') setErrors((shown) => errorsAfterChange(shown, key as FieldKey, next));
   }
 
   function onMessage(value: string) {
@@ -233,21 +292,35 @@ function Form({ initialService }: { initialService: string }) {
     if (bad.length > 0) requestAnimationFrame(() => summary.current?.focus());
   }
 
+  function show(next: Step) {
+    setStep(next);
+    steps.current?.open(next);
+  }
+
   function goTo(next: Step, focus: string | 'heading' = 'heading') {
     focusAfterStep.current = focus;
     setErrors([]);
-    setStep(next);
+    show(next);
   }
 
   /** From the error summary or a Change link: open the field's step and put focus on the field. */
   function focusField(key: FieldKey) {
-    const f = FIELD[key];
-    if (f.step === step) {
-      document.getElementById(f.target)?.focus();
+    const { target } = FIELD[key];
+    if (STEP_OF[key] === step) {
+      document.getElementById(target)?.focus();
       return;
     }
-    focusAfterStep.current = f.target;
-    setStep(f.step);
+    focusAfterStep.current = target;
+    show(STEP_OF[key]);
+  }
+
+  /**
+   * From a failed or unknown send, back to the review with focus on Send. It sends nothing itself. Unchanged answers go
+   * out with the same key; changed ones are a new request with a new key, and an unsettled earlier try stays unsettled.
+   */
+  function tryAgain() {
+    focusAfterStep.current = 'send';
+    setStatus('form');
   }
 
   async function send() {
@@ -267,51 +340,68 @@ function Form({ initialService }: { initialService: string }) {
     };
     const body = JSON.stringify(payload);
     if (!attempt.current || attempt.current.body !== body) attempt.current = { key: newKey(), body };
+    const current = attempt.current;
 
     setStatus('sending');
+    // No answer in time: stop waiting. The API may still be working on it, so the result is unknown.
+    const stop = new AbortController();
+    const timer = setTimeout(() => stop.abort(), SEND_TIMEOUT_MS);
+    const unknown = (reason: UnknownReason) => {
+      unsettled.current = true;
+      setUnknownReason(reason);
+      setStatus('unknown');
+    };
     try {
-      const { error, response } = await api.POST('/api/v1/assessment-requests', {
-        params: { header: { 'Idempotency-Key': attempt.current.key } },
+      const { data, error, response } = await api.POST('/api/v1/assessment-requests', {
+        params: { header: { 'Idempotency-Key': current.key } },
         body: payload,
         headers: { Accept: 'application/json' },
+        signal: stop.signal,
       });
-      if (response.status === 202) {
-        setA(EMPTY);
+      const result = readAnswer(response.status, data ?? error, unsettled.current);
+      unsettled.current = unsettledAfter(unsettled.current, result);
+      if (result === 'sent') {
+        setGiven(UNTOUCHED);
         attempt.current = null;
         setStatus('sent');
+        steps.current?.open(1); // so Back leaves the form, and never opens an old or empty step
         return;
       }
-      // A body that isn't Problem Details (for example a proxy error page) counts as no detail.
-      const problem: Partial<Problem> | null = typeof error === 'object' && error !== null ? error : null;
-      if (response.status === 400 && problem?.code === 'validation_failed' && problem.errors?.length) {
-        const known = new Set(FIELDS.map((f) => f.key));
-        const mapped = [...new Set(problem.errors.map((x) => x.field))].filter((f): f is FieldKey =>
-          known.has(f as FieldKey),
-        );
-        if (mapped.length > 0) {
-          const ordered = FIELDS.map((f) => f.key).filter((k) => mapped.includes(k));
+      if (result === 'slow' || result === 'unclear' || result === 'limited') {
+        unknown(result);
+        return;
+      }
+      if (result === 'fields') {
+        const refused = ((error as Partial<Problem> | undefined)?.errors ?? []).map((x) => x.field);
+        const ordered = FIELDS.map((f) => f.key).filter((k) => refused.includes(k));
+        if (ordered.length > 0) {
           setStatus('form');
-          setStep(FIELD[ordered[0]!].step);
+          show(STEP_OF[ordered[0]!]);
           showErrors(ordered);
           return;
         }
+        if (unsettled.current) {
+          unknown('unclear'); // refused without naming an answer we show: say nothing about the earlier try
+          return;
+        }
       }
-      setFailReason(response.status === 429 ? 'busy' : 'general');
+      setFailReason(result === 'busy' ? 'busy' : 'general');
       setStatus('failed');
     } catch {
-      setFailReason('general');
-      setStatus('failed');
+      unknown(stop.signal.aborted ? 'slow' : 'dropped');
+    } finally {
+      clearTimeout(timer);
     }
   }
 
   function onSubmit(e: FormEvent) {
     e.preventDefault();
     // Validate on Continue or Send only, never on every keystroke (spec §3.2).
-    const bad = clientErrors(a).filter((k) => FIELD[k].step <= step);
-    const here = bad.filter((k) => FIELD[k].step === step);
-    const earlier = bad.filter((k) => FIELD[k].step < step);
+    const bad = clientErrors(a).filter((k) => STEP_OF[k] <= step);
+    const here = bad.filter((k) => STEP_OF[k] === step);
+    const earlier = bad.filter((k) => STEP_OF[k] < step);
     if (earlier.length > 0) {
-      setStep(FIELD[earlier[0]!].step);
+      show(STEP_OF[earlier[0]!]);
       showErrors(earlier);
       return;
     }
@@ -327,6 +417,22 @@ function Form({ initialService }: { initialService: string }) {
   const errorSummaryText = errors.length === 1 ? 'Please check 1 thing' : `Please check ${errors.length} things`;
   const shownStep: Step | 'done' = status === 'sent' ? 'done' : step;
   const sending = status === 'sending';
+
+  const contactActions = (
+    <div className="actions">
+      <button className="btn btn-primary" type="button" onClick={tryAgain}>
+        Try sending again
+      </button>
+      <a className="btn btn-ghost" href={CLINIC.phoneTel}>
+        <Icon name="phone" />
+        Call {CLINIC.phoneDisplay}
+      </a>
+      <MessengerLink className="btn btn-ghost">
+        <Icon name="chat" />
+        Message us on Messenger
+      </MessengerLink>
+    </div>
+  );
 
   return (
     <div className="book">
@@ -361,19 +467,18 @@ function Form({ initialService }: { initialService: string }) {
             ) : (
               <p>Something went wrong on our side, and nothing was saved. Your answers are still here.</p>
             )}
-            <div className="actions">
-              <button className="btn btn-primary" type="button" onClick={() => setStatus('form')}>
-                Try sending again
-              </button>
-              <a className="btn btn-ghost" href={CLINIC.phoneTel}>
-                <Icon name="phone" />
-                Call {CLINIC.phoneDisplay}
-              </a>
-              <MessengerLink className="btn btn-ghost">
-                <Icon name="chat" />
-                Message us on Messenger
-              </MessengerLink>
-            </div>
+            {contactActions}
+          </div>
+        ) : null}
+
+        {status === 'unknown' ? (
+          <div className="status-fail" ref={failBox} role="alert" tabIndex={-1}>
+            <Icon name="alert" />
+            <h2 className="step-h">We can&apos;t tell if your request was sent</h2>
+            <p>
+              {UNKNOWN_TEXT[unknownReason]} <Flag kind="clinic" />
+            </p>
+            {contactActions}
           </div>
         ) : null}
 
@@ -416,7 +521,10 @@ function Form({ initialService }: { initialService: string }) {
               </div>
             </div>
 
-            <form className="form" noValidate onSubmit={onSubmit} aria-labelledby="step-h">
+            {/* Until this script runs, method="dialog" makes Continue do nothing: a plain form would reload the page with the
+                choices in its address. autoComplete="off" stops the browser from filling a reloaded form with old choices;
+                the contact fields set their own. */}
+            <form className="form" ref={form} method="dialog" autoComplete="off" noValidate onSubmit={onSubmit} aria-labelledby="step-h">
               <h2 className="step-h" id="step-h" ref={stepHeading} tabIndex={-1}>
                 {STEPS[step - 1]!.heading}
               </h2>
@@ -491,7 +599,8 @@ function Form({ initialService }: { initialService: string }) {
                         ))}
                       </select>
                       <p className="hint" id="h-svc">
-                        &quot;Not sure yet&quot; is fine. The therapist helps you choose after the first visit.
+                        &quot;Not sure yet&quot; is fine. The therapist helps you choose after the first visit.{' '}
+                        <Flag kind="slp" />
                       </p>
                       <FieldError id="e-svc" show={has('service')} text={FIELD.service.message} />
                     </div>
@@ -675,7 +784,10 @@ function Form({ initialService }: { initialService: string }) {
                       />
                       <label htmlFor="consent">
                         I agree that Love Faith Hope may use these details to reply to my request, as explained in the{' '}
-                        <Link href="/privacy">Privacy notice</Link>. <Flag kind="clinic" />
+                        <Link href="/privacy" target="_blank" rel="noopener">
+                          Privacy notice (opens in a new tab)
+                        </Link>
+                        . <Flag kind="clinic" />
                       </label>
                     </div>
                     <FieldError id="e-consent" show={has('consent')} text={FIELD.consent.message} />
@@ -689,7 +801,13 @@ function Form({ initialService }: { initialService: string }) {
                   ) : null}
 
                   <div className="step-actions two">
-                    <button className="btn btn-primary btn-block" type="submit" disabled={sending || !online}>
+                    {/* aria-disabled, not disabled: a disabled button drops keyboard focus to the top of the page. */}
+                    <button
+                      className={`btn btn-primary btn-block${sending || !online ? ' is-waiting' : ''}`}
+                      id="send"
+                      type="submit"
+                      aria-disabled={sending || !online ? true : undefined}
+                    >
                       {sending ? (
                         <>
                           <span className="spinner" aria-hidden="true" />

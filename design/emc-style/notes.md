@@ -187,7 +187,7 @@ Error text is dark peach (§13.7).
 | Milestones | Not used. |
 | Red flags | PASS: the three safety lines are word for word from `clinical/form-lists-draft.md` lines 27 to 31, above every field, marked `NEEDS SLP APPROVAL`. |
 | Bilingual | Not used beyond the illustration's "Bola! / Malaking bola!" (reused from launch-1). |
-| Services and ages | ASK SLP: "Parent Coaching Program, ages 0 to 5", "Speech Therapy, ages 3 to 12", "AAC Intervention, all ages, screening first" (from the project brief), marked `NEEDS SLP APPROVAL` (§14.13). "Every service starts with an Initial Assessment" is reused from launch-1 and stays under the same flag. |
+| Services and ages | ASK SLP: "Parent Coaching Program, ages 0 to 5", "Speech Therapy, ages 3 to 12", "AAC Intervention, all ages, screening first" (from the project brief), marked `NEEDS SLP APPROVAL` (§14.13). Home's "Every service starts with an Initial Assessment" was replaced 2027-01-02 by the Services page wording (an AAC screening comes first for AAC), under the same flag (`SKILL.md` §16.29). |
 | Privacy in wording | PASS: request asks only what each step needs. |
 | Approval status | Program length "Session N of 24" `NEEDS SLP APPROVAL` (§5.28, §16.46). |
 

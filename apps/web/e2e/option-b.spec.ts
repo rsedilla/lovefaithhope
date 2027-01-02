@@ -304,9 +304,9 @@ test.describe('production build (ADR 0029: no samples, no account pages; approva
     await page.goto(`${PROD}/`, { waitUntil: 'networkidle' });
     await expect(page.locator('.facts-flag .flag')).toHaveText(/NEEDS CLINIC APPROVAL/);
     await expect(page.locator('.facts-flag .flag')).toBeVisible();
-    // "Every service starts with an Initial Assessment" is open (SKILL.md §16.29), so it is flagged.
+    // Which first step each service has is open (SKILL.md §16.29), so the line is flagged.
     const lede = page.locator('section[aria-labelledby="svc-h"] .sec-head .lede');
-    await expect(lede).toContainText('Every service starts with an Initial Assessment.');
+    await expect(lede).toContainText('Most new clients start with an Initial Assessment');
     await expect(lede.locator('.flag[data-flag="slp"]')).toBeVisible();
     await expect(page.locator('.svc-flag .flag')).toHaveText(/NEEDS SLP APPROVAL/);
     await expectNoAxeViolations(page);

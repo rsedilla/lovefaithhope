@@ -91,7 +91,9 @@ export default function WhatIsAacPage() {
         </article>
         <aside className="aside-card">
           <h2>Asking about AAC?</h2>
-          <p className="muted">For children and adults, online or in Binondo.</p>
+          <p className="muted">
+            For children and adults, online or in Binondo. <Flag kind="slp" />
+          </p>
           {/* AR-03, AR-04 (design/aac-requests/spec.md): with accounts on, through the portal's request page, which sends a
               visitor with no session on to the public form; with accounts off that page doesn't exist, so straight there.
               A plain link: the portal page is never prefetched (SKILL.md §9.7). */}

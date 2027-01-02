@@ -11,7 +11,9 @@ export function HeaderLogo() {
         <b>
           <span className="w1">Love</span> <span className="w2">Faith</span> <span className="w3">Hope</span>
         </b>
-        <span className="tl">Speech Therapy e-Clinic</span>
+        <span className="tl">
+          Speech Therapy <span>e-Clinic</span>
+        </span>
       </span>
     </Link>
   );

@@ -113,7 +113,7 @@ Order: header → hero → services → parent stories (only if any) → footer 
   - **image failed**: the caption stays, and the image area shows `--art-bg` with no broken-image icon;
   - **no JS**: slides stack as a vertical list of figures, so all are reachable.
 
-**Services**: 3 cards (Parent Coaching Program, Speech Therapy, AAC Intervention), each with icon, name, ages + modes line (F6) and an "About …" link. Intro: "Every service starts with an Initial Assessment. "Not sure yet" is fine: we help you choose."
+**Services**: 3 cards (Parent Coaching Program, Speech Therapy, AAC Intervention), each with icon, name, ages + modes line (F6) and an "About …" link. Intro (changed 2027-01-02 to agree with the Services page, `NEEDS SLP APPROVAL`, `SKILL.md` §16.29): "Most new clients start with an Initial Assessment, so the therapist can help you choose. For AAC, an AAC screening comes first. "Not sure yet" is fine."
 
 **Parent stories (testimonials)**: full rules in `notes.md`.
 - Eyebrow "Parent stories"; H2 "In parents' **own words**".
@@ -167,7 +167,7 @@ The **safety box** sits above the fields on **every step** (`ADULT_911`, `REGRES
 - Button: **Send request** (primary). Under it: "We'll email you the next steps; our fees follow by email." (`NEEDS CLINIC APPROVAL`) and "Sent by email to the clinic. Not stored on this website."
 
 **Validation and states** (all steps)
-- Validate when the visitor presses Continue or Send, never on every keystroke.
+- Validate when the visitor presses Continue or Send, never on every keystroke. An error that is showing goes away once its answer is right; no new one appears while typing.
 - **Error:**
   - an error summary at the top of the card ("Please check 2 things"), with links to each field, that takes focus;
   - a message under each field, shown in dark peach `#9A5F22` (`--err`) on white with an alert icon (5.2:1);
@@ -176,7 +176,9 @@ The **safety box** sits above the fields on **every step** (`ADULT_911`, `REGRES
 - Step change: move focus to the step's H2. Update `document.title` to "Step 2 of 3: Your details | Request an assessment | Love Faith Hope".
 - **Sending:** the button shows a spinner and "Sending your request" and is disabled against double sends. A text status in `aria-live=polite`.
 - **Sent:** the card is replaced by "Request sent", "Thank you. We'll reply by phone or email to set the first visit.", and "Our fees follow by email." (`NEEDS CLINIC APPROVAL`). It repeats nothing they typed (§8.17). The progress panel shows all 3 steps done. Focus goes to the heading.
-- **Failed:** "Your request wasn't sent". Answers are kept, with **Try sending again** (primary), **Call** and **Messenger** (§8.17).
+- **Browser Back and Forward** (added 2027-01-02): they move between the steps and keep the answers; from step 1, Back leaves the page. After "Request sent", Back never shows old answers. Answers stay in page memory only (§9.9). The Privacy notice opens in a new tab and its link says so.
+- **Can't tell** (added 2027-01-02): "We can't tell if your request was sent", when no clear answer came back: a dropped connection, no answer in 20 seconds, an unclear answer, or a limit reached after such a try. Answers are kept, with the same three buttons as Failed. The four texts are in `RequestForm.tsx` (`UNKNOWN_TEXT`), all `NEEDS CLINIC APPROVAL` (`clinic-questions.md` item 114). None promises that a second try can't arrive twice.
+- **Failed**, only when our own API says it sent nothing: "Your request wasn't sent". Answers are kept, with **Try sending again** (primary), **Call** and **Messenger** (§8.17).
 - **Offline** (PWA, §9): "You're offline. Your answers are still here; send when you're back online." The Send button is disabled until the connection returns.
 - Pre-filled service: when the visitor comes from a service card, that service is pre-selected on step 1 and can be changed.
 

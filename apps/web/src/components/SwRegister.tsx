@@ -1,14 +1,16 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { answersHeld, onAnswersHeld } from '@/lib/unsent-answers';
 
 // Registers /sw.js (SKILL.md §9.3) and shows "A new version is ready. Refresh." when a new
 // worker is waiting (§9.12). The worker never skips waiting by itself; the Refresh button
-// asks it to. No personal data is involved.
+// asks it to. Refresh reloads the page, so the bar waits while a form holds answers. No personal data is involved.
 
 export function SwRegister() {
   const [waiting, setWaiting] = useState<ServiceWorker | null>(null);
+  const held = useSyncExternalStore(onAnswersHeld, answersHeld, () => false);
 
   useEffect(() => {
     if (!('serviceWorker' in navigator)) return;
@@ -29,7 +31,7 @@ export function SwRegister() {
       });
   }, []);
 
-  if (!waiting) return null;
+  if (!waiting || held) return null;
   return (
     <div className="update-bar" role="status">
       <span>A new version is ready.</span>

@@ -27,7 +27,15 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
   const clinicOnly = service.modes.includes('clinic-only');
   return (
     <>
-      <PageHead crumbs={[{ label: 'Services', href: '/services' }, { label: service.name }]} title={service.name} lede={service.lede}>
+      <PageHead
+        crumbs={[{ label: 'Services', href: '/services' }, { label: service.name }]}
+        title={service.name}
+        lede={
+          <>
+            {service.lede} <Flag kind="slp" />
+          </>
+        }
+      >
         <ModeTags service={service} />
       </PageHead>
       <div className="wrap page-body cols2">
@@ -37,7 +45,9 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
           <dl>
             <div>
               <dt>Ages</dt>
-              <dd>{service.ages}</dd>
+              <dd>
+                {service.ages} <Flag kind="slp" note="ages and modes" />
+              </dd>
               <AgeScale service={service} className="mt-2" />
             </div>
             <div>

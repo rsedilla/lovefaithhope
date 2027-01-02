@@ -67,7 +67,7 @@ export default function HomePage() {
           </h1>
           <p className="lede">
             Speech therapy and communication support for children and adults. Face-to-face at our Binondo clinic, or
-            online by Zoom.
+            online by Zoom. <Flag kind="slp" />
           </p>
           <div className="cta-row">
             <Link className="btn btn-primary" href="/request">
@@ -118,8 +118,8 @@ export default function HomePage() {
           </h2>
           {/* Flagged: whether AAC starts with a screening or the Initial Assessment is open (SKILL.md §16.29). */}
           <p className="lede">
-            Every service starts with an Initial Assessment. &quot;Not sure yet&quot; is fine: we help you choose.{' '}
-            <Flag kind="slp" />
+            Most new clients start with an Initial Assessment, so the therapist can help you choose. For AAC, an AAC
+            screening comes first. &quot;Not sure yet&quot; is fine. <Flag kind="slp" />
           </p>
         </div>
         <Picker

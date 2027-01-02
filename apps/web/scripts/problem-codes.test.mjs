@@ -7,6 +7,7 @@ import { officeAnswer, parentAnswer } from '../src/lib/children.ts';
 import { officeAnswer as aacOffice, parentAnswer as aacParent } from '../src/lib/aac.ts';
 import { saveAnswer } from '../src/lib/clients.ts';
 import { familyAnswer } from '../src/lib/families.ts';
+import { NOT_SENT, readAnswer } from '../src/lib/request-form.ts';
 import { answerOf as bookingRequestAnswer } from '../src/lib/booking-requests.ts';
 
 // Every Problem code the booking, move, cancel and proof-upload routes can answer with, against the web's mapping.
@@ -284,5 +285,24 @@ describe('every Problem code of the booking and proof routes has a screen state'
       assert.equal(familyAnswer(status, undefined), 'unsure', String(status));
       assert.equal(bookingRequestAnswer(status, undefined), 'unsure', String(status));
     }
+  });
+});
+
+describe('the public request form (design/emc-style/spec-option-b.md §3.2)', () => {
+  // `request_in_progress` is the one answer of this route that doesn't say what became of the request.
+  const known = () =>
+    new Set([...codesIn('assessment-requests/assessment-requests.service.ts'), ...codesIn('assessment-requests/assessment-requests.controller.ts'), ...codesIn('common/http.ts'), '400 validation_failed']);
+
+  it('every code of the route is listed as certain, except a first try that is still running', () => {
+    for (const pair of known()) {
+      const [status, code] = pair.split(' ');
+      const answer = readAnswer(Number(status), { status: Number(status), code }, false);
+      if (code === 'request_in_progress') assert.equal(answer, 'slow');
+      else assert.ok(['fields', 'busy', 'general'].includes(answer), `${pair}: ${answer}`);
+    }
+  });
+
+  it('an unplanned API error is never listed as certain', () => {
+    assert.equal(NOT_SENT.includes('internal_error'), false);
   });
 });
