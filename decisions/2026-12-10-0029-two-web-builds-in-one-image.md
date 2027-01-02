@@ -38,7 +38,7 @@
 ₱0. A little more CI time and registry storage.
 
 ## Follow-ups / open questions
-- Before the first production release: a way for QA to open the production build on the server before the switch (for example a second, password-protected web container in the staging project with `LFH_ENV=prod`). Chief AI proposes with the `lfh-deploy` skill; owner decides.
+- ~~Before the first production release:~~ Settled 2027-01-02 by ADR 0074 (no copy on the server). Was: a way for QA to open the production build on the server before the switch (for example a second, password-protected web container in the staging project with `LFH_ENV=prod`). Chief AI proposes with the `lfh-deploy` skill; owner decides.
 - `lfh-deploy` §3 step 6: production smoke checks follow the production build (done in this change).
 
 ## Sources
