@@ -28,7 +28,7 @@ This is the order of work. The commands stay in the guides it names, so there is
 - [ ] **A2. CO:** answer the other points on that page: the Data Protection Officer, the 14-day visitor list, how long request emails are kept and who opens the inbox, the email company, the two inboxes for notices, the server agreement, and the privacy notice (items 32, 103, 104, 110 to 113).
 - [ ] **A3. PO:** tell the clinic owner three things: point 5 of that page changed (we don't ask Amazon); you will sign in to the clinic's backup account every week; that look becomes hers, or someone's she names, at the handover. Ask whether the agreement in A4 should name the backup account too. Also send her items 114 and 115 of `clinic-questions.md`: they are not on the page sent on 2026-12-29.
 - [ ] **A4. AI drafts, CO and PO sign:** the short written agreement about the clinic's data while the server is in the project owner's account, if she says yes to item 111 (`SKILL.md` §16.4).
-- [ ] **A5. PO decides:** how QA opens the live version on the server before the public does (§16.73). *Recommended:* a second web container on staging, behind the same password. AI then builds it.
+- [x] **A5. PO decided (2027-01-02):** no private copy of the live version on the server. QA tests it on a PC (F3), and we check the live site right after it opens (G5) (ADR 0074).
 - [ ] **A6. PO decides:** once the site is live, does the front server's settings file still update itself from `main`, or only with a release (§16.80)? *Recommended:* only with a release, so a change for staging can't touch the live site. AI then builds it, and PO installs the changed update script by hand.
 - [ ] **A7. AI:** write every answer in `decisions/` and `SKILL.md` the day it comes.
 
@@ -73,8 +73,8 @@ Each with two-step sign-in where it is offered, and the sign-in in a password ma
 ## F. Final version and last checks
 - [ ] **F1. AI:** one last change with the approved text, photos, icons and privacy notice. Every approval flag is gone, except one the owners accepted in writing. The clean-up of the form's short memory is in it.
 - [ ] **F2. AI, then RN:** Guardian review, GitHub's checks, Ranee's approval, merge. PO checks `IMAGE_TAG` on staging.
-- [ ] **F3. AI:** QA tests exactly that version on the server (the way chosen in A5): every page, the form with real emails to test addresses, accessibility, security headers, phone speed. The parent test is run again on what changed.
-- [ ] **F4. PO and CO:** try it on your own phones, one Android and one iPhone: request form, call, Messenger, "Add to Home Screen". *Recommended, not required:* 3 to 5 real parents try it too. Everyone types made-up details and the test email address you give them: a made-up address could belong to a real person, and staging sends only to addresses on its list.
+- [ ] **F3. AI:** QA tests exactly that version. On a PC, the live version: every page, the form, accessibility, phone speed, installing it as an app. On staging, what a PC can't show: HTTPS, the security headers, and the form with real emails to test addresses. The parent test is run again on what changed. Nothing is merged to `main` during these tests.
+- [ ] **F4. PO and CO:** try staging on your own phones, one Android and one iPhone: the public pages, request form, call, Messenger. Staging also shows sign-in and accounts, which families will not get yet. ("Add to Home Screen" can't work behind staging's password: G5.) *Recommended, not required:* 3 to 5 real parents try it too. Everyone types made-up details and the test email address you give them: a made-up address could belong to a real person, and staging sends only to addresses on its list.
 - [ ] **F5. AI:** QA's written **GO** for that exact SHA. Any later change needs a new GO.
 - [ ] **F6. CO and PO:** both approve the opening in writing. AI records it in `RELEASE.md`.
 
@@ -83,7 +83,11 @@ Each with two-step sign-in where it is offered, and the sign-in in a password ma
 - [ ] **G2. PO:** if the server does not hold the approved version yet, put it in: "Production's release" in `infra/README.md` section 5, steps 1 to 5. No backup, no release.
 - [ ] **G3. PO:** start the live site behind the "coming soon" page, and check that accounts are off. `infra/README.md` section 3 steps 2 and 3. It must print `404`. AI also gives one command that checks that the live email key can sign in at Amazon; it sends nothing. AI writes and tries it on staging before this day.
 - [ ] **G4. PO:** open the site. Section 3 step 4. **From here visitors can see it.**
-- [ ] **G5. PO and AI:** the checks in section 4, then one real request with your own details: it reaches the clinic inbox, and the confirmation reaches you. CO deletes that test request.
+- [ ] **G5. PO and AI, straight after G4:** nobody has seen the live version on the server before this, so do all of it at once.
+  - AI: the checks in section 4, and every public page with no error.
+  - PO, on one Android and one iPhone: home, services, the request form, call, Messenger, then "Add to Home Screen".
+  - PO: one real request with your own details. It reaches the clinic inbox, and the confirmation reaches you. CO deletes that test request.
+  - **If one of these fails, go back to the "coming soon" page first** (below), then we find out why.
 - [ ] **G6. PO:** the two UptimeRobot checks, and its test alert reached both owners. Section 3 step 6, the same day.
 - [ ] **G7. AI:** write the release in `RELEASE.md` and `STATUS.md`.
 
@@ -103,6 +107,6 @@ Each with two-step sign-in where it is offered, and the sign-in in a password ma
 ## What holds everything up today (2027-01-02)
 1. **The clinic owner's answers,** A1 first. Parts C, D and most of E wait for them.
 2. **The speech therapist's approval** of the clinical text (B3).
-3. **Two decisions by the project owner** (A5, A6). They wait for nobody, and each needs some building after it.
+3. **One decision by the project owner** (A6). It waits for nobody, and needs some building after it.
 
-**Can be done today without waiting:** A3, A5, A6 and E1 (project owner); the search descriptions of B3 and the check in C1 (Chief AI).
+**Can be done today without waiting:** A3, A6 and E1 (project owner); the search descriptions of B3 and the check in C1 (Chief AI).
