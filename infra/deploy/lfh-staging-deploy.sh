@@ -13,11 +13,14 @@
 #   infra/compose.yaml          -> /opt/lfh/staging/compose.yaml          (docker compose config -q)
 #   infra/compose.staging.yaml  -> /opt/lfh/staging/compose.staging.yaml  (docker compose config -q)
 #   infra/caddy/Caddyfile       -> /opt/lfh/edge/Caddyfile                (caddy validate, then caddy reload)
+# The Caddyfile only while production shows the holding page. Once the real site is open, or when
+# PROD_SITE in the edge .env cannot be read for certain, this script never checks, writes or reloads
+# the edge: that file then changes only with a planned release (ADR 0075, infra/README.md section 5).
 # Never production, any .env but staging's IMAGE_TAG line, the edge compose.yaml, or this script and
 # its unit (ADR 0020 Decision 3). The edge is shared with the production holding page: it is checked
 # before and after a Caddyfile change, and the old file goes back if it does not answer as before.
-# Reads, besides .env: the latest SHA (git ls-remote) and the three files at that SHA (curl), from
-# the public repository with no token. The server's copies replaced by a run are kept in
+# Reads, besides staging's .env: PROD_SITE in the edge .env; the latest SHA (git ls-remote) and the
+# three files at that SHA (curl), from the public repository with no token. The server's copies replaced by a run are kept in
 # $STATE_DIR/files/pending while it runs, then in files/previous until the next good install.
 # Logs SHAs, steps, results and sha256 sums only: never file contents, .env contents, tokens or
 # docker output that could hold them (SKILL.md §10.6).
@@ -49,9 +52,9 @@ DOCKER_TIMEOUT="${LFH_DOCKER_TIMEOUT:-20}"
 # The file checks and the edge reload (docker compose config, caddy validate, caddy reload).
 CHECK_TIMEOUT="${LFH_CHECK_TIMEOUT:-120}"
 # The edge must answer these, host=status, before a Caddyfile change and after the reload, with no
-# credentials sent: staging asks for its password (401), production answers 200 (the holding page,
-# or the site once PROD_SITE=site), and www redirects to production (301, the Caddyfile's
-# `redir ... permanent`). Asked of the edge on this server (curl --resolve to EDGE_ADDR) over HTTPS
+# credentials sent: staging asks for its password (401), production answers 200 (the holding page;
+# with the real site open the edge is not asked, ADR 0075), and www redirects to production (301,
+# the Caddyfile's `redir ... permanent`). Asked of the edge on this server (curl --resolve to EDGE_ADDR) over HTTPS
 # with the certificate checked, so DNS and the network outside play no part. What they cannot see:
 # staging's basic auth answers before its route to the web and api containers, so a broken staging
 # upstream still answers 401; the containers' own health (step 6) covers them, not the edge route.
@@ -73,6 +76,7 @@ KILL_AFTER="${LFH_KILL_AFTER:-10}"
 #   (putting the three files back is local and small).
 #   (A failed migrate adds a container removal 30 + docker info 30, but then the run ends.)
 # Total 4068 s (about 68 min), under TimeoutStartSec=70min (4200 s).
+# With the real site open (ADR 0075) a run is shorter: no validate, edge checks or reload.
 # After a stop signal only the rollback and two container removals run: 961 s (about 16 min),
 # under TimeoutStopSec=17min (1020 s).
 
@@ -105,6 +109,9 @@ GOOD_RUN_MARK=".good-run" # in $PENDING_DIR: the SHA of the good run whose old c
 # names the SHA staging runs, a run checks the files even when there is no new SHA (ADR 0049
 # Decision 8: the first run of this script installs the files of the SHA staging already runs).
 FILES_SHA_FILE="$STATE_DIR/files-sha"
+# The only forms of the PROD_SITE line that are read for certain: no blank around "=", optional
+# matching quotes, blanks or a CR at the end.
+PROD_SITE_RE=$'^PROD_SITE=(["\']?)(holding|site)(["\']?)[[:blank:]]*\r?$'
 EDGE_CHECK_RE='^[a-z0-9.-]+=[0-9]{3}$'
 IPV4_RE='^[0-9]{1,3}(\.[0-9]{1,3}){3}$'
 # Pre-deploy dumps of the staging database (synthetic data only), newest DUMP_KEEP kept.
@@ -148,6 +155,8 @@ STAGING_FILES_INSTALLED="" # set when a staging compose file was written: the ro
                            # brings staging's containers back in line with the old files
 ROLLBACK_TAG=""    # the tag staging ran when the files were installed
 PENDING_CREATED="" # set when this run made $PENDING_DIR (the old copies of the files it will install)
+EDGE_WHY=""        # why the edge Caddyfile is left alone (fixed words, never the .env's text)
+EDGE_LEFT=""       # the log line for a Caddyfile that was left alone and differs; finish_files logs it
 EDGE_BAD=""        # what the last edge check saw, for the log (hosts and status codes only)
 
 cleanup() {
@@ -323,6 +332,23 @@ edge_compose() {
   (( rc == 0 ))
 }
 
+# May this script install the edge Caddyfile (ADR 0075)? Only while the edge .env clearly says the
+# holding page: one PROD_SITE line with "holding", or none (the Caddyfile's default). Anything else
+# is a no: "site", another value, two lines, an odd form, an .env that cannot be read. Comment lines
+# do not count. The file is never sourced and its text never logged.
+edge_follows_main() {
+  local lines rc=0
+  EDGE_WHY="PROD_SITE could not be read for certain"
+  lines="$(LC_ALL=C grep -E '^[[:space:]]*(PROD_SITE|[^#[:space:]].*PROD_SITE)' "$EDGE_DIR/.env" 2>/dev/null)" || rc=$?
+  (( rc == 1 )) && return 0   # read, and no such line
+  (( rc == 0 )) || return 1
+  # Two lines never match: a newline is not a blank.
+  [[ "$lines" =~ $PROD_SITE_RE && "${BASH_REMATCH[1]}" == "${BASH_REMATCH[3]}" ]] || return 1
+  [[ "${BASH_REMATCH[2]}" == holding ]] && return 0
+  EDGE_WHY="the real site is open"
+  return 1
+}
+
 # Make the running edge load /etc/caddy/Caddyfile again, without a restart. Caddy keeps its
 # running configuration when the new one fails to load.
 edge_reload() {
@@ -367,6 +393,8 @@ finish_files() {
     { rm -rf -- "$KEPT_DIR" && mv -- "$PENDING_DIR" "$KEPT_DIR"; } \
       || log "could not move the kept copies from $PENDING_DIR to $KEPT_DIR"
   fi
+  # Here, so it is said once per SHA and not again by every retry.
+  [[ -z "$EDGE_LEFT" ]] || log "$1: $EDGE_LEFT"
   write_state "$FILES_SHA_FILE" "$1" || log "could not write $FILES_SHA_FILE; the next run checks the files again"
 }
 
@@ -535,19 +563,48 @@ done
 #         too). There the edge must answer as expected before the change, then it reloads (no restart)
 #         and must answer as before.
 #     From the first write on, any failure or stop puts back the old files and the old images
-#     (rollback). Who is to blame for the edge: it answered before the change, and the new file passed
+#     (rollback).
+#     With the real site open, or PROD_SITE in doubt (ADR 0075), the Caddyfile is only compared, for
+#     one log line: whatever is wrong with it never holds staging back.
+#     Who is to blame for the edge: it answered before the change, and the new file passed
 #     caddy validate, so a reload Caddy refuses or an edge that stops answering is the SHA's (recorded:
 #     no loop reloading the production edge every run); an edge that does not answer before the change
 #     is the server's (nothing installed on the edge, not recorded). Neither curl's output nor any
 #     file's contents are logged.
 CAND_DIR="$(mktemp -d "$STATE_DIR/.new.XXXXXX")"   # in the state folder, so the Docker daemon sees it
 TMP_DIRS+=("$CAND_DIR")
-for name in "${FILE_NAMES[@]}"; do
+# Download one server file at the new SHA into $CAND_DIR.
+download() {
+  local name="$1" http_code
   # Only a 200 counts: without -L a redirect (3xx) exits 0 with a body that is not the file.
   # The body goes to the candidate file; stdout holds only the status code; stderr is dropped.
   http_code="$(timeout -k "$KILL_AFTER" "$NET_TIMEOUT" curl -q -fsS --proto =https --max-filesize 1048576 \
     -o "$CAND_DIR/$name" -w '%{http_code}' "$RAW_BASE/$sha/${FILE_REPO[$name]}" 2>/dev/null)" || http_code=""
-  [[ "$http_code" == "200" && -s "$CAND_DIR/$name" ]] || die "server file check for $sha failed: could not download $name"
+  [[ "$http_code" == "200" && -s "$CAND_DIR/$name" ]]
+}
+# The log line for a Caddyfile left alone, from the server's sha256 and the one at the SHA. Nothing
+# to say when they are the same.
+leave_edge() {
+  local old="$1" new="$2"
+  EDGE_LEFT="$EDGE_DIR/Caddyfile left alone ($EDGE_WHY)"
+  if [[ ! "$old" =~ ^[0-9a-f]{64}$ || ! "$new" =~ ^[0-9a-f]{64}$ ]]; then
+    EDGE_LEFT="$EDGE_LEFT; it could not be compared with this version's"
+  elif [[ "$old" == "$new" ]]; then
+    EDGE_LEFT=""
+  else
+    EDGE_LEFT="$EDGE_LEFT; this version's differs and needs a planned release (infra/README.md section 5): sha256 $old on the server, $new in this version"
+  fi
+}
+
+if ! edge_follows_main; then
+  FILE_NAMES=(compose.yaml compose.staging.yaml)
+  left_old="$(file_sum "$EDGE_DIR/Caddyfile" 2>/dev/null)" || left_old=""
+  left_new=""
+  if download Caddyfile; then left_new="$(file_sum "$CAND_DIR/Caddyfile")" || left_new=""; fi
+  leave_edge "$left_old" "$left_new"
+fi
+for name in "${FILE_NAMES[@]}"; do
+  download "$name" || die "server file check for $sha failed: could not download $name"
 done
 
 refuse() {
@@ -615,11 +672,27 @@ install_file() {
   log "$sha: installed ${FILE_SERVER[$name]} (sha256 ${old_sum[$name]} -> ${new_sum[$name]})"
 }
 
+# The site was opened while this run was busy: leave the edge as it is. The copy kept for an install
+# that will not happen goes, so no pending folder stays behind for it.
+skip_edge() {
+  leave_edge "${old_sum[Caddyfile]}" "${new_sum[Caddyfile]}"
+  edge_changed=""
+  rm -f -- "$PENDING_DIR/Caddyfile" || log "could not remove $PENDING_DIR/Caddyfile"
+  # Only an empty folder goes: it still holds the old copy of any staging file this run installed.
+  if rmdir -- "$PENDING_DIR" 2>/dev/null; then PENDING_CREATED=""; fi
+}
+
 # 5b (or at once, when staging already runs the SHA and no compose file changed): the edge Caddyfile.
 install_edge() {
+  local answers=1
+  # Minutes have passed since 3b, and the edge check below can take minutes too: PROD_SITE is read
+  # again before both (ADR 0075).
+  edge_follows_main || { skip_edge; return 0; }
   # Before the change the edge must answer as expected; otherwise a failure after the reload could
   # not be told from a server problem. Nothing is written to the edge if it does not.
-  if ! edge_answers; then
+  edge_answers || answers=""
+  edge_follows_main || { skip_edge; return 0; }
+  if [[ -z "$answers" ]]; then
     log "$sha: Caddyfile not installed: the edge does not answer as expected before the change ($EDGE_BAD). Not recorded as failed: the next run tries again"
     exit 1   # the exit trap puts back any staging file this run installed
   fi
@@ -652,7 +725,7 @@ fi
 if [[ "$sha" == "$current" && -z "$STAGING_FILES_INSTALLED" ]]; then
   [[ -z "$edge_changed" ]] || install_edge
   finish_files "$sha"
-  log "$sha: server files installed; staging already runs $sha"
+  [[ -z "$edge_changed" ]] || log "$sha: server files installed; staging already runs $sha"
   exit 0
 fi
 
@@ -709,6 +782,7 @@ MIGRATE_CONTAINER=""
 log "$sha: migrations applied"
 
 # 5b. The edge Caddyfile, now that the pull, database, dump and migrate have succeeded (see 3b).
+#     Nothing to do while it is left alone (ADR 0075).
 [[ -z "$edge_changed" ]] || install_edge
 
 # The tag that ran before. A catch-up on the SHA staging already runs (3b) keeps the one before it.

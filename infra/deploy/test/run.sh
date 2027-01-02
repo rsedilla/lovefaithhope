@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests for infra/deploy/lfh-staging-deploy.sh with fake docker, git and curl on PATH
-# (SKILL.md §2.24, ADR 0020, ADR 0049). Synthetic values only. Run: bash infra/deploy/test/run.sh
+# (SKILL.md §2.24, ADR 0020, ADR 0049, ADR 0075). Synthetic values only. Run: bash infra/deploy/test/run.sh
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -38,6 +38,7 @@ cat > "$BIN/docker" <<'EOF'
 envtag() { grep '^IMAGE_TAG=' "$LFH_STAGING_DIR/.env" | cut -d= -f2-; }
 envval() { grep "^$1=" "$LFH_STAGING_DIR/.env" | cut -d= -f2-; }
 sum() { sha256sum < "$1" | cut -c1-64; }
+open_site() { [[ "${FAKE_OPEN_AT:-}" != "$1" ]] || sed -i 's/^PROD_SITE=.*/PROD_SITE=site/' "$LFH_EDGE_DIR/.env"; }
 # The edge folder (ADR 0049): only caddy validate (compose run) and caddy reload (compose exec).
 if [[ "$1" == compose && "$PWD" == "$LFH_EDGE_DIR" ]]; then
   case "$2" in
@@ -46,6 +47,7 @@ if [[ "$1" == compose && "$PWD" == "$LFH_EDGE_DIR" ]]; then
       mount=""; prev=""; for a in "$@"; do [[ "$prev" == -v ]] && mount="$a"; prev="$a"; done
       src="${mount%%:*}"
       echo "edge-validate src=$src mode=$(stat -c %a "$src") live=$(sum "$LFH_EDGE_DIR/Caddyfile")" >> "$CALLS"
+      open_site validate
       [[ -z "${FAKE_VALIDATE_RC:-}" ]] || exit "$FAKE_VALIDATE_RC"
       # Like a caddy error that quotes the edge .env: must never reach the log.
       if grep -q INVALID-CADDY "$src"; then echo "Error: $(grep '^STAGING_PASS_HASH=' "$LFH_EDGE_DIR/.env")" >&2; exit 1; fi
@@ -122,6 +124,7 @@ case "$1 $2" in
   "compose run")
     echo "docker compose run ${*:3} IMAGE_TAG=${IMAGE_TAG:-unset} envtag=$(envtag)" >> "$CALLS"
     if [[ -n "${FAKE_MIGRATE_SLEEP:-}" ]]; then : > "$LFH_STAGING_DIR/../migrate-started"; sleep 2; fi
+    open_site migrate
     rc="${FAKE_MIGRATE_RC:-0}"
     # Like dbmate output that quotes a value: must never reach the log.
     (( rc == 0 )) || echo "Error: pq: $(envval CLINIC_INBOX)" >&2
@@ -164,6 +167,8 @@ code() { [[ "$wfmt" == '%{http_code}' ]] && printf '%s' "$1"; return 0; }
 if [[ -n "$resolve" ]]; then
   host="${url#https://}"; host="${host%/}"
   [[ "$resolve" == "$host:443:127.0.0.1" ]] || { code 000; exit 6; }
+  # The site opens while the edge is being asked (ADR 0075).
+  [[ "${FAKE_OPEN_AT:-}" != ask ]] || sed -i 's/^PROD_SITE=.*/PROD_SITE=site/' "$LFH_EDGE_DIR/.env"
   if [[ -n "${FAKE_EDGE_DOWN:-}" ]]; then code 000; exit 7; fi
   if grep -q BREAKS-EDGE "$FAKE_EDGE_STATE/loaded"; then code 502; exit 0; fi
   case "$host" in staging.*) code 401 ;; www.*) code 301 ;; *) code 200 ;; esac
@@ -226,7 +231,7 @@ setup() {
   export LFH_EDGE_DIR="$CASE/edge" FAKE_EDGE_STATE="$CASE/edge-state" LFH_EDGE_TRIES=2 LFH_EDGE_INTERVAL=0.1
   unset FAKE_GIT_OUTPUT FAKE_GIT_RC FAKE_MISSING FAKE_REGISTRY_DENIED FAKE_PULL_RC FAKE_UP_RC FAKE_BAD_TAG FAKE_STUCK FAKE_PS_OUTPUT FAKE_UP_FAIL_TAGS FAKE_UP_SLEEP_TAG \
     FAKE_DB_UP_RC FAKE_DUMP_RC FAKE_DUMP_EMPTY FAKE_MIGRATE_RC FAKE_MIGRATE_SLEEP FAKE_INFO_RC FAKE_CURL_RC FAKE_CURL_FAIL_FILES FAKE_CURL_REDIRECT FAKE_SHA256_RC \
-    FAKE_CONFIG_RC FAKE_VALIDATE_RC FAKE_RELOAD_FAIL_ON FAKE_EDGE_DOWN FAKE_DUMP_SLEEP FAKE_HIDE_KEPT_COMPOSE FAKE_MV_PENDING_FAIL
+    FAKE_CONFIG_RC FAKE_VALIDATE_RC FAKE_RELOAD_FAIL_ON FAKE_EDGE_DOWN FAKE_DUMP_SLEEP FAKE_HIDE_KEPT_COMPOSE FAKE_MV_PENDING_FAIL FAKE_OPEN_AT
   mkdir -p "$LFH_STAGING_DIR" "$LFH_DEPLOY_STATE_DIR" "$TMPDIR" "$LFH_EDGE_DIR/holding" "$FAKE_EDGE_STATE" "$CASE/prod" \
     "$FAKE_RAW_DIR/$NEW/caddy"; : > "$CALLS"
   # The server's three files (ADR 0049), and the same bytes at the new SHA on the raw host.
@@ -678,6 +683,177 @@ printf '# c2\n' >> "$FAKE_RAW_DIR/$NEWER/compose.yaml"; export FAKE_SHA="$NEWER"
 rc_is 0; tag_is "$NEWER"; no_pending
 file_is "$LFH_STAGING_DIR/compose.yaml" "$FAKE_RAW_DIR/$NEWER/compose.yaml" "the file at the newer SHA"
 file_is "$LFH_DEPLOY_STATE_DIR/files/previous/compose.yaml" "$FAKE_RAW_DIR/$NEW/compose.yaml" "the copy from before this run"
+
+# --- ADR 0075: once the real site is open (or PROD_SITE is in doubt), the edge Caddyfile is left alone ---
+edge_env() {   # the edge .env, with $1 as its PROD_SITE part (printf text; may be empty)
+  printf "ACME_EMAIL=ops@example.invalid\nSTAGING_PASS_HASH=%s\n$1" "$SECRET" > "$LFH_EDGE_DIR/.env"
+  others > "$CASE/others.before"
+}
+sum_of() { sha256sum < "$1" | cut -c1-64; }
+# The one line for a Caddyfile that differs: $1 = the SHA, $2 = why.
+left_line() {
+  printf '%s' "$1: $LFH_EDGE_DIR/Caddyfile left alone ($2); this version's differs and needs a planned release (infra/README.md section 5): sha256 $(sum_of "$CASE/before.Caddyfile") on the server, $(sum_of "$FAKE_RAW_DIR/$1/caddy/Caddyfile") in this version"
+}
+OPEN="the real site is open"; DOUBT="PROD_SITE could not be read for certain"
+says_left_once() { [[ "$(grep -cxF -- "$(left_line "$1" "$2")" <<<"$OUT")" == 1 && "$(grep -c 'left alone' <<<"$OUT")" == 1 ]] && ok "one line: left alone ($2), both sums" || bad "no single line: $OUT"; }
+edge_untouched() {
+  file_is "$LFH_EDGE_DIR/Caddyfile" "$CASE/before.Caddyfile" "its old bytes"; same_inode "$LFH_EDGE_DIR/Caddyfile"
+  reloads_are 0; no_edge
+  ! grep -q -- '--resolve' "$CALLS" && ok "the edge was not asked" || bad "edge asked"
+}
+# A good deploy that left the edge alone. No .env value or file text in the log, nothing else changed.
+left_alone_deployed() { rc_is 0; tag_is "$NEW"; edge_untouched; no_pending; no_marker; not_failed; no_secret; others_same; cands_gone; }
+
+setup "ADR 0075: real site open, Caddyfile differs: staging deploys, the edge is untouched, one line; the next run is silent"
+edge_env 'PROD_SITE=site\n'; change_raw caddy/Caddyfile "newer"; deploy
+left_alone_deployed; says_left_once "$NEW" "$OPEN"
+[[ "$OUT" != *"$COMPOSE_MARK"* ]] && ok "file contents not logged" || bad "file text printed"
+[[ ! -e "$LFH_DEPLOY_STATE_DIR/files/previous" ]] && ok "no copy kept" || bad "a copy was kept"
+grep -qx "$NEW" "$LFH_DEPLOY_STATE_DIR/files-sha" && ok "the SHA is recorded (no endless catch-up)" || bad "files-sha not written"
+: > "$CALLS"; deploy
+rc_is 0; quiet; no_docker
+
+setup "ADR 0075: real site open, same Caddyfile: no extra line"
+edge_env 'PROD_SITE=site\n'; deploy
+left_alone_deployed
+[[ "$OUT" != *Caddyfile* ]] && ok "the log does not name the Caddyfile" || bad "extra line: $OUT"
+
+setup "ADR 0075: real site open, compose.yaml and Caddyfile differ: compose.yaml installed, the edge untouched"
+edge_env 'PROD_SITE=site\n'; change_raw compose.yaml "c1"; change_raw caddy/Caddyfile "c3"; deploy
+left_alone_deployed; says_left_once "$NEW" "$OPEN"
+file_is "$LFH_STAGING_DIR/compose.yaml" "$FAKE_RAW_DIR/$NEW/compose.yaml" "the file at the new SHA"
+[[ "$(ls "$LFH_DEPLOY_STATE_DIR/files/previous")" == compose.yaml ]] && ok "only compose.yaml kept" || bad "kept: $(ls "$LFH_DEPLOY_STATE_DIR/files/previous")"
+
+setup "ADR 0075: real site open, catch-up with only the Caddyfile different: one line, recorded, no deploy; the next run is silent"
+edge_env 'PROD_SITE=site\n'; same_sha; printf '# newer\n' >> "$FAKE_RAW_DIR/$OLD/caddy/Caddyfile"; deploy
+rc_is 0; env_unchanged; no_compose; edge_untouched; no_pending; others_same
+[[ "$OUT" == "$(left_line "$OLD" "$OPEN")" ]] && ok "only the one line" || bad "unexpected output: $OUT"
+: > "$CALLS"; deploy
+rc_is 0; quiet; no_docker
+
+setup "ADR 0075: real site open, catch-up with compose.yaml and the Caddyfile different: compose.yaml applied, the edge untouched"
+edge_env 'PROD_SITE=site\n'; same_sha; printf '# newer\n' | tee -a "$FAKE_RAW_DIR/$OLD/compose.yaml" >> "$FAKE_RAW_DIR/$OLD/caddy/Caddyfile"; deploy
+rc_is 0; tag_is "$OLD"; edge_untouched; no_pending; others_same; says_left_once "$OLD" "$OPEN"
+file_is "$LFH_STAGING_DIR/compose.yaml" "$FAKE_RAW_DIR/$OLD/compose.yaml" "the file at the SHA"
+
+setup "ADR 0075: real site open, an invalid Caddyfile at the SHA: not checked, staging deploys"
+edge_env 'PROD_SITE=site\n'; change_raw caddy/Caddyfile "INVALID-CADDY"; deploy
+left_alone_deployed; says_left_once "$NEW" "$OPEN"
+
+could_not_compare() {
+  [[ "$(grep -c 'left alone' <<<"$OUT")" == 1 && "$OUT" == *"$NEW: $LFH_EDGE_DIR/Caddyfile left alone ($OPEN); it could not be compared with this version's"* ]] \
+    && ok "one line: could not be compared" || bad "no line: $OUT"
+}
+setup "ADR 0075: real site open, the Caddyfile does not download: staging deploys, one line"
+edge_env 'PROD_SITE=site\n'; export FAKE_CURL_FAIL_FILES="Caddyfile"; deploy
+left_alone_deployed; could_not_compare
+
+setup "ADR 0075: real site open, the Caddyfile is missing on the server: staging deploys, one line, not created"
+edge_env 'PROD_SITE=site\n'; rm -f -- "${LFH_EDGE_DIR:?}/Caddyfile"; deploy
+rc_is 0; tag_is "$NEW"; no_edge; no_pending; no_secret; could_not_compare
+[[ ! -e "$LFH_EDGE_DIR/Caddyfile" ]] && ok "not created" || bad "created"
+[[ "$OUT" != *"No such file"* ]] && ok "no shell error in the log" || bad "shell error: $OUT"
+
+if (( MODES )) && [[ "$(id -u)" != 0 ]]; then
+  setup "ADR 0075: real site open, the Caddyfile is not writable: staging deploys"
+  edge_env 'PROD_SITE=site\n'; change_raw caddy/Caddyfile "x"; chmod 444 "$LFH_EDGE_DIR/Caddyfile"; deploy
+  rc_is 0; tag_is "$NEW"; no_edge; no_pending; says_left_once "$NEW" "$OPEN"
+  setup "ADR 0075: the edge .env cannot be read: the edge is left alone, staging deploys"
+  edge_env 'PROD_SITE=holding\n'; change_raw caddy/Caddyfile "x"; chmod 000 "$LFH_EDGE_DIR/.env"; deploy
+  rc_is 0; tag_is "$NEW"; edge_untouched; no_pending; says_left_once "$NEW" "$DOUBT"
+else
+  printf 'not-writable and unreadable tests skipped: this filesystem keeps no Unix modes (CI runs them)\n'
+fi
+
+setup "ADR 0075: the edge .env is missing: the edge is left alone, staging deploys"
+rm -f -- "${LFH_EDGE_DIR:?}/.env"; others > "$CASE/others.before"; change_raw caddy/Caddyfile "x"; deploy
+left_alone_deployed; says_left_once "$NEW" "$DOUBT"
+
+setup "ADR 0075: real site open, the new SHA is unhealthy: staging rolls back, the edge is never touched"
+edge_env 'PROD_SITE=site\n'; change_raw compose.yaml "c1"; change_raw caddy/Caddyfile "c3"; export FAKE_BAD_TAG="$NEW"; deploy
+rc_is 1; tag_is "$OLD"; is_failed; no_marker; no_pending; no_secret; others_same; edge_untouched
+file_is "$LFH_STAGING_DIR/compose.yaml" "$CASE/before.compose.yaml" "its old bytes again"
+[[ "$OUT" == *"rollback: $OLD is healthy"* ]] && ok "rollback checked healthy" || bad "no rollback health line: $OUT"
+
+# Anything but one clear line is a doubt: left alone. None of these values may reach the log.
+for form in 'PROD_SITE=\n' 'PROD_SITE=""\n' 'PROD_SITE=Holding\n' 'PROD_SITE=holdings\n' 'PROD_SITE=zz-unknown\n' \
+  'PROD_SITE=holding\nPROD_SITE=site\n' 'PROD_SITE=holding\nPROD_SITE=holding\n' 'export PROD_SITE=holding\n' ' PROD_SITE=holding\n' \
+  'PROD_SITE =holding\n' 'PROD_SITE= holding\n' 'PROD_SITE=holding # note\n' 'PROD_SITE: site\n' 'PROD_SITE\n' \
+  "PROD_SITE='holding\"\\\\n" 'PROD_SITE="holding\n' '\357\273\277PROD_SITE=site\n'; do
+  setup "ADR 0075: doubtful line left alone: $form"
+  edge_env "$form"; change_raw caddy/Caddyfile "x"; deploy
+  left_alone_deployed; says_left_once "$NEW" "$DOUBT"
+  [[ "$OUT" != *zz-unknown* ]] && ok "the value is not logged" || bad "value logged"
+done
+for form in 'PROD_SITE="site"\n' 'PROD_SITE=site\r\n'; do
+  setup "ADR 0075: the real site is open: $form"
+  edge_env "$form"; change_raw caddy/Caddyfile "x"; deploy
+  left_alone_deployed; says_left_once "$NEW" "$OPEN"
+done
+
+# The holding page, in every form read for certain: installed as before.
+for form in 'PROD_SITE=holding\n' 'PROD_SITE=holding' 'PROD_SITE="holding"\n' "PROD_SITE='holding'\\n" 'PROD_SITE=holding\r\n' \
+  'PROD_SITE=holding  \n' '# PROD_SITE=site later\nPROD_SITE=holding\n' '# no PROD_SITE line\n'; do
+  setup "ADR 0075: holding page on, the Caddyfile still installs itself: $form"
+  edge_env "$form"; change_raw caddy/Caddyfile "x"; deploy
+  rc_is 0; tag_is "$NEW"; no_pending; others_same; reloads_are 1
+  file_is "$LFH_EDGE_DIR/Caddyfile" "$FAKE_RAW_DIR/$NEW/caddy/Caddyfile" "the file at the new SHA"
+  [[ "$OUT" != *"left alone"* ]] && ok "not left alone" || bad "left alone: $OUT"
+done
+
+# The switch turns to the real site during the run, after the file passed its check.
+will_open() {   # $1 = when; the edge .env ends as PROD_SITE=site, by the test's own hand
+  edge_env 'PROD_SITE=site\n'; sed -i 's/^PROD_SITE=.*/PROD_SITE=holding/' "$LFH_EDGE_DIR/.env"; export FAKE_OPEN_AT="$1"
+}
+skipped_edge() {
+  file_is "$LFH_EDGE_DIR/Caddyfile" "$CASE/before.Caddyfile" "its old bytes"; same_inode "$LFH_EDGE_DIR/Caddyfile"; reloads_are 0
+  grep -q '^edge-validate' "$CALLS" && ok "it was checked at first (the page was still the holding page)" || bad "no validate"
+  no_pending; no_marker; no_secret; others_same
+}
+for at in migrate ask; do
+  setup "ADR 0075: the real site opens during the run ($at), only the Caddyfile differs: edge skipped, staging deploys, no pending copy"
+  will_open "$at"; change_raw caddy/Caddyfile "x"; deploy
+  rc_is 0; tag_is "$NEW"; skipped_edge; says_left_once "$NEW" "$OPEN"
+  if [[ "$at" == migrate ]]; then
+    ! grep -q -- '--resolve' "$CALLS" && ok "the edge was not even asked once the site is open" || bad "edge asked"
+  fi
+  [[ ! -e "$LFH_DEPLOY_STATE_DIR/files/previous" ]] && ok "no copy kept of a file that was not replaced" || bad "kept"
+  : > "$CALLS"; deploy
+  rc_is 0; quiet; no_docker
+done
+
+setup "ADR 0075: the real site opens while the edge does not answer: skipped, not a failed run"
+will_open ask; export FAKE_EDGE_DOWN=1; change_raw caddy/Caddyfile "x"; deploy
+rc_is 0; tag_is "$NEW"; skipped_edge; says_left_once "$NEW" "$OPEN"
+
+setup "ADR 0075: the real site opens during the run, compose.yaml differs too: compose.yaml stays, only its old copy is kept"
+will_open migrate; change_raw compose.yaml "c1"; change_raw caddy/Caddyfile "c3"; deploy
+rc_is 0; tag_is "$NEW"; skipped_edge; says_left_once "$NEW" "$OPEN"
+file_is "$LFH_STAGING_DIR/compose.yaml" "$FAKE_RAW_DIR/$NEW/compose.yaml" "the file at the new SHA"
+[[ "$(ls "$LFH_DEPLOY_STATE_DIR/files/previous")" == compose.yaml ]] && ok "only compose.yaml kept" || bad "kept: $(ls "$LFH_DEPLOY_STATE_DIR/files/previous")"
+
+for extra in "" compose.yaml; do
+  setup "ADR 0075: the real site opens during the run, then the new SHA is unhealthy (also changed: ${extra:-nothing}): rolled back without the edge"
+  will_open migrate; [[ -z "$extra" ]] || change_raw "$extra" "c1"; change_raw caddy/Caddyfile "c3"; export FAKE_BAD_TAG="$NEW"; deploy
+  rc_is 1; tag_is "$OLD"; is_failed; skipped_edge
+  file_is "$LFH_STAGING_DIR/compose.yaml" "$CASE/before.compose.yaml" "its old bytes"
+  [[ "$OUT" == *"rollback: $OLD is healthy"* ]] && ok "rollback checked healthy" || bad "no rollback health line: $OUT"
+done
+
+setup "ADR 0075: the real site opens during a catch-up with only the Caddyfile: skipped, recorded, nothing said to be installed"
+will_open validate; same_sha; printf '# newer\n' >> "$FAKE_RAW_DIR/$OLD/caddy/Caddyfile"; deploy
+rc_is 0; env_unchanged; no_pull; no_app_up; skipped_edge
+[[ "$OUT" == "$(left_line "$OLD" "$OPEN")" ]] && ok "only the one line" || bad "unexpected output: $OUT"
+grep -qx "$OLD" "$LFH_DEPLOY_STATE_DIR/files-sha" && ok "files-sha written" || bad "files-sha not written"
+
+setup "ADR 0075: back to the holding page: nothing for the same SHA, installed with the next new one"
+edge_env 'PROD_SITE=site\n'; change_raw caddy/Caddyfile "x"; deploy
+rc_is 0; edge_untouched
+edge_env 'PROD_SITE=holding\n'; : > "$CALLS"; deploy
+rc_is 0; quiet; edge_untouched
+NEXT=4444444444444444444444444444444444444444; cp -r "$FAKE_RAW_DIR/$NEW" "$FAKE_RAW_DIR/$NEXT"; export FAKE_SHA="$NEXT"; deploy
+rc_is 0; tag_is "$NEXT"; reloads_are 1; no_pending; others_same
+file_is "$LFH_EDGE_DIR/Caddyfile" "$FAKE_RAW_DIR/$NEXT/caddy/Caddyfile" "the file at the next SHA"
 
 # --- download and read failures: nothing changes, retried next run ---
 setup "server file download fails: unit fails, not recorded, nothing pulled, retried next run"
