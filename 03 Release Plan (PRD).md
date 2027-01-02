@@ -351,3 +351,4 @@ Measurement: form counts and bookings from the database; Google Search Console; 
 | 2026-12-31 | Done when: Launch 1: the server is checked for an IPv6 address (ADR 0069) | Chief AI |
 | 2026-12-31 | Done when: Launch 2: an invite code needs an email on record (ADR 0071) | Chief AI |
 | 2027-01-01 | Done when: Launch 2: at sign-up, a parent's first password is saved only with the right emailed code (ADR 0072) | Chief AI |
+| 2027-01-02 | "Done when: Launch 1": the clinic owner confirms one patient per session, with no Dyad or Play Group (`SKILL.md` §16.70, ADR 0019) | Chief AI |

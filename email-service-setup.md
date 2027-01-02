@@ -14,7 +14,7 @@ Before you start: points 1 and 5 of `clinic-questions-launch-1.md` are answered.
 5. Make a **budget alert** of US$1 a month, sent to your email.
 6. TIN: with the clinic's business TIN in **Tax Settings**, Amazon doesn't add the 12% VAT and the clinic pays it to the BIR itself. Without it, Amazon adds it to the bill. Ask whoever does the clinic's taxes.
 7. Make a **separate sign-in for the project owner**, also with two-step sign-in, that can use only the email service and the notice service (Amazon SNS). The project owner guides you through this step. Never share your own sign-in.
-8. Later, when the project owner has done Part 2 steps 1 to 3: make **two sending keys** (SMTP credentials) with your own sign-in, one for staging and one for production, together with the project owner. Only your sign-in may do this, because it needs rights over the whole account. Each key may only send email. Amazon shows a key once: it is typed straight into its `.env` on the server, and any downloaded copy is deleted.
+8. Later, when the project owner has done Part 2 steps 1 to 3: make a **sending key** (SMTP credentials) with your own sign-in, together with the project owner. There are two, made at different times: **staging's now, and production's only when its `.env` exists on the server** (`go-live-checklist.md` step E7). Only your sign-in may do this, because it needs rights over the whole account. Each key may only send email. Amazon shows a key once: it is pasted straight into its `.env` on the server (Part 3), and any downloaded copy is deleted.
 
 ## Part 2. Project owner: set up the email service, with your own sign-in
 1. Choose the region **Asia Pacific (Singapore)**, `ap-southeast-1`. The settings and keys belong to one region.
@@ -31,9 +31,34 @@ Before you start: points 1 and 5 of `clinic-questions-launch-1.md` are answered.
    - In Amazon SES, on the domain's **Notifications** tab, choose the topic for **Bounce** and for **Complaint**, and tick **Include original email headers** for both. Then turn **Email Feedback Forwarding** off.
    - Check that the topic has only these two subscribers, and check it again when the project owner's sign-in is removed.
    - Repeat the test bounce of step 5 every 3 months (the project owner while they have a sign-in, then the clinic owner with the guide), and after any change to the topic or its access: Amazon can go back to sending notices to the sender address, where nobody reads them.
-   - Then do Part 1 step 8 with the clinic owner.
+   - Then do Part 1 step 8 with the clinic owner, for staging's key only.
 5. While the account is still limited, verify every address staging will email (the test address, and staging's `CLINIC_INBOX` if it is on the list). Never add the **sender** addresses (`staging@…` or the live one) on their own: a separately added sender does not use the domain's settings, so "TLS required" could be lost. Then, **only if the clinic owner said yes to test emails (point 5)**, switch staging to `smtp` (`infra/README.md`, "Notes") and send test emails with made-up data. Check that the links are not rewritten and that no tracking picture is in the email. Then test an undelivered email: in Amazon SES choose **Send test email** on the domain, with the live sender address as the sender and the **Bounce** scenario. This works before Amazon's approval. The notice must reach **both** inboxes from step 4 and show the original headers. Then click the unsubscribe link in one of them: Amazon must refuse it, and both addresses must still be subscribed.
 6. Ask for **production access**: transactional email, the website's address, only people who asked for it, and how undelivered emails are handled. Describe only what really exists on that day. The first answer comes within 96 hours; they may ask more. We don't bring up that the sender address has no mailbox (ADR 0065 Amendment 1). If Amazon asks, give a true answer. If it objects, stop: the fallback is a mailbox (option B).
+
+## Part 3. Put a sending key on the server (project owner)
+In the hPanel web console, one box at a time. These boxes are for the live site; for staging, write `/opt/lfh/staging/.env` in every box. Nothing shows while you paste, and nothing stays in the shell history.
+
+1. The key's user name:
+   ```
+   read -rs -p 'SMTP user name: ' v; sed -i '/^SMTP_USER=/d' /opt/lfh/prod/.env; printf "SMTP_USER='%s'\n" "$v" >> /opt/lfh/prod/.env; unset v; echo
+   ```
+2. The key's password:
+   ```
+   read -rs -p 'SMTP password: ' v; sed -i '/^SMTP_PASS=/d' /opt/lfh/prod/.env; printf "SMTP_PASS='%s'\n" "$v" >> /opt/lfh/prod/.env; unset v; echo
+   ```
+3. The sender, as approved by the clinic owner, in the form `Name <address>`. For staging it is the sender of `SKILL.md` §2.13. This one shows while you paste:
+   ```
+   read -r -p 'Sender: ' v; sed -i '/^MAIL_FROM=/d' /opt/lfh/prod/.env; printf "MAIL_FROM='%s'\n" "$v" >> /opt/lfh/prod/.env; unset v
+   ```
+4. The inbox that receives the requests. On staging this is a test address, **never the clinic's inbox**:
+   ```
+   read -r -p 'Inbox: ' v; sed -i '/^CLINIC_INBOX=/d' /opt/lfh/prod/.env; printf "CLINIC_INBOX='%s'\n" "$v" >> /opt/lfh/prod/.env; unset v; clear
+   ```
+5. Check, without showing a value. It must print `4`:
+   ```
+   grep -cE "^(SMTP_USER|SMTP_PASS|MAIL_FROM|CLINIC_INBOX)='.+'$" /opt/lfh/prod/.env
+   ```
+6. Copy the user name and the password into the password manager too, before Amazon's page is closed.
 
 ## Before any real family's email is sent
 - [ ] The clinic owner accepted the agreement (`SKILL.md` §16.36).

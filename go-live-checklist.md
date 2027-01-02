@@ -16,7 +16,7 @@ This is the order of work. The commands stay in the guides it names, so there is
 | B | Text, photos and approvals | CO, SLP | Now |
 | C | Accounts the clinic owns | CO with PO | After A1; Amazon also after point 5 of A2 |
 | D | Email | PO with AI | After C1 |
-| E | Live server and backups, still closed to visitors | PO with AI | After C2 and C3; E1 now |
+| E | Live server and backups, still closed to visitors | PO with AI | After C2 and C3; E7 also after B2 and D1; E1 now |
 | F | Final version and last checks | AI, then PO and CO | After A, B, D and E |
 | G | Opening day | PO with AI | After every box in A to F |
 | H | After opening | PO, CO | After G |
@@ -26,7 +26,7 @@ This is the order of work. The commands stay in the guides it names, so there is
 ## A. Questions and decisions
 - [ ] **A1. CO:** answer question 1 of `clinic-questions-launch-1.md` (no lawyer; item 109). Sent 2026-12-29. **If the answer is "no" or "not sure", stop here and talk first.**
 - [ ] **A2. CO:** answer the other points on that page: the Data Protection Officer, the 14-day visitor list, how long request emails are kept and who opens the inbox, the email company, the two inboxes for notices, the server agreement, and the privacy notice (items 32, 103, 104, 110 to 113).
-- [ ] **A3. PO:** tell the clinic owner three things: point 5 of that page changed (we don't ask Amazon); you will sign in to the clinic's backup account every week; that look becomes hers, or someone's she names, at the handover. Ask whether the agreement in A4 should name the backup account too.
+- [ ] **A3. PO:** tell the clinic owner three things: point 5 of that page changed (we don't ask Amazon); you will sign in to the clinic's backup account every week; that look becomes hers, or someone's she names, at the handover. Ask whether the agreement in A4 should name the backup account too. Also send her items 114 and 115 of `clinic-questions.md`: they are not on the page sent on 2026-12-29.
 - [ ] **A4. AI drafts, CO and PO sign:** the short written agreement about the clinic's data while the server is in the project owner's account, if she says yes to item 111 (`SKILL.md` §16.4).
 - [ ] **A5. PO decides:** how QA opens the live version on the server before the public does (§16.73). *Recommended:* a second web container on staging, behind the same password. AI then builds it.
 - [ ] **A6. PO decides:** once the site is live, does the front server's settings file still update itself from `main`, or only with a release (§16.80)? *Recommended:* only with a release, so a change for staging can't touch the live site. AI then builds it, and PO installs the changed update script by hand.
@@ -51,7 +51,7 @@ Each with two-step sign-in where it is offered, and the sign-in in a password ma
 
 ## D. Email
 - [ ] **D1. PO with AI:** the domain records, tracking off, encryption required, and the notices to her two inboxes. `email-service-setup.md` part 2, steps 1 to 4. Step 4, the notices, only after she said yes to item 113 (A2). One domain record at a time.
-- [ ] **D2. CO with PO:** the sending key for staging, typed straight into staging's settings. Part 1 step 8. The live site's key waits for E7: Amazon shows a key once, and its place on the server does not exist before E3.
+- [ ] **D2. CO with PO:** the sending key for staging, pasted straight into staging's settings. Part 1 step 8, then part 3. The live site's key waits for E7: Amazon shows a key once, and its place on the server does not exist before E3.
 - [ ] **D3. PO with AI:** test emails from staging with made-up data, only if she said yes to them. Links are not rewritten, there is no tracking picture, and a test bounce reaches **both** inboxes. Part 2 step 5.
 - [ ] **D4. PO:** ask Amazon for production access, **and Amazon said yes.** Part 2 step 6. The first answer comes within 96 hours, so do this at least a week before the day you want to open.
 - [ ] **D5. AI, then CO:** correct `undelivered-email-guide.md` against the real test notice, then give it to her. It is not sent before that.
@@ -63,7 +63,7 @@ Each with two-step sign-in where it is offered, and the sign-in in a password ma
 - [ ] **E4. PO with AI:** the database, the backup store, the first backup and the first restore test. `infra/README.md` 8.3 steps 1 to 8. AI writes the result in `RELEASE.md`.
 - [ ] **E5. PO with AI:** test the backup key. `backblaze-setup.md` part 3. AI writes the result in `RELEASE.md`.
 - [ ] **E6. PO:** turn on the nightly backup and the monthly restore test. `infra/README.md` 8.4.
-- [ ] **E7. CO with PO:** the live site's own sending key (`email-service-setup.md` part 1 step 8), typed straight into the live settings, with the sender address and the clinic inbox. Then this must print `0`:
+- [ ] **E7. CO with PO:** the live site's own sending key (`email-service-setup.md` part 1 step 8), pasted straight into the live settings with the sender and the clinic inbox (part 3). Then this must print `0`:
   ```
   grep -c CHANGE_ME /opt/lfh/prod/.env
   ```
@@ -81,7 +81,7 @@ Each with two-step sign-in where it is offered, and the sign-in in a password ma
 ## G. Opening day (quiet hours, about 1 to 2 hours together)
 - [ ] **G1. AI:** go through `infra/README.md` section 3 and the PRD list one last time. **One open box means no opening,** except the boxes that can only be ticked once the site is open: those are G4 to G7 and H1.
 - [ ] **G2. PO:** if the server does not hold the approved version yet, put it in: "Production's release" in `infra/README.md` section 5, steps 1 to 5. No backup, no release.
-- [ ] **G3. PO:** start the live site behind the "coming soon" page, and check that accounts are off. `infra/README.md` section 3 steps 2 and 3. It must print `404`.
+- [ ] **G3. PO:** start the live site behind the "coming soon" page, and check that accounts are off. `infra/README.md` section 3 steps 2 and 3. It must print `404`. AI also gives one command that checks that the live email key can sign in at Amazon; it sends nothing. AI writes and tries it on staging before this day.
 - [ ] **G4. PO:** open the site. Section 3 step 4. **From here visitors can see it.**
 - [ ] **G5. PO and AI:** the checks in section 4, then one real request with your own details: it reaches the clinic inbox, and the confirmation reaches you. CO deletes that test request.
 - [ ] **G6. PO:** the two UptimeRobot checks, and its test alert reached both owners. Section 3 step 6, the same day.
