@@ -28,7 +28,8 @@ This is the order of work. The commands stay in the guides it names, so there is
 - [ ] **A2. CO:** answer the other points on that page: the Data Protection Officer, the 14-day visitor list, how long request emails are kept and who opens the inbox, the email company, the two inboxes for notices, the server agreement, and the privacy notice (items 32, 103, 104, 110 to 113).
 - [ ] **A3. PO:** tell the clinic owner three things: point 5 of that page changed (we don't ask Amazon); you will sign in to the clinic's backup account every week; that look becomes hers, or someone's she names, at the handover. Ask whether the agreement in A4 should name the backup account too. Also send her items 114 and 115 of `clinic-questions.md`: they are not on the page sent on 2026-12-29.
 - [ ] **A4. AI drafts, CO and PO sign:** the short written agreement about the clinic's data while the server is in the project owner's account, if she says yes to item 111 (`SKILL.md` §16.4).
-- [ ] **A5. PO decides:** how QA opens the live version on the server before the public does (§16.73). *Recommended:* a second web container on staging, behind the same password. AI then builds it.
+- [x] **A5. PO decided (2027-01-02):** a password-protected copy of the live version, at `preview.lfhspeechtherapy.com`, with staging's sign-in (ADR 0073).
+- [ ] **A5b. PO:** before that change is merged, add one DNS record: type A, name `preview`, with the same address as `staging`. No AAAA record.
 - [ ] **A6. PO decides:** once the site is live, does the front server's settings file still update itself from `main`, or only with a release (§16.80)? *Recommended:* only with a release, so a change for staging can't touch the live site. AI then builds it, and PO installs the changed update script by hand.
 - [ ] **A7. AI:** write every answer in `decisions/` and `SKILL.md` the day it comes.
 
@@ -73,8 +74,8 @@ Each with two-step sign-in where it is offered, and the sign-in in a password ma
 ## F. Final version and last checks
 - [ ] **F1. AI:** one last change with the approved text, photos, icons and privacy notice. Every approval flag is gone, except one the owners accepted in writing. The clean-up of the form's short memory is in it.
 - [ ] **F2. AI, then RN:** Guardian review, GitHub's checks, Ranee's approval, merge. PO checks `IMAGE_TAG` on staging.
-- [ ] **F3. AI:** QA tests exactly that version on the server (the way chosen in A5): every page, the form with real emails to test addresses, accessibility, security headers, phone speed. The parent test is run again on what changed.
-- [ ] **F4. PO and CO:** try it on your own phones, one Android and one iPhone: request form, call, Messenger, "Add to Home Screen". *Recommended, not required:* 3 to 5 real parents try it too. Everyone types made-up details and the test email address you give them: a made-up address could belong to a real person, and staging sends only to addresses on its list.
+- [ ] **F3. AI:** QA tests exactly that version on the server, at the password-protected copy (A5). Nothing is merged to `main` meanwhile: every page, the form with real emails to test addresses, accessibility, security headers, phone speed. The parent test is run again on what changed.
+- [ ] **F4. PO and CO:** try the password-protected copy on your own phones, one Android and one iPhone: request form, call, Messenger, "Add to Home Screen". *Recommended, not required:* 3 to 5 real parents try it too. Everyone types made-up details and the test email address you give them: a made-up address could belong to a real person, and staging sends only to addresses on its list.
 - [ ] **F5. AI:** QA's written **GO** for that exact SHA. Any later change needs a new GO.
 - [ ] **F6. CO and PO:** both approve the opening in writing. AI records it in `RELEASE.md`.
 
@@ -103,6 +104,6 @@ Each with two-step sign-in where it is offered, and the sign-in in a password ma
 ## What holds everything up today (2027-01-02)
 1. **The clinic owner's answers,** A1 first. Parts C, D and most of E wait for them.
 2. **The speech therapist's approval** of the clinical text (B3).
-3. **Two decisions by the project owner** (A5, A6). They wait for nobody, and each needs some building after it.
+3. **One decision by the project owner** (A6). It waits for nobody, and needs some building after it.
 
-**Can be done today without waiting:** A3, A5, A6 and E1 (project owner); the search descriptions of B3 and the check in C1 (Chief AI).
+**Can be done today without waiting:** A3, A5b, A6 and E1 (project owner); the search descriptions of B3 and the check in C1 (Chief AI).
