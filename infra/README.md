@@ -162,6 +162,8 @@ curl -s -o /dev/null -w '%{http_code}\n' https://lfhspeechtherapy.com/api/v1/aut
 
 Expected: `404`. `401` means accounts are on.
 
+Right after the site opens (section 3), also check "Add to Home Screen" on one Android phone and one iPhone, because the preview can't show it (section 4.1). Open `https://lfhspeechtherapy.com`, add it to the home screen, then open it from there. Expected: the clinic's icon and name, and the site opens without the browser's address bar. If not, tell the Chief AI.
+
 ### 4.1 The preview copy
 
 `https://preview.lfhspeechtherapy.com` shows what production shows: the production build, and an API with accounts off. QA, the project owner and the clinic owner test a version there before production gets it (`SKILL.md` §2.13, §2.16; ADR 0073).
@@ -175,7 +177,8 @@ Expected: `404`. `401` means accounts are on.
   ```
   `preview-web` and `preview-api` must show `healthy`, and the same 40-character SHA after the `:` as `web` and `api`. For a release, it must be the SHA that QA tests.
 - **The update does not watch it.** An unhealthy preview does not fail, stop or roll back a staging update, and the log does not mention it. So do the check above before QA starts. If it is not healthy, tell the Chief AI.
-- **Accounts are off there too.** In a browser, with the password, `https://preview.lfhspeechtherapy.com/api/v1/health` shows `{"status":"ok"}` and `https://preview.lfhspeechtherapy.com/api/v1/auth/session` answers `404`.
+- **Accounts are off there too** (until Launch 2, section 5). In a browser, with the password, `https://preview.lfhspeechtherapy.com/api/v1/health` shows `{"status":"ok"}` and `https://preview.lfhspeechtherapy.com/api/v1/auth/session` answers `404`.
+- **"Add to Home Screen" can't be judged there.** Behind the password the browser asks for `/manifest.webmanifest` without the password and gets `401`, so the site can't be installed (seen in Chromium). It is checked on a production build on a PC, and on the real address right after opening (section 4).
 
 ## 5. Release a new version
 
@@ -247,6 +250,7 @@ With the database (section 7), staging's order is: pull, database up, pre-deploy
 **Launch 2: turning accounts on.** Nothing is typed on the server and no `.env` value does it. One reviewed pull request changes all of it, after every item on the PRD's "Done when: Launch 2" list that can be met before opening, and always the wording approvals (`SKILL.md` §16.32), the retention periods (§10.11, ADR 0059), privacy readiness (§16.38), QA's GO and the written approvals (§2.16):
 
 - the API: `LFH_ACCOUNTS: "on"` in `compose.yaml`, and the production value in `test/compose-check.sh` (`accounts_want`);
+- the preview copy (section 4.1): `LFH_ACCOUNTS: "on"` for `preview-api` in `compose.staging.yaml`, and its check in `test/compose-check.sh` ("preview-api stays staging, accounts and outbox worker off ..."). Without it the preview shows account pages whose API answers `404`;
 - the website: the production build in `web.Dockerfile` with `LFH_PROD_ACCOUNTS=on` (`apps/web/scripts/build-production-check.mjs`), and the browser tests that expect no account pages there;
 - CI: the `web` job in `.github/workflows/ci.yml`, whose `npm run build:all` step needs `LFH_PROD_ACCOUNTS=on` too. Without it the browser tests keep testing a production build with accounts off.
 
@@ -718,7 +722,7 @@ Every command starts with `cd /opt/lfh/staging &&`, so each box works on its own
    ```
    cd /opt/lfh/staging && docker compose up -d
    ```
-7. Check. Wait a minute, then this must show `postgres`, `api` and `web`, each `Up ... (healthy)`:
+7. Check. Wait a minute, then this must show `postgres`, `api`, `web`, `preview-api` and `preview-web`, each `Up ... (healthy)`:
    ```
    cd /opt/lfh/staging && docker compose ps --format '{{.Service}} {{.Status}}'
    ```
@@ -1217,10 +1221,10 @@ A refusal ends with `lfh-db: first-staff-account-undo: refused or failed; nothin
 
   The staging SMTP key is separate from production's, so it can be revoked without touching production. It is typed only on the server, like every secret (`SKILL.md` §2.17).
 - The staging recipient list, `STAGING_MAIL_ALLOWLIST` (ADR 0043 Decision 2, `SKILL.md` §2.13). In the staging `.env`, a comma-separated list of the addresses staging may email: the project owner's test address, and `CLINIC_INBOX` too if staging should receive the form emails. At most 10 addresses, each one plain address; spaces around them are ignored and case does not matter. Never a clinic, family or other real person's address, and never written in the repository (the example file has `CHANGE_ME@example.invalid`).
-  - **It fails closed.** With `APP_ENV=staging` and `MAIL_TRANSPORT=smtp`, the API refuses to start if the list is missing, empty or has an entry that is not one address (`STAGING_MAIL_ALLOWLIST is required ...` or `... entry N must be one plain email address` in `docker compose logs api`; the message never shows the value). With `memory` it is not required, since nothing is sent.
+  - **It fails closed.** With `APP_ENV=staging` and `MAIL_TRANSPORT=smtp`, the API refuses to start if the list is missing, empty or has an entry that is not one address (`STAGING_MAIL_ALLOWLIST is required ...` or `... entry N must be one plain email address` in `docker compose logs api preview-api`; the message never shows the value). With `memory` it is not required, since nothing is sent.
   - **Production refuses it.** With `APP_ENV=production` the API does not start if the setting is present at all, even empty. Only `compose.staging.yaml` passes it to the API, so the production `.env` never needs it.
   - **What happens to other email.** A code email to an address not on the list is never handed to the mail server: its outbox row ends `cancelled` with its code cleared, and the log has `outbox.cancelled` with `"reason":"not_on_staging_list"` and no address. Every other send (the assessment request form's emails, which do not use the outbox) goes through the same check: it is not sent, and the log has `mail.not_sent` with the same reason. A form whose clinic email is refused answers "Your request wasn't sent", so put `CLINIC_INBOX` on the list to test the form.
-  - After changing the list: `docker compose up -d api` in `/opt/lfh/staging`, so the API reads it again. `compose.staging.yaml` gained the line that passes it; the server must hold that version (on staging the update installs it, ADR 0049), or the API never sees the list and, with `smtp`, refuses to start.
+  - After changing the list, or any other email setting in the staging `.env` (the switch to `smtp` too): `docker compose up -d api preview-api` in `/opt/lfh/staging`, so both APIs read it again. The preview's API (section 4.1) holds the same settings; without its name in the command it keeps the old ones. `compose.staging.yaml` gained the line that passes it; the server must hold that version (on staging the update installs it, ADR 0049), or the API never sees the list and, with `smtp`, refuses to start.
 - In the staging `.env`, `CLINIC_INBOX` is a test address the project owner owns, never the clinic's inbox. It is the Reply-To of staging email (`SKILL.md` §2.13, ADR 0043).
 - Code emails (ADR 0038, `SKILL.md` §8.24). With `MAIL_TRANSPORT=smtp` the API (not the preview's, section 4.1) runs the outbox worker on the `lfh_worker` login, so `.env` must hold `DB_WORKER_PASSWORD` (the API refuses to start without it) as well as the four `SMTP_` values. The worker sends six kinds (`CODE_EMAIL_KINDS` in `apps/api/src/notifications/code-emails.ts`): the four code emails (`verify_email_code`, `reset_password_code`, `set_password_code`, `change_email_code`) and two notices with no code (`change_email_notice`, and `recovery_codes_notice` from ADR 0045). It looks for queued rows of these kinds every 10 seconds. A code email is sent only while its code still works (15 minutes) and only if the account still fits it; otherwise the row ends as `cancelled` or `failed` with the code cleared. So on the day `memory` is switched to `smtp`, older queued code emails are ended, not sent late. A notice is tried for up to 24 hours (§8.6) and is never replaced by a newer row; `recovery_codes_notice` is sent to any account that is not erased. Every other kind of email stays queued until build plan row 7.
 - Watching these emails: the API log has one line per email (`outbox.sent`, `outbox.retry`, `outbox.failed`, `outbox.cancelled`) with the outbox row ID, the kind and a short error code such as `smtp_550`, never an address, a code or the mail server's reply text (§10.8). Every 5 minutes `outbox.stats` gives the counts since start-up (sent, failed, retries, cancelled) and how many email rows of those six kinds are still `pending` or `sending` and how old the oldest of them is (§8.7). Other kinds are not counted. There is no screen for failed emails yet (build plan row 7).
