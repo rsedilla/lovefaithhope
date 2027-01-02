@@ -4,7 +4,7 @@ import { type Pool, createPool } from '../db/pool.js';
 
 // The lfh_worker login (SKILL.md §4.7, §4.9, §15.5): the outbox worker. Injected only into the notifications
 // module; eslint refuses an import of this file from anywhere else. Its own pool of 2 connections (DM 4.1).
-// The pool is made on first use, so an API that runs no worker (MAIL_TRANSPORT=memory, ADR 0038 Decision 1)
+// The pool is made on first use, so an API that runs no worker (MAIL_TRANSPORT=memory, ADR 0038 Decision 1; LFH_OUTBOX_WORKER=off, ADR 0073)
 // never opens a connection on this login and needs no worker password.
 @Injectable()
 export class WorkerDb {

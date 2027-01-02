@@ -157,6 +157,8 @@ YAML
   preview-api:
     <<: *good
     healthcheck: { test: ["CMD", "false"], interval: 1s, retries: 1 }
+    cpu_shares: 128
+    deploy: { resources: { limits: { cpus: "0.25", memory: 64M } } }
     depends_on: { db: { condition: service_healthy } }
 YAML
   } > "$work/up/new.yaml"
@@ -166,6 +168,8 @@ YAML
   expect "up succeeds while the preview crashes" 'up new'
   for _ in $(seq 1 30); do [[ "$(health preview-api)" == unhealthy && "$(health web)" == healthy ]] && break; sleep 1; done
   expect "the preview is unhealthy, web is healthy" '[[ "$(health preview-api),$(health web)" == unhealthy,healthy ]]'
+  expect "the CPU priority and the limits both reach the container" \
+    '[[ "$(docker inspect --format "{{.HostConfig.CpuShares}} {{.HostConfig.NanoCpus}} {{.HostConfig.Memory}}" "$(docker compose -p "$name" -f "$work/up/new.yaml" ps -a -q preview-api)")" == "128 250000000 67108864" ]]'
   expect "up succeeds again with the preview already broken" 'up new'
   expect "the older file without the preview starts" 'up old'
   expect "and the preview's containers are gone" '[[ "$(services)" == db,web ]]'

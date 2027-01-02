@@ -24,6 +24,12 @@ export interface AppConfig {
    * API serves the Launch 1 routes only (app.ts ACCOUNTS_OFF_CONTROLLERS).
    */
   readonly accountsOn: boolean;
+  /**
+   * LFH_OUTBOX_WORKER: false only when the setting is `off`. Then this API never sends the outbox's queued emails,
+   * whatever MAIL_TRANSPORT says; its direct emails (the request form) still go out. For the preview copy, which
+   * shares staging's database (SKILL.md §2.13, ADR 0073). Nothing to do with accountsOn (§3.1).
+   */
+  readonly outboxWorkerOn: boolean;
   readonly port: number;
   /** The one origin allowed to send state-changing requests (SKILL.md §3.12). */
   readonly publicOrigin: string;
@@ -59,7 +65,7 @@ export interface DbSettings {
   readonly authPassword: string;
   /**
    * The lfh_worker login, used only by the outbox worker (SKILL.md §4.7, §4.9; ADR 0038 Decision 1). Required
-   * when MAIL_TRANSPORT is smtp, because that is when the worker runs; null otherwise.
+   * when the worker runs (MAIL_TRANSPORT is smtp and LFH_OUTBOX_WORKER is not off); may be null otherwise.
    */
   readonly workerPassword: string | null;
 }
@@ -297,6 +303,21 @@ function loadAccountsOn(env: Env): boolean {
   return value === 'on';
 }
 
+/**
+ * LFH_OUTBOX_WORKER (ADR 0073 Decision 4): missing or empty is on; anything but `on` or `off` stops start-up. Refused
+ * as `off` on production: its queued emails would never go out.
+ */
+function loadOutboxWorkerOn(env: Env, appEnv: AppEnv): boolean {
+  const value = env.LFH_OUTBOX_WORKER?.trim() || 'on';
+  if (value !== 'on' && value !== 'off') {
+    throw new ConfigError('LFH_OUTBOX_WORKER must be one of: on, off');
+  }
+  if (value === 'off' && appEnv === 'production') {
+    throw new ConfigError('LFH_OUTBOX_WORKER must not be off when APP_ENV is production');
+  }
+  return value === 'on';
+}
+
 function origin(env: Env, name: string): string {
   const value = required(env, name);
   let url: URL;
@@ -315,6 +336,7 @@ export function loadConfig(env: Env): AppConfig {
   const appEnv = oneOf(env, 'APP_ENV', APP_ENVS);
   const mailTransport = oneOf(env, 'MAIL_TRANSPORT', TRANSPORTS);
   const publicOrigin = origin(env, 'PUBLIC_ORIGIN');
+  const outboxWorkerOn = loadOutboxWorkerOn(env, appEnv);
 
   if (appEnv === 'production') {
     if (mailTransport !== 'smtp') {
@@ -347,6 +369,7 @@ export function loadConfig(env: Env): AppConfig {
   return Object.freeze({
     appEnv,
     accountsOn: loadAccountsOn(env),
+    outboxWorkerOn,
     port: integer(env, 'PORT', 3000, 1, 65535),
     publicOrigin,
     trustProxyHops: integer(env, 'TRUST_PROXY_HOPS', 1, 0, 5),
@@ -356,7 +379,7 @@ export function loadConfig(env: Env): AppConfig {
     clinicInbox,
     stagingMailAllowlist: loadMailAllowlist(env, appEnv, mailTransport),
     feeList: Object.freeze(parseFeeList(env.FEE_LIST_JSON)),
-    db: loadDb(env, mailTransport === 'smtp'),
+    db: loadDb(env, mailTransport === 'smtp' && outboxWorkerOn),
     keys: loadKeys(env),
     sessions: loadSessions(env),
   });

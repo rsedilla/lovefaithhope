@@ -21,7 +21,7 @@ fail=0
 check() { if eval "$2"; then printf '  ok   %s\n' "$1"; else printf '  FAIL %s\n' "$1"; fail=1; fi; }
 
 # Exactly the names apps/api/src/config/config.ts reads (loadConfig), except PORT, fixed at its default
-# (3000, as api.Dockerfile exposes). A new API setting goes here and in
+# (3000, as api.Dockerfile exposes), and the two only compose.staging.yaml passes (below). A new API setting goes here and in
 # compose.yaml's api environment together, and in preview-api's (compose.staging.yaml); nothing else may reach the API (SKILL.md 4.7-4.9).
 API_ENV=(APP_ENV LFH_ACCOUNTS PUBLIC_ORIGIN TRUST_PROXY_HOPS MAIL_TRANSPORT MAIL_FROM CLINIC_INBOX
   SMTP_HOST SMTP_PORT SMTP_USER SMTP_PASS FEE_LIST_JSON
@@ -31,6 +31,8 @@ API_ENV=(APP_ENV LFH_ACCOUNTS PUBLIC_ORIGIN TRUST_PROXY_HOPS MAIL_TRANSPORT MAIL
 api_want_prod="$(printf '%s\n' "${API_ENV[@]}" | LC_ALL=C sort | paste -sd, -)"
 # Staging also gets the recipient list, from compose.staging.yaml only (ADR 0043 Decision 2); production never does.
 api_want_staging="$(printf '%s\n' "${API_ENV[@]}" STAGING_MAIL_ALLOWLIST | LC_ALL=C sort | paste -sd, -)"
+# The preview copy's API runs no outbox worker, so it gets the switch and not the worker password (ADR 0073 Decision 4).
+api_want_preview="$(printf '%s\n' "${API_ENV[@]}" STAGING_MAIL_ALLOWLIST LFH_OUTBOX_WORKER | grep -vx DB_WORKER_PASSWORD | LC_ALL=C sort | paste -sd, -)"
 
 # The backup jobs (SKILL.md 2.10, 2.18, 4.7-4.9; ADR 0058 Decisions 1, 2, 6): exactly these names. A test switch of
 # infra/backup/lfh-backup.sh (LFH_*) must never be passed, and restore is the only one with the owner's password.
@@ -107,13 +109,17 @@ for envname in prod staging; do
     # The preview copy (SKILL.md 2.13, 2.16; ADR 0073).
     check "preview-web gets only LFH_ENV, fixed to prod (the production build)" \
       '[[ "$(q ".services[\"preview-web\"].environment | tojson")" == "{\"LFH_ENV\":\"prod\"}" ]]'
-    check "preview-api environment is exactly staging's allow-list" '[[ "$(q ".services[\"preview-api\"].environment | keys | join(\",\")")" == "$api_want_staging" ]]'
-    check "preview-api has staging's values, but for accounts and its address" \
-      '[[ "$(q "[.services.api, .services[\"preview-api\"]] | map(.environment | del(.LFH_ACCOUNTS, .PUBLIC_ORIGIN)) | .[0] == .[1]")" == true ]]'
+    check "preview-api environment is exactly its allow-list (no worker password)" '[[ "$(q ".services[\"preview-api\"].environment | keys | join(\",\")")" == "$api_want_preview" ]]'
+    check "preview-api has staging's values, but for accounts, its address and the outbox worker" \
+      '[[ "$(q "[.services.api, .services[\"preview-api\"]] | map(.environment | del(.LFH_ACCOUNTS, .PUBLIC_ORIGIN, .LFH_OUTBOX_WORKER, .DB_WORKER_PASSWORD)) | .[0] == .[1]")" == true ]]'
     for s in web api; do
-      check "preview-$s: same image, hardening, logs and limits as staging's $s" \
-        '[[ "$(q "[.services.$s, .services[\"preview-$s\"]] | map({image, restart, read_only, cap_drop, security_opt, tmpfs, logging, deploy}) | .[0] == .[1] and .[0].read_only and .[0].deploy.resources.limits.memory != null")" == true ]]'
+      check "preview-$s: same image, hardening and logs as staging's $s" \
+        '[[ "$(q "[.services.$s, .services[\"preview-$s\"]] | map({image, restart, read_only, cap_drop, security_opt, tmpfs, logging}) | .[0] == .[1] and .[0].read_only")" == true ]]'
     done
+    check "preview limits: 0.25 CPU each, memory as on staging" \
+      '[[ "$(q "[.services[\"preview-web\", \"preview-api\"].deploy.resources.limits.cpus | tostring] | join(\",\")")" == 0.25,0.25 && "$(q "[.services | (.web, .[\"preview-web\"], .api, .[\"preview-api\"]) | .deploy.resources.limits.memory] | .[0] != null and .[0] == .[1] and .[2] != null and .[2] == .[3]")" == true ]]'
+    check "only the preview has a CPU priority, the lowest (others keep the default, 1024)" \
+      '[[ "$(q "[.services | to_entries[] | select(.value.cpu_shares != null) | .key + \"=\" + (.value.cpu_shares | tostring)] | sort | join(\",\")")" == preview-api=128,preview-web=128 ]]'
     check "preview networks: web on edge, api on edge and db" \
       '[[ "$(q "[.services[\"preview-web\", \"preview-api\"].networks | keys | join(\"+\")] | join(\",\")")" == edge,db+edge ]]'
     # A shared name would send staging's visitors to the preview, or the other way round.
@@ -121,9 +127,9 @@ for envname in prod staging; do
       '[[ "$(q "[.services | to_entries[] | .key as \$k | (.value.networks.edge.aliases // [])[] | \$k + \"=\" + .] | sort | join(\",\")")" == api=staging-api,preview-api=preview-api,preview-web=preview-web,web=staging-web ]]'
     check "no service depends on the preview (its fault never stops staging)" \
       '[[ "$(q "[.services[] | (.depends_on // {}) | keys[] | select(startswith(\"preview\"))] | length")" == 0 ]]'
-    { sed -e 's/^APP_ENV=.*/APP_ENV=production/' -e 's|^PUBLIC_ORIGIN=.*|PUBLIC_ORIGIN=https://other.example.invalid|' "env/$envname.env.example"; printf '\nLFH_ACCOUNTS=on\n'; } > .env
-    check "preview-api stays staging, accounts off, at its own address, whatever .env says" \
-      '[[ "$(docker compose "${files[@]}" config --format json | jq -r ".services[\"preview-api\"].environment | [.APP_ENV, .LFH_ACCOUNTS, .PUBLIC_ORIGIN] | join(\",\")")" == staging,off,https://preview.lfhspeechtherapy.com ]]'
+    { sed -e 's/^APP_ENV=.*/APP_ENV=production/' -e 's|^PUBLIC_ORIGIN=.*|PUBLIC_ORIGIN=https://other.example.invalid|' "env/$envname.env.example"; printf '\nLFH_ACCOUNTS=on\nLFH_OUTBOX_WORKER=on\n'; } > .env
+    check "preview-api stays staging, accounts and outbox worker off, at its own address, whatever .env says" \
+      '[[ "$(docker compose "${files[@]}" config --format json | jq -r ".services[\"preview-api\"].environment | [.APP_ENV, .LFH_ACCOUNTS, .LFH_OUTBOX_WORKER, .PUBLIC_ORIGIN] | join(\",\")")" == staging,off,off,https://preview.lfhspeechtherapy.com ]]'
   else
     check "production has no preview service" '[[ "$(q "[.services | keys[] | select(startswith(\"preview\"))] | length")" == 0 ]]'
     check "production api APP_ENV comes from .env (production)" '[[ "$(q ".services.api.environment.APP_ENV")" == production ]]'

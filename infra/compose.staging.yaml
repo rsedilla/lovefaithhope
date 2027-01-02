@@ -4,6 +4,9 @@
 # The same hardening and logging as web and api in compose.yaml (YAML anchors do not cross files).
 x-preview: &preview
   restart: unless-stopped
+  # Lowest CPU priority: 1/8 of the default 1024, so the other containers go first when the server is busy (ADR 0073
+  # Decision 7). Works next to the limits under deploy.
+  cpu_shares: 128
   read_only: true
   cap_drop: [ALL]
   security_opt: ["no-new-privileges:true"]
@@ -75,12 +78,14 @@ services:
   preview-api:
     <<: *preview
     image: ${API_IMAGE:?}:${IMAGE_TAG:?}
-    # The same names as staging's api, with the same values from staging's .env, except the three fixed here:
-    # APP_ENV (as on staging's api above), LFH_ACCOUNTS (off, as on production; keep the quotes) and PUBLIC_ORIGIN
-    # (its own address, or the API refuses the request form). Nothing new is needed in .env.
+    # The same values from staging's .env as staging's api, except those fixed here (keep the quotes): APP_ENV (as on
+    # staging's api above), LFH_ACCOUNTS (off, as on production), PUBLIC_ORIGIN (its own address, or the API refuses
+    # the request form) and LFH_OUTBOX_WORKER (off: it never sends staging's queued emails, whose links would open the
+    # preview, ADR 0073 Decision 4). So it gets no DB_WORKER_PASSWORD (4.7-4.9). Nothing new is needed in .env.
     environment:
       APP_ENV: staging
       LFH_ACCOUNTS: "off"
+      LFH_OUTBOX_WORKER: "off"
       PUBLIC_ORIGIN: https://preview.lfhspeechtherapy.com
       TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-}
       MAIL_TRANSPORT: ${MAIL_TRANSPORT:?}
@@ -97,7 +102,6 @@ services:
       DB_NAME: ${DB_NAME:?}
       DB_APP_PASSWORD: ${DB_APP_PASSWORD:?}
       DB_AUTH_PASSWORD: ${DB_AUTH_PASSWORD:?}
-      DB_WORKER_PASSWORD: ${DB_WORKER_PASSWORD:?}
       CODE_HMAC_KEY: ${CODE_HMAC_KEY:?}
       RECOVERY_HMAC_KEY: ${RECOVERY_HMAC_KEY:?}
       TOTP_ENC_KEY: ${TOTP_ENC_KEY:?}
@@ -116,4 +120,4 @@ services:
       db: {}
     deploy:
       resources:
-        limits: { cpus: "0.50", memory: 256M }
+        limits: { cpus: "0.25", memory: 256M }

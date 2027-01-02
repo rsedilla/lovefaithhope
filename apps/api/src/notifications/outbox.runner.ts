@@ -7,8 +7,8 @@ import { OutboxWorker, SENT_KINDS } from './outbox.worker.js';
 import { WorkerDb } from './worker-db.js';
 
 // Runs the outbox worker inside the API process (ADR 0005 §8; ADR 0038 Decision 1): code emails and, since ADR 0046
-// step (a), booking emails. It starts only when MAIL_TRANSPORT is smtp. With memory nothing is sent and rows stay
-// queued; the API says so once at start-up.
+// step (a), booking emails. It starts only when MAIL_TRANSPORT is smtp and LFH_OUTBOX_WORKER is not off (the preview
+// copy, ADR 0073). Otherwise it sends nothing and leaves the rows queued; the API says so once at start-up.
 
 /** Seconds between passes: a queued code, or a due booking email, goes out within about this long. */
 export const POLL_SECONDS = 10;
@@ -29,7 +29,7 @@ export class OutboxRunner implements OnApplicationBootstrap, OnApplicationShutdo
     private readonly db: WorkerDb,
   ) {}
 
-  /** True once the worker was started (MAIL_TRANSPORT=smtp). */
+  /** True once the worker was started. */
   get running(): boolean {
     return this.worker !== null && !this.stopped;
   }
@@ -40,6 +40,10 @@ export class OutboxRunner implements OnApplicationBootstrap, OnApplicationShutdo
   }
 
   onApplicationBootstrap(): void {
+    if (!this.config.outboxWorkerOn) {
+      log('info', 'outbox.not_started', { reason: 'switched_off' });
+      return;
+    }
     if (this.config.mailTransport !== 'smtp') {
       log('warn', 'outbox.not_started', { reason: 'mail_transport_memory' });
       return;

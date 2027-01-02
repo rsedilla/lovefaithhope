@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import type { AddressInfo } from 'node:net';
 import { after, before, beforeEach, describe, it } from 'node:test';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import type pg from 'pg';
@@ -33,7 +34,7 @@ import {
 } from '../src/notifications/outbox.worker.js';
 import { Browser, NEW_PASSWORD, PASSWORD, createAccount, createInvite, createUnclaimedStaff, finishBody, syntheticEmail } from './auth-kit.js';
 import { type FakeSmtp, closedPort, startFakeSmtp } from './fake-smtp.js';
-import { ORIGIN, type TestServer, apiDbEnv, holdsCode, loginPool, ownerPool, startServer, testDbEnv } from './helpers.js';
+import { ORIGIN, type TestServer, apiDbEnv, holdsCode, loginPool, ownerPool, postRequest, startServer, testDbEnv, validBody } from './helpers.js';
 
 // The outbox worker for code emails (ADR 0038; SKILL.md §8.5, §8.6, §8.8, §8.24; DM 3.7), against PostgreSQL
 // on the real lfh_worker login and a fake SMTP server on this machine (ADR 0038 Decision 8). Nothing is sent
@@ -987,6 +988,52 @@ describe('where the worker runs (ADR 0038 Decision 1)', () => {
       await app.close();
     }
     assert.equal(runner.running, false, 'stopped with the app');
+  });
+
+  it('(j) the preview copy (ADR 0073): with smtp and LFH_OUTBOX_WORKER=off a queued row stays pending, and the request form still sends, through the recipient list', async () => {
+    // As compose.staging.yaml starts preview-api: staging, accounts off, no worker password.
+    const form = validBody();
+    const config = loadConfig({
+      ...apiDbEnv(),
+      APP_ENV: 'staging',
+      LFH_ACCOUNTS: 'off',
+      LFH_OUTBOX_WORKER: 'off',
+      MAIL_TRANSPORT: 'smtp',
+      SMTP_HOST: '127.0.0.1',
+      SMTP_PORT: String(fake.port),
+      SMTP_USER: 'synthetic-smtp-user',
+      SMTP_PASS: 'synthetic-smtp-key',
+      PUBLIC_ORIGIN: ORIGIN,
+      MAIL_FROM,
+      CLINIC_INBOX,
+      STAGING_MAIL_ALLOWLIST: CLINIC_INBOX,
+    });
+    assert.equal(config.db.workerPassword, null);
+    const logsFrom = server.logs.length;
+    const app: NestExpressApplication = await createApp(config, mailerTo(fake.port));
+    const runner = app.get(OutboxRunner);
+    try {
+      const user = await account('parent');
+      const id = await queue('reset_password_code', user.id, { code: nextCode() });
+      await app.listen(0, '127.0.0.1');
+      assert.equal(runner.running, false);
+      assert.equal(runner.outbox, null);
+      const lines = server.logs.slice(logsFrom);
+      assert.equal(lines.filter((l) => l.includes('"event":"outbox.not_started"') && l.includes('"reason":"switched_off"')).length, 1, 'said once');
+      assert.ok(!lines.some((l) => l.includes('"event":"outbox.started"')));
+
+      const { port } = app.getHttpServer().address() as AddressInfo;
+      const res = await postRequest({ ...server, base: `http://127.0.0.1:${port}/api/v1` }, form);
+      assert.ok(res.ok, `the form is accepted (${res.status})`);
+      assert.deepEqual(fake.messages.map((m) => m.to), [[CLINIC_INBOX]], 'the clinic email went out; the family is not on the list, so nothing to them');
+
+      const row = await state(id);
+      assert.equal(row.status, 'pending');
+      assert.equal(row.attempts, 0);
+      assert.equal(app.get(WorkerDb).opened, false, 'no pool on the worker login');
+    } finally {
+      await app.close();
+    }
   });
 
   it('(j) MAIL_TRANSPORT=smtp without DB_WORKER_PASSWORD is refused at start-up, naming the setting and no value', () => {

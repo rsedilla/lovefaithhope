@@ -289,6 +289,35 @@ describe('configuration (§1.11, §14.5)', () => {
     }
   });
 
+  it('LFH_OUTBOX_WORKER: missing, empty or "on" is on, "off" is off but never on production, anything else refuses to start (§2.13, ADR 0073)', () => {
+    const smtp = { ...BASE_ENV, MAIL_TRANSPORT: 'smtp', SMTP_HOST: 'smtp.example.invalid', SMTP_USER: 'synthetic-smtp-user', SMTP_PASS: 'synthetic-smtp-key' };
+    const production = { ...smtp, APP_ENV: 'production', DB_WORKER_PASSWORD: 'synthetic-worker-pw' };
+    const staging = { ...BASE_ENV, APP_ENV: 'staging' };
+    for (const env of [production, staging, BASE_ENV]) {
+      for (const accounts of ['on', 'off']) {
+        assert.equal(loadConfig({ ...env, LFH_ACCOUNTS: accounts }).outboxWorkerOn, true, `${env.APP_ENV}, accounts ${accounts}: it does not follow them (§3.1)`);
+      }
+      for (const value of ['', '  ', 'on']) {
+        assert.equal(loadConfig({ ...env, LFH_OUTBOX_WORKER: value }).outboxWorkerOn, true, `${env.APP_ENV}, "${value}"`);
+      }
+      for (const value of ['true', 'false', '0', 'no', 'OFF', 'On', 'on,off']) {
+        assert.throws(
+          () => loadConfig({ ...env, LFH_OUTBOX_WORKER: value }),
+          (e: unknown) => e instanceof ConfigError && e.message === 'LFH_OUTBOX_WORKER must be one of: on, off',
+          `${env.APP_ENV}, "${value}" refuses to start`,
+        );
+      }
+    }
+    assert.equal(loadConfig({ ...staging, LFH_OUTBOX_WORKER: 'off' }).outboxWorkerOn, false);
+    assert.throws(
+      () => loadConfig({ ...production, LFH_OUTBOX_WORKER: 'off' }),
+      (e: unknown) => e instanceof ConfigError && e.message === 'LFH_OUTBOX_WORKER must not be off when APP_ENV is production',
+    );
+    // With smtp the worker password is needed only where the worker runs (§4.7-4.9).
+    assert.equal(loadConfig({ ...smtp, LFH_OUTBOX_WORKER: 'off' }).db.workerPassword, null);
+    assert.throws(() => loadConfig({ ...smtp, LFH_OUTBOX_WORKER: 'on' }), (e: unknown) => e instanceof ConfigError && e.message === 'DB_WORKER_PASSWORD is required');
+  });
+
   it('refuses the memory transport in production', () => {
     assert.throws(
       () => loadConfig({ ...BASE_ENV, APP_ENV: 'production' }),
