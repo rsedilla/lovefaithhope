@@ -161,7 +161,7 @@ curl -s -o /dev/null -w '%{http_code}\n' https://lfhspeechtherapy.com/api/v1/aut
 
 Expected: `404`. `401` means accounts are on.
 
-Right after the site opens (section 3), also check "Add to Home Screen" on one Android phone and one iPhone, because staging can't show it behind its password. Open `https://lfhspeechtherapy.com`, add it to the home screen, then open it from there. Expected: the clinic's icon and name, and the site opens without the browser's address bar. If not, tell the Chief AI.
+Right after the site opens (section 3), also check "Add to Home Screen" on one Android phone and one iPhone, because staging can't show it behind its password. Open `https://lfhspeechtherapy.com`, add it to the home screen, then open it from there. Expected: the clinic's icon and name, and the site opens without the browser's address bar. If not, go back to the holding page first (section 3 step 5), then tell the Chief AI.
 
 ## 5. Release a new version
 

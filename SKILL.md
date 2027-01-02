@@ -476,7 +476,7 @@ Where the sources are silent or disagree. Do not build a guess. Build behind a s
 - **16.72** Who marks a client Inactive, and when (`client.status`; no rule yet). Recommendation: the clinic owner by hand from the client page, never automatically. [ADR 0025; staff-dashboard design O16; clinic Q58] **Clinic.**
 
 ### Two web builds (ADR 0029, 2026-12-10)
-- **16.73** ~~How QA opens the production build on the server before a production release (§2.16).~~ Decided 2027-01-02 (ADR 0074, project owner): it does not. QA tests it on a PC, and the live site is checked right after every release (§2.16). [ADR 0029 Follow-ups; ADR 0074]
+- **16.73** ~~How QA opens the production build on the server before a production release (§2.16).~~ Decided 2027-01-02 (ADR 0074, project owner): it does not. QA tests it on a PC, and the live site is checked right after it opens. For later releases and for what staging covers: §2.16 (ADR 0074, Chief AI). [ADR 0029 Follow-ups; ADR 0074]
 
 ### Clinic owner's own content (ADR 0030, 2026-12-10)
 - **16.74** The clinic owner confirms ADR 0030 in writing: her photo, first name and text may be published on the site and kept in the public repository, whose history is permanent (clinic Q60). Production is not released with them until she confirms; if she declines, her pages go back to placeholders. [ADR 0030 Follow-ups; §14.18] **Clinic owner.**

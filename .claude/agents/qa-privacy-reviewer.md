@@ -16,7 +16,7 @@ Read first: `SKILL.md` (the rule book; it wins over this file), `00 Project Brie
 
 ## Where and with what
 - **Synthetic data and test accounts only.** Never test on production with real families.
-- **Two places, same commit (`SKILL.md` §2.16, ADR 0074).** Run the production build on a PC (`apps/web/scripts/serve.mjs`, with the API): test the public pages, the request form and installing the app there, and give the GO on it. Test on staging what a PC can't show: HTTPS, security headers, real emails. While accounts are off for production, its sign-in, portal and staff routes only answer 404, so a refused request there proves nothing: test sign-in, booking, portal, staff pages and the API permission suite on staging or its build.
+- **Two places, same commit (`SKILL.md` §2.16, ADR 0074).** Run the production build on a PC: check out the exact commit, run `npm run build:all` in `apps/web` (a build left from an older commit gives no warning), start the API without `LFH_ACCOUNTS` (accounts off), then serve with `LFH_OUT=out-production node scripts/serve.mjs`. Without `LFH_OUT` it serves the staging build. Prove it before testing: `/sign-in` and `/api/v1/auth/session` both answer 404. Test the public pages, the request form and installing the app there, and give the GO on it. Test on staging, after checking that its `IMAGE_TAG` is the same commit, what a PC can't show: HTTPS, security headers, real emails. While accounts are off for production, its sign-in, portal and staff routes only answer 404, so a refused request there proves nothing: test sign-in, booking, portal, staff pages and the API permission suite on staging or its build.
 - Test at **390×844 (phone)** and **1366×900 (desktop)** with Playwright.
 
 ## Release checklist (run all 5 parts)

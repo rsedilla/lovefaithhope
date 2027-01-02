@@ -127,7 +127,7 @@ Text in `[square brackets]` is a blank for the clinic or counsel to fill in. No 
 1. **Code of ethics on testimonials (§16.51).** We could not find the text of the Code of Ethics for speech-language pathologists (the PRC Board's, or PASP's) in public sources, so **we do not know whether it allows, limits or forbids client testimonials in a clinic's advertising**. Please ask PASP or the PRC Board of Speech-Language Pathology for the current code and send us the part on advertising, public statements and testimonials. Until then, no story is published.
 2. **Who approves.** Are you the clinic's PRC-licensed SLP who will approve each story (`SKILL.md` §16.57)?
 3. **How long a story stays up.** A fixed period (for example one or two years, then ask again), or until withdrawn? The form has a blank.
-4. **How fast you can remove a story.** The form has a blank for working days. The website team needs to agree it can rebuild within that time. Taking a story down is a production release (`SKILL.md` §2.16). Set the number only once §16.73 is settled and an urgent takedown path is agreed.
+4. **How fast you can remove a story.** The form has a blank for working days. The website team needs to agree it can rebuild within that time. Taking a story down is a production release (`SKILL.md` §2.16). Set the number only once an urgent takedown path is agreed.
 5. **Contact for withdrawal.** Which email and phone number go in `[clinic email / phone]`?
 6. **Initials only?** A first name can identify a family to people who know them. Would you prefer to offer initials only? (The website accepts either today.)
 7. **Guardians.** The card on the website says "Parent". If a grandparent or other guardian signs, should the card still say "Parent"?

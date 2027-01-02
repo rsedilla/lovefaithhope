@@ -91,7 +91,7 @@ Each with two-step sign-in where it is offered, and the sign-in in a password ma
 - [ ] **G6. PO:** the two UptimeRobot checks, and its test alert reached both owners. Section 3 step 6, the same day.
 - [ ] **G7. AI:** write the release in `RELEASE.md` and `STATUS.md`.
 
-**If something is wrong after G4:** go back to the "coming soon" page (`infra/README.md` section 3 step 5). It should take a few minutes (not tried yet), and no family data is lost, because the website keeps none.
+**If something is wrong after G4:** go back to the "coming soon" page (`infra/README.md` section 3 step 5). It should take a few minutes (not tried yet), and no family data is lost, because the website keeps none. Check it in a private window: a phone that already opened the site will probably keep showing its saved pages.
 
 ## H. After opening
 - [ ] **H1. CO with PO, the first week:** Google Search Console with the sitemap, the Google Business Profile with the website's address, and the link on the Facebook page. The PRD's Launch 1 list is complete only then.
