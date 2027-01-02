@@ -51,7 +51,13 @@ let bad = 0;
 const names = Object.keys(logs);
 const access = names.filter((n) => n !== 'default');
 if (!names.includes('default')) { console.log('  FAIL the default logger is configured'); bad = 1; }
-if (access.length < 2) { console.log(`  FAIL production and staging each have an access log (found ${access.length})`); bad = 1; }
+// One access log per site, each kept 14 days (SKILL.md 10.9).
+const files = access.map((n) => logs[n].writer?.filename).sort().join(' ');
+const filesOk = files === ['preview', 'prod', 'staging'].map((s) => `/var/log/caddy/${s}.log`).join(' ');
+console.log(`  ${filesOk ? 'ok  ' : 'FAIL'} production, staging and the preview each have their own access log${filesOk ? '' : ` (found: ${files})`}`);
+const kept = access.every((n) => logs[n].writer?.roll_keep_days === 14);
+console.log(`  ${kept ? 'ok  ' : 'FAIL'} every access log is kept 14 days`);
+if (!filesOk || !kept) bad = 1;
 for (const n of names) {
   const enc = logs[n].encoder ?? {};
   const ok = enc.format === 'filter' && enc.wrap?.format === 'json'

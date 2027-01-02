@@ -4,7 +4,8 @@
 # /var/lib/postgresql, the API never holds the superuser, migration or backup password, the API's
 # environment is exactly its allow-list (ADR 0026 Decision 5), no service reads the whole .env, compose
 # works without POSTGRES_PASSWORD after bootstrap (ADR 0026 Decision 4), the synthetic seeds are
-# switched on only by the staging file, the backup jobs get exactly their names and networks (ADR 0058), and accounts are off on production and on on staging whatever .env
+# switched on only by the staging file, the preview copy (ADR 0073) is staging-only, serves the production
+# build and has accounts off whatever .env says, the backup jobs get exactly their names and networks (ADR 0058), and accounts are off on production and on on staging whatever .env
 # says (SKILL.md §3.1, ADR 0042). Needs docker compose and jq.
 # Run from the repo root:  bash infra/test/compose-check.sh
 set -euo pipefail
@@ -21,7 +22,7 @@ check() { if eval "$2"; then printf '  ok   %s\n' "$1"; else printf '  FAIL %s\n
 
 # Exactly the names apps/api/src/config/config.ts reads (loadConfig), except PORT, fixed at its default
 # (3000, as api.Dockerfile exposes). A new API setting goes here and in
-# compose.yaml's api environment together; nothing else may reach the API (SKILL.md 4.7-4.9).
+# compose.yaml's api environment together, and in preview-api's (compose.staging.yaml); nothing else may reach the API (SKILL.md 4.7-4.9).
 API_ENV=(APP_ENV LFH_ACCOUNTS PUBLIC_ORIGIN TRUST_PROXY_HOPS MAIL_TRANSPORT MAIL_FROM CLINIC_INBOX
   SMTP_HOST SMTP_PORT SMTP_USER SMTP_PASS FEE_LIST_JSON
   DB_HOST DB_PORT DB_NAME DB_APP_PASSWORD DB_AUTH_PASSWORD DB_WORKER_PASSWORD
@@ -103,7 +104,28 @@ for envname in prod staging; do
     sed 's/^APP_ENV=.*/APP_ENV=production/' "env/$envname.env.example" > .env
     check "staging api keeps APP_ENV=staging when .env says production" \
       '[[ "$(docker compose "${files[@]}" config --format json | jq -r ".services.api.environment.APP_ENV")" == staging ]]'
+    # The preview copy (SKILL.md 2.13, 2.16; ADR 0073).
+    check "preview-web gets only LFH_ENV, fixed to prod (the production build)" \
+      '[[ "$(q ".services[\"preview-web\"].environment | tojson")" == "{\"LFH_ENV\":\"prod\"}" ]]'
+    check "preview-api environment is exactly staging's allow-list" '[[ "$(q ".services[\"preview-api\"].environment | keys | join(\",\")")" == "$api_want_staging" ]]'
+    check "preview-api has staging's values, but for accounts and its address" \
+      '[[ "$(q "[.services.api, .services[\"preview-api\"]] | map(.environment | del(.LFH_ACCOUNTS, .PUBLIC_ORIGIN)) | .[0] == .[1]")" == true ]]'
+    for s in web api; do
+      check "preview-$s: same image, hardening, logs and limits as staging's $s" \
+        '[[ "$(q "[.services.$s, .services[\"preview-$s\"]] | map({image, restart, read_only, cap_drop, security_opt, tmpfs, logging, deploy}) | .[0] == .[1] and .[0].read_only and .[0].deploy.resources.limits.memory != null")" == true ]]'
+    done
+    check "preview networks: web on edge, api on edge and db" \
+      '[[ "$(q "[.services[\"preview-web\", \"preview-api\"].networks | keys | join(\"+\")] | join(\",\")")" == edge,db+edge ]]'
+    # A shared name would send staging's visitors to the preview, or the other way round.
+    check "each name on the edge network belongs to one service" \
+      '[[ "$(q "[.services | to_entries[] | .key as \$k | (.value.networks.edge.aliases // [])[] | \$k + \"=\" + .] | sort | join(\",\")")" == api=staging-api,preview-api=preview-api,preview-web=preview-web,web=staging-web ]]'
+    check "no service depends on the preview (its fault never stops staging)" \
+      '[[ "$(q "[.services[] | (.depends_on // {}) | keys[] | select(startswith(\"preview\"))] | length")" == 0 ]]'
+    { sed -e 's/^APP_ENV=.*/APP_ENV=production/' -e 's|^PUBLIC_ORIGIN=.*|PUBLIC_ORIGIN=https://other.example.invalid|' "env/$envname.env.example"; printf '\nLFH_ACCOUNTS=on\n'; } > .env
+    check "preview-api stays staging, accounts off, at its own address, whatever .env says" \
+      '[[ "$(docker compose "${files[@]}" config --format json | jq -r ".services[\"preview-api\"].environment | [.APP_ENV, .LFH_ACCOUNTS, .PUBLIC_ORIGIN] | join(\",\")")" == staging,off,https://preview.lfhspeechtherapy.com ]]'
   else
+    check "production has no preview service" '[[ "$(q "[.services | keys[] | select(startswith(\"preview\"))] | length")" == 0 ]]'
     check "production api APP_ENV comes from .env (production)" '[[ "$(q ".services.api.environment.APP_ENV")" == production ]]'
   fi
   # Accounts (SKILL.md 3.1; ADR 0042 Decision 2): fixed by the compose files. The opposite value in .env must

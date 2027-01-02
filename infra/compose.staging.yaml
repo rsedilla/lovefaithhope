@@ -1,5 +1,16 @@
-# Staging limits (SKILL.md 2.13). Staging .env sets
+# Staging limits (SKILL.md 2.13) and the preview copy (ADR 0073). Staging .env sets
 # COMPOSE_FILE=compose.yaml:compose.staging.yaml so plain "docker compose" uses both.
+
+# The same hardening and logging as web and api in compose.yaml (YAML anchors do not cross files).
+x-preview: &preview
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: "5" }
+
 services:
   web:
     deploy:
@@ -36,6 +47,73 @@ services:
       resources:
         limits: { cpus: "0.50", memory: 256M }
   db-bootstrap:
+    deploy:
+      resources:
+        limits: { cpus: "0.50", memory: 256M }
+
+  # The preview copy: what production shows, behind staging's password, for QA (SKILL.md 2.13, 2.16; ADR 0073).
+  # Same images and tag as staging, so the staging update moves it too (2.24). The update's health check looks
+  # only at web and api, and nothing may depend on these two: a fault here never stops a staging update.
+  # Do not build them with "extends": Compose joins the lists, so they would also answer as staging-web and
+  # staging-api. Checked by infra/test/compose-check.sh and infra/test/preview-check.sh.
+  preview-web:
+    <<: *preview
+    image: ${WEB_IMAGE:?}:${IMAGE_TAG:?}
+    # Fixed, not from .env: the production build (web/Caddyfile).
+    environment:
+      LFH_ENV: prod
+    tmpfs:
+      - /data:mode=1777
+      - /config:mode=1777
+    networks:
+      edge:
+        aliases: [preview-web]
+    deploy:
+      resources:
+        limits: { cpus: "0.25", memory: 128M }
+
+  preview-api:
+    <<: *preview
+    image: ${API_IMAGE:?}:${IMAGE_TAG:?}
+    # The same names as staging's api, with the same values from staging's .env, except the three fixed here:
+    # APP_ENV (as on staging's api above), LFH_ACCOUNTS (off, as on production; keep the quotes) and PUBLIC_ORIGIN
+    # (its own address, or the API refuses the request form). Nothing new is needed in .env.
+    environment:
+      APP_ENV: staging
+      LFH_ACCOUNTS: "off"
+      PUBLIC_ORIGIN: https://preview.lfhspeechtherapy.com
+      TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-}
+      MAIL_TRANSPORT: ${MAIL_TRANSPORT:?}
+      MAIL_FROM: ${MAIL_FROM:?}
+      CLINIC_INBOX: ${CLINIC_INBOX:?}
+      STAGING_MAIL_ALLOWLIST: ${STAGING_MAIL_ALLOWLIST:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      FEE_LIST_JSON: ${FEE_LIST_JSON:-}
+      DB_HOST: ${DB_HOST:?}
+      DB_PORT: ${DB_PORT:-}
+      DB_NAME: ${DB_NAME:?}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?}
+      DB_AUTH_PASSWORD: ${DB_AUTH_PASSWORD:?}
+      DB_WORKER_PASSWORD: ${DB_WORKER_PASSWORD:?}
+      CODE_HMAC_KEY: ${CODE_HMAC_KEY:?}
+      RECOVERY_HMAC_KEY: ${RECOVERY_HMAC_KEY:?}
+      TOTP_ENC_KEY: ${TOTP_ENC_KEY:?}
+      SESSION_PARENT_IDLE_HOURS: ${SESSION_PARENT_IDLE_HOURS:-}
+      SESSION_PARENT_ABSOLUTE_HOURS: ${SESSION_PARENT_ABSOLUTE_HOURS:-}
+      SESSION_STAFF_IDLE_HOURS: ${SESSION_STAFF_IDLE_HOURS:-}
+      SESSION_STAFF_ABSOLUTE_HOURS: ${SESSION_STAFF_ABSOLUTE_HOURS:-}
+    tmpfs:
+      - /tmp
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      edge:
+        aliases: [preview-api]
+      db: {}
     deploy:
       resources:
         limits: { cpus: "0.50", memory: 256M }

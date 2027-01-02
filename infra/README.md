@@ -1,16 +1,16 @@
 # infra: how the site runs on the VPS
 
-Launch 1 runs three containers behind one Caddy: `web` (the static site), `api` (the request form) and the edge `caddy`. Launch 2 adds `postgres` and the one-shot `migrate` job (section 7), and the one-time step for the staff account's therapist record (section 9). Production's backups, restore test and restore are one-shot jobs too (section 8; `SKILL.md` §2.18, §2.19, ADR 0058). The rules are in `SKILL.md` §2 and the order of work is the `lfh-deploy` runbook (`.claude/skills/lfh-deploy`); this file only gives the commands.
+Launch 1 runs three containers behind one Caddy: `web` (the static site), `api` (the request form) and the edge `caddy`. Launch 2 adds `postgres` and the one-shot `migrate` job (section 7), and the one-time step for the staff account's therapist record (section 9). Staging also runs a password-protected copy of the live version, the preview (section 4.1; ADR 0073). Production's backups, restore test and restore are one-shot jobs too (section 8; `SKILL.md` §2.18, §2.19, ADR 0058). The rules are in `SKILL.md` §2 and the order of work is the `lfh-deploy` runbook (`.claude/skills/lfh-deploy`); this file only gives the commands.
 
 ## Files
 
 | Repo file | On the server | What it is |
 |---|---|---|
 | `caddy/compose.yaml`, `caddy/Caddyfile` | `/opt/lfh/edge/` | Edge Caddy: HTTPS, headers, `/api/*` to api, the rest to web. Only service with ports. The staging update installs the `Caddyfile` from `main` itself (section 6, ADR 0049); `compose.yaml` stays a hand install. |
-| `env/edge.env.example` | `/opt/lfh/edge/.env` | ACME email, staging basic-auth user and hash, `PROD_SITE`. |
+| `env/edge.env.example` | `/opt/lfh/edge/.env` | ACME email, staging basic-auth user and hash (the preview uses them too), `PROD_SITE`. |
 | none | `/opt/lfh/edge/holding/` | The "coming soon" page, copied from the old `lfh-placeholder` container. |
 | `compose.yaml` | `/opt/lfh/prod/` and `/opt/lfh/staging/` | One environment: `web`, `api`, `postgres`, and the one-shot jobs `migrate`, `db-bootstrap`, `backup` and `restore` (the last two run on production only). Keeps accounts off (`LFH_ACCOUNTS`, `SKILL.md` §3.1, ADR 0042). |
-| `compose.staging.yaml` | `/opt/lfh/staging/` | Staging CPU and memory limits; turns on accounts (`LFH_ACCOUNTS`) and the synthetic seeds for `migrate`; pins the API's `APP_ENV` to `staging` and is the only file that passes `STAGING_MAIL_ALLOWLIST` to the API (ADR 0043 Decision 2). |
+| `compose.staging.yaml` | `/opt/lfh/staging/` | Staging CPU and memory limits; turns on accounts (`LFH_ACCOUNTS`) and the synthetic seeds for `migrate`; pins the API's `APP_ENV` to `staging` and is the only file that passes `STAGING_MAIL_ALLOWLIST` to the API (ADR 0043 Decision 2). Also holds the preview's two services, `preview-web` and `preview-api` (section 4.1), so production never gets them. |
 | `env/prod.env.example`, `env/staging.env.example` | `/opt/lfh/prod/.env`, `/opt/lfh/staging/.env` | Image tag, API and database settings; production's also the backup settings (section 8). |
 | `web.Dockerfile`, `api.Dockerfile`, `web/Caddyfile` | none | Image recipes. CI builds them, never the VPS or a workstation. |
 | `migrate.Dockerfile`, `db/lfh-db.sh` | none | The database job image: dbmate (pinned, checksum-checked), psql 18, `db/migrations`, `db/seeds`, `bootstrap.sql`, `staff-therapist.sql`, `first-staff-account.sql` and `first-staff-account-undo.sql`. |
@@ -25,7 +25,7 @@ Every `.env` is `chmod 600`, holds the real values and is never committed (§1.1
 
 ## Images
 
-CI (GitHub Actions) builds `web`, `api` and `migrate` from the repo root with `infra/web.Dockerfile`, `infra/api.Dockerfile` and `infra/migrate.Dockerfile`, tags them with the **full commit SHA** and pushes them to `ghcr.io/<owner>/lfh-web`, `lfh-api` and `lfh-migrate`. Servers only pull (§2.14). Staging and production run the same images; only `.env` differs. The web image holds two builds of the site, and the web container's `LFH_ENV` picks one: `prod` serves the production build (no sample content; no account pages and none of their code in its scripts, `SKILL.md` §3.1), `staging` the staging build (`web.Dockerfile`, `web/Caddyfile`). Approval flags (`NEEDS … APPROVAL`) are not a difference between the two: they show in both until the text is approved (ADR 0029 Decision 3), and production is not released while one remains (§2.7). `IMAGE_TAG` in each `.env` is that full SHA, for all three, so the migrations a server runs always belong to the code it runs.
+CI (GitHub Actions) builds `web`, `api` and `migrate` from the repo root with `infra/web.Dockerfile`, `infra/api.Dockerfile` and `infra/migrate.Dockerfile`, tags them with the **full commit SHA** and pushes them to `ghcr.io/<owner>/lfh-web`, `lfh-api` and `lfh-migrate`. Servers only pull (§2.14). Staging and production run the same images; only `.env` differs. The web image holds two builds of the site, and the web container's `LFH_ENV` picks one: `prod` serves the production build (no sample content; no account pages and none of their code in its scripts, `SKILL.md` §3.1), `staging` the staging build (`web.Dockerfile`, `web/Caddyfile`). The preview's web container is fixed to `prod`. Approval flags (`NEEDS … APPROVAL`) are not a difference between the two: they show in both until the text is approved (ADR 0029 Decision 3), and production is not released while one remains (§2.7). `IMAGE_TAG` in each `.env` is that full SHA, for all three, so the migrations a server runs always belong to the code it runs.
 
 ## 1. First setup on the server: staging only (once)
 
@@ -42,7 +42,7 @@ Production keeps showing the "coming soon" page. Only staging gets the new site.
    ```
    docker run --rm -it caddy:2.11.9-alpine caddy hash-password
    ```
-4. DNS: `lfhspeechtherapy.com`, `www` and `staging` point to the VPS (done 2026-12-07, see `STATUS.md`). IPv4 only: do not add an `AAAA` (IPv6) record before the per-IP limits are ready for it (`SKILL.md` §3.18, ADR 0069).
+4. DNS: `lfhspeechtherapy.com`, `www` and `staging` point to the VPS (done 2026-12-07, see `STATUS.md`); `preview` too (section 4.1). IPv4 only: do not add an `AAAA` (IPv6) record before the per-IP limits are ready for it (`SKILL.md` §3.18, ADR 0069).
 5. Log in to the registry once: `docker login ghcr.io`.
 6. Start staging:
    ```
@@ -82,7 +82,7 @@ Only one container can hold ports 80 and 443, so the edge Caddy takes over from 
 
 **Do not start this section until every item below is done and written down** (`SKILL.md` §2.16; `lfh-deploy` §3). Each item is a decision for the person named in `SKILL.md`; this list does not settle any of them.
 
-- [ ] QA GO from the QA & Privacy Reviewer for this exact image SHA.
+- [ ] QA GO from the QA & Privacy Reviewer for this exact image SHA, given on the preview copy (section 4.1; `SKILL.md` §2.16, ADR 0073). Check there that it runs this SHA.
 - [ ] Backups run on production: 8.1 to 8.4 are done, the first restore test passed there and is written in `RELEASE.md`, and Healthchecks.io got a heartbeat and its test alert reached both owners (section 8; §2.18, §2.19). `compose.yaml` includes `postgres`, so production cannot start without its database. Section 8 needs step 1 below first (the files and `.env`); it starts only the database, not the site. At Launch 1 this database holds no family data (accounts are off, and form requests are not stored), so the database retention periods (§16.27) gate Launch 2, not this step (PRD; ADR 0059).
 - [ ] The clinic owner approved keeping visitor access logs for 14 days (§10.9, §16.27, ADR 0059). They hold IP addresses from the first day the site is open.
 - [ ] The clinic owner decided how long the clinic keeps the request emails (§16.95).
@@ -109,7 +109,7 @@ ip -6 addr show scope global
 - Nothing printed: the server has no public IPv6 address. Write the date and "none" in `STATUS.md`.
 - An `inet6` line printed: the server may have one (an address starting with `fc` or `fd` is private). Stop here and give the result to the Chief AI, who finds out from outside whether ports 80 and 443 answer on it. If they do, that way in is closed; or the per-IP limits are changed and a test from outside shows that the API gets each visitor's real address (ADR 0069 Decision 4).
 
-The Chief AI also checks, from any computer, that the three names (`lfhspeechtherapy.com`, `www` and `staging`) still have no `AAAA` record. For each name the answer must show no IPv6 address:
+The Chief AI also checks, from any computer, that the four names (`lfhspeechtherapy.com`, `www`, `staging` and `preview`) still have no `AAAA` record. For each name the answer must show no IPv6 address:
 
 ```
 nslookup -type=AAAA lfhspeechtherapy.com 1.1.1.1
@@ -145,9 +145,10 @@ Then, in quiet hours:
 curl -sI https://lfhspeechtherapy.com/ | head -n 1
 curl -sI https://www.lfhspeechtherapy.com/ | grep -i location
 curl -sI https://staging.lfhspeechtherapy.com/ | head -n 1
+curl -sI https://preview.lfhspeechtherapy.com/ | head -n 1
 ```
 
-Expected: `200`, a redirect to the main domain, and `401` for staging without the password. Then open staging in a browser with the password and send one test request (synthetic data only, §1.3). Once production runs the site (section 3), also:
+Expected: `200`, a redirect to the main domain, and `401` for staging and for the preview without the password. Then open staging in a browser with the password and send one test request (synthetic data only, §1.3). Once production runs the site (section 3), also:
 
 ```
 curl -s https://lfhspeechtherapy.com/api/v1/health
@@ -160,6 +161,21 @@ curl -s -o /dev/null -w '%{http_code}\n' https://lfhspeechtherapy.com/api/v1/aut
 ```
 
 Expected: `404`. `401` means accounts are on.
+
+### 4.1 The preview copy
+
+`https://preview.lfhspeechtherapy.com` shows what production shows: the production build, and an API with accounts off. QA, the project owner and the clinic owner test a version there before production gets it (`SKILL.md` §2.13, §2.16; ADR 0073).
+
+- **It is part of staging.** Same version, same sign-in, same database with made-up data, same email settings. The staging update (section 6) installs and moves it; nothing is added to any `.env`. While QA tests a version for release, merge nothing to `main`, or QA looks again.
+- **Its one DNS step (once, project owner):** add a record of type **A**, name **`preview`**, with the same address as `staging`. No `AAAA` record (§3.18, ADR 0069).
+- **If that record is missing,** only the preview can't be opened: Caddy can't get its certificate. Staging and production keep working. Caddy tries again by itself, but waits longer each time, up to a day. If the preview still does not open an hour after the record was added, tell the Chief AI.
+- **Which version does it run?** On the server:
+  ```
+  cd /opt/lfh/staging && docker compose ps -a --format '{{.Service}} {{.Image}} {{.Status}}'
+  ```
+  `preview-web` and `preview-api` must show `healthy`, and the same 40-character SHA after the `:` as `web` and `api`. For a release, it must be the SHA that QA tests.
+- **The update does not watch it.** An unhealthy preview does not fail, stop or roll back a staging update, and the log does not mention it. So do the check above before QA starts. If it is not healthy, tell the Chief AI.
+- **Accounts are off there too.** In a browser, with the password, `https://preview.lfhspeechtherapy.com/api/v1/health` shows `{"status":"ok"}` and `https://preview.lfhspeechtherapy.com/api/v1/auth/session` answers `404`.
 
 ## 5. Release a new version
 
@@ -238,7 +254,7 @@ It reaches production as a release with a new `compose.yaml` (steps 1 to 6 above
 
 ## 6. Staging updates itself (once)
 
-A timer on the server checks the latest `main` commit every 3 minutes. When CI has published all three images for it, it pulls them, makes sure the database is up, writes a pre-deploy dump, runs the `migrate` job with the new image, and only then moves staging to that SHA. It waits for `web` and `api` to be healthy and rolls back the images if they are not (`SKILL.md` §2.15, §2.24, ADR 0020). It changes only `IMAGE_TAG` in `/opt/lfh/staging/.env`, the staging database through `migrate`, and three server files: `/opt/lfh/staging/compose.yaml`, `/opt/lfh/staging/compose.staging.yaml` and `/opt/lfh/edge/Caddyfile`. Before it pulls, it compares them with the ones at the new SHA and checks every changed file; only if all pass does it install the changed staging compose files, keeping the old copies. A changed `Caddyfile` goes in later, only after the pull, the database, the dump and `migrate` have worked: the edge reloads it without a restart and must still answer. Anything that fails after an install puts the old files and images back (ADR 0049, 6.4 "Server files"). Never production, any other file of the edge, or its own script and unit. GitHub holds no access to the server.
+A timer on the server checks the latest `main` commit every 3 minutes. When CI has published all three images for it, it pulls them, makes sure the database is up, writes a pre-deploy dump, runs the `migrate` job with the new image, and only then moves staging to that SHA. It waits for `web` and `api` to be healthy (not the preview, section 4.1) and rolls back the images if they are not (`SKILL.md` §2.15, §2.24, ADR 0020). It changes only `IMAGE_TAG` in `/opt/lfh/staging/.env`, the staging database through `migrate`, and three server files: `/opt/lfh/staging/compose.yaml`, `/opt/lfh/staging/compose.staging.yaml` and `/opt/lfh/edge/Caddyfile`. Before it pulls, it compares them with the ones at the new SHA and checks every changed file; only if all pass does it install the changed staging compose files, keeping the old copies. A changed `Caddyfile` goes in later, only after the pull, the database, the dump and `migrate` have worked: the edge reloads it without a restart and must still answer. Anything that fails after an install puts the old files and images back (ADR 0049, 6.4 "Server files"). Never production, any other file of the edge, or its own script and unit. GitHub holds no access to the server.
 
 Do this at the hPanel web console, signed in as the admin user (not root).
 
@@ -781,7 +797,7 @@ Same rules as section 6: the hPanel web console, signed in as the admin user, **
 
 ### 8.1 Accounts (project owner)
 
-- **Backblaze B2:** when creating the account, choose the region **EU Central** (§2.18). Backblaze sets it at sign-up and it can't be changed after. Then a private bucket used for nothing else; its **Endpoint** names the region (`s3.<region>.backblazeb2.com`). If that is a US or Canada region, stop: the account is in the wrong one. Then the server's application key, limited to that bucket, which **must not be able to delete files for good** (§2.18, ADR 0062 Decision 4): it holds only `listBuckets`, `readBuckets`, `listFiles`, `readFiles` and `writeFiles`. **Do not make a "Read and Write" key on Backblaze's page:** the page does not say whether that one can delete for good. The Chief AI gives you the exact steps on the day; they are not written yet. Never put the account's master key on the server. Turn on two-step sign-in for the account. Note three things: the bucket's **Endpoint**, the **keyID** and the **applicationKey** (Backblaze shows it once). Put them in the password manager.
+- **Backblaze B2:** when creating the account, choose the region **EU Central** (§2.18). Backblaze sets it at sign-up and it can't be changed after. Then a private bucket used for nothing else; its **Endpoint** names the region (`s3.<region>.backblazeb2.com`). If that is a US or Canada region, stop: the account is in the wrong one. Then the server's application key, limited to that bucket, which **must not be able to delete files for good** (§2.18, ADR 0062 Decision 4): it holds only `listBuckets`, `readBuckets`, `listFiles`, `readFiles` and `writeFiles`. **Do not make a "Read and Write" key on Backblaze's page:** the page does not say whether that one can delete for good. The steps are in `backblaze-setup.md` (repository root), part 2: a draft, not tried on a real account yet, so do them with the Chief AI. Never put the account's master key on the server. Turn on two-step sign-in for the account. Note three things: the bucket's **Endpoint**, the **keyID** and the **applicationKey** (Backblaze shows it once). Put them in the password manager.
 - **The bucket's lifecycle setting.** Through this address Backblaze only hides a file that restic removes. Choose **"Keep prior versions for this number of days"** and enter **14** (§2.18, ADR 0062): a removed backup can be recovered for 14 days, then it is deleted for good. Not "Keep all versions" (Backblaze's default): nothing would ever be deleted, and an erased family's data would stay for good.
 - **The key and the setting are tested later,** in 8.3 step 9, once the backups run.
 - **Healthchecks.io (free, Hobbyist plan), for the backup heartbeat:** an account the clinic owns, with one check: period 1 day, grace time 2 hours, so it alerts after 26 hours without a call (§2.19, §2.20). Add the clinic owner's and the project owner's email addresses for its alerts. Put the check's address in the password manager. It is a secret: whoever has it can hide a failed backup.
@@ -875,7 +891,7 @@ Same rules as section 6: the hPanel web console, signed in as the admin user, **
    ```
    cd /opt/lfh/prod && docker compose run --rm backup backup nightly
    ```
-9. **Test the Backblaze key, together with the Chief AI** (ADR 0062 Decision 6). The exact steps are not written yet: the Chief AI gives them before this day. With this key: a backup is really removed, the store still passes its check and no data file that no backup uses is left (the job says `old data files could not be removed` when one is); deleting a file for good is refused; changing the bucket's setting is refused. From the Backblaze account: a removed file is recovered. Write the result in `RELEASE.md` section 8. **If one of these goes wrong, no family's data goes into the backups,** and the project owner decides what to do. The other conditions are in `SKILL.md` §16.93.
+9. **Test the Backblaze key, together with the Chief AI** (ADR 0062 Decision 6). The steps are in `backblaze-setup.md` (repository root), part 3: a draft, not tried on a real account yet. With this key: a backup is really removed, the store still passes its check and no data file that no backup uses is left (the job says `old data files could not be removed` when one is); deleting a file for good is refused; changing the bucket's setting is refused. From the Backblaze account: a removed file is recovered. Write the result in `RELEASE.md` section 8. **If one of these goes wrong, no family's data goes into the backups,** and the project owner decides what to do. The other conditions are in `SKILL.md` §16.93.
 10. Optional: 7.4 step 8 with `/opt/lfh/prod` (take the superuser password out of `.env`).
 
 ### 8.4 Turn on the timers
@@ -1199,6 +1215,8 @@ A refusal ends with `lfh-db: first-staff-account-undo: refused or failed; nothin
   - the clinic's Amazon account, its sending-domain records and a staging-only SMTP key exist (ADR 0064; steps in `email-service-setup.md`);
   - the recipient list that limits staging to the test address (`STAGING_MAIL_ALLOWLIST`, next point) is built and tested.
 
+  One more thing first: the preview's API (section 4.1) uses the same settings, so with `smtp` it also sends staging's queued emails. The two never send the same email twice because of it (§8.5), but the links in the ones it sends open the preview, which has no portal. Tell the Chief AI before staging is switched to `smtp`.
+
   The staging SMTP key is separate from production's, so it can be revoked without touching production. It is typed only on the server, like every secret (`SKILL.md` §2.17).
 - The staging recipient list, `STAGING_MAIL_ALLOWLIST` (ADR 0043 Decision 2, `SKILL.md` §2.13). In the staging `.env`, a comma-separated list of the addresses staging may email: the project owner's test address, and `CLINIC_INBOX` too if staging should receive the form emails. At most 10 addresses, each one plain address; spaces around them are ignored and case does not matter. Never a clinic, family or other real person's address, and never written in the repository (the example file has `CHANGE_ME@example.invalid`).
   - **It fails closed.** With `APP_ENV=staging` and `MAIL_TRANSPORT=smtp`, the API refuses to start if the list is missing, empty or has an entry that is not one address (`STAGING_MAIL_ALLOWLIST is required ...` or `... entry N must be one plain email address` in `docker compose logs api`; the message never shows the value). With `memory` it is not required, since nothing is sent.
@@ -1210,4 +1228,4 @@ A refusal ends with `lfh-db: first-staff-account-undo: refused or failed; nothin
 - Watching these emails: the API log has one line per email (`outbox.sent`, `outbox.retry`, `outbox.failed`, `outbox.cancelled`) with the outbox row ID, the kind and a short error code such as `smtp_550`, never an address, a code or the mail server's reply text (§10.8). Every 5 minutes `outbox.stats` gives the counts since start-up (sent, failed, retries, cancelled) and how many email rows of those six kinds are still `pending` or `sending` and how old the oldest of them is (§8.7). Other kinds are not counted. There is no screen for failed emails yet (build plan row 7).
 - The fee list (`FEE_LIST_JSON`) stays empty until the clinic owner approves the amounts (§14.5, §16.64).
 - The CSP is sent by the edge Caddy. Each page also carries a stricter CSP meta tag, with hashes of its own inline scripts, written at build time (`apps/web/scripts/csp.mjs`).
-- Staging answers `/robots.txt` with `Disallow: /` and sends `X-Robots-Tag: noindex, nofollow`.
+- Staging and the preview answer `/robots.txt` with `Disallow: /` and send `X-Robots-Tag: noindex, nofollow`.

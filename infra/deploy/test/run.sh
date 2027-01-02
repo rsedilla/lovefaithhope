@@ -101,6 +101,8 @@ case "$1 $2" in
     fi
     tag="$(envtag)"
     echo "docker compose up envtag=$tag" >> "$CALLS"
+    echo "up-args ${*:3}" >> "$CALLS"
+    echo "up-files envtag=$tag staging=$(sum "$LFH_STAGING_DIR/compose.staging.yaml")" >> "$CALLS"
     echo "up-files envtag=$tag compose=$(sum "$LFH_STAGING_DIR/compose.yaml")" >> "$CALLS"
     # Makes the rollback unable to put compose.yaml back: its kept copy goes missing.
     if [[ -n "${FAKE_HIDE_KEPT_COMPOSE:-}" && -f "$LFH_DEPLOY_STATE_DIR/files/pending/compose.yaml" ]]; then
@@ -136,7 +138,9 @@ case "$1 $2" in
   "compose ps")
     echo "docker $*" >> "$CALLS"
     # Synthetic container IDs; the real ones come from the compose project in .env.
-    if [[ -n "${FAKE_PS_OUTPUT+x}" ]]; then printf '%s
+    # Compose lists only the services named; with none named, the preview containers (ADR 0073) are there too.
+    if [[ "$*" == "compose ps -a -q" ]]; then printf 'c0ffee0web01\nc0ffee0api02\nc0ffee0preview03\n'
+    elif [[ -n "${FAKE_PS_OUTPUT+x}" ]]; then printf '%s
 ' "$FAKE_PS_OUTPUT"; else printf 'c0ffee0web01
 c0ffee0api02
 '; fi
@@ -145,7 +149,8 @@ c0ffee0api02
     echo "docker inspect $4" >> "$CALLS"
     tag="$(envtag)"
     case "$4" in *web*) img="$(envval WEB_IMAGE)"; name=proj-web-1 ;; *) img="$(envval API_IMAGE)"; name=proj-api-1 ;; esac
-    if [[ -n "${FAKE_STUCK:-}" ]]; then echo "/$name $img:$tag running starting"
+    if [[ "$4" == *preview* ]]; then echo "/proj-preview-api-1 $img:$tag running unhealthy"
+    elif [[ -n "${FAKE_STUCK:-}" ]]; then echo "/$name $img:$tag running starting"
     elif [[ " ${FAKE_BAD_TAG:-} " == *" $tag "* ]]; then echo "/$name $img:$tag running unhealthy"
     else echo "/$name $img:$tag running healthy"; fi
     exit 0 ;;
@@ -384,6 +389,25 @@ k="$(line_of 'compose config')"; p="$(line_of 'pull args')"
 [[ -n "$k" && -n "$p" ]] && (( k < p )) && ok "order: check and install before the pull" || bad "wrong order: config $k pull $p"
 grep -qx "up-files envtag=$NEW compose=$new_s" "$CALLS" && ok "the new SHA started with the new compose.yaml" || bad "up not with the new file: $(grep up-files "$CALLS")"
 grep -qx "$NEW" "$LFH_DEPLOY_STATE_DIR/files-sha" && ok "files-sha written" || bad "files-sha not written"
+
+# --- ADR 0073: the preview copy's two services live in compose.staging.yaml ---
+# What real Compose does with a broken preview is checked in infra/test/preview-check.sh.
+setup "ADR 0073: the merge that adds the preview services: installed, and only web and api decide the health"
+change_raw compose.staging.yaml "preview-web and preview-api"; change_raw caddy/Caddyfile "preview site"; deploy
+rc_is 0; tag_is "$NEW"; no_marker; no_pending; not_failed
+! grep -q '^docker inspect .*preview' "$CALLS" && ok "the preview's health is never read" || bad "preview inspected: $(grep inspect "$CALLS")"
+! grep -q -- '--resolve preview' "$CALLS" && ok "the edge check never asks the preview (its DNS record or certificate may be missing)" || bad "the edge check asks the preview"
+grep -qx "up-args -d --remove-orphans" "$CALLS" && ok "started without --wait: an unhealthy container does not fail it" || bad "up args: $(grep up-args "$CALLS")"
+
+setup "ADR 0073: that merge is unhealthy: back to the compose file without the preview, which up then removes"
+change_raw compose.staging.yaml "preview-web and preview-api"; change_raw caddy/Caddyfile "preview site"
+export FAKE_BAD_TAG="$NEW"; deploy
+rc_is 1; tag_is "$OLD"; is_failed; no_marker; no_pending
+file_is "$LFH_STAGING_DIR/compose.staging.yaml" "$CASE/before.compose.staging.yaml" "its old bytes (no preview)"
+loaded_is "$CASE/before.Caddyfile" "the old Caddyfile (no preview)"
+old_p="$(sha256sum < "$CASE/before.compose.staging.yaml" | cut -c1-64)"
+grep -qx "up-files envtag=$OLD staging=$old_p" "$CALLS" && ok "the old SHA started with the old compose file" || bad "rollback up: $(grep up-files "$CALLS")"
+[[ "$(grep -cx 'up-args -d --remove-orphans' "$CALLS")" == 2 ]] && ok "both starts remove containers the file no longer names" || bad "up args: $(grep up-args "$CALLS")"
 
 setup "ADR 0049: Caddyfile differs and is valid: caddy validate in the edge, edge checked before, installed in place, reloaded, checked after"
 change_raw caddy/Caddyfile "newer synthetic Caddyfile"; deploy

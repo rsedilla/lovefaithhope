@@ -37,8 +37,8 @@ services:
     # (3000, as api.Dockerfile exposes). Never the superuser, migration or
     # backup password, nor a secret a later job adds. It does get the lfh_worker password: the outbox
     # worker runs inside the API (ADR 0038 Decision 1) and starts only when MAIL_TRANSPORT=smtp.
-    # A new setting needs a line here and in
-    # infra/test/compose-check.sh (API_ENV), which checks this list is exact. ${X:?} = required by the
+    # A new setting needs a line here, in preview-api (compose.staging.yaml) and in
+    # infra/test/compose-check.sh (API_ENV), which checks both lists are exact. ${X:?} = required by the
     # API; ${X:-} = optional (the API has a default, or needs it only for MAIL_TRANSPORT=smtp).
     # One exception: DB_WORKER_PASSWORD is needed by the API only for smtp, yet is ${X:?} here, because
     # .env always holds it (db-bootstrap below requires it) and a missing one should stop compose, not

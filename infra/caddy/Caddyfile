@@ -1,4 +1,4 @@
-# Edge Caddy: HTTPS for production and staging on one VPS.
+# Edge Caddy: HTTPS for production, staging and the preview copy on one VPS.
 # /api/* goes to the api container, everything else to web (SKILL.md 2.6).
 # Keep the headers in step with apps/web/scripts/headers.mjs.
 #
@@ -84,7 +84,9 @@ www.lfhspeechtherapy.com {
 	redir https://lfhspeechtherapy.com{uri} permanent
 }
 
-staging.lfhspeechtherapy.com {
+# Behind the staging password, and kept out of search engines (SKILL.md 2.13). The argument is the containers'
+# name prefix and the access log's name.
+(private) {
 	basic_auth {
 		{$STAGING_USER} {$STAGING_PASS_HASH}
 	}
@@ -96,5 +98,15 @@ staging.lfhspeechtherapy.com {
 			Disallow: /
 			TXT 200
 	}
-	import site staging
+	import site {args[0]}
+}
+
+staging.lfhspeechtherapy.com {
+	import private staging
+}
+
+# The copy of the live version for QA (SKILL.md 2.16; ADR 0073): containers of the staging project.
+# Checked by infra/test/preview-check.sh.
+preview.lfhspeechtherapy.com {
+	import private preview
 }
