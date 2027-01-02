@@ -198,32 +198,52 @@ Staging gets every merge to `main`. Production only after QA GO and clinic appro
 
 **Staging updates itself** once section 6 is installed: within a few minutes of CI publishing both images for a new `main` commit (§2.24). The commands below stay for production, and for staging only as a fallback. **Before changing staging by hand, pause the timer** (section 6.4, "Pause"), or the next run may move staging again to the latest `main`. Resume it when you are done.
 
-**Production: a new `compose.yaml` first** (ADR 0039). Production uses `compose.yaml` only. If `infra/compose.yaml` changed between the version production runs and the release commit, install it **before the pull** below; otherwise the new images start with the old file. The Chief AI says in the release whether it changed, and gives the release commit SHA (`<SHA>`) and the `sha256` of `compose.yaml` at it. Same rules as section 6: one box at a time, no typed domain names.
+**Production: a new `compose.yaml` first** (ADR 0039). Production uses `compose.yaml` only. If `infra/compose.yaml` changed between the version production runs and the release commit, install it **before the pull** below; otherwise the new images start with the old file. The Chief AI says in the release whether it changed, and gives the release commit SHA (`<SHA>`) and two `sha256` values: the **new** one (`compose.yaml` at that commit) and the **old** one (the file production runs now). Same rules as section 6: one box at a time, no typed domain names.
 
 1. Download it at the release commit. Replace `<SHA>`; change nothing else:
    ```
    curl -fsSL --create-dirs -o ~/lfh-prod-install/compose-yaml "https://$(printf '%s.%s' raw.githubusercontent com)/rsedilla/lovefaithhope/<SHA>/infra/compose.yaml"
    ```
-2. Check it. The value must match the one from the Chief AI. **If it differs, stop here.**
+2. Check it. It must show the **new** value. **If it differs, stop here.**
    ```
    sha256sum ~/lfh-prod-install/compose-yaml
    ```
-3. Keep the old one, in case you need to go back:
+3. Look at the live file first:
    ```
-   cp /opt/lfh/prod/compose.yaml ~/lfh-prod-install/old-compose-yaml
+   sha256sum /opt/lfh/prod/compose.yaml
    ```
-4. Put the new one in place:
+   - The **old** value: go on below.
+   - The **new** value: the file is already in place, from an earlier try. Go back to step 2 of the release below.
+   - Anything else: stop here and tell the Chief AI.
+
+   Keep the old file, in case you need to go back. The copy's name ends with the first 12 characters of its own `sha256`, so no later copy can overwrite it with another file. This must print `kept`:
    ```
-   sudo install -o root -g root -m 644 ~/lfh-prod-install/compose-yaml /opt/lfh/prod/compose.yaml
+   test -s /opt/lfh/prod/compose.yaml && cat /opt/lfh/prod/compose.yaml > ~/lfh-prod-install/compose-yaml-$(sha256sum < /opt/lfh/prod/compose.yaml | cut -c1-12) && echo kept
    ```
-5. Then the release steps below, from step 3. If you roll back (end of this section), put the old file back first:
+   Check the copies. One line must show the whole **old** value, with its first 12 characters at the end of the name. Lines from earlier releases may be there too. **If that line is not there, stop here.**
    ```
-   sudo install -o root -g root -m 644 ~/lfh-prod-install/old-compose-yaml /opt/lfh/prod/compose.yaml
+   sha256sum ~/lfh-prod-install/compose-yaml-*
    ```
-6. Once the release is healthy (section 4) and no rollback is needed, remove the copies:
+4. Put the new one in place. It writes nothing if the downloaded file is missing or empty. It must print `written`:
    ```
-   rm -r ~/lfh-prod-install
+   test -s ~/lfh-prod-install/compose-yaml && sudo install -o root -g root -m 644 ~/lfh-prod-install/compose-yaml /opt/lfh/prod/compose.yaml && echo written
    ```
+   Check the live file, whatever the last command printed:
+   ```
+   sha256sum /opt/lfh/prod/compose.yaml
+   ```
+   - The **new** value: go back to step 2 of the release below. Leave the folder `~/lfh-prod-install` as it is, also after a good release: a later rollback needs the old copy.
+   - The **old** value: nothing was written. Start again at step 1.
+   - Anything else: do step 5, then stop and tell the Chief AI.
+5. **To put the old one back,** now or later. Replace `<OLD12>` with the first 12 characters of this file's **old** value (the Chief AI gives them). It writes nothing if that copy is missing or empty. It must print `written`:
+   ```
+   test -s ~/lfh-prod-install/compose-yaml-<OLD12> && sudo install -o root -g root -m 644 ~/lfh-prod-install/compose-yaml-<OLD12> /opt/lfh/prod/compose.yaml && echo written
+   ```
+   Check the live file. It must show the whole **old** value:
+   ```
+   sha256sum /opt/lfh/prod/compose.yaml
+   ```
+   **If it did not print `written`, or the value differs, do not run any `docker compose` command in `/opt/lfh/prod`:** what is running keeps running. Tell the Chief AI. If the copy is gone or wrong, the same file comes from the repository: do steps 1, 2 and 4 with the commit SHA of the **previous** release of this file and the **old** value (the Chief AI gives both) in place of the new ones, and go on only when the live file shows the old value.
 
 **Production: a new edge `Caddyfile`** (`SKILL.md` §2.15, ADR 0075). Once the real site is open, the staging update leaves this file alone, so it changes only here. Do this only if `infra/caddy/Caddyfile` at the release commit differs from the one the edge runs. The Chief AI says in the release whether it does, and gives the release commit SHA (`<SHA>`) and two `sha256` values: the **new** one (the file at that commit) and the **old** one (the file the edge runs now). Staging and production share this file, so **a change that only staging needs is also a production release**, with everything that asks for (§2.16).
 
@@ -303,20 +323,20 @@ By default it goes in **last**, once the new version is healthy (step 7 of the r
    ```
    cd /opt/lfh/prod && docker compose run --rm backup backup pre-deploy
    ```
-2. The new `compose.yaml`, if it changed (steps 1 to 4 of its part above). Then the new edge `Caddyfile`, **only if the Chief AI said it must go in first**: all of its part above, checks included. If its checks fail, put the old file back (its step 8) and stop the release.
+2. The new `compose.yaml`, if it changed (steps 1 to 4 of its part above). Then the new edge `Caddyfile`, **only if the Chief AI said it must go in first**: all of its part above, checks included. If its checks fail, put the old edge file back (its step 8) and, if a new `compose.yaml` went in, the old one of that too (step 5 of its part), then stop the release and tell the Chief AI. The old version is still running.
 3. The new version. Replace `<SHA>` with the full 40-character SHA:
    ```
    sed -i 's/^IMAGE_TAG=.*/IMAGE_TAG=<SHA>/' /opt/lfh/prod/.env
    ```
-4. Pull its images, the job image included:
+4. Pull its images, the job image included. **If it fails, stop**: do "Roll back" below and tell the Chief AI; the site still runs the old version.
    ```
    cd /opt/lfh/prod && docker compose pull && docker compose pull migrate
    ```
-5. Run the migrations. This must end with `lfh-db: no seeds (not staging)`. **If it fails, stop**: set `IMAGE_TAG` back (step 3) and tell the Chief AI; the site still runs the old version.
+5. Run the migrations. This must end with `lfh-db: no seeds (not staging)`. **If it fails, stop**: do "Roll back" below, so that a new `compose.yaml` and an edge `Caddyfile` that went in first go back too, and tell the Chief AI; the site still runs the old version.
    ```
    cd /opt/lfh/prod && docker compose run --rm migrate
    ```
-6. Start it, then do the checks in section 4:
+6. Start it, then do the checks in section 4. **If one fails, do "Roll back" below.**
    ```
    cd /opt/lfh/prod && docker compose up -d
    ```
@@ -330,7 +350,7 @@ cd /opt/lfh/staging && docker compose pull && docker compose up -d
 
 With the database (section 7), staging's order is: pull, database up, pre-deploy dump, `docker compose run --rm migrate`, then `up -d` (§2.15). The script in section 6 does exactly that. Production's order is the same work by hand, with the backup first (above).
 
-**Roll back** on production: if a new edge `Caddyfile` was installed for this release, put the old one back first (step 8 of its part above), whether it went in first or last. If it went in last, check section 4 again before you go on, because that alone may be the cure. If it went in first, the new version needs the new file, so go straight on. To put the version back: if a new `compose.yaml` was installed, put the old one back (step 5 of its part above); then set `IMAGE_TAG` back to the previous SHA, pull and `up -d` again (steps 3, 4 and 6 of the release, without `migrate`). On staging, the script's rollback (section 6) puts back the previous images and any server file the same run installed (the two compose files and, while production shows the holding page, the edge `Caddyfile`; ADR 0049, ADR 0075; 6.4 "Server files"). **Migrations are never rolled back**, by the script or by hand (`dbmate rollback` is not used; §12.13). The previous version keeps working on the newer schema, because every migration is expand-then-contract (§12.4). A wrong migration is fixed by a new migration. On staging, a broken database is recreated instead (section 7.6).
+**Roll back** on production: if a new edge `Caddyfile` was installed for this release, put the old one back first (step 8 of its part above), whether it went in first or last. If it went in last, check section 4 again before you go on, because that alone may be the cure. If it went in first, the new version needs the new file, so go straight on. To put the version back: if a new `compose.yaml` was installed, put the old one back (step 5 of its part above); then set `IMAGE_TAG` back to the previous SHA, pull and `up -d` again (steps 3, 4 and 6 of the release, without `migrate`). This is also right when the new version was never started (step 4 or 5 failed): `up -d` then finds the old version running and keeps it. If this pull fails too (registry not reachable), still do `up -d`: the old images are normally still on the server. On staging, the script's rollback (section 6) puts back the previous images and any server file the same run installed (the two compose files and, while production shows the holding page, the edge `Caddyfile`; ADR 0049, ADR 0075; 6.4 "Server files"). **Migrations are never rolled back**, by the script or by hand (`dbmate rollback` is not used; §12.13). The previous version keeps working on the newer schema, because every migration is expand-then-contract (§12.4). A wrong migration is fixed by a new migration. On staging, a broken database is recreated instead (section 7.6).
 
 **Launch 2: turning accounts on.** Nothing is typed on the server and no `.env` value does it. One reviewed pull request changes all of it, after every item on the PRD's "Done when: Launch 2" list that can be met before opening, and always the wording approvals (`SKILL.md` §16.32), the retention periods (§10.11, ADR 0059), privacy readiness (§16.38), QA's GO and the written approvals (§2.16):
 
@@ -338,7 +358,7 @@ With the database (section 7), staging's order is: pull, database up, pre-deploy
 - the website: the production build in `web.Dockerfile` with `LFH_PROD_ACCOUNTS=on` (`apps/web/scripts/build-production-check.mjs`), and the browser tests that expect no account pages there;
 - CI: the `web` job in `.github/workflows/ci.yml`, whose `npm run build:all` step needs `LFH_PROD_ACCOUNTS=on` too. Without it the browser tests keep testing a production build with accounts off.
 
-It reaches production as a release with a new `compose.yaml` (steps 1 to 6 of its part above). The check in section 4 then prints `401`. To turn accounts off again, roll back both the same way. The API then queues nothing new, but the outbox worker still sends what was already queued while its time lasts (§8.6, §8.24).
+It reaches production as a release with a new `compose.yaml` (steps 1 to 4 of its part above). The check in section 4 then prints `401`. To turn accounts off again, roll back both the same way. The API then queues nothing new, but the outbox worker still sends what was already queued while its time lasts (§8.6, §8.24).
 
 ## 6. Staging updates itself (once)
 
