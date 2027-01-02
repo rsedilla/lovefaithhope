@@ -10,7 +10,7 @@ For the project owner. What to do, in plain words, when the live site is updated
 **Where things stand (2026-12-26):** staging runs every change on its own. The live address still shows the "coming soon" page. The backup jobs are built but have never run on the server.
 
 ## 1. Before the live site opens for the first time
-Follow `infra/README.md` section 3. Its checklist must be complete first: QA's GO, the written approvals of the clinic owner and the project owner, and backups that run with one restore test passed.
+The order of work, with who does each step, is in `go-live-checklist.md`. Follow `infra/README.md` section 3. Its checklist must be complete first: QA's GO, the written approvals of the clinic owner and the project owner, and backups that run with one restore test passed.
 
 ## 2. Put a new version on the live site
 Needs QA's GO and the clinic's approval (`SKILL.md` §2.16). In quiet hours, follow "Production's release" in `infra/README.md` section 5:
@@ -35,13 +35,13 @@ What to do, the same day:
 1. Open the site. If it is down, go to section 6 first.
 2. Read the last nights' lines (`infra/README.md` 8.5, "What the last nights did"). The table there says what each line means.
 3. Send the lines to the Chief AI. Never set up the backup store again (`init`) to make an error go away.
-4. If backups are missing, or someone may have got into the server, tell the Chief AI at once: removed backups can be recovered for only 14 days, and only from the Backblaze account.
+4. If backups are missing, or someone may have got into the server, tell the Chief AI at once: removed backups can be recovered for only 14 days, and only from the Backblaze account (`backblaze-setup.md` part 5).
 
 ### Every Monday: look at the backup store
 Starts when the live backups start (`SKILL.md` §2.18, ADR 0066). The project owner does it until the handover, then the clinic owner or someone she names. Put a weekly reminder in your calendar. If you will be away for more than a week, ask someone else who may use the account to look. This check matters because it does not go through the server: someone who got into the server could remove the backups and keep the alert quiet.
 
 1. Sign in at Backblaze yourself, not from a link in an email.
-2. Check that last night's backup is there and that the older ones have not disappeared. It is normal that the job replaces and hides files, sometimes many, when it cleans up. The exact steps are not written yet: the Chief AI gives them before the live backups start.
+2. Check that last night's backup is there and that the older ones have not disappeared. It is normal that the job replaces and hides files, sometimes many, when it cleans up. The exact steps are in `backblaze-setup.md` part 4; they are a draft until they were tried on the real account.
 3. If something looks wrong, tell the Chief AI the same day. Delete nothing and change no setting.
 
 ## 5. Bring the data back from a backup
@@ -111,7 +111,7 @@ Do this when one may have been seen by someone else, or when a person with acces
 
 | What | How |
 |---|---|
-| Backblaze key | Only with the Chief AI: the new key must not be able to delete for good (`infra/README.md` 8.1), and a backup also works with a wrong one. Make it for the same bucket, replace both lines (`infra/README.md` 8.2 step 5), run a backup, test that deleting for good and changing the bucket's setting are refused (8.3 step 9), write the result in section 8, then delete the old key at Backblaze |
+| Backblaze key | Only with the Chief AI: the new key must not be able to delete for good, and a backup also works with a wrong one. Make it for the same bucket (`backblaze-setup.md` part 2), replace both lines (`infra/README.md` 8.2 step 5), run a backup, test that deleting for good and changing the bucket's setting are refused (`backblaze-setup.md` part 3, tests B and C), write the result in section 8, then delete the old key at Backblaze |
 | Heartbeat address | Make a new check at Healthchecks.io with the same settings and alert addresses (`infra/README.md` 8.1), replace the line (8.2 step 5), run a nightly backup by hand, see the call arrive there, then delete the old check |
 | Email sending key (Amazon SES) | Make a new one in the clinic's Amazon account (`email-service-setup.md` part 2), replace it in `.env`, start the site again (`cd /opt/lfh/prod && docker compose up -d`; a plain `restart` keeps the old key), then delete the old one |
 | Backup password (`BACKUP_PASSWORD`) | **Never just change the line: the old backups would no longer open.** Only with the Chief AI |
