@@ -1,6 +1,6 @@
 # ADR 0049: The staging update installs changed server files itself: the staging compose files and the edge Caddyfile
 
-- **Status:** Accepted (2026-12-14): the project owner for Decision 1; the Chief AI for how it is carried out (Decisions 2–9), which the project owner may overrule.
+- **Status:** Accepted (2026-12-14): the project owner for Decision 1; the Chief AI for how it is carried out (Decisions 2–9), which the project owner may overrule. Decisions 1 and 7 amended for the edge `Caddyfile` by ADR 0075 (2027-01-02): once production serves the real site, it changes only with a planned release.
 - **Supersedes:** ADR 0039 Decisions 1 and 3 for staging (the owner no longer installs the staging compose files by hand, and the update now writes them). ADR 0039 Decision 2 (no switch while the server's files differ) stays, as the fallback when an install fails. ADR 0039 Decision 4 (production) is unchanged. Amends ADR 0020 (what the staging update may touch).
 - **Changes:** `SKILL.md` §2.24, §2.15, §16.80 (new); `infra/README.md` §3 (a production gate for §16.80); `infra/deploy/`, `infra/README.md` §6 and §7.2; the `lfh-deploy` runbook; the pull request template.
 - **Date:** 2026-12-14
@@ -52,7 +52,7 @@
 ₱0.
 
 ## Follow-ups / open questions
-- `SKILL.md` §16.80: before production switches to `PROD_SITE=site` (`infra/README.md` §3), does the edge `Caddyfile` keep installing itself from `main`, or only with a production release? Project owner, at that switch.
+- `SKILL.md` §16.80: before production switches to `PROD_SITE=site` (`infra/README.md` §3), does the edge `Caddyfile` keep installing itself from `main`, or only with a production release? Project owner, at that switch. Decided 2027-01-02: ADR 0075.
 
 ## Change history
 | Date | Change | By |
@@ -60,3 +60,4 @@
 | 2026-12-14 | First version | Chief AI, on the project owner's decision |
 | 2026-12-14 | Decision 9 (catch-up check without a new SHA) and how access is given, from the developer's build | Chief AI |
 | 2026-12-14 | Guardian run 1: the `IMAGE_TAG` line in scope; order and blame table; every file tried on a rollback; staging check limit; catch-up details; edge `.env` read and new `.env` values; `SKILL.md` §2.15; production gate for §16.80 | Chief AI |
+| 2027-01-02 | Status and follow-up: amended by ADR 0075 | Chief AI |

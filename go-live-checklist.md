@@ -16,7 +16,7 @@ This is the order of work. The commands stay in the guides it names, so there is
 | B | Text, photos and approvals | CO, SLP | Now |
 | C | Accounts the clinic owns | CO with PO | After A1; Amazon also after point 5 of A2 |
 | D | Email | PO with AI | After C1 |
-| E | Live server and backups, still closed to visitors | PO with AI | After C2 and C3; E7 also after B2 and D1; E1 now |
+| E | Live server and backups, still closed to visitors | PO with AI | After C2 and C3; E7 also after B2 and D1; E1 now; E10 once merged |
 | F | Final version and last checks | AI, then PO and CO | After A, B, D and E |
 | G | Opening day | PO with AI | After every box in A to F |
 | H | After opening | PO, CO | After G |
@@ -29,7 +29,7 @@ This is the order of work. The commands stay in the guides it names, so there is
 - [ ] **A3. PO:** tell the clinic owner three things: point 5 of that page changed (we don't ask Amazon); you will sign in to the clinic's backup account every week; that look becomes hers, or someone's she names, at the handover. Ask whether the agreement in A4 should name the backup account too. Also send her items 114 and 115 of `clinic-questions.md`: they are not on the page sent on 2026-12-29.
 - [ ] **A4. AI drafts, CO and PO sign:** the short written agreement about the clinic's data while the server is in the project owner's account, if she says yes to item 111 (`SKILL.md` §16.4).
 - [x] **A5. PO decided (2027-01-02):** no private copy of the live version on the server. QA tests it on a PC (F3), and we check the live site right after it opens (G5) (ADR 0074).
-- [ ] **A6. PO decides:** once the site is live, does the front server's settings file still update itself from `main`, or only with a release (§16.80)? *Recommended:* only with a release, so a change for staging can't touch the live site. AI then builds it, and PO installs the changed update script by hand.
+- [x] **A6. PO decided (2027-01-02):** once the site is live, the front server's settings file changes only with a planned release, so a change for staging can't touch the live site (ADR 0075). PO installs the changed update script once (E10).
 - [ ] **A7. AI:** write every answer in `decisions/` and `SKILL.md` the day it comes.
 
 ## B. Text, photos and approvals
@@ -69,6 +69,7 @@ Each with two-step sign-in where it is offered, and the sign-in in a password ma
   ```
 - [ ] **E8. PO and CO:** Healthchecks.io's test alert reached both of you.
 - [ ] **E9. PO:** start the Monday look, and try its steps the first time together with AI. `backblaze-setup.md` part 4.
+- [ ] **E10. PO with AI:** once its pull request is merged, install the new update script, so that a merge can't change the open site's front server. `infra/README.md` 6.5. It can be done any day before G4, and it waits for nobody else.
 
 ## F. Final version and last checks
 - [ ] **F1. AI:** one last change with the approved text, photos, icons and privacy notice. Every approval flag is gone, except one the owners accepted in writing. The clean-up of the form's short memory is in it.
@@ -82,7 +83,7 @@ Each with two-step sign-in where it is offered, and the sign-in in a password ma
 - [ ] **G1. AI:** go through `infra/README.md` section 3 and the PRD list one last time. **One open box means no opening,** except the boxes that can only be ticked once the site is open: those are G4 to G7 and H1.
 - [ ] **G2. PO:** if the server does not hold the approved version yet, put it in: "Production's release" in `infra/README.md` section 5, steps 1 to 5. No backup, no release.
 - [ ] **G3. PO:** start the live site behind the "coming soon" page, and check that accounts are off. `infra/README.md` section 3 steps 2 and 3. It must print `404`. AI also gives one command that checks that the live email key can sign in at Amazon; it sends nothing. AI writes and tries it on staging before this day.
-- [ ] **G4. PO:** open the site. Section 3 step 4. **From here visitors can see it.**
+- [ ] **G4. PO:** open the site. Section 3 step 4, which first pauses staging's updates and checks the front server's file. **From here visitors can see it.**
 - [ ] **G5. PO and AI, straight after G4:** nobody has seen the live version on the server before this, so do all of it at once.
   - AI: the checks in section 4, and every public page with no error.
   - PO, on one Android and one iPhone: home, services, the request form, call, Messenger, then "Add to Home Screen".
@@ -107,6 +108,5 @@ Each with two-step sign-in where it is offered, and the sign-in in a password ma
 ## What holds everything up today (2027-01-02)
 1. **The clinic owner's answers,** A1 first. Parts C, D and most of E wait for them.
 2. **The speech therapist's approval** of the clinical text (B3).
-3. **One decision by the project owner** (A6). It waits for nobody, and needs some building after it.
 
-**Can be done today without waiting:** A3, A6 and E1 (project owner); the search descriptions of B3 and the check in C1 (Chief AI).
+**Can be done today without waiting:** A3 and E1 (project owner); the search descriptions of B3 and the check in C1 (Chief AI).
